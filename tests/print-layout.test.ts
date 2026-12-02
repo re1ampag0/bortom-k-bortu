@@ -155,7 +155,7 @@ describe('print layout: tokens, holds, boards', () => {
     for (const p of [TABLE.seaDeck, TABLE.effects]) { expect(p.w).toBeGreaterThanOrEqual(CARD.w - 1); expect(p.h).toBeGreaterThanOrEqual(CARD.h + 3); }
     expect(TABLE.seaDeck.w + TABLE.seaCard.w + TABLE.effects.w).toBeLessThanOrEqual(TABLE.field.w);
     expect(TABLE.cell).toBe(BOARD.cell); expect(TABLE.cell).toBeGreaterThanOrEqual(TOKEN.marker + 2);
-    expect(TABLE.marks).toBe(10); expect((TABLE.marks + TABLE.spareMarks) % TABLE.marksPerRow).toBe(0);
+    expect(TABLE.marks).toBe(8); expect((TABLE.marks + TABLE.spareMarks) % TABLE.marksPerRow).toBe(0);
     expect(TABLE.marksPerRow * TOKEN.marker).toBeLessThanOrEqual(A4.w - 2 * 10);
   });
 });

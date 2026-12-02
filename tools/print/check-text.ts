@@ -53,8 +53,8 @@ const REPLACED: { file: 'rules' | 'memo'; was: string; now: string }[] = [
   { file: 'memo', was: 'Перестроение: 1 Порох (пока «Жемчужина» на плаву — 0)', now: 'Перестроение: 1 Порох, раз в ход на команду (Пиратам — 0, пока «Жемчужина» на плаву)' },
   { file: 'memo', was: '1 Заряд на Залп', now: '1 Заряд на Залп (в лимит Команды)' },
   // 18: the set has more than the PnP listed — the identical markers, the ship tokens, the battle scheme (the user, 17.11; 12
-  // markers and no counter strips — the user, 03.12)
-  { file: 'rules', was: 'жетон «Под водой», 17 маркеров', now: 'жетон «Под водой», 17 маркеров шкал 12 одинаковых маркеров (2 из них — запас), 4 жетона кораблей, Схема боя' },
+  // → 10 markers, no counter strips, no joint-volley mark — the user, 03.12)
+  { file: 'rules', was: 'жетон «Под водой», 17 маркеров', now: 'жетон «Под водой», 17 маркеров шкал 10 одинаковых маркеров (2 из них — запас), 4 жетона кораблей, Схема боя' },
   { file: 'memo', was: 'Играйте после объявления Залпа или карты, до урона.', now: 'Играйте после объявления Залпа или карты против вашей команды, до урона (карты «после Залпа» — после него).' },
   // 19–23: the rules in the structure of the course (docs/progress/pravila.md): the game's name is the title, «Правила
   // игры» the line under it; «Состав» → «Комплектация», «Конец игры» → «Окончание и победа»; the first step of the turn is

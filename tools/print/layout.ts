@@ -66,9 +66,9 @@ export const COUNTS = { powder: 24, fire: 9, markers: 17 };
  */
 export const TABLE = {
   field: { w: 190, h: 100 }, nest: 34, seaCard: { w: 66, h: 91 }, seaDeck: { w: 62, h: 91 }, effects: { w: 62, h: 91 },
-  // marks in use: the phase 1, «Залп дан» 4 and «по Сердцу» 1 on the boards, Перестроение 2 and совместный залп 2 on the
-  // holds — 10, and 2 spare: one row (the counter strips are gone, the user 03.12: «куча лишних — убрать»)
-  cell: 13, marks: 10, spareMarks: 2, marksPerRow: 12
+  // marks in use: the phase 1, «Залп дан» 4 and «по Сердцу» 1 on the boards, Перестроение 2 on the holds — 8, and 2 spare:
+  // one row (no counter strips, no joint-volley mark — the user 03.12: «куча лишних — убрать», «маркер не нужен»)
+  cell: 13, marks: 8, spareMarks: 2, marksPerRow: 10
 };
 
 const T: Record<string, string> = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: 'zh', з: 'z', и: 'i', й: 'y', к: 'k', л: 'l', м: 'm', н: 'n', о: 'o', п: 'p', р: 'r', с: 's', т: 't', у: 'u', ф: 'f', х: 'h', ц: 'ts', ч: 'ch', ш: 'sh', щ: 'sch', ъ: '', ы: 'y', ь: '', э: 'e', ю: 'yu', я: 'ya' };

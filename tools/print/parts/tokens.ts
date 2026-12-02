@@ -213,7 +213,7 @@ interface HoldText { side: 'pirates' | 'company'; name: string; rule: string }
 const TXT = JSON.parse(fs.readFileSync(path.join(HERE, 'text/tokens.json'), 'utf8')) as {
   partTitle: string; title: string; lead: string; hint: string; footer: string; holds: HoldText[];
   powder: string; fire: string; markers: string; underwaterCaption: string; underwaterFold: string; underwater: { title: string; lines: string[] };
-  page: string; holdCells: { regroup: string[]; joint: string[] };
+  page: string; holdCells: { regroup: string[] };
   marksPage: { title: string; lead: string; ships: string; marks: string; uses: string[]; sweep: string };
   strips: { title: string; lead: string; how: string[] };
 };
@@ -343,8 +343,8 @@ function holdHtml(t: HoldText, i: number, rule: string, id: string): { svg: stri
   const group = (key: string, lines: string[], inner: (c: number) => string) => `<div class="tk-hc">`
     + `<div data-in="${pid}" class="tk-hc-l"><b>${esc(lines[0])}</b>${lines.slice(1).map(l => `<span>${esc(l)}</span>`).join('')}</div>${markCell(`${pid}-${key}`, id, inner)}</div>`;
   html.push(`<div class="tk-hcs" style="right:${r(A4.w - (x + w) + 4)}mm;top:${r(y + cellY)}mm">`
-    + group('regroup', TXT.holdCells.regroup, c => `<g opacity=".5">${lineIcon(REGROUP, c / 2, c / 2, 8.4, LOOK.ink)}</g>`)
-    + group('joint', TXT.holdCells.joint, c => ico('guns', c / 2, c / 2, 9, TONE.sepia, undefined, 0.42)) + `</div>`);
+    + group('regroup', TXT.holdCells.regroup, c => `<g opacity=".5">${lineIcon(REGROUP, c / 2, c / 2, 8.4, LOOK.ink)}</g>`) + `</div>`);
+  // no cell for the joint volley: its mark was one more thing to put and lose (the user, 03.12) — the rule is on the scheme
   return { svg: svg.join(''), html: html.join('') };
 }
 
