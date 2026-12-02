@@ -74,6 +74,11 @@ test('four people: the Powder of the turn in words, a reload opens no window, a 
   await a.waitForTimeout(2000);
   await expect(a.getByTestId('friend-left')).toHaveCount(0);
 
+  // Аня created the room from the main page: a reload brings her back to the table too, not to the main menu
+  await a.reload();
+  await expect(a.getByTestId('game')).toBeVisible();
+  await expect(a.getByTestId('game')).toHaveAttribute('data-bottom', 'ПИРАТЫ');
+
   // Вера gives up in her own turn: she sees her vote, Гоша is asked and agrees — the Pirates win
   await c.locator('[data-testid="settings-btn"]:visible').click();
   await c.getByTestId('concede').click();
