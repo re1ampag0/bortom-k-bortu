@@ -192,6 +192,12 @@ export function useCardPlay(ctx: Ctx, seat: string, forShip: string): Step[] {
       throw new RuleError(`${shipName(ctx.data, forShip)} уже разыграл ${turn.limit[forShip]} карт(ы) — это лимит Команды`);
     }
     turn.played[forShip]++;
+  } else if (ctx.s.redesign?.allyCards && !getShip(ctx.s, seat).sunk && allyOf(ctx.s, seat).code === forShip) {
+    // Redesign «Карта союзнику»: the card counts against the Crew limit of the ship that plays it.
+    if (turn.played[seat] >= turn.limit[seat]) {
+      throw new RuleError(`${shipName(ctx.data, seat)} уже разыграл ${turn.limit[seat]} карт(ы) — это лимит Команды`);
+    }
+    turn.played[seat]++;
   } else {
     if (!isCaptain(ctx.s, seat) || allyOf(ctx.s, seat).code !== forShip) {
       throw new RuleError('Играть карты за чужой корабль может только капитан утонувшего корабля');
@@ -247,6 +253,7 @@ export function sell(ctx: Ctx, seat: string, card: string): void {
 /** Give a card to the ally: once a turn per seat (RULES.md 8.2). */
 export function passCard(ctx: Ctx, seat: string, card: string): void {
   const holder = requireSeat(ctx, seat);
+  if (ctx.s.redesign?.allyCards) throw new RuleError('В этом варианте карту не передают, а играют на союзника');
   if (ctx.s.turn.passed.includes(seat)) throw new RuleError('Передать карту можно один раз за ход');
   takeCard(holder.hand, card, 'Этой карты нет на руке');
   const ally = allyOf(ctx.s, seat);
@@ -277,6 +284,7 @@ export function regroup(ctx: Ctx, side: Side): void {
 /** Why the team cannot regroup now, or null (RULES.md 8.3, 16, 18.10, 18.16). */
 export function regroupRefusal(ctx: Ctx, side: Side): string | null {
   const { s } = ctx;
+  if (s.redesign?.noRegroup || s.redesign?.cover) return 'В этом варианте нет Перестроения';
   if (s.turn.regrouped) return 'Перестроение — один раз за ход';
   const ships = aliveShips(s, side);
   if (ships.some((x) => x.tracks.sails === 0)) return 'Перестроение невозможно: у корабля Паруса 0';

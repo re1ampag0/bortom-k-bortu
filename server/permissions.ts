@@ -29,6 +29,7 @@ export function refusal(state: GameState, data: GameData, seats: readonly Seat[]
     case 'closeWindow':
       return 'Это действие отправляется отдельной кнопкой';
     case 'react':
+    case 'cover':
     case 'noReaction':
     case 'choose':
       return mine(action.seat) ? null : NOT_YOURS;

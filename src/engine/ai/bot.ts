@@ -5,7 +5,7 @@
 // A bot's turn is a generator of actions: the driver applies each action, answers pending decisions
 // (botAnswer) and resumes the generator with the new state. Numbers below are sim.py's weights for its greedy
 // estimates, not rule numbers: those come from GameData.
-import { legalReactions } from '../reactions';
+import { coverCost, coverRefusal, legalReactions } from '../reactions';
 import { createRng, type Rng } from '../rng';
 import {
   ABILITY,
@@ -507,6 +507,11 @@ export class TurnBot extends View {
       if (!this.captainCanPlay(cap)) continue;
       for (const c of cap.hand) if (this.card(c).type === 'ЗАРЯД') opts.push({ card: c, plan: false, holder: cap });
     }
+    // Redesign «Карта союзнику»: the ally's Charge, against the ally's Crew limit.
+    const ally = this.s.redesign?.allyCards ? this.alive(this.side).find((x) => x.code !== s.code) : undefined;
+    if (ally && this.playsLeft(ally) > 0) {
+      for (const c of ally.hand) if (this.card(c).type === 'ЗАРЯД') opts.push({ card: c, plan: false, holder: ally });
+    }
     return opts;
   }
 
@@ -634,6 +639,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
   function* regroup(): Generator<Action, void, BotFeedback> {
     const al = bot.alive(side);
     const sea = bot.sea();
+    if (bot.s.redesign?.noRegroup || bot.s.redesign?.cover) return;
     if (al.length !== 2 || sea === 'calm' || bot.s.turn.regrouped || al.some((x) => x.blockaded)) return;
     if (sea === 'reefs') return;
     const free = bot.alive(side).some((x) => hasAbility(data, x, ABILITY.fasterThanWind)) || sea === 'wind';
@@ -668,6 +674,8 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     for (const code of bot.alive(side).map((x) => x.code)) {
       const s = bot.ship(code);
       if (s.sunk || !s.legend || bot.playsLeft(s) <= 0) continue;
+      // Redesign «Командная Легенда»: the ally afloat spends a card play too.
+      if (bot.s.redesign?.teamLegend && !bot.alive(side).some((x) => x.code !== code && bot.playsLeft(x) > 0)) continue;
       const L = bot.card(`${code}-Л`);
       if (L.type !== 'ПРИКАЗ') continue;
       if (L.soul && s.souls < L.soul) continue;
@@ -682,7 +690,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
   function* playPhase(phase: 'setup' | 'main'): Generator<Action, void, BotFeedback> {
     for (let i = 0; i < 12; i++) {
       if (bot.winner) return;
-      let best: { net: number; seat: string; card: string; s: ShipState } | null = null;
+      let best: { net: number; seat: string; card: string; s: ShipState; forAlly?: boolean } | null = null;
       const res = bot.reserve();
       const powder = bot.powder(side);
       for (const s of bot.alive(side)) {
@@ -697,6 +705,21 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
         }
       }
       const al = bot.alive(side);
+      // Redesign «Карта союзнику»: an Order or a Repair of one ship played on the ally's board, against its own Crew.
+      if (bot.s.redesign?.allyCards && al.length === 2) {
+        for (const s of al) {
+          if (bot.playsLeft(s) <= 0) continue;
+          const ally = al.find((x) => x.code !== s.code)!;
+          for (const code of s.hand) {
+            const c = bot.card(code);
+            if ((c.type !== 'ПРИКАЗ' && c.type !== 'РЕМОНТ') || bot.refused.has(code)) continue;
+            if (powder - c.cost < res && c.cost > 0) continue;
+            const [sc] = bot.cardScore(ally, c, phase);
+            const net = sc - c.cost * bot.pv() - c.soul * 0.9;
+            if (net >= 0.6 && (!best || net > best.net)) best = { net, seat: s.code, card: code, s: ally, forAlly: true };
+          }
+        }
+      }
       for (const cap of bot.captains(side)) {
         if (!bot.captainCanPlay(cap) || al.length === 0) continue;
         for (const code of cap.hand) {
@@ -712,7 +735,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
         // «Казна Компании»: the Endeavour buys one more card play for 2 Powder.
         const ship = bot.alive(side).find((x) => hasAbility(data, x, ABILITY.treasury));
         const cost = data.rules.treasuryCost;
-        if (ship && bot.playsLeft(ship) <= 0 && !bot.s.turn.treasuryUsed && powder >= cost + res) {
+        if (ship && !off.has('treasury') && bot.playsLeft(ship) <= 0 && !bot.s.turn.treasuryUsed && powder >= cost + res) {
           const scores = ship.hand
             .map((code) => bot.card(code))
             .filter((c) => (c.type === 'ПРИКАЗ' || c.type === 'РЕМОНТ') && powder - cost - c.cost >= res)
@@ -724,7 +747,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
         return;
       }
       const card = bot.card(best.card);
-      const ok = yield* act({ type: 'playCard', seat: best.seat, card: best.card, ...bot.cardParams(best.s, card), regroup: false });
+      const ok = yield* act({ type: 'playCard', seat: best.seat, card: best.card, ...bot.cardParams(best.s, card), regroup: false, ...(best.forAlly ? { forAlly: true } : {}) });
       if (!ok) bot.refused.add(best.card);
     }
   }
@@ -829,6 +852,8 @@ export function botAnswer(state: GameState, data: GameData, mem: BotMemory): Act
         mem.window = key;
         mem.reactionsInWindow = 0;
       }
+      const cover = bestCover(view);
+      if (cover) return { type: 'cover', seat: cover };
       const best = mem.reactionsInWindow < MAX_REACTIONS ? bestReaction(view) : null;
       if (best) {
         mem.reactionsInWindow++;
@@ -862,6 +887,27 @@ function choiceAnswer(view: View, seat: string, mem: BotMemory): string[] {
       if (seat === p.seat) return [maxBy(holder.hand, (c) => view.card(c).cost)!];
       return [holder.hand[mem.rng.int(holder.hand.length)]];
   }
+}
+
+/**
+ * Redesign «Прикрыть союзника»: the seat that takes the declared Volley at its ally, or null. Valued as the Reaction
+ * «Прикрыть бортом» (reactValue 'redirect') against the threshold of a Reaction of the same cost.
+ */
+function bestCover(view: View): string | null {
+  const p = view.s.pending;
+  const rule = view.s.redesign?.cover;
+  if (!rule || p?.kind !== 'reactions') return null;
+  let best: { score: number; seat: string } | null = null;
+  for (const seat of p.waiting) {
+    if (coverRefusal(view.ctx, seat, p.window, p.subject)) continue;
+    const powder = view.powder(p.side);
+    const cost = coverCost(view.ctx, p.side);
+    const fake = { fx: { r: 'redirect', n: rule.reduce }, cost, soul: 0 } as unknown as CardInstance;
+    const val = reactValue(view, fake, false, view.s.ships[seat], p.window, p.subject);
+    const thr = 0.9 + 1.1 * cost + (powder - cost < 1 && cost ? 0.3 : 0);
+    if (val - thr > 0 && (!best || val - thr > best.score)) best = { score: val - thr, seat };
+  }
+  return best?.seat ?? null;
 }
 
 /** The best Reaction of the defending team now, or null (sim.py Game.react: value minus a threshold). */

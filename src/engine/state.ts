@@ -5,6 +5,31 @@ import type { CardInstance, Fx, GameData, SeaCardInstance, Ship, Side, Track } f
 
 /** "first" — «Первая партия», "quick" — «Быстрый бой» (RULES.md 20). */
 export type Variant = 'standard' | 'first' | 'quick';
+
+/**
+ * Rules of the redesign proposal (docs/ideas/redesign.md): bot games only, not the site. Each rule is off when absent;
+ * the main game has no `redesign` at all.
+ */
+export interface Redesign {
+  /** No «Перестроение» at all (the base game, «Прикрыть союзника»). */
+  noRegroup?: boolean;
+  /**
+   * «Прикрыть союзника» instead of «Перестроение»: once in each enemy turn, when a Volley at the ally is declared, the
+   * other ship of the team takes it, `reduce` less, for `cost` Powder (free for the Pirates with the Pearl afloat if
+   * `pearlFree` — «Быстрее ветра»).
+   */
+  cover?: { cost: number; reduce: number; pearlFree: boolean };
+  /**
+   * «Карта союзнику» instead of «Передать карту»: a ship may play its card for the ally (an Order or a Repair on the ally's
+   * board, a Charge to the ally's Volley) against its own Crew limit.
+   */
+  allyCards?: boolean;
+  /**
+   * «Командная Легенда» instead of four: each team keeps the Legend of one ship (by side), played by both ships together —
+   * both afloat, each spends one card play of its Crew.
+   */
+  teamLegend?: Partial<Record<Side, string>>;
+}
 export type Winner = Side | 'НИЧЬЯ';
 /** Left or right place of a team's row (RULES.md 2.1). */
 export type Pos = 0 | 1;
@@ -101,6 +126,8 @@ export interface TurnState {
   noDiag: boolean;
   /** «Чёрная метка»: extra damage of each Volley at the ship this turn. */
   marks: Record<string, number>;
+  /** Redesign «Прикрыть союзника»: the defending team covered an ally this turn. */
+  covered?: boolean;
 }
 
 /** One addend of a Volley's damage, e.g. { what: 'Пушки', n: 3, src: { kind: 'guns' } }. */
@@ -181,6 +208,8 @@ export interface CardParams {
   souls?: number;
   /** «Строй линии»: make the free Regroup (Q46). */
   regroup?: boolean;
+  /** Redesign «Карта союзнику»: the card is played for the ally's ship. */
+  forAlly?: boolean;
 }
 
 /** An Order, a Repair or a Legend being resolved (RULES.md 9.7, 12.2). */
@@ -285,6 +314,8 @@ export interface GameState {
   teams: Record<Side, TeamState>;
   /** null when the variant plays without the sea deck. */
   sea: SeaState | null;
+  /** Rules of the redesign proposal; absent in the main game. */
+  redesign?: Redesign;
   turn: TurnState;
   winner: Winner | null;
   /** Work left to do, see queue.ts. */
@@ -324,6 +355,8 @@ export type Action =
   | { type: 'sell'; seat: string; card: string }
   | { type: 'pass'; seat: string; card: string }
   | { type: 'regroup'; side: Side }
+  /** Redesign «Прикрыть союзника» in the Reaction window before a Volley's damage. */
+  | { type: 'cover'; seat: string }
   | { type: 'extinguish'; seat: string; card: string }
   | { type: 'dive'; ship: string }
   | { type: 'sword'; ship: string }
@@ -377,6 +410,7 @@ export type GameEvent =
   | { type: 'sold'; seat: string; card: string }
   | { type: 'passed'; seat: string; to: string; card: string }
   | { type: 'regrouped'; side: Side; ships: string[] }
+  | { type: 'covered'; seat: string; target: string }
   | { type: 'swapped'; side: Side; reason: SwapReason; ships: string[] }
   | { type: 'hit'; ship: string; target: string; damage: number; track: Track; terms: Term[] }
   | { type: 'volleyCancelled'; ship: string; target: string }

@@ -3,7 +3,7 @@
 import { botAnswer, botTurn, newBotMemory, type BotFeedback, type BotOff } from '../ai/bot';
 import { applyAction, createGame } from '../engine';
 import { createRng } from '../rng';
-import { RuleError, cardByCode, type Action, type GameEvent, type GameState, type Variant, type Winner } from '../state';
+import { RuleError, cardByCode, type Action, type GameEvent, type GameState, type Redesign, type Variant, type Winner } from '../state';
 import type { GameData, Side } from '../types';
 
 export const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
@@ -82,6 +82,11 @@ const MAX_GAME_ACTIONS = 20000;
 export interface PlayOptions {
   first?: Side;
   off?: BotOff;
+  /** Play with the sea deck and the Legends (GameOptions.sea, .legends); by default as the variant says. */
+  sea?: boolean;
+  legends?: boolean;
+  /** Rules of the redesign proposal (docs/ideas/redesign.md); off by default. */
+  redesign?: Redesign;
 }
 
 /** One game of two bot teams. Throws on anything but a refused bot move (RuleError). */
@@ -94,7 +99,7 @@ export function playGame(
 ): GameResult {
   const mem = newBotMemory(seed ^ 0x2545f491, options.off);
   const stats: Record<Side, SideStats> = { ПИРАТЫ: newSideStats(), КОМПАНИЯ: newSideStats() };
-  const created = createGame(data, { seed, variant, first: options.first });
+  const created = createGame(data, { seed, variant, first: options.first, sea: options.sea, legends: options.legends, redesign: options.redesign });
   let state = created.state;
   // The first round starts inside createGame: the Pirates' first Hold is among its events.
   record(data, stats, state, null, created.events);
@@ -201,6 +206,7 @@ function record(data: GameData, stats: Record<Side, SideStats>, before: GameStat
       }
       case 'cardPlayed':
         tier(sideOf(e.seat), e.card);
+        if (e.seat !== e.ship) count(sideOf(e.seat), 'allyPlays');
         break;
       case 'legendPlayed':
         tier(sideOf(e.seat), e.card);
@@ -235,6 +241,26 @@ function record(data: GameData, stats: Record<Side, SideStats>, before: GameStat
         break;
       case 'regrouped':
         count(e.side, 'regroups');
+        break;
+      // Counters of the redesign study (scripts/sim-redesign.ts); they change no number of the main report.
+      case 'covered':
+        count(sideOf(e.seat), 'covers');
+        break;
+      case 'volley':
+        if (e.joint) count(sideOf(e.ship), 'joint');
+        if (e.chargeFrom && e.chargeFrom !== e.ship) count(sideOf(e.ship), 'allyCharges');
+        break;
+      case 'passed':
+        count(sideOf(e.seat), 'passes');
+        break;
+      case 'planned':
+        count(sideOf(e.seat), 'planned', e.count);
+        break;
+      case 'fireAdded':
+        count(sideOf(e.ship), 'firesTaken');
+        break;
+      case 'swapped':
+        count(e.side, `swap:${e.reason}`);
         break;
       case 'fireOut':
         count(sideOf(e.seat), 'firesOut');

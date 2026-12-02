@@ -191,6 +191,9 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       case 'regrouped':
         push(`${SIDE_NAME[e.side]}: Перестроение.`, 'action');
         break;
+      case 'covered':
+        push(`${name(e.seat)} прикрывает союзника: Залп по ${name(e.target)} попадёт в него.`, 'action');
+        break;
       case 'swapped': {
         const why = { regroup: '', sword: ' (Меч Тритона)', jack: ' (Джек ускользает)', current: ' (Течение)', maelstrom: ' (Мальстрём)' }[e.reason];
         push(`${SIDE_NAME[e.side]}: корабли поменялись местами${why}.`);
