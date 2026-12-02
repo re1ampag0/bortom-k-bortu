@@ -163,7 +163,8 @@ const run = (cmd: string, args: string[]) => execFileSync(cmd, args, { encoding:
 /** file → [pages, landscape?] */
 /** the 50 mm square page (control.ts) only in 00 (the user's decision 16.11: fewer sheets); --control puts it back in every file */
 const EXPECT: Record<string, [number | [number, number], boolean?]> = {
-  '00-kak-pechatat': [5], '01-pravila': [[3, 4]], '02-pamyatki': [[4, 6], true], '03-planshety': [8, true], '04-tryumy-zhetony': [[2, 3]], '04b-skhema-boya': [1, true],
+  // 01: 5 pages since the rules took the structure of the course and the newcomer's additions (docs/progress/pravila.md)
+  '00-kak-pechatat': [5], '01-pravila': [[3, 5]], '02-pamyatki': [[4, 6], true], '03-planshety': [8, true], '04-tryumy-zhetony': [[2, 3]], '04b-skhema-boya': [1, true],
   '05-karty': [24], '05a-lica': [13], '05b-rubashki': [13], '06-legendy': [2], '07-more': [4], '08-otchet': [1]
 };
 /** the number of /ShadingType 1 in a PDF, object streams inflated */

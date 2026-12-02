@@ -336,7 +336,9 @@ function holdHtml(t: HoldText, i: number, rule: string, id: string): { svg: stri
     html.push(capWord(`${pid}-c${k}`, cx, cyy, String(k + 1), 4.8, { color: FAINT }));
   }
   html.push(wordAt(pid, x + 4.2, y + 7.3, t.name, nameO));
-  html.push(word(pid, x + 4.2, y + 10.7, rule, { w: 500, size: 9, lh: 3.45, color: LOOK.ink, width: 88, style: 'text-wrap:balance' }));
+  // the rule; its first words — «Ход начинается здесь: +3 Пороха» — bold in the side's ink: at the table the Powder of the
+  // turn was forgotten (the feedback of the live games, docs/progress/pravila.md)
+  html.push(word(pid, x + 4.2, y + 10.7, esc(rule).replace(/&lt;b&gt;(.*?)&lt;\/b&gt;/, `<b style="font-weight:800;color:${ink}">$1</b>`), { w: 500, size: 9, lh: 3.45, color: LOOK.ink, width: 88, style: 'text-wrap:balance' }));
   // the two cells of the head, the words right of each
   const group = (key: string, lines: string[], inner: (c: number) => string) => `<div class="tk-hc">`
     + `<div data-in="${pid}" class="tk-hc-l"><b>${esc(lines[0])}</b>${lines.slice(1).map(l => `<span>${esc(l)}</span>`).join('')}</div>${markCell(`${pid}-${key}`, id, inner)}</div>`;
@@ -608,11 +610,12 @@ function pages(ctx: Ctx, pics: Record<string, string> | null, strips: boolean, d
   const marks = marksHtml(id2);
   s2.push(cMarks.svg, marks.svg); h2.push(cMarks.html);
   // how the marks are used: a parchment slip under the grid
-  const ub: Rect = { x: 10, y: MARKS.y + MARKS.rows * TOKEN.marker + TICK + 3, w: 190, h: 15.2 };
+  // three uses in two rows (what is done this turn; the counters; the phase), the sweep under them
+  const ub: Rect = { x: 10, y: MARKS.y + MARKS.rows * TOKEN.marker + TICK + 3, w: 190, h: 21 };
   s2.push(cartouche('uses', ub, id2));
   h2.push(`<div class="tk-uses-r" style="left:${r(ub.x)}mm;top:${r(ub.y + 2.6)}mm;width:${r(ub.w)}mm">`
     + mp.uses.map((u, i) => `<span>${markIcon(`use-${i}`, 4.6, id2)}<span data-in="uses" class="tk-use">${esc(u)}</span></span>`).join('') + `</div>`);
-  h2.push(wordAt('uses', A4.w / 2, ub.y + 11.1, mp.sweep, { font: 'Alegreya', italic: true, w: 500, size: 9.5, lh: 4, color: LOOK.ink, anchor: 'middle' }));
+  h2.push(wordAt('uses', A4.w / 2, ub.y + 16.9, mp.sweep, { font: 'Alegreya', italic: true, w: 500, size: 9.5, lh: 4, color: LOOK.ink, anchor: 'middle' }));
   // the dive token of the Dutchman: a pair to cut out, fold and glue (diveHtml), how to make it under the pair
   const dx = (A4.w - 2 * TOKEN.underwater.w) / 2, dy = ub.y + ub.h + GAP + CAP + 2, su = capSign(dx, dy);
   const cUw = caption('cap-underwater', dx, dy, TXT.underwaterCaption, ico('underwater', su.cx, su.cy, 4.8, TONE.verdigris)), dv = diveHtml(id2, dx, dy, dive);
@@ -642,7 +645,7 @@ export const TOKENS_CSS = `${ART_CSS}
 .tk-hc{display:flex;align-items:center;gap:1.8mm}
 .tk-hc-l{display:flex;flex-direction:column;align-items:flex-end;text-align:right;font:500 7.5pt/3.05mm 'Alegreya Sans',sans-serif;color:${LOOK.ink};white-space:nowrap}
 .tk-hc-l b{font:700 9pt/3.6mm 'Alegreya Sans',sans-serif}
-.tk-uses-r{position:absolute;display:flex;justify-content:center;gap:5mm}
+.tk-uses-r{position:absolute;display:flex;flex-wrap:wrap;justify-content:center;gap:1.3mm 5mm}
 .tk-uses-r>span{display:inline-flex;align-items:center;gap:1.4mm;white-space:nowrap}
 .tk-use{font:500 9pt/3.8mm 'Alegreya Sans',sans-serif;color:${LOOK.ink};display:block}
 `;

@@ -435,10 +435,10 @@ export async function framePage(ctx: Ctx, ship: Ship, concept: Concept, mat: Shi
 // ---- the back «Затонул» ----
 /** a section of rules.md by its heading, as paragraphs and bullets (word for word) */
 export function rulesSection(title: string): { p: string[]; li: string[] } {
-  const md0 = fs.readFileSync(path.join(HERE, 'text/rules.md'), 'utf8').split('\n'), i = md0.findIndex(l => l.trim() === `## ${title}`);
+  const md0 = fs.readFileSync(path.join(HERE, 'text/rules.md'), 'utf8').split('\n'), i = md0.findIndex(l => /^#{2,3} /.test(l) && l.replace(/^#+ /, '').trim() === title);
   if (i < 0) throw new Error(`rules.md: no section «${title}»`);
   const p: string[] = [], li: string[] = [];
-  for (const l of md0.slice(i + 1)) { if (/^## /.test(l)) break; if (l.startsWith('- ')) li.push(l.slice(2)); else if (l.trim() && !l.startsWith(':::')) p.push(l.trim()); }
+  for (const l of md0.slice(i + 1)) { if (/^#{2,3} /.test(l)) break; if (l.startsWith('- ')) li.push(l.slice(2)); else if (l.trim() && !l.startsWith(':::')) p.push(l.trim()); }
   return { p, li };
 }
 /** a line of the «::: add Уточнения» block that starts with the given words */

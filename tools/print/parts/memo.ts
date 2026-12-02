@@ -18,7 +18,7 @@ import { BOARD, type Ship } from '../layout';
 import { iconImg } from '../icons';
 import { icon, TONE, type IconName, type IconTone } from './icons';
 import { basePalette } from './boards/frame';
-import { DIAGRAM_CSS, TEXT_CSS, diagram, inline, loadText, measure, parse, type Block } from './rules';
+import { DIAGRAM_CSS, SUB, TEXT_CSS, diagram, inline, loadText, measure, parse, type Block } from './rules';
 
 interface Labels {
   partTitle: string; cut: string;
@@ -28,7 +28,8 @@ interface Labels {
   ticks?: { section: string; title: string; items: string[] };
   ship: { section: string; more: string; rulesHeading: string };
   icons: Record<string, string>;
-  setup: { title: string; sub: string; rulesHeading: string; secretAfter: number; secretFrom: string };
+  setup: { title: string; sub: string; rulesHeading: string; firstGame: string };
+  turn: { section: string };
 }
 const L = JSON.parse(fs.readFileSync(path.join(HERE, 'text/memo-ships.json'), 'utf8')) as Labels;
 
@@ -160,6 +161,10 @@ const CSS = `${TEXT_CSS}
 .me-li{position:relative;padding-left:4.6mm}
 .me-li+.me-li,.me-sub+.me-li{margin-top:calc(var(--a) * .5)}
 .me-mk{position:absolute;left:0;top:0;font-weight:800;color:var(--h)}
+.me-li.me-step{padding-left:calc(var(--lh) + 1.5mm)}
+.me-tnum{position:absolute;left:0;top:0;display:block;width:var(--lh);height:var(--lh)}
+.me-li.me-first{background:var(--c);border:.3mm solid var(--lb);border-radius:1.5mm;padding:1.25mm 1.8mm 1.25mm calc(var(--lh) + 3.4mm)}
+.me-first .me-tnum{left:1.6mm;top:1.25mm}
 .me-bu{position:absolute;left:1.2mm;top:calc(var(--lh) / 2 - .55mm);width:1.1mm;height:1.1mm;border-radius:50%;background:var(--h)}
 .me-sub{margin:calc(var(--a) * .4) 0 0 4.6mm;padding-left:2.2mm;border-left:.5mm solid var(--l)}
 .me-sub .me-li{padding-left:3.4mm}
@@ -194,6 +199,7 @@ const CSS = `${TEXT_CSS}
 .su-li{position:relative;padding-left:calc(var(--lh) + 2.2mm)}
 .su-li+.su-li{margin-top:var(--a)}
 .su-sub{margin:calc(var(--a) * .5) 0 0;padding-left:2.4mm;border-left:.5mm solid var(--l)}
+.su-sp+.su-sp{margin-top:calc(var(--a) * .4)}
 .su-dg{display:flex;justify-content:center;margin-top:var(--g)}
 .su-note{margin-top:var(--g);padding:1.6mm 2.6mm 1.8mm}
 .su-note i{font-style:italic}
@@ -258,6 +264,15 @@ function sectionHtml(ctx: Ctx, s: Section, pal: Pal, i: number, fs: number): str
   let val = parts.join('');
   if (L.ticks && s.key === L.ticks.section)
     val = `<div class="me-split"><div class="me-main">${val}</div><div class="me-tk"><div class="me-tkt" ${IN}>${esc(L.ticks.title)}</div><div class="me-tkr">${L.ticks.items.map((t, j) => `<div class="me-tc">${cellSvg(`@P-tick${j}`, pal.look)}<div ${IN}>${esc(t)}</div></div>`).join('')}</div></div></div>`;
+  // the team's turn: the numbers of its steps in discs, the first step — the Powder — on a chip (it was forgotten at the
+  // table: the feedback of the live games, docs/progress/pravila.md)
+  if (s.key === L.turn.section) {
+    let k = 0;
+    val = val.replace(/<div class="me-li"([^>]*)><span class="me-mk">(\d+)\.<\/span>(.*?)<\/div>/gs, (_, a: string, n: string, body: string) => k++ === 0
+      ? `<div class="me-li me-step me-first" data-plate="@P-first">${discSvg(n, pal, `@P-tn${n}`, 'me-tnum')}<div${a.replace('@P-panel', '@P-first')}>${body}</div></div>`
+      : `<div class="me-li me-step">${discSvg(n, pal, `@P-tn${n}`, 'me-tnum')}<div${a}>${body}</div></div>`);
+    if (!k) throw new Error(`memo.md: «${L.turn.section}» has no numbered steps`);
+  }
   if (s.key === L.ship.section) val = `<div class="me-ship" data-plate="@P-ship">${val.replace(/data-in="@P-panel"/g, 'data-in="@P-ship"')}</div>`;
   // the name: as many words as fit beside the icon, the rest under it in the whole column («ХОД / ПРОТИВНИКА»)
   const words = inline(ctx, s.key).split(' '), size = keyPt(fs);
@@ -385,8 +400,10 @@ export async function build(ctx: Ctx): Promise<Part[]> {
 
   // «Мой корабль»: the ship's line of rules.md «Особенности кораблей», word for word, and «подробно — на планшете»
   const rules = parse(loadText('rules.md'));
-  const from = rules.findIndex(b => b.kind === 'h2' && b.text === L.ship.rulesHeading);
-  const until = rules.findIndex((b, i) => i > from && b.kind === 'h2');
+  const isHead = (b: Block) => b.kind === 'h2' || b.kind === 'h3';
+  const from = rules.findIndex(b => isHead(b) && 'text' in b && b.text === L.ship.rulesHeading);
+  if (from < 0) throw new Error(`rules.md: no heading «${L.ship.rulesHeading}»`);
+  const until = rules.findIndex((b, i) => i > from && isHead(b));
   const shipLines = rules.slice(from, until).filter((b): b is Extract<Block, { kind: 'li' }> => b.kind === 'li');
   const lineOf = (name: string) => {
     const hit = shipLines.filter(l => l.text.includes(name));
@@ -423,19 +440,26 @@ export async function build(ctx: Ctx): Promise<Part[]> {
   }
   console.log(`02-pamyatki: оборот «${L.back.title}» — ${backFit.fs} pt`);
 
-  // the setup sheet: rules.md «Подготовка» word for word, the secret placement (Q32) after its item, the scheme, the first game
-  const sFrom = rules.findIndex(b => b.kind === 'h2' && b.text === L.setup.rulesHeading);
-  const sUntil = rules.findIndex((b, i) => i > sFrom && b.kind === 'h2');
+  // the setup sheet: rules.md «Подготовка» word for word — its numbered items with their sub-items (the battle scheme,
+  // the secret placement, what each component is for), the scheme of the ships, the first game
+  const sFrom = rules.findIndex(b => isHead(b) && 'text' in b && b.text === L.setup.rulesHeading);
+  if (sFrom < 0) throw new Error(`rules.md: no heading «${L.setup.rulesHeading}»`);
+  const sUntil = rules.findIndex((b, i) => i > sFrom && isHead(b));
   const setup = rules.slice(sFrom + 1, sUntil);
-  const clar = rules.flatMap(b => (b.kind === 'add' ? b.body : [])).find((b): b is Extract<Block, { kind: 'li' }> => b.kind === 'li' && b.text.startsWith(L.setup.secretFrom));
-  if (!clar) throw new Error(`rules.md: no clarification starting «${L.setup.secretFrom}»`);
-  const secret = clar.text.replace(/\s*\(Q\d+\)/g, '');
   const sPal = backPal;
   const sItems: string[] = [];
+  let subs: string[] = [];
+  const closeItem = () => { if (subs.length) { sItems[sItems.length - 1] = sItems[sItems.length - 1].replace(/<\/div>$/, `<div class="su-sub" ${IN}>${subs.join('')}</div></div>`); subs = []; } };
   for (const b of setup) {
+    if (b.kind === 'li' && b.mark === SUB) {
+      if (!sItems.length || !sItems[sItems.length - 1].startsWith('<div class="su-li">')) throw new Error(`rules.md «${L.setup.rulesHeading}»: a sub-item must follow a numbered item`);
+      subs.push(`<p class="me-p su-sp">${inline(ctx, b.text)}</p>`);
+      continue;
+    }
+    closeItem();
     if (b.kind === 'li') {
       const n = b.mark.replace('.', '');
-      sItems.push(`<div class="su-li">${discSvg(n, sPal, `@P-n${n}`, 'su-num')}<div ${IN}>${inline(ctx, b.text)}</div>${b.mark === `${L.setup.secretAfter}.` ? `<div class="su-sub" ${IN}>${inline(ctx, secret)}</div>` : ''}</div>`);
+      sItems.push(`<div class="su-li">${discSvg(n, sPal, `@P-n${n}`, 'su-num')}<div ${IN}>${inline(ctx, b.text)}</div></div>`);
     } else if (b.kind === 'diagram') {
       // the scheme of rules.ts: each ship's name inside its own box, the other words on the panel
       let k = 0;
@@ -443,10 +467,14 @@ export async function build(ctx: Ctx): Promise<Part[]> {
         .replace(/(<rect data-plate="(@P-dg\d+)"[^>]*\/>)<text /g, '$1<text data-in="$2" ').replace(/<text (?!data-in)/g, `<text ${IN} `)
         .replace(/<span>/g, `<span ${IN}>`);
       sItems.push(`<div class="su-dg">${dg}</div>`);
-    } else if (b.kind === 'note') sItems.push(`<div class="su-note" data-plate="@P-note">${b.body.map(x => x.kind === 'p' ? `<p class="me-p" data-in="@P-note">${inline(ctx, x.text)}</p>` : '').join('')}</div>`);
+    } else if (b.kind === 'note') {
+      // «Первая партия?» — on every memo's back already («ПЕРВАЯ ПАРТИЯ»); the setup sheet has no room for it since the
+      // sub-items came in (the battle scheme, the secret placement, what each component is for)
+      if (!back.sections.some(x => x.key.toLowerCase() === L.setup.firstGame.toLowerCase())) throw new Error(`memo.md: the back needs «${L.setup.firstGame}» — the setup sheet leaves it out`);
+    }
     else throw new Error(`rules.md «${L.setup.rulesHeading}»: «${b.kind}» is not expected on the setup sheet`);
   }
-  if (!setup.some(b => b.kind === 'li' && b.mark === `${L.setup.secretAfter}.`)) throw new Error(`rules.md «${L.setup.rulesHeading}»: no item ${L.setup.secretAfter}`);
+  closeItem();
   const sInner = sItems.join('');
   const sFit = await fit(ctx, 'the setup sheet', PANEL_ROOM(BAND.setup), 3, (fs, g) => flowDiv(sInner, sPal, fs, g), SETUP_SIZES);
   const sBand = plainBand(L.setup.title, L.setup.sub, BAND.setup, sPal);

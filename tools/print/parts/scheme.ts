@@ -30,6 +30,7 @@ export const SCHEME_FILE = '04b-skhema-boya';
 
 interface SchemeText {
   partTitle: string; title: string; tag: string; lead: string; phase: { title: string; sub: string; steps: string[] }; company: string; pirates: string;
+  turn: { title: string; sub: string; steps: [string, string][] };
   diag: string; joint: string[]; seaDeck: { title: string; lines: string[] }; seaCard: { title: string; lines: string[] };
   effects: { title: string; cards: string[] }; long: { title: string; text: string };
 }
@@ -404,6 +405,14 @@ export const SCHEME_CSS = `
 .sc-abs{position:absolute}
 .sc-lead{font:italic 500 9.5pt/1.22 Alegreya,serif;color:#3f2f1c}
 .sc-joint{font:500 9pt/1.2 'Alegreya Sans',sans-serif;color:${INKC}}
+.sc-turn{font:500 9pt/1.22 'Alegreya Sans',sans-serif;color:${INKC}}
+.sc-turn-h{display:flex;justify-content:space-between;align-items:baseline;font:700 10.5pt/1.2 Alegreya,serif;margin-bottom:.6mm}
+.sc-turn-h span{font:400 8.5pt/1.2 'Alegreya Sans',sans-serif;color:#6a5536}
+.sc-ts{display:flex;align-items:center;gap:1.8mm;padding:.75mm 1.2mm;border-radius:1mm}
+.sc-ts b{font:700 9.5pt/1.2 Alegreya,serif}
+.sc-ts.sc-first{background:#efd9a6}
+.sc-ts.sc-first b{font-size:11pt}
+.sc-tn{flex:none;width:4.6mm;height:4.6mm;border-radius:50%;background:#7a5a22;color:#fbf3e0;font:800 8.5pt/4.6mm 'Alegreya Sans',sans-serif;text-align:center}
 .sc-joint b{font:700 9.5pt/1.2 Alegreya,serif;display:block}
 .sc-long{font:italic 500 8.4pt/1.22 Alegreya,serif;color:#2c2016;text-align:center;text-wrap:balance;hyphens:manual}
 .sc-long-h{font:800 9.5pt/1.2 'Alegreya SC',serif;letter-spacing:.06em;color:${INKC};text-align:center;font-style:normal;margin-bottom:.5mm}
@@ -427,9 +436,13 @@ async function schemePage(ctx: Ctx): Promise<string> {
   const lead = `<div class="sc-lead">${esc(S.lead)}</div>`;
   const joint = `<div class="sc-joint"><b>${esc(S.joint[0])}</b>${S.joint.slice(1).map(l => `<div>${esc(l)}</div>`).join('')}</div>`;
   const long = `<div class="sc-long"><div class="sc-long-h">${esc(S.long.title)}</div>${esc(S.long.text)}</div>`;
-  const jointW = tw - 12, longW = COL.w - 7;
+  // the order of the team's turn, its first step — the Powder — marked: at the table the Powder and the sea card were
+  // forgotten (the feedback of the live games, docs/progress/pravila.md); the same four steps as rules.md «Ход команды»
+  const turn = `<div class="sc-turn"><div class="sc-turn-h">${esc(S.turn.title)}<span>${esc(S.turn.sub)}</span></div>`
+    + S.turn.steps.map(([name, what], i) => `<div class="sc-ts${i === 0 ? ' sc-first' : ''}"><span class="sc-tn">${i + 1}</span><div><b>${esc(name)}</b> ${esc(what)}</div></div>`).join('') + `</div>`;
+  const jointW = tw - 12, longW = COL.w - 7, turnW = tw;
   // the lead keeps clear of the cartouche's corner flourishes: 1 mm further in
-  const [hLead, hJoint, hLong] = await heights(ctx, [{ html: lead, w: tw - 1 }, { html: joint, w: jointW }, { html: long, w: longW }]);
+  const [hLead, hJoint, hLong, hTurn] = await heights(ctx, [{ html: lead, w: tw - 1 }, { html: joint, w: jointW }, { html: long, w: longW }, { html: turn, w: turnW }]);
 
   const svg: string[] = [], html: string[] = [], calm: Rect[] = [];
   // the title slip: «Схема боя», the tag, the lead
@@ -442,8 +455,13 @@ async function schemePage(ctx: Ctx): Promise<string> {
   // the phase of the round
   const ph = phaseSvg(tb.y + tb.h + 3.6);
   svg.push(ph.svg); calm.push(ph.box);
+  // the team's turn
+  const ub = { x: COL.x, y: ph.box.y + ph.box.h + 3.6, w: COL.w, h: hTurn + 2 * 2.6 };
+  svg.push(slip('turn', ub));
+  html.push(`<div class="sc-abs" data-in="turn" data-name="ход команды" style="left:${r(ub.x + pad)}mm;top:${r(ub.y + 2.6)}mm;width:${r(turnW)}mm">${turn}</div>`);
+  calm.push(ub);
   // the joint volley
-  const jb = { x: COL.x, y: ph.box.y + ph.box.h + 3.6, w: COL.w, h: hJoint + 2 * 2.6 };
+  const jb = { x: COL.x, y: ub.y + ub.h + 3.6, w: COL.w, h: hJoint + 2 * 2.6 };
   svg.push(slip('joint', jb));
   svg.push(ico('guns', jb.x + 6.8, jb.y + jb.h / 2, 8.4, 'joint-icon'));
   html.push(`<div class="sc-abs" data-in="joint" data-name="совместный залп" style="left:${r(jb.x + pad + 9)}mm;top:${r(jb.y + 2.6)}mm;width:${r(jointW)}mm">${joint}</div>`);
@@ -466,8 +484,9 @@ async function schemePage(ctx: Ctx): Promise<string> {
   const chart = chartSvg({
     report, style: 'plain', w: PAGE.w, h: PAGE.h, center: [0, 0], mmPerDeg: VIEW.mmPerDeg, anchor: VIEW.anchor, inset: VIEW.inset, seed: 11,
     calm, avoid: [courses],
-    roses: [{ x: 41, y: 146, r: 12 }],
-    ships: [{ x: 30, y: 118, s: 0.6 }]
+    // the compass rose in the free chart between the joint volley and the lasting effects (none if there is no room)
+    roses: lb.y - (jb.y + jb.h) >= 30 ? [{ x: 41, y: (lb.y + jb.y + jb.h) / 2, r: 12 }] : [],
+    ships: []
   });
   const jpg = await rasterJpeg(ctx.browser, 'scheme-chart', chart, PAGE.w, PAGE.h, ctx.opts.draft ? 150 : 240);
   // the chart (the sheet with its frame) and the torn edge's outline for check-layout: everything else lies inside it
