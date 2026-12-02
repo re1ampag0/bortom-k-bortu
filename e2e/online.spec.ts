@@ -1,0 +1,90 @@
+// A network game of four people (online-fixes): «Первая партия», a person at each ship. The Company sees the Powder of
+// its turn under the banner «Ваш ход»; a reload of a player opens no blocking window at the others; «Спустить флаг» in
+// one's own turn is a vote the ally sees and answers. Screenshots go to e2e-shots/online/ (replaced on every run).
+import { expect, test, type Browser, type Page } from '@playwright/test';
+
+const SERVER = 'http://localhost:8090/bortom-k-bortu/';
+const SHOTS = 'e2e-shots/online';
+
+async function tab(browser: Browser, url: string, width = 1366, height = 660): Promise<Page> {
+  const context = await browser.newContext({ viewport: { width, height } });
+  const page = await context.newPage();
+  await page.goto(url);
+  return page;
+}
+
+async function join(browser: Browser, code: string, name: string, query: string, width?: number, height?: number): Promise<Page> {
+  const p = await tab(browser, `${SERVER}?room=${code}&${query}`, width, height);
+  await p.getByTestId('net-name').fill(name);
+  await p.getByTestId('net-join').click();
+  await expect(p.getByTestId('room')).toBeVisible();
+  return p;
+}
+
+/** «Ход окончен», with «Закончить ход?» (no Volley given) and «Без Планов» when they come. */
+async function endTurn(page: Page) {
+  await page.locator('[data-testid="end-turn"]:visible').click();
+  for (const id of ['confirm-yes', 'no-plans']) {
+    const x = page.locator(`[data-testid="${id}"]:visible`);
+    if (await x.isVisible({ timeout: 1500 }).catch(() => false)) await x.click();
+  }
+}
+
+test('four people: the Powder of the turn in words, a reload opens no window, a vote to give up in one\'s own turn', async ({ browser }) => {
+  const a = await tab(browser, `${SERVER}?speed=instant`);
+  await a.getByTestId('quick-net').click();
+  await a.getByTestId('net-name').fill('Аня');
+  await a.getByTestId('net-create').click();
+  await expect(a.getByTestId('room')).toBeVisible();
+  const code = (await a.getByTestId('room-code').textContent())!.trim();
+  const b = await join(browser, code, 'Боря', 'speed=instant', 430, 740);
+  // Вера plays at the normal speed: the clip «turn» of the animation layer draws her banner
+  const c = await join(browser, code, 'Вера', '');
+  const d = await join(browser, code, 'Гоша', 'speed=instant', 390, 844);
+  await a.getByRole('button', { name: 'Первая', exact: true }).click();
+  await a.getByText('Ещё', { exact: true }).click();
+  await a.getByTestId('room-seed').fill('2');
+  await a.getByTestId('sit-Ж').click();
+  await b.getByTestId('sit-М').click();
+  await c.getByTestId('sit-И').click();
+  await d.getByTestId('sit-Г').click();
+  await expect(a.getByTestId('seat-Г')).toContainText('Гоша');
+  await expect(a.getByTestId('room-seed')).toHaveValue('2');
+  await a.getByTestId('room-start').click();
+  await a.getByTestId('placement-done').click();
+  await c.getByTestId('placement-done').click();
+  for (const p of [a, b, c, d]) await expect(p.getByTestId('game')).toBeVisible();
+
+  // «Перестроение» says what it does
+  await expect(a.locator('.btn.cmd.regroup:visible')).toHaveAttribute('data-tip', /местами/);
+
+  // The Pirates end the turn; at the start of the Company's turn Вера reads how much Powder came into her Hold
+  await expect(a).toHaveTitle(/● Ваш ход/);
+  await endTurn(a);
+  await endTurn(b);
+  await expect(c.locator('.fx-layer .tag.turn-powder')).toHaveText('+3 Пороха в ваш Трюм', { timeout: 30_000 });
+  await c.screenshot({ path: `${SHOTS}/laptop-1-company-powder.png` });
+  await expect(c.locator('.status')).toContainText('выберите карту или действие', { timeout: 30_000 });
+
+  // Вера reloads the page: she is back at her seat; Аня (the creator of the room) gets no window «… вне игры»
+  await c.reload();
+  await expect(c.getByTestId('game')).toBeVisible();
+  await expect(c.getByTestId('game')).toHaveAttribute('data-bottom', 'КОМПАНИЯ');
+  await expect(c).toHaveTitle(/● Ваш ход/);
+  await a.waitForTimeout(2000);
+  await expect(a.getByTestId('friend-left')).toHaveCount(0);
+
+  // Вера gives up in her own turn: she sees her vote, Гоша is asked and agrees — the Pirates win
+  await c.locator('[data-testid="settings-btn"]:visible').click();
+  await c.getByTestId('concede').click();
+  await c.getByRole('button', { name: 'Спустить флаг', exact: true }).click();
+  await expect(c.getByTestId('concede-wait')).toBeVisible();
+  await expect(d.getByTestId('concede-ask')).toBeVisible();
+  await c.screenshot({ path: `${SHOTS}/laptop-2-concede-wait.png` });
+  await d.screenshot({ path: `${SHOTS}/phone-3-concede-ask.png` });
+  await d.getByTestId('concede-ask').getByRole('button', { name: 'Сдаться', exact: true }).click();
+  for (const p of [a, b, c, d]) {
+    await expect(p.getByTestId('end-screen')).toBeVisible({ timeout: 15_000 });
+    await expect(p.getByTestId('victory-ribbon')).toHaveText('Победа Пиратов');
+  }
+});

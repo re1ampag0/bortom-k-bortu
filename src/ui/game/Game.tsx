@@ -728,6 +728,8 @@ export function Game({
     setSheet({ k: 'card', seat: code, code: `${code}-Л` });
   };
 
+  // online-fixes: nobody used «Перестроение» at the table — the button says what it does
+  const REGROUP_TIP = 'Поменять свои корабли местами (раз в ход): цели напротив и по диагонали поменяются';
   const regroupBtn = (side: Side): Btn | null => cached(`regroup:${side}`, engineDeps, () => regroupNow(side));
   const regroupNow = (side: Side): Btn | null => {
     if (side !== bottom) return null;
@@ -736,9 +738,9 @@ export function Game({
     const r = myTurn ? tryAction(s, { type: 'regroup', side }, data) : null;
     const freeShip = Object.values(s.ships).some((x) => x.side === side && hasAbility(data, x, ABILITY.fasterThanWind));
     const cost = r?.ok ? r.events.filter((e) => e.type === 'powderSpent').reduce((n, e) => n + (e.type === 'powderSpent' ? e.amount : 0), 0) : freeShip ? 0 : data.rules.regroupCost;
-    if (!r) return { key: 'regroup', label: cost ? `Перестроение · ${cost} П` : 'Перестроение · бесплатно', short: `Перестроение · ${cost}`, disabled: 'Только в свой ход', onClick: () => {} };
+    if (!r) return { key: 'regroup', label: cost ? `Перестроение · ${cost} П` : 'Перестроение · бесплатно', short: `Перестроение · ${cost}`, tip: REGROUP_TIP, disabled: 'Только в свой ход', onClick: () => {} };
     // A5: «Перестроение · бесплатно» while it costs nothing, else the price with a keg; the phone keeps «· N»
-    return { key: 'regroup', label: cost ? `Перестроение · ${cost} П` : 'Перестроение · бесплатно', short: `Перестроение · ${cost}`, disabled: r.ok ? null : r.reason, onClick: () => act({ type: 'regroup', side }) };
+    return { key: 'regroup', label: cost ? `Перестроение · ${cost} П` : 'Перестроение · бесплатно', short: `Перестроение · ${cost}`, tip: REGROUP_TIP, disabled: r.ok ? null : r.reason, onClick: () => act({ type: 'regroup', side }) };
   };
 
   /** «Совместный залп»: the ally whose Volley at the first target gets +N this turn, and the full text of it (on its «Залп»). */
@@ -876,6 +878,9 @@ export function Game({
         dock = (
           <OfferPanel title={`Предложено: «${cardByCode(data, mine.card).name}» для Залпа корабля ${nick(mine.to)}`} onWithdraw={() => net.unoffer(mine.from)} />
         );
+      } else {
+        // A vote «Спустить флаг» in one's own turn: «Вы предложили сдаться» / «Союзник предлагает сдаться» (null otherwise)
+        dock = netDock(net, mySeats, bottom, nick);
       }
     }
   } else if (net && !s.winner) {

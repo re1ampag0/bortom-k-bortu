@@ -146,7 +146,7 @@ test('two tabs: a room by its code, a Volley and a Reaction, a reload brings the
   // PR #84 turns the peer-disconnect notice into an explicit modal. A reconnect does not dismiss it for the user.
   const left = a.getByTestId('friend-left');
   if (await left.isVisible()) {
-    await expect(left).toContainText('Друг вернулся в игру');
+    await expect(left).toContainText('Боря снова в игре');
     await left.getByRole('button', { name: 'Продолжить', exact: true }).click();
     await expect(left).toHaveCount(0);
   }
