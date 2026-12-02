@@ -97,3 +97,42 @@ test('four people: the Powder of the turn in words, a reload opens no window, a 
     await expect(p.getByTestId('victory-ribbon')).toHaveText('Победа Пиратов');
   }
 });
+
+test('a person and three bots: after «Жемчужина» sank, the badge of her captain is on the ally «Месть»', async ({ browser }) => {
+  test.setTimeout(300_000);
+  const a = await tab(browser, `${SERVER}?speed=instant`);
+  await a.getByTestId('quick-net').click();
+  await a.getByTestId('net-name').fill('Аня');
+  await a.getByTestId('net-create').click();
+  await expect(a.getByTestId('room')).toBeVisible();
+  await a.getByText('Ещё', { exact: true }).click();
+  await a.getByTestId('room-seed').fill('3');
+  await a.getByTestId('sit-Ж').click();
+  await expect(a.getByTestId('room-seed')).toHaveValue('3');
+  await a.getByTestId('room-start').click();
+  await a.getByTestId('placement-done').click();
+  await expect(a.getByTestId('game')).toBeVisible();
+  await expect(a.getByTestId('captain-Ж')).toContainText('Капитан «Жемчужины» на борту');
+  // Аня only ends her turns and skips Reactions: the bots of the Company sink «Жемчужина»
+  const deadline = Date.now() + 240_000;
+  for (;;) {
+    expect(Date.now(), '«Жемчужина» did not sink').toBeLessThan(deadline);
+    const drown = a.getByRole('button', { name: 'Нет: утонуть' });
+    if (await drown.isVisible().catch(() => false)) await drown.click().catch(() => {});
+    if (await a.locator('[data-testid="plank-Ж"][data-sunk], [data-fx-ship="Ж"].sunk').count()) break;
+    const skip = a.locator('[data-testid="skip-reaction"]:visible');
+    if (await skip.isVisible().catch(() => false)) await skip.click().catch(() => {});
+    const end = a.locator('[data-testid="end-turn"]:visible:not([aria-disabled="true"])');
+    if (await end.isVisible().catch(() => false)) {
+      await end.click().catch(() => {});
+      for (const id of ['confirm-yes', 'no-plans']) {
+        const x = a.locator(`[data-testid="${id}"]:visible`);
+        if (await x.isVisible({ timeout: 500 }).catch(() => false)) await x.click().catch(() => {});
+      }
+    }
+    await a.waitForTimeout(200);
+  }
+  await expect(a.getByTestId('captain-М')).toContainText('Капитан «Жемчужины» на борту');
+  await expect(a.getByTestId('captain-Ж')).toHaveCount(0);
+  await a.screenshot({ path: `${SHOTS}/laptop-4-captain-on-ally.png` });
+});

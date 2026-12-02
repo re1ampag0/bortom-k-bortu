@@ -1189,7 +1189,8 @@ export function Game({
       reactionWait={cached(`wait:${x.code}`, [waitNote?.line, waitNote?.who, waitTarget === x.code], () =>
         waitNote && waitTarget === x.code ? <ReactionWaitPanel line={waitNote.line} who={waitNote.who} /> : undefined)}
       ship={x}
-      captainOnBoard={x.code===seat&&mySeats.includes(x.code)}
+      captainOnBoard={mySeats.includes(seat)&&(x.code===seat?!tableView.ships[seat]?.sunk:!!tableView.ships[seat]?.sunk&&x.side===tableView.ships[seat].side&&!x.sunk)}
+      captainOf={seat}
       own={x.side === bottom}
       selected={x.side === bottom && x.code === seat && tabs.length > 1}
       awaiting={decidingSeats.includes(x.code) && !botSeat(x.code) && !(net && d?.kind === 'turn' && net.ready.includes(x.code))}

@@ -289,7 +289,7 @@ export function ReactionWaitPanel({ line, who }: { line: string; who: string }) 
 export function JackPanel({ s, data, ship, onAct }: { s: GameState; data: GameData; ship: string; onAct: (a: Action) => void }) {
   const legend = cardByCode(data, `${ship}-Л`);
   return (
-    <DecisionSheet title={legend.name} sub={`${nick(data, ship)} тонет! ${legend.big}. Стоимость ${powderWord(legend.cost)}.`}
+    <DecisionSheet title={legend.name} sub={`${nick(data, ship)} тонет! Сыграйте Легенду — и корабль ${legend.big}. Стоимость ${powderWord(legend.cost)}.`}
       hold={{powder: s.teams[s.ships[ship].side].powder, cap: data.econ.cap}} testid="jack-panel"
       actions={<DecisionActions
         cancel={<button className="btn" onClick={() => onAct({type: 'jack', play: false})}>Нет: утонуть</button>}
