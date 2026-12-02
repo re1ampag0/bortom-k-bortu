@@ -889,7 +889,8 @@ export const STRIP = { w: 190, h: 31.5, gap: 9 };
  *  ship's letter in a brass-rimmed medallion like the track markers; two parchment panels of one height with brass edges
  *  and a 2.5 mm gap, «Осталось карт» (6 … 0) and «Реакций сыграно» (0 … 3), the cells centred under their title. Nothing,
  *  shadows included, comes closer than 3 mm to the dashed line. The words are HTML boxes from parts/tokens-art.ts. */
-export function counterStripsPage(head: string, foot: string): PageSpec {
+/** note — how to keep the counters, on a slip under the strips (empty: none) */
+export function counterStripsPage(head: string, foot: string, note = ''): PageSpec {
   const Wp = 210, Hp = 297, x0 = (Wp - STRIP.w) / 2, y0 = 34, out: string[] = [], html: string[] = [], SAFE = 3, CP = 14, GAP = 2.5;
   const medal = { x: x0 + SAFE, s: 14 }, px0 = medal.x + medal.s + 2.5, px1 = x0 + STRIP.w - SAFE - 0.5, ph = 24.4, pt0 = 3.2;
   const need = (n: number) => (n - 1) * CP + C + 2 * PAD, room = px1 - px0 - GAP, extra = room - need(7) - need(4);
@@ -927,6 +928,11 @@ export function counterStripsPage(head: string, foot: string): PageSpec {
       x += p.w + GAP;
     }
   });
+  if (note) {
+    const ny = y0 + data.ships.length * (STRIP.h + STRIP.gap) + 1, nh = 17;
+    out.push(`<rect data-plate="strip-note" x="${x0}" y="${r(ny)}" width="${STRIP.w}" height="${nh}" rx="1.6" fill="${GROUND_LIGHT}" stroke="#b89a5e" stroke-width=".3"/>`);
+    html.push(`<div data-in="strip-note" style="position:absolute;left:${r(x0 + 4)}mm;top:${r(ny + 3)}mm;width:${STRIP.w - 8}mm;font:500 10pt/4.3mm Alegreya,serif;color:#2c2016">${note}</div>`);
+  }
   return { html: `<style>${V2_CSS}</style>${head}<svg class="v2-svg" style="width:210mm;height:297mm" viewBox="0 0 ${Wp} ${Hp}">${out.join('\n')}</svg>${html.join('')}${foot}` };
 }
 /** the light parchment of the strips: the ground of the holds on sheet 04, page 1 */

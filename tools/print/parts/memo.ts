@@ -200,7 +200,8 @@ const CSS = `${TEXT_CSS}
 .su-li+.su-li{margin-top:var(--a)}
 .su-sub{margin:calc(var(--a) * .5) 0 0;padding-left:2.4mm;border-left:.5mm solid var(--l)}
 .su-sp+.su-sp{margin-top:calc(var(--a) * .4)}
-.su-dg{display:flex;justify-content:center;margin-top:var(--g)}
+/* the scheme a little smaller on the setup sheet: the sub-items of «Подготовка» need the room (labels stay ≥ 7 pt) */
+.su-dg{display:flex;justify-content:center;margin-top:var(--g);zoom:.78}
 .su-note{margin-top:var(--g);padding:1.6mm 2.6mm 1.8mm}
 .su-note i{font-style:italic}
 ${DIAGRAM_CSS}

@@ -215,7 +215,7 @@ const TXT = JSON.parse(fs.readFileSync(path.join(HERE, 'text/tokens.json'), 'utf
   powder: string; fire: string; markers: string; underwaterCaption: string; underwaterFold: string; underwater: { title: string; lines: string[] };
   page: string; holdCells: { regroup: string[]; joint: string[] };
   marksPage: { title: string; lead: string; ships: string; marks: string; uses: string[]; sweep: string };
-  strips: { title: string; lead: string };
+  strips: { title: string; lead: string; how: string[] };
 };
 /** the two sides of the dive token (text/boards.json → frame): the words of each side moved here from the Dutchman's board
  *  (boards v7, item 3) — the face «Под водой», the back «Всплыл» */
@@ -628,7 +628,8 @@ function pages(ctx: Ctx, pics: Record<string, string> | null, strips: boolean, d
 
   const out: PageSpec[] = [{ html: page1 }, { html: page2 }];
   // concept B with the counters off the board: the four strips «Осталось карт» / «Реакций сыграно» (cut along the lines)
-  if (strips) out.push(counterStripsPage(head('tk3h', TXT.strips.title, TXT.strips.lead, page(3)), foot(3, of)));
+  // how to keep the counters: the newcomer did not find where they start and when they go back (docs/progress/pravila.md)
+  if (strips) out.push(counterStripsPage(head('tk3h', TXT.strips.title, TXT.strips.lead, page(3)), foot(3, of), TXT.strips.how.map(l => `<div>${esc(l).replace(/^([^:]+:)/, '<b>$1</b>')}</div>`).join('')));
   return out;
 }
 /** the sheets of part 04: a dry run collects the words to measure, the browser measures them, then the real run */
