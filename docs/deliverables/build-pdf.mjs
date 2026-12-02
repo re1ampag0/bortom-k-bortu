@@ -57,8 +57,8 @@ function toHtml(md) {
 }
 
 const css = `
-@page { size: A4; margin: 12mm 13mm; }
-body { font-family: 'Noto Sans', 'DejaVu Sans', Arial, sans-serif; font-size: 9.4pt; line-height: 1.3; color: #1d1b18; margin: 0; }
+@page { size: A4; margin: 10mm 12mm; }
+body { font-family: 'Noto Sans', 'DejaVu Sans', Arial, sans-serif; font-size: 9.1pt; line-height: 1.28; color: #1d1b18; margin: 0; }
 h1 { font-size: 15pt; margin: 0 0 3pt; color: #6b2414; }
 h2 { font-size: 11pt; margin: 8pt 0 3pt; color: #6b2414; border-bottom: 1px solid #d9c9a8; padding-bottom: 1pt; }
 h3 { font-size: 10pt; margin: 6pt 0 2pt; }
