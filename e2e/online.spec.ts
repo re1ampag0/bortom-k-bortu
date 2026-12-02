@@ -61,7 +61,11 @@ test('four people: the Powder of the turn in words, a reload opens no window, a 
   // The Pirates end the turn; at the start of the Company's turn Вера reads how much Powder came into her Hold
   await expect(a).toHaveTitle(/● Ваш ход/);
   await endTurn(a);
-  await endTurn(b);
+  // Боря sails «Месть»: «Ход окончен» asks him about his Volley, never about the Plans of Аня's «Жемчужина»
+  await b.locator('[data-testid="end-turn"]:visible').click();
+  const yes = b.locator('[data-testid="confirm-yes"]:visible');
+  if (await yes.isVisible({ timeout: 1500 }).catch(() => false)) await yes.click();
+  await expect(b.getByTestId('plans-panel')).toHaveCount(0);
   await expect(c.locator('.fx-layer .tag.turn-powder')).toHaveText('+3 Пороха в ваш Трюм', { timeout: 30_000 });
   await c.screenshot({ path: `${SHOTS}/laptop-1-company-powder.png` });
   await expect(c.locator('.status')).toContainText('выберите карту или действие', { timeout: 30_000 });

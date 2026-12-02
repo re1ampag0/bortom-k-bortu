@@ -601,7 +601,7 @@ export function PlansPanel({ s, data, seat, onDone, onCancel }: { s: GameState; 
           disabled:null,onClick:()=>onDone(picks)}} />}>
       <div className="plans-count">в руке {holder.hand.length} → {holder.hand.length-picks.length}, в закромах {holder.plans.length+picks.length} из {data.rules.plansMax}</div>
       <div className="plans-vault" aria-label="Закрома"><i className="vault-lid"/><div className="vault-slots">{Array.from({length:data.rules.plansMax},(_,i)=><span key={i} className={i<holder.plans.length+picks.length?'occupied':''}>{i<holder.plans.length+picks.length?<b dangerouslySetInnerHTML={{__html:PLAN_LOCK}}/>:i===0?'I':'II'}</span>)}</div><b className="vault-title">Закрома</b></div>
-      <div className="plans-added">{picks.length} {picks.length===1?'карта':picks.length<5?'карты':'карт'} в План</div>
+      <div className="plans-added">{picks.length} {picks.length===1?'карта':picks.length>1&&picks.length<5?'карты':'карт'} в План</div>
       <div className="choice-cards">
         {holder.hand.map((card) => (
           <HandCard

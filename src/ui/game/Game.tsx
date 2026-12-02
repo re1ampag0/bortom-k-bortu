@@ -650,7 +650,8 @@ export function Game({
         return;
       }
     }
-    const pearl = Object.values(s.ships).find((x) => x.side === bottom && hasAbility(data, x, ABILITY.madPlan));
+    // By network only the player of «Жемчужина» chooses her Plans (the server takes them only from her seat)
+    const pearl = Object.values(s.ships).find((x) => x.side === bottom && hasAbility(data, x, ABILITY.madPlan) && (!net || mySeats.includes(x.code)));
     if (pearl && pearl.hand.length > 0 && pearl.plans.length < data.rules.plansMax) {
       setMode({ k: 'plans', seat: pearl.code });
       return;
