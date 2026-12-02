@@ -1,7 +1,7 @@
 // The print-and-play set: HTML → PDF with Chromium (docs/tasks/print-kit.md, stage А).
 //   npm run print [-- --only 05,07] [--glass type|ship] [--index on|off] [--backs 1|2|3] [--draft] [--no-art]
 //                 [--draft-art] [--back-shift-x mm] [--back-shift-y mm] [--no-samples] [--check] [--check-pdf] [--board a|b]
-//                 [--counters board|strip] [--tokens old|new] [--test-set]
+//                 [--counters board|strip|none] [--tokens old|new] [--test-set]
 //   --test-set: only the parts of the test set without card backs (test-set.ts) and out/print/test/; the full build writes it too
 // Writes out/print/*.pdf and the sample pictures out/print/obrazcy/. See tools/print/README.md.
 import path from 'node:path';
@@ -25,7 +25,8 @@ const opts: Opts = {
   only: opt('--only', '') ? opt('--only', '').split(',').map(s => s.trim()) : has('--test-set') ? TEST_PARTS : null,
   check: has('--check'), checkPdf: has('--check-pdf'), samples: !has('--no-samples'),
   board: opt('--board', 'b') === 'a' ? 'a' : 'b',
-  counters: opt('--counters', 'strip') === 'board' ? 'board' : 'strip',
+  // none (default): no counter strips — at the table nobody used them (the user, 03.12); the board is the 'strip' board
+  counters: (['board', 'strip'] as const).find(c => c === opt('--counters', 'none')) ?? 'none',
   tokens: opt('--tokens', 'new') === 'old' ? 'old' : 'new'
 };
 

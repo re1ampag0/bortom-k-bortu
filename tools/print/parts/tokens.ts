@@ -610,12 +610,12 @@ function pages(ctx: Ctx, pics: Record<string, string> | null, strips: boolean, d
   const marks = marksHtml(id2);
   s2.push(cMarks.svg, marks.svg); h2.push(cMarks.html);
   // how the marks are used: a parchment slip under the grid
-  // three uses in two rows (what is done this turn; the counters; the phase), the sweep under them
-  const ub: Rect = { x: 10, y: MARKS.y + MARKS.rows * TOKEN.marker + TICK + 3, w: 190, h: 21 };
+  // the uses in a row (what is done this turn; the phase), the sweep under them
+  const ub: Rect = { x: 10, y: MARKS.y + MARKS.rows * TOKEN.marker + TICK + 3, w: 190, h: 15.2 };
   s2.push(cartouche('uses', ub, id2));
   h2.push(`<div class="tk-uses-r" style="left:${r(ub.x)}mm;top:${r(ub.y + 2.6)}mm;width:${r(ub.w)}mm">`
     + mp.uses.map((u, i) => `<span>${markIcon(`use-${i}`, 4.6, id2)}<span data-in="uses" class="tk-use">${esc(u)}</span></span>`).join('') + `</div>`);
-  h2.push(wordAt('uses', A4.w / 2, ub.y + 16.9, mp.sweep, { font: 'Alegreya', italic: true, w: 500, size: 9.5, lh: 4, color: LOOK.ink, anchor: 'middle' }));
+  h2.push(wordAt('uses', A4.w / 2, ub.y + 11.1, mp.sweep, { font: 'Alegreya', italic: true, w: 500, size: 9.5, lh: 4, color: LOOK.ink, anchor: 'middle' }));
   // the dive token of the Dutchman: a pair to cut out, fold and glue (diveHtml), how to make it under the pair
   const dx = (A4.w - 2 * TOKEN.underwater.w) / 2, dy = ub.y + ub.h + GAP + CAP + 2, su = capSign(dx, dy);
   const cUw = caption('cap-underwater', dx, dy, TXT.underwaterCaption, ico('underwater', su.cx, su.cy, 4.8, TONE.verdigris)), dv = diveHtml(id2, dx, dy, dive);

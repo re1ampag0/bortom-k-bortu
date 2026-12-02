@@ -33,7 +33,7 @@ export interface Opts {
   /** 03-planshety.pdf: the board concept, 'b' «стол капитана» (default, v2 — the sea chart) or 'a' «у борта» */
   board?: 'a' | 'b';
   /** concept B: «Осталось карт» / «Реакций сыграно» on the board ('board', default) or on strips on sheet 04 ('strip') */
-  counters?: 'board' | 'strip';
+  counters?: 'board' | 'strip' | 'none';
   /** sheet 04: the ship tokens — 'new' (the kit ships of the backs and boards, default) or 'old' (the site's ships) */
   tokens?: 'old' | 'new';
 }
