@@ -37,7 +37,14 @@ const T = { а: 'a', б: 'b', в: 'v', г: 'g', д: 'd', е: 'e', ё: 'e', ж: '
 const slug = n => n.toLowerCase().split('').map(c => T[c] ?? c).join('').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 
 /** Units (of 280) to move the 5:3 window down from the top, where a scene's subject sits lower than the top 120. */
-export const SHIFT = {};
+export const SHIFT = {
+  // the review of 2.12 (one reviewer over all 98 crops): heads, hats, raised hands and the key object kept whole
+  'Ловкость рук': 8, 'Право на переговоры': 16, 'Гиббс за штурвалом': 20, 'Обезьянка Джек': 18, 'Безумный план': 16,
+  'Тёрнер и Суонн': 16, 'Поднять флаги!': 10, 'На абордаж!': 20, 'Ужас Карибского моря': 18, 'Пленная русалка': 12,
+  'Зомби у пушек': 22, 'Зомби-офицеры': 16, 'Подкуп': 20, 'Абордаж рыболюдей': 14, 'Чёрная метка': 20,
+  'Сто лет службы': 12, 'Жатва': 12, 'Тортуга': 24,
+  'Кукла вуду': 24, 'Вербовка утопленников': 24, 'Норрингтон на борту': 24, 'Ответ из пучины': 18,
+};
 
 const data = JSON.parse(fs.readFileSync(path.join(root, 'data/game-data.json'), 'utf8'));
 const cards = new Map();
