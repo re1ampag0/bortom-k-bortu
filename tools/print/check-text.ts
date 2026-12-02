@@ -39,7 +39,30 @@ const REPLACED: { file: 'rules' | 'memo'; was: string; now: string }[] = [
   { file: 'memo', was: 'ЗАРЯД · вместе с Залпом', now: 'ЗАРЯД · к своему Залпу' },
   // 9–10: one memo per ship instead of one per team (the print-kit boards-and-memos task): four memos in the set
   { file: 'rules', was: '2 памятки', now: '4 памятки' },
-  { file: 'memo', was: 'Бортом к борту · одна на команду', now: 'Бортом к борту · одна на корабль' }
+  { file: 'memo', was: 'Бортом к борту · одна на команду', now: 'Бортом к борту · одна на корабль' },
+  // 11–12: the board has a nest for the Legend card (the boards v2 task, the user's request): it lies on the board, not beside it
+  { file: 'rules', was: 'Положите Легенду каждого корабля открытой рядом с его планшетом', now: 'Положите Легенду каждого корабля открытой на его планшет' },
+  { file: 'rules', was: 'с начала игры лежит открытой рядом с планшетом', now: 'с начала игры лежит открытой на планшете' },
+  // 13–17: the memo said less than rules.md and a newcomer read it wrong (the memo review 17.11): the words of rules.md
+  // put back — Powder per team, the Pearl's Plans, Перестроение «раз в ход» for the team and free only for the Pirates,
+  // the Charge in the Command limit, Reactions only to cards against your team and «после Залпа» after the damage
+  // (before the next line: it reads the same words)
+  { file: 'memo', was: 'Трюм: +3 Пороха на команду', now: 'Порох: +3 Пороха на команду' },
+  { file: 'memo', was: '+3 Пороха (не больше 8)', now: '+3 Пороха на команду (не больше 8)' },
+  { file: 'memo', was: 'до 5 карт (Планы — в руке)', now: 'до 5 карт (Планы «Жемчужины» считаются картами в руке)' },
+  { file: 'memo', was: 'Перестроение: 1 Порох (пока «Жемчужина» на плаву — 0)', now: 'Перестроение: 1 Порох, раз в ход на команду (Пиратам — 0, пока «Жемчужина» на плаву)' },
+  { file: 'memo', was: '1 Заряд на Залп', now: '1 Заряд на Залп (в лимит Команды)' },
+  // 18: the set has more than the PnP listed — the identical markers, the ship tokens, the battle scheme (the user, 17.11; 12
+  // → 10 markers, no counter strips, no joint-volley mark — the user, 03.12)
+  { file: 'rules', was: 'жетон «Под водой», 17 маркеров', now: 'жетон «Под водой», 17 маркеров шкал 10 одинаковых маркеров (2 из них — запас), 4 жетона кораблей, Схема боя' },
+  { file: 'memo', was: 'Играйте после объявления Залпа или карты, до урона.', now: 'Играйте после объявления Залпа или карты против вашей команды, до урона (карты «после Залпа» — после него).' },
+  // 19–23: the rules in the structure of the course (docs/progress/pravila.md): the game's name is the title, «Правила
+  // игры» the line under it; «Состав» → «Комплектация», «Конец игры» → «Окончание и победа»; the first step of the turn is
+  // named «Порох» (newcomers forgot to put the Powder in — the feedback of the live games), in the rules, the example and the memo
+  { file: 'rules', was: 'Состав', now: 'Комплектация' },
+  { file: 'rules', was: 'Конец игры', now: 'Окончание и победа' },
+  { file: 'rules', was: 'Трюм. Положите в Трюм 3 Пороха', now: 'Порох. Положите в Трюм 3 Пороха' },
+  { file: 'rules', was: '1. Трюм: +3 Пороха, теперь в Трюме 4', now: '1. Порох: +3 Пороха, теперь в Трюме 4' },
 ];
 
 const squash = (s: string) => s.replace(/\s+/g, ' ').trim();
@@ -72,14 +95,21 @@ const copyA = memoLines.slice(starts[0] ?? 0, starts[1] ?? memoLines.length).joi
 if (words(copyA).slice().sort().join(' ') !== words(copyB).slice().sort().join(' ')) errors.push('page 5: the two copies of the memo differ');
 const reference = words(refRules + '\n' + copyA);
 
-// ---- our texts: mark-up off, «::: add» blocks (not from the PnP) aside, allowed replacements back ----
+// ---- our texts: mark-up off, blocks not from the PnP aside, allowed replacements back ----
+// Not from the PnP (counted as «added», not compared): «::: add», «::: new» (ordinary text added for the newcomer —
+// the course structure, what each component is for, the secret placement, Перестроение; docs/progress/pravila.md),
+// «::: facts» (players, age, time — page 1 of the PnP) and any «::: kind+» (a framed block of new text).
 let added = 0;
 function ours(file: 'rules' | 'memo'): string {
   const out: string[] = [];
   let inAdd = false, inBlock = false;
   for (const raw of read(`tools/print/text/${file}.md`).split('\n')) {
-    const open = raw.match(/^:::\s*(\w+)\s*(.*)$/);
-    if (open) { inBlock = true; inAdd = open[1] === 'add'; if (inAdd) added += words(open[2]).length; else out.push(open[2]); continue; }
+    const open = raw.match(/^:::\s*(\w+)(\+?)\s*(.*)$/);
+    if (open) {
+      inBlock = true; inAdd = open[1] === 'add' || open[1] === 'new' || open[1] === 'facts' || open[2] === '+';
+      if (inAdd) added += words(open[3]).length; else out.push(open[3]);
+      continue;
+    }
     if (/^:::\s*$/.test(raw)) { if (!inBlock) errors.push(`${file}.md: «:::» closes nothing`); inBlock = inAdd = false; continue; }
     if (inAdd) { added += words(raw.replace(/\{\w+\}/g, ' ')).length; continue; }
     out.push(raw.replace(/\{\w+\}/g, ' ').replace(/^\s*(#{1,3}|>|-)\s+/, '').replace(/\*+/g, '').replace(/\\/g, '').replace(/\s\|\s/g, ' '));
@@ -110,4 +140,4 @@ if (errors.length) {
 }
 console.log(`check-text: сверено слов — ${reference.length} (стр. 2–4 PnP 0.3 → rules.md, стр. 5 → memo.md; различных слов ${a.size}).`);
 console.log(`Памятка на стр. 5 напечатана дважды: копии равны, сверена одна. Колонтитулов исключено: ${HEADERS.length}.`);
-console.log(`Разрешённых замен: ${REPLACED.length}. Дополнения вне сверки (блоки «::: add»): ${added} слов.`);
+console.log(`Разрешённых замен: ${REPLACED.length}. Дополнения вне сверки (блоки «::: add», «::: new», «::: facts», «::: …+»): ${added} слов.`);

@@ -16,13 +16,19 @@ import { iconImg } from '../icons';
 //   ::: box TITLE … :::       a framed block           ::: note … :::   a side note
 //   ::: table … :::           rows «KEY | text»        ::: types … :::  the same with the medals of the card types
 //   ::: diagram … :::         the scheme of the ships  ::: add TITLE … :::  a block that is not from the PnP
+//   ### Sub-heading      ··- sub-item (two spaces, then «- »: a point under the numbered item above it)
+//   ::: facts … :::           rows «KEY | value» — the technical data under the title (players, age, time)
+//   ::: new … :::             text that is not from the PnP, laid out as ordinary text (headings, paragraphs, lists)
+//   ::: box+ TITLE … :::      a framed block that is not from the PnP (any «::: kind+» — the same; see check-text.ts)
 // ---------------------------------------------------------------------------------------------------------------
 export type Block =
-  | { kind: 'h1' | 'h2' | 'sub' | 'p'; text: string }
+  | { kind: 'h1' | 'h2' | 'h3' | 'sub' | 'p'; text: string }
   | { kind: 'li'; text: string; mark: string }
   | { kind: 'box' | 'note' | 'add'; title: string; body: Block[] }
-  | { kind: 'table' | 'types' | 'diagram'; rows: string[][] };
+  | { kind: 'table' | 'types' | 'diagram' | 'facts'; rows: string[][] };
 
+/** The mark of a sub-item (a point under the numbered item above it). */
+export const SUB = '·';
 export const loadText = (name: string) => fs.readFileSync(path.join(HERE, 'text', name), 'utf8');
 
 export function parse(md: string): Block[] {
@@ -33,21 +39,22 @@ export function parse(md: string): Block[] {
     lines = []; mark = null;
   };
   for (const raw of md.split(/\r?\n/)) {
-    const dir = raw.match(/^:::\s*(\w+)?\s*(.*)$/);
+    const dir = raw.match(/^:::\s*(\w+)?\+?\s*(.*)$/);
     if (dir) {
       flush();
       const [, kind, title] = dir;
-      if (!kind) { into = root; rows = null; }
-      else if (kind === 'table' || kind === 'types' || kind === 'diagram') { rows = []; root.push({ kind, rows }); }
+      if (!kind || kind === 'new') { into = root; rows = null; } // «::: new» only marks the text for check-text.ts
+      else if (kind === 'table' || kind === 'types' || kind === 'diagram' || kind === 'facts') { rows = []; root.push({ kind, rows }); }
       else if (kind === 'box' || kind === 'note' || kind === 'add') { const b: Block = { kind, title: title.trim(), body: [] }; root.push(b); into = b.body; }
       else throw new Error(`text mark-up: unknown block «::: ${kind}»`);
       continue;
     }
     if (rows) { if (raw.trim()) rows.push((raw.includes('|') ? raw.split('|') : raw.split(/ · (.*)/, 2)).map(s => s.trim())); continue; }
     if (!raw.trim()) { flush(); continue; }
-    const h = raw.match(/^(#{1,2})\s+(.*)$/), q = raw.match(/^>\s+(.*)$/), li = raw.match(/^(-|\d+\.)\s+(.*)$/);
-    if (h) { flush(); into.push({ kind: h[1].length === 1 ? 'h1' : 'h2', text: h[2].trim() }); }
+    const h = raw.match(/^(#{1,3})\s+(.*)$/), q = raw.match(/^>\s+(.*)$/), li = raw.match(/^(-|\d+\.)\s+(.*)$/), sub = raw.match(/^\s{2,}-\s+(.*)$/);
+    if (h) { flush(); into.push({ kind: (['h1', 'h2', 'h3'] as const)[h[1].length - 1], text: h[2].trim() }); }
     else if (q) { flush(); into.push({ kind: 'sub', text: q[1].trim() }); }
+    else if (sub) { flush(); mark = SUB; lines = [sub[1].trim()]; }
     else if (li) { flush(); mark = li[1]; lines = [li[2].trim()]; }
     else lines.push(raw.trim());
   }
@@ -111,8 +118,16 @@ const CSS = `${TEXT_CSS}
 .ru-u i{font-style:italic}
 .ru-col{position:absolute;width:${CW}mm}
 .ru-h2{margin:0 0 .9mm;font:700 15.5pt/5.8mm 'Alegreya SC',serif;letter-spacing:.02em;color:${HEAD}}
+.ru-h3{margin:0 0 .5mm;font:700 12pt/5mm 'Alegreya SC',serif;letter-spacing:.02em;color:${HEAD}}
 .ru-p{margin:0}
 .ru-li{position:relative;padding-left:5.2mm}
+.ru-li.ru-sb{padding-left:8.6mm}
+.ru-sb .ru-bu{left:5.6mm;width:1.3mm;height:.5mm;border-radius:0;top:${(LH / 2 - 0.25).toFixed(2)}mm}
+.ru-fx{display:flex;gap:1.6mm}
+.ru-fc{flex:1;border:.3mm solid ${BRASS};border-radius:1.2mm;background:${TINT};padding:1.3mm 1mm 1.5mm;text-align:center}
+.ru-fk{font:800 7.5pt/3.4mm 'Alegreya Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:${darken(BRASS, 0.35)}}
+.ru-fv{white-space:nowrap;font:800 13.5pt/6.4mm 'Alegreya SC',serif;color:${BRASS_DARK}}
+.ru-h1s{position:absolute;top:13.6mm;font:700 13pt/5mm 'Alegreya SC',serif;letter-spacing:.04em;color:${darken(BRASS, 0.3)}}
 .ru-mk{position:absolute;left:0;top:0;width:3.9mm;text-align:right;font-weight:700;color:${HEAD}}
 .ru-bu{position:absolute;left:1.9mm;top:${(LH / 2 - 0.45).toFixed(2)}mm;width:1.1mm;height:1.1mm;border-radius:50%;background:${BRASS}}
 .ru-box{background:${TINT};border:.3mm solid ${BRASS};border-radius:1.2mm;padding:2.1mm 3mm 2.5mm}
@@ -170,8 +185,10 @@ function table(ctx: Ctx, b: Extract<Block, { rows: string[][] }>): string {
 function html(ctx: Ctx, b: Block): string {
   switch (b.kind) {
     case 'h2': return `<h2 class="ru-h2">${inline(ctx, b.text)}</h2>${hair(CW, BRASS, 0.25)}`;
+    case 'h3': return `<h3 class="ru-h3">${inline(ctx, b.text)}</h3>`;
+    case 'facts': return `<div class="ru-fx">${b.rows.map(([k, v]) => `<div class="ru-fc"><div class="ru-fk">${esc(k)}</div><div class="ru-fv">${inline(ctx, v ?? '')}</div></div>`).join('')}</div>`;
     case 'p': case 'sub': return `<p class="ru-p">${inline(ctx, b.text)}</p>`;
-    case 'li': return `<div class="ru-li">${b.mark === '-' ? '<span class="ru-bu"></span>' : `<span class="ru-mk">${b.mark}</span>`}${inline(ctx, b.text)}</div>`;
+    case 'li': return `<div class="ru-li${b.mark === SUB ? ' ru-sb' : ''}">${b.mark === '-' || b.mark === SUB ? '<span class="ru-bu"></span>' : `<span class="ru-mk">${b.mark}</span>`}${inline(ctx, b.text)}</div>`;
     case 'note': return `<div class="ru-note">${b.body.map(x => `<div class="ru-u">${html(ctx, x)}</div>`).join('')}</div>`;
     case 'box': return `<div class="ru-box">${b.title ? `<div class="ru-bt">${esc(b.title)}</div>` : ''}${b.body.map(x => `<div class="ru-u">${html(ctx, x)}</div>`).join('')}</div>`;
     case 'add': return `<div class="ru-add">${b.title ? `<div class="ru-at">${esc(b.title)}</div>` : ''}${b.body.map(x => `<div class="ru-u">${html(ctx, x)}</div>`).join('')}</div>`;
@@ -182,11 +199,12 @@ function html(ctx: Ctx, b: Block): string {
 }
 
 interface Unit { kind: Block['kind']; html: string; h: number; keep: boolean; top: number }
-const FRAMED = new Set<Block['kind']>(['box', 'add', 'note', 'table', 'types', 'diagram']);
+const FRAMED = new Set<Block['kind']>(['box', 'add', 'note', 'table', 'types', 'diagram', 'facts']);
 /** White space above a block, by what stands before it (mm). */
 function gapOf(prev: Block['kind'], kind: Block['kind']): number {
   if (kind === 'h2') return 5.4;
-  if (prev === 'h2') return 1.8;
+  if (kind === 'h3') return prev === 'h2' ? 1.8 : 4.2;
+  if (prev === 'h2' || prev === 'h3') return 1.8;
   if (FRAMED.has(kind) || FRAMED.has(prev)) return 2.7;
   if (kind === 'li') return prev === 'li' ? 1.05 : 1.5;
   return 1.9;
@@ -210,13 +228,16 @@ export async function build(ctx: Ctx): Promise<Part[]> {
   const blocks = parse(loadText('rules.md'));
   const title = blocks.find((b): b is Extract<Block, { text: string }> => b.kind === 'h1');
   if (!title) throw new Error('rules.md: no «# title»');
-  const flow = blocks.filter(b => b !== title);
+  // the line under the title («> Правила игры»): beside the title on page 1, the running head of the other pages
+  const sub = blocks.find((b): b is Extract<Block, { text: string }> => b.kind === 'sub');
+  if (!sub) throw new Error('rules.md: no «> line» under the title');
+  const flow = blocks.filter(b => b !== title && b !== sub);
   const pieces = flow.map(b => html(ctx, b));
   const heights = await measure(ctx, CSS, CW, pieces.map(p => `<div class="ru-u">${p}</div>`));
   const units: Unit[] = flow.map((b, i) => {
     const next = flow[i + 1]?.kind;
     // a heading keeps the next block; a lead-in keeps its list or table; a list is cut only with two items or more on each side
-    const keep = b.kind === 'h2' || (b.kind === 'p' && (next === 'li' || next === 'table' || next === 'types'))
+    const keep = b.kind === 'h2' || b.kind === 'h3' || (b.kind === 'p' && (next === 'li' || next === 'table' || next === 'types'))
       || (b.kind === 'li' && next === 'li' && (flow[i - 1]?.kind !== 'li' || flow[i + 2]?.kind !== 'li'));
     return { kind: b.kind, html: pieces[i], h: heights[i], keep, top: 0 };
   });
@@ -244,8 +265,8 @@ export async function build(ctx: Ctx): Promise<Part[]> {
 ${cols[p * 2 + 1] ? `<line x1="${mid}" y1="${top + 0.6}" x2="${mid}" y2="${sepEnd.toFixed(2)}" stroke-width=".18"/>` : ''}
 <line x1="${PAGE.mx}" y1="${foot}" x2="${PAGE.w - PAGE.mx}" y2="${foot}" stroke-width=".18"/></svg>`;
     const head = p === 0
-      ? `<h1 class="ru-h1">${esc(title.text)}</h1><div class="ru-run" style="right:${PAGE.mx}mm;top:20.5mm">Бортом к борту</div>`
-      : `<div class="ru-run" style="left:${PAGE.mx}mm">Бортом к борту</div><div class="ru-run" style="right:${PAGE.mx}mm">${esc(title.text)}</div>`;
+      ? `<h1 class="ru-h1">${esc(title.text)}</h1><div class="ru-h1s" style="right:${PAGE.mx}mm">${esc(sub.text)}</div>`
+      : `<div class="ru-run" style="left:${PAGE.mx}mm">${esc(title.text)}</div><div class="ru-run" style="right:${PAGE.mx}mm">${esc(sub.text)}</div>`;
     return { html: `${lines}${head}${col(cols[p * 2], PAGE.mx)}${col(cols[p * 2 + 1], x2)}<div class="ru-foot" style="left:${PAGE.mx}mm">Бортом к борту · демо-версия ${esc(data.version)} · правила</div><div class="ru-foot" style="right:${PAGE.mx}mm">${p + 1} / ${pageCount}</div>` };
   });
   return [{ file: '01-pravila', title: 'Бортом к борту — 01. Правила игры', css: CSS, pages }];
