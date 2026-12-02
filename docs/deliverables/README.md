@@ -11,8 +11,8 @@
 | 1. Два видео | Видео 1 (5–7 минут: как играть и почему интересно) и видео 2 (30–60 секунд) | [video-scenarij.md](video-scenarij.md) | сценарии готовы; снять за столом |
 | 2. Питч-презентация | 8–10 слайдов по шаблону курса | [pitch.md](pitch.md), [polukooperativ.md](polukooperativ.md) | текст готов; шаблон дадут 09.12 |
 | 3. PnP и правила | Печатный набор (PR re1ampag0/bortom-k-bortu#100) и правила PDF | [sverka-pravil.md](sverka-pravil.md) | правила делает окно 2; сверить по списку |
-| 4. Отчёт о тестировании | Около 1 страницы, главное: что меняем | [otchet-testirovaniya.md](otchet-testirovaniya.md), [PDF](otchet-testirovaniya.pdf) | дописать живые партии |
-| 5. Дневники | Личный у каждого, 500–2000 символов | [хронология](dnevnik-hronologiya.md), [лидер](dnevnik-lider.md), [шаблон для участников 2–4](dnevnik-shablon-uchastnika.md) | каждый пишет свой |
+| 4. Отчёт о тестировании | Около 1 страницы, главное: что меняем | [otchet-testirovaniya.md](otchet-testirovaniya.md), [PDF](otchet-testirovaniya.pdf) | готов; по желанию дописать детали партий |
+| 5. Дневники | Личный у каждого, 500–2000 символов | [хронология](dnevnik-hronologiya.md), [лидер](dnevnik-lider.md), заглушки [участник 2](dnevnik-uchastnik-2.md), [участник 3](dnevnik-uchastnik-3.md), [участник 4](dnevnik-uchastnik-4.md), [шаблон вопросов](dnevnik-shablon-uchastnika.md) | каждый пишет свой |
 
 ## Показ 09.12
 
