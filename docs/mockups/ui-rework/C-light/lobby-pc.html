@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=1366">
+<title>Главное меню — ПК (C)</title>
+<link rel="stylesheet" href="c-light.css">
+<link rel="stylesheet" href="c-windows.css">
+<style>
+body.pc{width:1366px;height:768px;margin:0 auto;padding:18px 22px;display:grid;grid-template-columns:460px 1fr;gap:22px;overflow:hidden}
+.cv-in{padding:22px 14px 18px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.cv-note{font:500 italic 14px/1.2 var(--serif);color:var(--ink)}
+.title-sub{font:700 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;font-style:normal;color:var(--sepia)}
+.menu .btn,.menu .btn.main{justify-content:center}
+.lgd{display:flex;align-items:center;gap:5px;font:500 italic 13px/1.15 var(--serif);color:#7a5a14}
+.lgd img{width:24px;height:24px;flex:none}
+.menu .btn.main{font-size:17px;letter-spacing:.04em}
+.menu2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ship .ribbon{margin-top:4px}
+.sidehead .ribbon{height:22px;font-size:13px;padding:0 12px}
+.ship .cpt{margin-top:4px}
+.sidehead{display:flex;align-items:center;gap:8px;margin:12px 0 6px;font:700 15px/1 var(--sc);color:var(--sepia)}
+.sidehead::after{content:"";flex:1;height:4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.sidehead img{height:30px}
+
+.left{display:flex;flex-direction:column;gap:12px;min-height:0}
+.cover{flex:1;display:flex;align-items:center;justify-content:center}
+.cv-in{padding:24px 18px}
+.title-main{font-size:50px}
+.rbn{height:58px}
+.cv-note{font-size:16px}
+.menu .btn{height:50px;font-size:18px}
+.right{display:flex;flex-direction:column;min-height:0}
+.h2{display:flex;align-items:baseline;justify-content:space-between}
+.h2 b{font:700 24px/1 var(--sc)}
+.h2 small{font:500 italic 14px/1 var(--serif);color:var(--sepia)}
+.sidehead{margin:10px 0 6px}
+.ships{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ship{padding:12px 14px;display:grid;grid-template-columns:92px 1fr;column-gap:12px;row-gap:5px}
+.ship .top{display:contents}
+.ship .top img.em{grid-row:1/5;width:92px;height:92px;align-self:start}
+.ship .nm{font-size:19px}
+.ship .motto,.ship .ab,.ship .stats,.ship .lgd{grid-column:2}
+.ship .lgd{font-size:14px}
+.ship{row-gap:7px;padding:14px 16px}
+.ships{gap:14px}
+.ship .motto{font-size:14px}
+.ship .ab li{font-size:14px}
+.ship .stats{justify-content:flex-start;gap:16px}
+.ship .stats span{font-size:15px}
+.ship .stats img{width:26px;height:26px}
+.ship .badge{top:10px;right:10px}
+.go{margin-top:auto;align-self:flex-end;width:360px}
+</style></head>
+<body class="pc">
+  <div class="left">
+    <div class="cover">
+    <div class="map"></div>
+    <div class="cv-in">
+      <div class="title-sub">настольная игра · 2 на 2</div>
+      <h1 class="title-main">Бортом к борту</h1>
+      <div class="vs-row"><img class="rbn" src="../assets/svg/ribbon-pirates-scroll.svg" alt="Пираты"><i>против</i><img class="rbn" src="../assets/svg/ribbon-company-scroll.svg" alt="Компания"></div>
+      <div class="cv-note">Пираты против Ост-Индской компании</div>
+    </div>
+  </div>
+    <nav class="menu">
+      <button class="btn main">Играть вдвоём на одном экране</button>
+      <button class="btn">Сетевая игра</button>
+      <button class="btn">Против ботов</button>
+      <div class="menu2"><button class="btn">Коллекция карт</button><button class="btn">Правила</button></div>
+    </nav>
+  </div>
+  <div class="right">
+    <div class="h2"><b>Выбор корабля</b><small>нажмите карточку</small></div>
+    <div class="sidehead"><span class="ribbon pirates">Пираты</span></div>
+    <div class="ships"><article class="ship frame sel">
+  <span class="chip gold badge">выбран</span>
+  <div class="top"><img class="em" src="../assets/svg/emblem-pearl.svg" alt="Ж"><div><div class="nm">«Чёрная жемчужина»</div><span class="ribbon pirates">Пираты</span><div class="cpt">Капитан Джек Воробей</div></div></div>
+  <div class="motto">Самый быстрый корабль Карибов и самый непредсказуемый капитан.</div>
+  <ul class="ab"><li>Безумный план</li><li>Быстрее ветра</li></ul>
+  <div class="lgd"><img src="icons/legend.svg" alt="">Легенда: «Джек ускользает»</div>
+  <div class="stats"><span><img src="icons/hull.svg" alt="Корпус">9</span><span><img src="icons/sails.svg" alt="Паруса">3</span><span><img src="icons/guns.svg" alt="Пушки">2</span><span><img src="icons/crew.svg" alt="Команда">3</span></div>
+</article><article class="ship frame">
+  
+  <div class="top"><img class="em" src="../assets/svg/emblem-revenge.svg" alt="М"><div><div class="nm">«Месть королевы Анны»</div><span class="ribbon pirates">Пираты</span><div class="cpt">Чёрная Борода</div></div></div>
+  <div class="motto">Корабль, которого боятся даже пираты.</div>
+  <ul class="ab"><li>Греческий огонь</li><li>Меч Тритона</li></ul>
+  <div class="lgd"><img src="icons/legend.svg" alt="">Легенда: «Корабль в бутылке»</div>
+  <div class="stats"><span><img src="icons/hull.svg" alt="Корпус">11</span><span><img src="icons/sails.svg" alt="Паруса">2</span><span><img src="icons/guns.svg" alt="Пушки">3</span><span><img src="icons/crew.svg" alt="Команда">3</span></div>
+</article></div>
+    <div class="sidehead"><span class="ribbon company">Компания</span></div>
+    <div class="ships"><article class="ship frame">
+  
+  <div class="top"><img class="em" src="../assets/svg/emblem-endeavour.svg" alt="И"><div><div class="nm">«Индевор»</div><span class="ribbon company">Компания</span><div class="cpt">Лорд Катлер Беккет</div></div></div>
+  <div class="motto">У Компании всё имеет цену. Даже море.</div>
+  <ul class="ab"><li>Казна Компании</li><li>Сердце Дейви Джонса</li></ul>
+  <div class="lgd"><img src="icons/legend.svg" alt="">Легенда: «Армада Компании»</div>
+  <div class="stats"><span><img src="icons/hull.svg" alt="Корпус">12</span><span><img src="icons/sails.svg" alt="Паруса">1</span><span><img src="icons/guns.svg" alt="Пушки">3</span><span><img src="icons/crew.svg" alt="Команда">2</span></div>
+</article><article class="ship frame">
+  
+  <div class="top"><img class="em" src="../assets/svg/emblem-dutch.svg" alt="Г"><div><div class="nm">«Летучий голландец»</div><span class="ribbon company">Компания</span><div class="cpt">Дейви Джонс</div></div></div>
+  <div class="motto">Сто лет службы или вечность на дне.</div>
+  <ul class="ab"><li>Вечная служба</li><li>Погружение</li></ul>
+  <div class="lgd"><img src="icons/legend.svg" alt="">Легенда: «Кракен»</div>
+  <div class="stats"><span><img src="icons/hull.svg" alt="Корпус">11</span><span><img src="icons/sails.svg" alt="Паруса">3</span><span><img src="icons/guns.svg" alt="Пушки">2</span><span><img src="icons/crew.svg" alt="Команда">3</span><span><img src="../assets/svg/icon-souls.svg" alt="Души">1/5</span></div>
+</article></div>
+    <button class="btn main big go">Играть за «Чёрную жемчужину»</button>
+  </div>
+</body></html>

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=1366">
+<title>Окно корабля — ПК (C)</title>
+<link rel="stylesheet" href="c-light.css">
+<link rel="stylesheet" href="c-windows.css">
+<style>
+.win{width:1330px;height:746px;padding:16px 18px 16px;display:grid;grid-template-columns:450px 1fr 300px;gap:16px;overflow:hidden}
+/* фон — печатная старая карта планшета, приглушённо (неподвижный слой) */
+.win .bgmap{position:absolute;inset:5px;background:url(../assets/art/board-pearl.webp) center/cover no-repeat;opacity:.38;border-radius:3px;pointer-events:none}
+.win > .col{position:relative}
+.x.abs{position:absolute;right:14px;top:12px;z-index:3}
+.col{display:flex;flex-direction:column;gap:10px;min-height:0}
+.cart{padding:10px 12px}
+.shiphead .em{width:104px;height:104px}
+.shiphead h2{font-size:26px}
+.grid2{gap:10px}
+.trk{--c:40px;--g:6px;padding:10px 10px 11px}
+.trk .th{align-items:flex-start}
+.trk .th > div b{display:block}
+.trk .th > div i{display:block;margin-top:2px}
+.trk.wide{--c:38px;--g:5px}
+.volley{display:flex;align-items:center;gap:6px;margin-top:6px;font:700 12px/1.1 var(--sans);color:var(--sepia)}
+.volley img{width:26px;height:26px}
+.effects{display:flex;align-items:center;gap:10px;padding:8px 12px;margin-right:48px}
+.effects img{width:30px;height:30px}
+.effects b{font:700 15px/1 var(--sc)}
+.effects small{margin-left:auto;font:500 italic 13px/1 var(--serif);color:var(--sepia)}
+.lined{flex:none}
+.abil p{font-size:15px;line-height:23px}
+.lined{background:repeating-linear-gradient(180deg,transparent 0 22px,rgba(47,95,143,.16) 22px 23px),#fffaf0}
+.tipsbox{padding:10px 12px}
+.tipsbox h3{margin:0 0 8px;font:700 15px/1 var(--sc);color:var(--sepia)}
+.tips li{font-size:15px}
+.z082{zoom:.82}
+.face.legend .owner{font-size:13px;letter-spacing:.16em}
+.lg-head{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.lg-head b{font:700 16px/1 var(--sc)}
+.plans{padding:8px 10px;display:flex;align-items:center;gap:8px}
+.plans .t{flex:1;font:500 13px/1.25 var(--serif)}
+.plans .t b{display:block;font:700 15px/1.1 var(--sc)}
+.cardslot{width:40px;height:56px}
+.ally{padding:8px 10px}
+.ally .emb{width:40px;height:40px}
+.ally b{font-size:15px}
+.ally small{font-size:12.5px}
+.col.r .wbtns{margin-top:auto}
+</style></head>
+<body class="wp pc">
+<section class="win" aria-label="Окно корабля">
+  <i class="bgmap"></i>
+  <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+  <button class="x abs" aria-label="Закрыть"><svg viewBox="0 0 16 16"><path d="M2 2l12 12M14 2L2 14" stroke="#3b2a17" stroke-width="2" stroke-linecap="round"/></svg></button>
+
+  <!-- левая колонка: картуш + шкалы, как на печатном планшете -->
+  <div class="col">
+    <div class="cart frame shiphead">
+      <img class="em" src="../assets/svg/emblem-pearl.svg" alt="Ж">
+      <div>
+        <h2>«Чёрная жемчужина»</h2>
+        <div class="cpt">капитан Джек Воробей</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:4px"><img src="../assets/svg/ribbon-pirates-flag.svg" alt="Пираты" style="height:32px"><span class="chip gold">вы · капитан на борту</span></div>
+        <div class="motto">Самый быстрый корабль Карибов и самый непредсказуемый капитан.</div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="trk frame">
+        <div class="th"><img src="../assets/svg/icon-sails.svg" alt=""><div><b>Паруса</b><i>Реакций за ход противника</i></div><span class="v">3</span></div>
+        <div class="nums" style="--n:4"><span>0</span><span>1</span><span>2</span><span class="st">3</span></div>
+        <div class="boxes" style="--n:4"><span></span><span></span><span></span><span class="st mk" data-l="Ж"></span></div>
+        <div class="under"><span class="red">0 — нет Перестроения</span></div>
+      </div>
+      <div class="trk frame">
+        <div class="th"><img src="../assets/svg/icon-crew.svg" alt=""><div><b>Команда</b><i>карт за свой ход</i></div><span class="v">3</span></div>
+        <div class="nums" style="--n:3"><span>1</span><span>2</span><span class="st">3</span></div>
+        <div class="boxes" style="--n:3"><span></span><span></span><span class="st mk" data-l="Ж"></span></div>
+        <div class="under"><span>не ниже 1 · сыграно 0 из 3</span></div>
+      </div>
+      <div class="trk frame">
+        <div class="th"><img src="../assets/svg/icon-guns.svg" alt=""><div><b>Пушки</b><i>урон Залпа</i></div><span class="v">2</span></div>
+        <div class="nums" style="--n:3"><span>0</span><span>1</span><span class="st">2</span></div>
+        <div class="boxes" style="--n:3"><span></span><span></span><span class="st mk" data-l="Ж"></span></div>
+        <div class="under"><span class="red">0 — Залп невозможен</span></div>
+        <div class="volley"><img src="../assets/svg/icon-volley.svg" alt="">Залп в этот ход: не дан · 1 Порох</div>
+      </div>
+      <div class="trk frame">
+        <div class="th"><img src="../assets/svg/icon-fire.svg" alt=""><div><b>Пожары</b><i>не больше 3</i></div><span class="v">0</span></div>
+        <div class="nums" style="--n:3;--c:50px"><span>1</span><span>2</span><span>3</span></div>
+        <div class="boxes" style="--n:3;--c:50px"><span class="fire"></span><span class="fire"></span><span class="fire"></span></div>
+        <div class="under"><span>1 урон по Корпусу за каждый в начале хода</span></div>
+      </div>
+    </div>
+    <div class="trk frame wide">
+      <div class="th" style="align-items:center"><img src="../assets/svg/icon-hull.svg" alt=""><b>Корпус</b><i>прочность</i><span class="v">9 / 9</span></div>
+      <div class="nums" style="--n:10"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span class="st">9</span></div>
+      <div class="boxes" style="--n:10"><span style="background:#efe3c8 url(../assets/svg/icon-sinking.svg) center/88% no-repeat"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span class="st mk" data-l="Ж"></span></div>
+      <div class="under"><span class="red">0 — тонет</span><span>★ старт · выше не восстанавливать</span></div>
+    </div>
+  </div>
+
+  <!-- середина: эффекты, особенности на листке, советы -->
+  <div class="col">
+    <div class="effects frame"><img src="../assets/svg/icon-effects.svg" alt=""><b>Эффекты на корабле</b><small>сейчас нет</small></div>
+    <div class="lined">
+      <h3>Особенности корабля</h3>
+      <div class="abil"><img src="../assets/svg/icon-madPlan.svg" alt=""><b class="nm">Безумный план</b>
+        <p>В конце своего хода положите до <b>2 карт</b> с руки рубашкой вверх рядом с планшетом — это Планы. В ход противника Реакцию из Плана можно вскрыть и разыграть <b>сверх лимита Парусов</b>. В свой ход Планы играются как обычные карты. Карта, сыгранная из Плана, получает бонус <b>«План:»</b>, если он на ней есть. При доборе Планы считаются картами в руке.</p></div>
+      <div class="abil"><img src="../assets/svg/icon-powder.svg" alt=""><b class="nm">Быстрее ветра</b>
+        <p>Перестроение вашей команды <b>не стоит Пороха</b>.</p></div>
+    </div>
+    <div class="tipsbox frame">
+      <h3>Советы «Жемчужине»</h3>
+      <ol class="tips">
+        <li>Вы дешёвый корабль: почти все карты бесплатные. Отдавайте Порох «Мести».</li>
+        <li>Держите 1–2 Реакции в Планах: противник не знает, чего ждать, и боится стрелять.</li>
+        <li>Корпус у вас самый слабый. Уходите из-под удара Перестроением — оно бесплатное.</li>
+      </ol>
+    </div>
+  </div>
+
+  <!-- справа: гнездо Легенды, Планы, союзник -->
+  <div class="col r" style="padding-top:44px">
+    <div class="lg-head"><b>Легенда · раз за игру</b><span class="chip gold">не сыграна</span></div>
+    <div class="face-wrap"><div class="z082"><div class="face reaction legend">
+      <div class="art"><img src="../assets/cards/back-legend-pearl.webp" alt=""></div>
+      <img class="medal" src="../assets/icons/medal-reaction.webp" alt="Реакция">
+      <img class="price" src="../assets/icons/coin-2.webp" alt="Цена 2">
+      <div class="glass">
+        <div class="title">Джек ускользает</div><div class="rule"></div>
+        <span class="tband"><b>РЕАКЦИЯ</b>· в ход противника</span>
+        <div class="big">не тонет</div>
+        <div class="txt">Сыграйте, когда «Жемчужина» должна утонуть. Вместо этого её Корпус становится <b>2</b>, и ваша команда бесплатно меняет корабли местами. Не считается в лимит Парусов.</div>
+        <div class="fl">Вы почти поймали капитана. Почти.</div>
+      </div>
+      <div class="owner">ЛЕГЕНДА · ЖЕМЧУЖИНА</div>
+    </div></div></div>
+    <div class="plans frame">
+      <div class="t"><b>Планы · 0 из 2</b>не рука, рубашкой вверх</div>
+      <div class="slots2"><span class="cardslot">План</span><span class="cardslot">План</span></div>
+    </div>
+    <div class="ally frame">
+      <span class="emb revenge">М</span>
+      <div><b>Союзник: «Месть»</b><small>Чёрная Борода · Трюм общий 2/8 · передать 1 карту в ход</small></div>
+    </div>
+    <div class="wbtns"><button class="btn">Открыть «Месть»</button><button class="btn">Закрыть</button></div>
+  </div>
+</section>
+</body></html>

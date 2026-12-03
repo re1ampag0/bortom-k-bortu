@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Окно карты — телефон (C)</title>
+<link rel="stylesheet" href="c-light.css">
+<link rel="stylesheet" href="c-windows.css">
+<style>
+.face-wrap{margin-top:10px}
+.sheet{padding-bottom:10px;min-height:830px}
+.face{width:270px}
+.box{margin-top:8px;padding:7px 10px 8px}
+.box .row{display:flex;gap:8px;align-items:flex-start;font:500 14px/1.28 var(--serif)}
+.box .row img{width:28px;height:28px;flex:none;margin-top:1px}
+.box .row b{font-weight:700}
+.box + .box{margin-top:8px}
+.how{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;margin-top:4px;padding:0 4px;
+  font:700 14px/1 var(--serif);color:var(--sepia);border-bottom:1px dashed var(--line)}
+.how svg{width:14px;height:14px}
+.play{width:100%;margin-top:10px}
+.wbtns{margin-top:8px}
+</style></head>
+<body class="wp phone">
+<section class="sheet" aria-label="Окно карты">
+  <header class="whead">
+    <div class="tt"><span class="kick">Рука «Жемчужины» · Приказ</span><h1>Безумный план</h1></div>
+    <button class="x" aria-label="Закрыть"><svg viewBox="0 0 16 16"><path d="M2 2l12 12M14 2L2 14" stroke="#3b2a17" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </header>
+
+  <div class="face-wrap"><div class="face order">
+    <div class="art"><img src="../assets/cards/scene-bezumnyy-plan.webp" alt=""></div>
+    <img class="medal" src="../assets/icons/medal-order.webp" alt="Приказ">
+    <div class="glass">
+      <div class="title">Безумный план</div><div class="rule"></div>
+      <span class="tband"><b>ПРИКАЗ</b>· в свой ход</span>
+      <div class="big">+2 карты, 1 в План</div>
+      <div class="txt">Возьмите <b>2 карты</b>, затем положите <b>1 карту</b> с руки в План.</div>
+      <div class="fl">План безумный. Значит, сработает.</div>
+    </div>
+    <div class="owner">ЧЁРНАЯ ЖЕМЧУЖИНА</div>
+  </div></div>
+
+  <div class="box frame"><div class="row"><img src="../assets/svg/icon-cards.svg" alt=""><span><b>Когда играть:</b> Приказ — в свой ход, сейчас можно. Цена 0 — бесплатно. Сыграно 0 из 3 (лимит = Команда «Жемчужины»).</span></div></div>
+  <div class="box frame"><div class="row"><img src="../assets/svg/icon-madPlan.svg" alt=""><span><span class="kw">План</span> — карта рубашкой вверх рядом с планшетом «Жемчужины», не больше 2. Реакцию из Плана можно вскрыть в ход противника <b>сверх лимита Парусов</b>. При доборе Планы считаются картами в руке. Сейчас Планов 0 из 2.</span></div></div>
+
+  <button class="how">Как читать карту: медаль, цена, лента типа<svg viewBox="0 0 14 14"><path d="M5 2l5 5-5 5" fill="none" stroke="#6b4f2e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+
+  <button class="btn main big play">Сыграть</button>
+  <div class="wbtns">
+    <button class="btn two">Продать<small>+1 Порох в Трюм</small></button>
+    <button class="btn two">Передать<small>союзнику «Мести»</small></button>
+    <button class="btn two">Закрыть<small>оставить в руке</small></button>
+  </div>
+</section>
+</body></html>

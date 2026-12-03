@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Правила — телефон (C)</title>
+<link rel="stylesheet" href="c-light.css">
+<link rel="stylesheet" href="c-windows.css">
+<style>
+.mhead{display:flex;align-items:center;gap:10px}
+.mhead .emb{width:44px;height:44px;font-size:20px}
+.mhead .tt b{display:block;font:700 18px/1.05 var(--sc)}
+.mhead .tt small{display:block;margin-top:3px;font:700 11px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--sepia)}
+.mhead .tt small i{font:500 italic 13px/1 var(--serif);text-transform:none;letter-spacing:0;color:var(--ink)}
+.mhead .ml{margin-left:auto;font:500 italic 17px/1 var(--serif);color:var(--ink)}
+.tabs{margin:12px -12px 0;padding-left:12px}
+.content{margin-top:6px;padding:4px 12px 14px;min-height:430px}
+.online{padding:7px 9px;border-left:3px solid var(--gold);background:#fff7dd}
+.myship{margin-top:12px;padding:10px 12px;font:500 15px/1.35 var(--serif)}
+.myship b{font-weight:800}
+.openship{width:100%;height:44px;margin-top:10px}
+.sheet.memo{display:flex;flex-direction:column}
+.mhead .tt{flex:1}
+.foot{margin-top:auto!important;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px}
+.foot .btn{height:44px;width:150px}
+</style></head>
+<body class="wp phone">
+<section class="sheet memo" aria-label="Правила">
+  <header class="whead mhead">
+    <span class="emb pearl">Ж</span>
+    <div class="tt"><span class="kick">Памятка игрока</span><b>«Чёрная жемчужина»</b><small>Пираты · <i>капитан Джек Воробей</i></small></div>
+    <button class="x" aria-label="Закрыть"><svg viewBox="0 0 16 16"><path d="M2 2l12 12M14 2L2 14" stroke="#3b2a17" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </header>
+  <nav class="tabs fade"><div class="row"><button class="tab" data-t="round"><img src="icons/seaCard.svg" alt="">Раунд</button><button class="tab on" data-t="turn"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 2.5h14M5 21.5h14' stroke='%233b2a17' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M6.5 3c0 5 4 6.5 4 9s-4 4-4 9h11c0-5-4-6.5-4-9s4-4 4-9z' fill='%23fbf5e6' stroke='%233b2a17' stroke-width='1.6' stroke-linejoin='round'/%3E%3Cpath d='M9 19.5c.5-2 2-3 3-3.5 1 .5 2.5 1.5 3 3.5zM9.6 7.5h4.8c-.6 1.4-1.6 2.2-2.4 2.8-.8-.6-1.8-1.4-2.4-2.8z' fill='%23b0832b'/%3E%3C/svg%3E" alt="">Ход команды</button><button class="tab" data-t="free"><img src="../assets/svg/icon-cards.svg" alt="">Свободные действия</button><button class="tab" data-t="volley"><img src="icons/guns.svg" alt="">Залп</button><button class="tab" data-t="ship"><img src="../assets/svg/icon-sails.svg" alt="">Мой корабль</button></div></nav>
+  <div class="content frame">
+  <div class="pane" id="p-round">
+    <div class="flow">
+      <div class="st"><span class="num">1</span><span><b>Море</b><small>открыть карту</small></span></div>
+      <span class="now"><svg viewBox="0 0 14 16"><path d="M8 1L2 9h4l-1 6 7-9H8z" fill="#8a2e1c"/></svg>Сразу</span>
+      <div class="st"><span class="num">2</span><span><b>Ход Пиратов</b></span></div><i class="ar"></i>
+      <div class="st"><span class="num">3</span><span><b>Ход Компании</b></span></div>
+    </div>
+    <p class="memo-p">Откройте верхнюю карту моря, прошлую — в сброс. <b>«Сразу»</b> срабатывает один раз — здесь, до Трюма Пиратов. <b>«Весь раунд»</b> — до следующей карты моря.</p>
+  </div>
+  <div class="pane on" id="p-turn">
+    <div class="memo-step"><span class="num">1</span><span class="hd"><b>Порох:</b> +3 Пороха на команду (не больше 8). Затем жгут Пожары.</span>
+      <ul><li>В самый первый ход Пиратов — только +2. Больше 8 — лишний сгорает.</li>
+      <li>Пожары: 1 урон по Корпусу за каждый. Тушить — потом, в любой момент своего хода.</li>
+      <li>Затем по порядку: всплытие «Голландца», карты моря «Девятый вал», «Мальстрём».</li></ul></div>
+    <div class="memo-step"><span class="num">2</span><span class="hd"><b>Добор:</b> до 5 карт (Планы «Жемчужины» считаются картами в руке).</span>
+      <ul><li>Два корабля у одного игрока — до 5 карт в руку каждого.</li>
+      <li>Лимит карт — Команда в этот момент (+1 «Флот на горизонте»). Упала Команда посреди хода — лимит не уменьшается.</li></ul></div>
+    <div class="memo-step now"><span class="num">3</span><span class="hd"><b>Действия</b> (союзники одновременно): <b>карт — не больше Команды</b>; 1 Залп на корабль. <span class="chip gold">сейчас</span></span></div>
+    <div class="memo-step"><span class="num">4</span><span class="hd"><b>«Ход окончен».</b></span>
+      <ul><li>Снимите маркеры хода (маркеры шкал остаются) и эффекты «до конца хода». Ходит другая команда.</li></ul></div>
+  </div>
+  <div class="pane" id="p-free">
+    <ul class="bul">
+      <li>Продать карту: +1 Порох, раз в ход</li>
+      <li>Передать союзнику 1 карту, раз в ход</li>
+      <li>Перестроение: 1 Порох, раз в ход на команду (Пиратам — 0, пока «Жемчужина» на плаву)</li>
+      <li>Потушить Пожар: сбросить 1 карту</li>
+    </ul>
+    <p class="memo-p">Перестроение — только в свой ход; нельзя, если у одного из кораблей Паруса 0, и в «Штиль». Меняйте местами жетоны кораблей на Схеме боя, планшеты не двигайте. <b>Зачем:</b> сильные Пушки — напротив цели, подбитый корабль — из-под полного Залпа.</p>
+    <p class="memo-p online"><b>В игре:</b> «Продать» и «Передать» — в окне карты; «Перестроение» — кнопка рядом с Трюмом Пиратов.</p>
+  </div>
+  <div class="pane" id="p-volley">
+    <p class="memo-p"><b>1 Порох · урон = Пушки</b> · по диагонали −1 · совместный залп +1 (раз в ход) · без Заряда бьёт по Корпусу · 1 Заряд на Залп (в лимит Команды).</p>
+    <p class="memo-p">По порядку: Порох, цель (напротив или по диагонали), Заряд, Реакции противника, урон. Пушки 0 — Залп невозможен.</p>
+    <p class="memo-p online"><b>Сейчас:</b> карта моря «Туман» — по диагонали Залпы невозможны до конца раунда.</p>
+  </div>
+  <div class="pane" id="p-ship">
+    <div class="myship frame"><b>«Чёрная жемчужина»</b> прячет карты в Планы рубашкой вверх, и Перестроение Пиратов бесплатно.<br><span class="note">подробно — на планшете</span></div>
+    <button class="btn openship">Открыть планшет «Жемчужины»</button>
+  </div>
+
+  </div>
+  <div class="foot"><a class="link" href="#">Полные правила<svg viewBox="0 0 16 16"><path d="M6 3h7v7M13 3L4 12" fill="none" stroke="#8a2e1c" stroke-width="1.8" stroke-linecap="round"/></svg></a><button class="btn">Закрыть</button></div>
+</section>
+<script>
+// вкладки: класс на ближайшем общем контейнере (.memo), без перерисовки остального
+(function(){var m=document.querySelector('.memo');function set(k){m.querySelectorAll('.tab').forEach(function(b){b.classList.toggle('on',b.dataset.t===k)});m.querySelectorAll('.pane').forEach(function(p){p.classList.toggle('on',p.id==='p-'+k)})}
+m.addEventListener('click',function(e){var b=e.target.closest('.tab');if(b)set(b.dataset.t)});if(location.hash)set(location.hash.slice(1));})();
+</script>
+</body></html>

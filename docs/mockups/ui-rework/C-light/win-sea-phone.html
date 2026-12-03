@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Окно карты моря — телефон (C)</title>
+<link rel="stylesheet" href="c-light.css">
+<link rel="stylesheet" href="c-windows.css">
+<style>
+.face-wrap{margin-top:12px}
+.z090{zoom:.9}
+.when{margin-top:12px;padding:9px 11px;display:grid;grid-template-columns:34px 1fr;gap:4px 10px;align-items:start}
+.when img{width:34px;height:34px}
+.when b.t{font:700 16px/1.1 var(--sc);color:#1f5e5c;align-self:center}
+.when p{grid-column:2;margin:0;font:500 14px/1.3 var(--serif)}
+.when p b{font-weight:700}
+/* мини-схема боя: 4 места, напротив — сплошная стрелка, диагональ — перечёркнута */
+.mscheme{position:relative;margin-top:10px;height:212px;border:1px solid var(--line);border-radius:5px;background:#f9f1dd}
+.mscheme svg{position:absolute;inset:0;width:100%;height:100%}
+.spot{position:absolute;width:150px;height:54px;padding:6px 8px;display:flex;align-items:center;gap:7px;border:1px solid var(--sepia);border-radius:4px;background:var(--paper-hi)}
+.spot .emb{width:34px;height:34px;font-size:15px}
+.spot b{display:block;font:700 13.5px/1.05 var(--sc);white-space:nowrap}
+.spot small{display:block;margin-top:2px;font:700 11px/1 var(--sans);color:var(--sepia)}
+.spot.me{border:1.5px solid var(--gold);box-shadow:0 0 0 2px #fff1c9}
+.s-tl{left:10px;top:10px}.s-tr{right:10px;top:10px}.s-bl{left:10px;bottom:10px}.s-br{right:10px;bottom:10px}
+.lbl{position:absolute;font:700 12px/1.1 var(--sans);padding:2px 5px;border-radius:3px;background:#f9f1dd;white-space:nowrap}
+.lbl.ok{color:#2f5a25}.lbl.no{color:var(--red)}
+.facts{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.facts li{display:grid;grid-template-columns:22px 1fr;gap:8px;font:500 14px/1.3 var(--serif)}
+.facts li b{font-weight:700}
+.facts li i.m{width:20px;height:20px;margin-top:1px;border-radius:50%;display:grid;place-items:center;font:700 13px/1 var(--sans);font-style:normal}
+.facts li i.ok{background:#e3eedb;color:#2f5a25;border:1px solid #93b585}
+.facts li i.no{background:#f6dfd7;color:var(--red);border:1px solid #d29b88}
+.facts li i.hint{background:#fff1c9;color:#7a5a14;border:1px solid var(--gold)}
+.seatip{margin:10px 0 0;padding:8px 10px;border-left:3px solid var(--t-sea);background:#e7f2ef;font:500 italic 14px/1.3 var(--serif);color:#1f4e4c}
+.close{width:100%;margin-top:12px}
+.close .btn{height:44px}
+</style></head>
+<body class="wp phone">
+<section class="sheet" aria-label="Окно карты моря">
+  <header class="whead">
+    <div class="tt"><span class="kick">Карта моря · раунд 1</span><h1>Туман</h1></div>
+    <span class="chip gold" style="background:#e1f1ee;color:#1f5e5c;border-color:#7cc6c4">весь раунд</span>
+    <button class="x" aria-label="Закрыть"><svg viewBox="0 0 16 16"><path d="M2 2l12 12M14 2L2 14" stroke="#3b2a17" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </header>
+
+  <div class="face-wrap"><div class="z090"><div class="face sea">
+    <div class="art"><img src="../assets/cards/scene-tuman.webp" alt=""></div>
+    <img class="medal" src="../assets/icons/medal-sea.webp" alt="Море">
+    <div class="glass">
+      <div class="title">Туман</div><div class="rule"></div>
+      <span class="tband"><b>ВЕСЬ РАУНД</b></span>
+      <div class="big">только напротив</div>
+      <div class="txt">Залпы <b>по диагонали</b> невозможны.</div>
+      <div class="fl">Видно только того, кто прямо перед тобой.</div>
+    </div>
+    <div class="owner">КОЛОДА МОРЯ</div>
+  </div></div></div>
+
+  <div class="when frame">
+    <img src="icons/seaCard.svg" alt="">
+    <b class="t">«Весь раунд» — что это</b>
+    <p>Туман действует до следующей карты моря: её откроют в начале <b>раунда 2</b>. Он одинаков для обеих команд — и для ваших Залпов, и для Залпов Компании.</p>
+  </div>
+
+  <div class="rule-t">Ваш Залп сейчас</div>
+  <div class="mscheme">
+    <svg viewBox="0 0 366 212" aria-hidden="true">
+      <!-- напротив -->
+      <path d="M76 148V66" stroke="#2f5a25" stroke-width="2.4"/><path d="M70 74l6-10 6 10" fill="none" stroke="#2f5a25" stroke-width="2.4" stroke-linejoin="round"/>
+      <path d="M290 148V66" stroke="#2f5a25" stroke-width="2.4"/><path d="M284 74l6-10 6 10" fill="none" stroke="#2f5a25" stroke-width="2.4" stroke-linejoin="round"/>
+      <!-- диагонали, перечёркнуты -->
+      <path d="M142 146L224 68M224 146L142 68" stroke="#8a2e1c" stroke-width="1.6" stroke-dasharray="5 4" opacity=".75"/>
+      <circle cx="183" cy="107" r="13" fill="#f9f1dd" stroke="#8a2e1c" stroke-width="1.8"/><path d="M174 116l18-18" stroke="#8a2e1c" stroke-width="2"/>
+    </svg>
+    <div class="spot s-tl"><span class="emb endeavour">И</span><div><b>Индевор</b><small>Корпус 12</small></div></div>
+    <div class="spot s-tr"><span class="emb dutch">Г</span><div><b>Голландец</b><small>Корпус 11</small></div></div>
+    <div class="spot s-bl me"><span class="emb pearl">Ж</span><div><b>Жемчужина</b><small>Пушки 2 · вы</small></div></div>
+    <div class="spot s-br"><span class="emb revenge">М</span><div><b>Месть</b><small>Пушки 3</small></div></div>
+    <span class="lbl ok" style="left:84px;top:98px">2 урона</span>
+    <span class="lbl ok" style="right:84px;top:98px">3 урона</span>
+    <span class="lbl no" style="left:50%;top:126px;transform:translateX(-50%)">диагональ — нельзя</span>
+  </div>
+
+  <ul class="facts">
+    <li><i class="m ok">✓</i><span><b>«Жемчужина» → «Индевор»</b> (напротив): Залп за 1 Порох, 2 урона.</span></li>
+    <li><i class="m no">✕</i><span><b>По «Голландцу» по диагонали — нельзя</b> до конца раунда (без Тумана было бы 2 − 1 = 1 урон).</span></li>
+    <li><i class="m no">✕</i><span><b>Совместный залп +1 не собрать:</b> у «Жемчужины» и «Мести» теперь по одной цели, и цели разные.</span></li>
+    <li><i class="m hint">!</i><span><b>В ход Компании</b> по «Жемчужине» сможет стрелять только «Индевор» — он напротив.</span></li>
+    <li><i class="m hint">⇄</i><span><b>Перестроение</b> (Пиратам бесплатно) поменяет, кто напротив: «Жемчужина» встанет против «Голландца».</span></li>
+  </ul>
+  <p class="seatip">Бей того, кто перед носом. По диагонали в тумане попадёшь разве что в чайку.</p>
+
+  <div class="close wbtns"><button class="btn">Понятно, закрыть</button></div>
+</section>
+</body></html>
