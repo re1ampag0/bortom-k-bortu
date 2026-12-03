@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Стол — ПК (C)</title>
+<link rel="stylesheet" href="c-light.css">
+<style>
+:root{--g-order-1:rgba(72,44,118,.93);--g-order-2:rgba(46,26,84,.95);--g-order-e:#9d83cf;
+--g-reaction-1:rgba(30,72,118,.93);--g-reaction-2:rgba(18,46,82,.95);--g-reaction-e:#7fa6d4;
+--g-charge-1:rgba(140,66,24,.93);--g-charge-2:rgba(96,42,14,.95);--g-charge-e:#e09a62;
+--g-repair-1:rgba(48,92,40,.93);--g-repair-2:rgba(30,62,26,.95);--g-repair-e:#93c07a}
+.face .price{position:absolute;right:18px;top:20px;display:flex;align-items:center;gap:2px;height:34px;padding:0 6px 0 10px;border-radius:17px;background:#fbf0d6;color:var(--ink);font:700 20px/1 var(--serif)}
+.face .price img{width:26px;height:26px}
+
+body.pc{width:1366px;height:768px;overflow:hidden;padding:8px;display:grid;grid-template-columns:248px minmax(0,1fr) 288px;grid-template-rows:minmax(0,1fr) 222px;gap:8px 10px}
+.left{grid-row:1 / 3;display:flex;flex-direction:column;gap:8px}
+.brand{padding:7px 10px;display:flex;align-items:center;justify-content:space-between}
+.brand b{font:700 18px/1 var(--sc)}.brand span{font:500 italic 13px/1 var(--serif);color:var(--sepia)}
+.box{padding:8px 10px 10px}
+.box .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px}
+.box .head b{font:700 15px/1 var(--sc)}
+.left .phase{justify-content:space-between}
+.left .coin{width:68px}.left .coin img{width:40px;height:40px}.left .coin.done::after{left:44px}
+.left .arrow{height:40px}
+.left .steps{gap:4px}
+.left .step{align-items:flex-start;padding:4px 5px}
+.left .step .box{margin-top:1px;padding:0}
+.left .step div{display:flex;flex-direction:column;gap:2px}
+.left .step small{font-size:11.5px}
+.seabox .row{display:flex;gap:8px}
+.mface{position:relative;width:96px;height:134px;border-radius:7px;background:var(--t-sea);padding:4px;flex:none}
+.mface img{width:100%;height:100%;object-fit:cover;border-radius:4px}
+.mface .g{position:absolute;left:8px;right:8px;bottom:8px;border-radius:4px;background:rgba(20,74,72,.92);border:1px solid #7cc3bf;text-align:center;color:#fff;padding:3px 2px 4px}
+.mface .g b{display:block;font:700 13px/1 var(--sc);color:#fbe7b0}.mface .g span{font:700 11px/1.1 var(--serif);color:#f4c95e}
+.mdeck{position:relative;width:62px;height:88px;border-radius:5px;overflow:hidden;border:1px solid var(--sepia)}
+.mdeck img{width:100%;height:100%;object-fit:cover}
+.mdeck b{position:absolute;right:3px;bottom:3px;padding:0 5px;height:17px;border-radius:9px;background:var(--paper-hi);font:700 12px/17px var(--serif);color:var(--ink)}
+.seabox .t{font:500 13px/1.25 var(--serif)}
+.seabox .t .cap{display:block;color:var(--t-sea);margin-bottom:3px}
+.seabox .t b{font:700 14px/1.2 var(--serif);color:#1f5e5c}
+.seabox .t i{display:block;margin-top:4px;font-size:12px;color:var(--sepia)}
+/* центр */
+.scheme{grid-column:2;grid-row:1;padding:8px 10px 8px;background:#f9f1dd;display:flex;flex-direction:column;gap:0}
+.scheme .title{position:absolute;left:14px;top:-9px;background:var(--paper);padding:0 8px;font:700 14px/18px var(--sc);letter-spacing:.06em;color:var(--sepia)}
+.hold-row{display:flex;align-items:center;gap:10px;height:32px}
+.hold-row .lbl b{font:700 15px/1 var(--sc)}
+.hold-row .lbl small{font:700 11.5px/1 var(--sans);color:var(--sepia);margin-left:6px}
+.hold-row .n{font:700 15px/1 var(--serif)}
+.hold-row .slot{width:26px;height:26px}
+.hold-row .slot.full{background-size:21px}
+.boards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.board{position:relative;padding:7px 9px 8px;display:flex;flex-direction:column;gap:6px;background:var(--paper-hi);
+  border:1px solid var(--line);border-radius:4px;box-shadow:inset 0 0 0 3px var(--paper-hi),inset 0 0 0 4px var(--line-soft);contain:layout style}
+.board.me{border:2px solid var(--gold);padding:6px 8px 7px}
+.board .tag{position:absolute;left:150px;top:-9px;height:17px;padding:0 8px;border-radius:9px;background:var(--gold);color:#fff;font:700 11.5px/17px var(--sans)}
+.board .tag.ally{background:var(--paper-hi);color:var(--sepia);border:1px solid var(--line);line-height:15px}
+.bh{display:flex;align-items:center;gap:7px;padding-bottom:5px;border-bottom:1px solid var(--line-soft)}
+.bh .bn{flex:1;min-width:0}
+.bh .name{font:700 17px/1.05 var(--sc);white-space:nowrap}
+.bh .sub{display:flex;align-items:center;gap:6px;margin-top:3px;font:500 italic 12.5px/1 var(--serif);color:var(--sepia);white-space:nowrap}
+.handc{flex:none;width:16px;height:20px;border:1px solid var(--sepia);border-radius:2px;display:grid;place-items:center;font:700 12px/1 var(--serif);font-style:normal;color:var(--ink);
+  background:repeating-linear-gradient(45deg,var(--paper-lo) 0 2px,var(--paper-hi) 2px 4px)}
+.lg{display:flex;align-items:center;gap:5px;flex:none}
+.lg small{display:flex;flex-direction:column;gap:1px;font:700 11.5px/1.1 var(--sans);color:var(--gold)}.lg small i{font:500 italic 11px/1.1 var(--serif);color:var(--sepia)}
+.board .track .ico{width:24px;height:24px}
+.board .big{gap:6px}
+.board .tl{display:flex;flex-direction:column;gap:1px;width:66px;flex:none}
+.board .tl b{font:700 13.5px/1 var(--sc)}
+.board .tl small{font:500 11px/1.05 var(--sans);color:var(--sepia)}
+.board .cell{height:17px;min-width:15px}
+.board .cell[data-n]::before{content:attr(data-n);position:absolute;inset:0;text-align:center;font:700 11px/15px var(--sans);color:var(--sepia)}
+.board .cell.on::before{color:#f7e9c8}
+.board .cell.start::after{inset:auto;right:-4px;top:-6px;width:10px;height:10px;margin:0;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 .4l1.35 3.05 3.3.3-2.5 2.2.75 3.25L5 7.5 2.1 9.2l.75-3.25-2.5-2.2 3.3-.3z' fill='%23b0832b' stroke='%23fbf5e6' stroke-width='.8'/%3E%3C/svg%3E")}
+.board .big .cells{max-width:228px}
+.board .t-souls .cells{flex:none}.board .t-souls .cell{flex:none;width:17px}
+.board .big .val{width:36px;text-align:right}
+.small3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.board .sm{gap:5px;align-items:flex-end}
+.board .st{display:flex;flex-direction:column;gap:3px}
+.board .st b{font:700 12.5px/1 var(--sc)}
+.board .sm .cells{flex:none}.board .sm .cell{width:17px;flex:none}
+.feat{display:flex;align-items:center;gap:6px;font:700 12.5px/1.2 var(--serif);color:var(--ink)}
+.feat .help{margin-left:auto}
+.acts{display:flex;gap:8px}.acts .btn{flex:1 1 0}
+.mid{position:relative;height:46px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.mid svg{position:absolute;inset:0;width:100%;height:100%}
+.mid .rb{display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
+.mid .ribbon{height:17px;font-size:12px;padding:0 12px}
+.mid .lab{position:relative;background:#f9f1dd;padding:1px 6px;font:700 11.5px/1.2 var(--sans);color:var(--sepia)}
+.mid .lab.no{color:var(--company)}
+.mid .lab.no s{color:var(--sepia)}
+.mid .side{display:flex;justify-content:space-between;padding:0 74px;position:relative}
+.foot{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.regroup{height:34px}
+.regroup small{font:700 11.5px/1 var(--sans);color:var(--t-repair)}
+.regroup svg{width:18px;height:14px}
+/* рука */
+.handpc{grid-column:2;grid-row:2;position:relative;display:flex;flex-direction:column}
+.handpc .head{display:flex;justify-content:space-between;align-items:baseline;padding:0 4px 5px}
+.handpc .head b{font:700 15px/1 var(--sc)}.handpc .head small{font:500 12px/1 var(--sans);color:var(--sepia)}
+.handpc .row{display:flex;gap:8px;justify-content:center}
+.cface{position:relative;width:142px;height:198px;border-radius:8px;background:#2b2a2c;padding:5px;color:#fff;flex:none}
+.cface.sel{transform:translateY(-6px);outline:2px solid var(--gold);outline-offset:1px}
+.cface .art{width:100%;height:100%;object-fit:cover;border-radius:4px}
+.cface .cmed{position:absolute;left:8px;top:8px;width:30px;height:30px}
+.cface .ccost{position:absolute;right:9px;top:9px;width:22px;height:22px;border-radius:50%;background:#fbf0d6;color:var(--ink);font:700 14px/22px var(--serif);text-align:center}
+.cface .glass{position:absolute;left:9px;right:9px;bottom:9px;border-radius:6px;padding:5px 5px 6px;text-align:center;background:linear-gradient(180deg,var(--glass-1),var(--glass-2));border:1px solid var(--glass-edge)}
+.cface .title{font:700 13px/1.05 var(--sc);color:#fbe7b0}
+.cface .tband{display:inline-block;margin-top:3px;padding:1px 8px;background:rgba(255,255,255,.16);font:700 11px/1.1 var(--sans);letter-spacing:.12em}
+.cface .big{margin-top:3px;font:700 12px/1.1 var(--serif);color:#f4c95e}
+.cface .txt{margin-top:2px;font:500 11px/1.18 var(--serif);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* правая колонка */
+.right{grid-column:3;grid-row:1 / 3;display:flex;flex-direction:column;gap:8px}
+.log{flex:1;padding:8px 10px;display:flex;flex-direction:column;min-height:0}
+.memo{padding:8px 10px 9px}
+.memo .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px}.memo .head b{font:700 14px/1 var(--sc)}
+.memo ul{margin:0;padding:0 0 0 14px;font:500 12.5px/1.25 var(--serif)}.memo li{margin:2px 0}.memo li::marker{color:var(--gold)}
+.log ol{list-style:none;margin:0;padding:0;flex:1;overflow:hidden;
+  background:repeating-linear-gradient(180deg,transparent 0 27px,rgba(107,79,46,.18) 27px 28px)}
+.log li{display:flex;gap:8px;min-height:28px;align-items:center;font:500 13px/1.15 var(--serif)}
+.log li .r{flex:none;width:22px;text-align:center;font:700 11px/1 var(--sans);color:var(--sepia)}
+.log li img{width:24px;height:24px}
+.log li.rnd{justify-content:center;font:700 13px/1 var(--sc);letter-spacing:.12em;color:var(--sepia)}
+.log .more{display:flex;gap:6px;margin-top:6px}.log .more .btn{flex:1}
+.deckinfo{font:500 12.5px/1.3 var(--sans);color:var(--sepia);text-align:center}
+.ctrl{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.right .btn.main{height:52px;font-size:20px}
+.tip{width:236px}
+</style></head>
+<body class="pc">
+
+<aside class="left">
+  <div class="brand frame"><b>Бортом к борту</b><span>раунд 1</span></div>
+  <section class="box frame">
+    <div class="head"><b>Фаза раунда</b><span class="help">?</span></div>
+    <div class="phase">
+      <div class="coin done"><img src="icons/phaseSea.svg" alt=""><span>Карта<br>моря</span></div><i class="arrow"></i>
+      <div class="coin now"><img src="icons/phasePirates.svg" alt=""><span>Ходят<br>Пираты</span></div><i class="arrow"></i>
+      <div class="coin"><img src="icons/phaseCompany.svg" alt=""><span>Ходит<br>Компания</span></div>
+    </div>
+  </section>
+  <section class="box frame">
+    <div class="head"><b>Ход Пиратов</b><span class="cap">по порядку</span></div>
+    <ol class="steps">
+      <li class="step done"><span class="box">1</span><div><b>Порох +2 в Трюм</b><small>первый ход Пиратов: +2, потом +3; затем жгут Пожары</small></div></li>
+      <li class="step done"><span class="box">2</span><div><b>Добор до 5 карт</b><small>обе руки полные</small></div></li>
+      <li class="step now"><span class="box">3</span><div><b>Действия — сейчас</b><small>карты: 0 из 3 (= Команда) · Залп: 1 Порох · свободно: продать, передать, Перестроение</small></div></li>
+      <li class="step"><span class="box">4</span><div><b>«Ход окончен»</b><small>ходит Компания</small></div></li>
+    </ol>
+  </section>
+  <section class="box frame seabox">
+    <div class="head"><b>Море</b><span class="help">?</span></div>
+    <div class="row">
+      <div style="display:flex;flex-direction:column;gap:5px;align-items:center"><div class="mdeck"><img src="../assets/cards/back-sea.webp" alt=""><b>16</b></div><span class="cap" style="font-size:11px">колода</span></div>
+      <div class="mface"><img src="../assets/cards/scene-tuman.webp" alt=""><div class="g"><b>Туман</b><span>только напротив</span></div></div>
+    </div>
+    <div class="t" style="margin-top:7px"><span class="cap">Карта моря · весь раунд</span>Залпы <b>по диагонали</b> невозможны.<i>Открывается в начале каждого раунда, прошлая — в сброс.</i></div>
+  </section>
+  <section class="box frame joint">
+    <div class="head"><b>Совместный залп +1</b><img class="ico" src="icons/guns.svg" alt=""></div>
+    <div style="font:500 12.5px/1.25 var(--serif)">Второй корабль бьёт ту же цель — +1 урон, один раз за ход.</div>
+  </section>
+</aside>
+
+<section class="scheme frame corners">
+  <span class="title">Схема боя</span>
+  <div class="hold-row"><span class="lbl"><b>Трюм Компании</b><small>общий на оба корабля</small></span><span class="slots"><i class="slot full">1</i><i class="slot full">2</i><i class="slot full">3</i><i class="slot full">4</i><i class="slot">5</i><i class="slot">6</i><i class="slot">7</i><i class="slot">8</i></span><span class="n">4/8</span><span class="help" style="margin-left:auto">?</span></div>
+  <div class="boards"><article class="board company">
+  
+  <header class="bh">
+    <span class="emb endeavour" style="width:42px;height:42px;font-size:19px">И</span>
+    <div class="bn"><div class="name">«Индевор»</div><div class="sub"><span class="ribbon company">Компания</span><i>лорд Катлер Беккет</i><span class="handc" title="карт в руке">5</span></div></div>
+    <div class="lg" title="Легенда «Армада Компании»"><span class="legend-slot" style="width:36px;height:36px"><img src="icons/legend.svg" alt=""></span><small>Легенда<i>раз за игру</i></small></div>
+  </header>
+  <div class="track big t-hull"><img class="ico" src="icons/hull.svg" alt=""><span class="tl"><b>Корпус</b><small>прочность</small></span><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on" data-n="3"></i><i class="cell on" data-n="4"></i><i class="cell on" data-n="5"></i><i class="cell on" data-n="6"></i><i class="cell on" data-n="7"></i><i class="cell on" data-n="8"></i><i class="cell on" data-n="9"></i><i class="cell on" data-n="10"></i><i class="cell on" data-n="11"></i><i class="cell on start" data-n="12"></i></span><span class="val">12/12</span></div>
+  <div class="small3"><div class="track sm"><img class="ico" src="icons/sails.svg" alt=""><span class="st"><b>Паруса</b><span class="cells"><i class="cell on start" data-n="1"></i></span></span></div><div class="track sm"><img class="ico" src="icons/guns.svg" alt=""><span class="st"><b>Пушки</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div><div class="track sm"><img class="ico" src="icons/crew.svg" alt=""><span class="st"><b>Команда</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on start" data-n="2"></i></span></span></div></div>
+  
+  <div class="feat"><span class="cap">Особенности</span> Казна Компании · Сердце Дейви Джонса <span class="help">?</span></div>
+  
+</article><article class="board company">
+  
+  <header class="bh">
+    <span class="emb dutch" style="width:42px;height:42px;font-size:19px">Г</span>
+    <div class="bn"><div class="name">«Летучий голландец»</div><div class="sub"><span class="ribbon company">Компания</span><i>Дейви Джонс</i><span class="handc" title="карт в руке">5</span></div></div>
+    <div class="lg" title="Легенда «Кракен»"><span class="legend-slot" style="width:36px;height:36px"><img src="icons/legend.svg" alt=""></span><small>Легенда<i>раз за игру</i></small></div>
+  </header>
+  <div class="track big t-hull"><img class="ico" src="icons/hull.svg" alt=""><span class="tl"><b>Корпус</b><small>прочность</small></span><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on" data-n="3"></i><i class="cell on" data-n="4"></i><i class="cell on" data-n="5"></i><i class="cell on" data-n="6"></i><i class="cell on" data-n="7"></i><i class="cell on" data-n="8"></i><i class="cell on" data-n="9"></i><i class="cell on" data-n="10"></i><i class="cell on start" data-n="11"></i></span><span class="val">11/11</span></div>
+  <div class="small3"><div class="track sm"><img class="ico" src="icons/sails.svg" alt=""><span class="st"><b>Паруса</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div><div class="track sm"><img class="ico" src="icons/guns.svg" alt=""><span class="st"><b>Пушки</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on start" data-n="2"></i></span></span></div><div class="track sm"><img class="ico" src="icons/crew.svg" alt=""><span class="st"><b>Команда</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div></div>
+  <div class="track big t-souls"><img class="ico" src="icons/souls.svg" alt=""><span class="tl"><b>Души</b><small>Кракен: 3 Души</small></span><span class="cells"><i class="cell on start" data-n="1"></i><i class="cell" data-n="2"></i><i class="cell" data-n="3"></i><i class="cell" data-n="4"></i><i class="cell" data-n="5"></i></span><span class="val">1/5</span></div>
+  <div class="feat"><span class="cap">Особенности</span> Вечная служба · Погружение <span class="help">?</span></div>
+  
+</article></div>
+  <div class="mid">
+    <svg viewBox="0 0 800 46" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M200 2V44M600 2V44" stroke="#6b4f2e" stroke-width="1.3" fill="none"/>
+      <path d="M195 9l5-7 5 7M195 37l5 7 5-7M595 9l5-7 5 7M595 37l5 7 5-7" stroke="#6b4f2e" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
+      <path d="M250 2L550 44M550 2L250 44" stroke="#a3362a" stroke-width="1.3" stroke-dasharray="5 4" fill="none" opacity=".6"/>
+    </svg>
+    <div class="side" style="grid-column:1"><span class="lab" style="margin-left:auto;margin-right:auto">напротив — полный урон</span></div>
+    <div class="rb"><span class="ribbon company">Компания</span><span class="ribbon pirates">Пираты</span></div>
+    <div class="side" style="grid-column:3"><span class="lab no" style="margin-left:auto;margin-right:auto"><s>по диагонали −1</s> · Туман: нельзя</span></div>
+  </div>
+  <div class="boards"><article class="board pirates me">
+  <span class="tag">вы · капитан на борту</span>
+  <header class="bh">
+    <span class="emb pearl" style="width:42px;height:42px;font-size:19px">Ж</span>
+    <div class="bn"><div class="name">«Чёрная жемчужина»</div><div class="sub"><span class="ribbon pirates">Пираты</span><i>капитан Джек Воробей</i><span class="handc" title="карт в руке">5</span></div></div>
+    <div class="lg" title="Легенда «Джек ускользает»"><span class="legend-slot" style="width:36px;height:36px"><img src="icons/legend.svg" alt=""></span><small>Легенда<i>раз за игру</i></small></div>
+  </header>
+  <div class="track big t-hull"><img class="ico" src="icons/hull.svg" alt=""><span class="tl"><b>Корпус</b><small>прочность</small></span><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on" data-n="3"></i><i class="cell on" data-n="4"></i><i class="cell on" data-n="5"></i><i class="cell on" data-n="6"></i><i class="cell on" data-n="7"></i><i class="cell on" data-n="8"></i><i class="cell on start" data-n="9"></i></span><span class="val">9/9</span></div>
+  <div class="small3"><div class="track sm"><img class="ico" src="icons/sails.svg" alt=""><span class="st"><b>Паруса</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div><div class="track sm"><img class="ico" src="icons/guns.svg" alt=""><span class="st"><b>Пушки</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on start" data-n="2"></i></span></span></div><div class="track sm"><img class="ico" src="icons/crew.svg" alt=""><span class="st"><b>Команда</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div></div>
+  
+  <div class="feat"><span class="cap">Особенности</span> Безумный план · Быстрее ветра <span class="help">?</span></div>
+  <div class="acts"><button class="btn">Залп<span class="cost">1<img src="icons/powder.svg" alt="Порох"></span></button></div>
+</article><article class="board pirates ally">
+  <span class="tag ally">союзник · можно передать 1 карту</span>
+  <header class="bh">
+    <span class="emb revenge" style="width:42px;height:42px;font-size:19px">М</span>
+    <div class="bn"><div class="name">«Месть королевы Анны»</div><div class="sub"><span class="ribbon pirates">Пираты</span><i>Чёрная Борода</i><span class="handc" title="карт в руке">5</span></div></div>
+    <div class="lg" title="Легенда «Корабль в бутылке»"><span class="legend-slot" style="width:36px;height:36px"><img src="icons/legend.svg" alt=""></span><small>Легенда<i>раз за игру</i></small></div>
+  </header>
+  <div class="track big t-hull"><img class="ico" src="icons/hull.svg" alt=""><span class="tl"><b>Корпус</b><small>прочность</small></span><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on" data-n="3"></i><i class="cell on" data-n="4"></i><i class="cell on" data-n="5"></i><i class="cell on" data-n="6"></i><i class="cell on" data-n="7"></i><i class="cell on" data-n="8"></i><i class="cell on" data-n="9"></i><i class="cell on" data-n="10"></i><i class="cell on start" data-n="11"></i></span><span class="val">11/11</span></div>
+  <div class="small3"><div class="track sm"><img class="ico" src="icons/sails.svg" alt=""><span class="st"><b>Паруса</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on start" data-n="2"></i></span></span></div><div class="track sm"><img class="ico" src="icons/guns.svg" alt=""><span class="st"><b>Пушки</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div><div class="track sm"><img class="ico" src="icons/crew.svg" alt=""><span class="st"><b>Команда</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div></div>
+  
+  <div class="feat"><span class="cap">Особенности</span> Греческий огонь · Меч Тритона <span class="help">?</span></div>
+  <div class="acts"><button class="btn">Залп<span class="cost">1<img src="icons/powder.svg" alt="Порох"></span></button><button class="btn">Меч Тритона<span class="cost">1<img src="icons/powder.svg" alt="Порох"></span></button></div>
+</article></div>
+  <div class="foot">
+    <div class="hold-row"><span class="lbl"><b>Трюм Пиратов</b><small>общий</small></span><span class="slots"><i class="slot full">1</i><i class="slot full">2</i><i class="slot">3</i><i class="slot">4</i><i class="slot">5</i><i class="slot">6</i><i class="slot">7</i><i class="slot">8</i></span><span class="n">2/8</span><span class="help">?</span></div>
+    <button class="btn free regroup"><svg viewBox="0 0 18 14"><path d="M1 4h14M12 1l3 3-3 3M17 10H3M6 7l-3 3 3 3" fill="none" stroke="#3b2a17" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Перестроение<span class="cost" style="font:700 11.5px/1 var(--sans);color:var(--t-repair)">поменять местами · бесплатно</span></button>
+  </div>
+</section>
+
+<section class="handpc">
+  <div class="head"><b>Рука «Жемчужины» · 5</b><small>колода 19 · сброс 0 · сыграно 0 из 3</small></div>
+  <div class="row"><div class="cface" style="--glass-1:var(--g-reaction-1);--glass-2:var(--g-reaction-2);--glass-edge:var(--g-reaction-e)">
+  <img class="art" src="../assets/cards/scene-lovkost-ruk.webp" alt="">
+  <img class="cmed" src="../assets/icons/medal-reaction.webp" alt="РЕАКЦИЯ">
+  <span class="ccost">0</span>
+  <div class="glass"><div class="title">Ловкость рук</div><span class="tband"><b>РЕАКЦИЯ</b></span><div class="big">чужая карта — ваша</div><div class="txt">Сыграйте, когда противник разыграл карту против вашей команды. После розыгрыша она уходит <b>вам в руку</b>. Сыграв её, верните в сброс владельца.</div></div>
+</div><div class="cface sel" style="--glass-1:var(--g-order-1);--glass-2:var(--g-order-2);--glass-edge:var(--g-order-e)">
+  <img class="art" src="../assets/cards/scene-ograblenie-banka.webp" alt="">
+  <img class="cmed" src="../assets/icons/medal-order.webp" alt="ПРИКАЗ">
+  <span class="ccost">0</span>
+  <div class="glass"><div class="title">Ограбление банка</div><span class="tband"><b>ПРИКАЗ</b></span><div class="big">Порох врага — ваш</div><div class="txt">Заберите <b>1 Порох</b> из Трюма противника в свой Трюм.</div></div>
+</div><div class="cface" style="--glass-1:var(--g-order-1);--glass-2:var(--g-order-2);--glass-edge:var(--g-order-e)">
+  <img class="art" src="../assets/cards/scene-bezumnyy-plan.webp" alt="">
+  <img class="cmed" src="../assets/icons/medal-order.webp" alt="ПРИКАЗ">
+  <span class="ccost">0</span>
+  <div class="glass"><div class="title">Безумный план</div><span class="tband"><b>ПРИКАЗ</b></span><div class="big">+2 карты, 1 в План</div><div class="txt">Возьмите <b>2 карты</b>, затем положите <b>1 карту</b> с руки в План.</div></div>
+</div><div class="cface" style="--glass-1:var(--g-order-1);--glass-2:var(--g-order-2);--glass-edge:var(--g-order-e)">
+  <img class="art" src="../assets/cards/scene-bochki-s-porohom.webp" alt="">
+  <img class="cmed" src="../assets/icons/medal-order.webp" alt="ПРИКАЗ">
+  <span class="ccost">2</span>
+  <div class="glass"><div class="title">Бочки с порохом</div><span class="tband"><b>ПРИКАЗ</b></span><div class="big">4 по Корпусу</div><div class="txt">Сеть, бочки с порохом и один меткий выстрел: нанесите любому вражескому кораблю <b>4 урона по Корпусу</b>. Это не Залп.</div></div>
+</div><div class="cface" style="--glass-1:var(--g-reaction-1);--glass-2:var(--g-reaction-2);--glass-edge:var(--g-reaction-e)">
+  <img class="art" src="../assets/cards/scene-chernye-parusa-v-nochi.webp" alt="">
+  <img class="cmed" src="../assets/icons/medal-reaction.webp" alt="РЕАКЦИЯ">
+  <span class="ccost">0</span>
+  <div class="glass"><div class="title">Чёрные паруса в ночи</div><span class="tband"><b>РЕАКЦИЯ</b></span><div class="big">отмена Залпа</div><div class="txt">Отмените Залп по «Жемчужине», если он идёт <b>по диагонали</b>.<br/><b>План:</b> отмените любой Залп по «Жемчужине».</div></div>
+</div></div>
+</section>
+
+<aside class="right">
+  <section class="log frame">
+    <div class="head" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font:700 15px/1 var(--sc)">Судовой журнал</b><span class="cap">новое внизу</span></div>
+    <ol>
+      <li class="rnd">— Раунд 1 —</li>
+      <li><span class="r">1</span><img src="icons/seaCard.svg" alt=""><span>Море: <b>Туман</b> (весь раунд). Только напротив.</span></li>
+      <li><span class="r">1</span><img src="icons/phasePirates.svg" alt=""><span>Ход Пиратов.</span></li>
+      <li><span class="r">1</span><img src="icons/powder.svg" alt=""><span>Пираты: +2 Пороха в Трюм → 2.</span></li>
+      <li><span class="r">1</span><span class="handc" style="margin:0 4px">5</span><span>«Жемчужина» добирает 5 карт.</span></li>
+      <li><span class="r">1</span><span class="handc" style="margin:0 4px">5</span><span>«Месть» добирает 5 карт.</span></li>
+    </ol>
+    <div class="more"><button class="btn">Весь журнал</button><button class="btn">Скачать</button></div>
+  </section>
+  <section class="memo frame">
+    <div class="head"><b>Памятка · шаг 3</b><span class="cap">свободные действия</span></div>
+    <ul>
+      <li><b>Продать карту</b> — +1 Порох, раз в ход</li>
+      <li><b>Передать союзнику</b> 1 карту, раз в ход</li>
+      <li><b>Перестроение</b> — поменять ваши корабли местами (Пиратам бесплатно). Зачем: сильные Пушки — напротив цели, подбитый корабль — из-под полного Залпа.</li>
+      <li><b>Залп</b> = Пушки: 1 Порох, напротив; по диагонали −1 (сейчас Туман — нельзя)</li>
+    </ul>
+  </section>
+  <div class="deckinfo">«Жемчужина»: колода 19 · сброс 0<br>карт сыграно 0 из 3 · Залп не дан</div>
+  <div class="ctrl"><button class="btn">Правила</button><button class="btn">Настройки</button></div>
+  <button class="btn main">Ход окончен</button>
+</aside>
+
+</body></html>

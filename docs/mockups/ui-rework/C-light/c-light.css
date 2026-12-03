@@ -1,0 +1,181 @@
+/* Направление C — «Лёгкая гравюра / Судовой журнал».
+   Светлая бумага, тонкие линии сепией, рамки-картуши. Без растровых фонов, тени — только у неподвижного. */
+
+/* ---------- Шрифты: два файла на начертание, браузер грузит только нужный по unicode-range ---------- */
+@font-face{font-family:"Alegreya SC";font-weight:700;font-display:swap;src:url(../assets/fonts/alegreya-sc-cyrillic-700-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Alegreya SC";font-weight:700;font-display:swap;src:url(../assets/fonts/alegreya-sc-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2122,U+2212}
+@font-face{font-family:"Alegreya";font-weight:500;font-display:swap;src:url(../assets/fonts/alegreya-cyrillic-500-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Alegreya";font-weight:500;font-display:swap;src:url(../assets/fonts/alegreya-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2122,U+2212}
+@font-face{font-family:"Alegreya";font-weight:500;font-style:italic;font-display:swap;src:url(../assets/fonts/alegreya-cyrillic-500-italic.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Alegreya";font-weight:500;font-style:italic;font-display:swap;src:url(../assets/fonts/alegreya-latin-500-italic.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2122,U+2212}
+@font-face{font-family:"Alegreya";font-weight:700;font-display:swap;src:url(../assets/fonts/alegreya-cyrillic-700-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Alegreya";font-weight:700;font-display:swap;src:url(../assets/fonts/alegreya-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2122,U+2212}
+@font-face{font-family:"Alegreya Sans";font-weight:700;font-display:swap;src:url(../assets/fonts/alegreya-sans-cyrillic-700-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Alegreya Sans";font-weight:700;font-display:swap;src:url(../assets/fonts/alegreya-sans-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+2122,U+2212}
+
+/* ---------- Токены ---------- */
+:root{
+  --paper:#f6ecd4;      /* пергамент печати */
+  --paper-hi:#fbf5e6;   /* страница планшета */
+  --paper-lo:#ecdcb6;   /* гнёзда, подложки */
+  --ink:#3b2a17;        /* сепия-чернила */
+  --sepia:#6b4f2e;
+  --line:#a8875a;       /* тонкая гравюрная линия */
+  --line-soft:rgba(107,79,46,.28);
+  --gold:#b0832b;
+  --gold-hi:#e2bf6e;
+  --tone:#e6c98f;       /* второй тон значков */
+  --red:#8a2e1c;
+  --pirates:#26221f;
+  --company:#a3362a;
+  --t-charge:#b8612a; --t-order:#5b3f86; --t-repair:#4a7a3a; --t-reaction:#2f5f8f; --t-sea:#2a7a78; --t-legend:#a8801f;
+  --sc:"Alegreya SC",Georgia,serif;
+  --serif:"Alegreya",Georgia,serif;
+  --sans:"Alegreya Sans","Trebuchet MS",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  color:var(--ink);font:500 14px/1.3 var(--serif);
+  /* лёгкий узор морской карты: сетка меридианов, без картинок */
+  background:
+    repeating-linear-gradient(90deg,transparent 0 63px,rgba(107,79,46,.07) 63px 64px),
+    repeating-linear-gradient(0deg,transparent 0 63px,rgba(107,79,46,.07) 63px 64px),
+    var(--paper);
+  -webkit-text-size-adjust:100%;font-variant-numeric:lining-nums;
+}
+img{display:block}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+
+/* ---------- Картуш: двойная тонкая линия, как рамки на печатной карте ---------- */
+.frame{
+  position:relative;background:var(--paper-hi);
+  border:1px solid var(--line);border-radius:4px;
+  box-shadow:inset 0 0 0 3px var(--paper-hi),inset 0 0 0 4px var(--line-soft);
+}
+.frame.corners::before,.frame.corners::after{
+  content:"";position:absolute;width:7px;height:7px;border:1px solid var(--line);background:var(--paper);transform:rotate(45deg);
+}
+.frame.corners::before{left:-4px;top:-4px}
+.frame.corners::after{right:-4px;bottom:-4px}
+.cap{font:700 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--sepia)}
+.sc{font-family:var(--sc);font-weight:700}
+.help{ /* значок «?» — что это и зачем */
+  flex:none;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;
+  border:1px solid var(--line);color:var(--sepia);font:700 12px/1 var(--sans);background:var(--paper-hi);position:relative;
+}
+.help::after{content:"";position:absolute;inset:-13px}  /* зона нажатия 44 px */
+.ico{width:24px;height:24px;flex:none}
+
+/* ---------- Фаза раунда: три монеты ---------- */
+.phase{display:flex;align-items:flex-start;gap:2px}
+.coin{display:flex;flex-direction:column;align-items:center;gap:2px;width:60px;position:relative}
+.coin img{width:34px;height:34px;border-radius:50%}
+.coin span{font:700 11px/1.05 var(--sans);text-align:center;color:var(--sepia)}
+.coin.done img{opacity:.55}
+.coin.done::after{ /* галочка «сделано» */
+  content:"";position:absolute;left:36px;top:-1px;width:14px;height:14px;border-radius:50%;
+  background:var(--t-repair) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath d='M3.5 7.2l2.3 2.3 4.7-5' fill='none' stroke='%23fff' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+.coin.now img{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--gold)}
+.coin.now span{color:var(--ink)}
+.arrow{width:12px;height:34px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 34'%3E%3Cpath d='M1 17h9M7 13.5l3.5 3.5L7 20.5' fill='none' stroke='%236b4f2e' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center no-repeat}
+
+/* ---------- Ход команды: чек-лист ---------- */
+.steps{list-style:none;margin:0;padding:0;display:grid}
+.step{display:flex;align-items:center;gap:6px;position:relative}
+.step .box{ /* клетка чек-листа, как в судовом журнале */
+  flex:none;width:20px;height:20px;border:1.5px solid var(--sepia);border-radius:3px;background:var(--paper-hi);
+  display:grid;place-items:center;font:700 12px/1 var(--sans);color:var(--sepia);
+}
+.step.done .box{background:var(--paper-lo);color:transparent;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4.5 10.5l3.5 3.5 7.5-8.5' fill='none' stroke='%234a7a3a' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.step.done b{color:var(--sepia)}
+.step b{font:700 13px/1.1 var(--serif)}
+.step small{font:500 11px/1.15 var(--sans);color:var(--sepia)}
+.step.now{background:#fff7dd;border:1.5px solid var(--gold);border-radius:4px}
+.step.now .box{border-color:var(--gold);background:var(--gold);color:#fff}
+
+/* ---------- Шкалы клетками ---------- */
+.track{display:flex;align-items:center;gap:4px;min-width:0}
+.cells{display:flex;gap:1.5px;flex:1;min-width:0}
+.cell{flex:1;min-width:0;height:14px;border:1px solid var(--sepia);border-radius:2px;background:var(--paper-hi);position:relative}
+.cell.on{background:#8b6a41;border-color:var(--ink)}
+.cell.start{box-shadow:0 0 0 1.5px var(--gold)}
+.cell.start::after{ /* звезда старта */
+  content:"";position:absolute;inset:0;margin:auto;width:8px;height:8px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 .4l1.35 3.05 3.3.3-2.5 2.2.75 3.25L5 7.5 2.1 9.2l.75-3.25-2.5-2.2 3.3-.3z' fill='%23f6e2a8'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.val{font:700 13px/1 var(--serif);white-space:nowrap}
+
+/* ---------- Эмблема: упрощённое кольцо + буква шрифтом ---------- */
+.emb{flex:none;position:relative;display:grid;place-items:center;background:center/contain no-repeat;
+  font:700 15px/1 var(--sc);color:#f6ecd4;padding-top:1px}
+.emb.pearl{background-image:url(icons/emblem-pearl.svg)}
+.emb.revenge{background-image:url(icons/emblem-revenge.svg)}
+.emb.endeavour{background-image:url(icons/emblem-endeavour.svg);padding-top:5px}
+.emb.dutch{background-image:url(icons/emblem-dutch.svg);padding-top:3px}
+
+/* ---------- Лента стороны ---------- */
+.ribbon{display:inline-flex;align-items:center;height:16px;padding:0 9px;font:700 11px/1 var(--sc);letter-spacing:.1em;
+  clip-path:polygon(0 0,100% 0,calc(100% - 5px) 50%,100% 100%,0 100%,5px 50%)}
+.ribbon.pirates{background:var(--pirates);color:#efe2c4}
+.ribbon.company{background:linear-gradient(180deg,#b8432f 0 2.5px,#fff8ea 2.5px calc(100% - 2.5px),#b8432f calc(100% - 2.5px));color:#8f2618}
+
+/* ---------- Гнездо Легенды ---------- */
+.legend-slot{flex:none;position:relative;display:grid;place-items:center;border-radius:50%;
+  border:1.5px dashed var(--gold);background:#fff4d6}
+.legend-slot img{width:70%;height:70%}
+
+/* ---------- Трюм: 8 гнёзд-монет ---------- */
+.hold{display:flex;align-items:center;gap:6px}
+.slots{display:flex;gap:3px}
+.slot{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);background:var(--paper-lo);
+  display:grid;place-items:center;font:700 11px/1 var(--sans);color:rgba(107,79,46,.55)}
+.slot.full{background:var(--tone) url(icons/powder.svg) center/19px no-repeat;border-color:var(--sepia);color:transparent}
+
+/* ---------- Кнопки ---------- */
+.btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:34px;padding:0 10px;
+  border:1px solid var(--sepia);border-radius:4px;background:var(--paper-hi);font:700 14px/1 var(--serif);white-space:nowrap;
+  box-shadow:inset 0 0 0 2px var(--paper-hi),inset 0 0 0 3px var(--line-soft)}
+.btn::after{content:"";position:absolute;inset:-5px 0}  /* зона нажатия 44 px */
+.btn .cost{display:inline-flex;align-items:center;gap:1px;padding-left:6px;border-left:1px solid var(--line-soft);font:700 13px/1 var(--serif)}
+.btn .cost img{width:22px;height:22px}
+.btn.main{background:var(--red);color:#fbf0d6;border-color:#4d170c;box-shadow:inset 0 0 0 2px var(--red),inset 0 0 0 3px rgba(251,240,214,.45);
+  font:700 16px/1 var(--sc);letter-spacing:.08em}
+.btn.free{border-style:dashed}
+
+/* ---------- Мини-карта руки (телефон) ---------- */
+.mini{position:relative;flex:none;width:84px;border-radius:5px;background:var(--paper-hi);border:1px solid var(--sepia);overflow:hidden}
+.mini .type{height:18px;display:flex;align-items:center;justify-content:space-between;padding:0 3px 0 6px;color:#fff;
+  font:700 11px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase}
+.mini .type i{font-style:normal;display:grid;place-items:center;width:15px;height:15px;border-radius:50%;background:#fbf0d6;color:var(--ink);font:700 11px/1 var(--serif)}
+.mini img{width:100%;height:54px;object-fit:cover;object-position:50% 30%}
+.mini .nm{height:36px;display:grid;place-items:center;text-align:center;padding:0 3px;font:700 12.5px/1.1 var(--serif)}
+.t-order{background:var(--t-order)} .t-reaction{background:var(--t-reaction)} .t-charge{background:var(--t-charge)}
+.t-repair{background:var(--t-repair)} .t-sea{background:var(--t-sea)} .t-legend{background:var(--t-legend)}
+
+/* ---------- Подсказка первого показа ---------- */
+.tip{position:absolute;z-index:5;background:#fffaf0;border:1px solid var(--sepia);border-radius:5px;padding:7px 9px 8px;
+  font:500 12.5px/1.25 var(--serif);color:var(--ink);box-shadow:0 2px 0 rgba(59,42,23,.18)}
+.tip b{font-weight:700}
+.tip .ok{display:block;margin-top:4px;font:700 11px/1 var(--sans);letter-spacing:.06em;text-transform:uppercase;color:var(--red)}
+.tip::before{content:"";position:absolute;width:10px;height:10px;background:#fffaf0;border:1px solid var(--sepia);border-width:0 1px 1px 0;transform:rotate(45deg)}
+.tip.down::before{bottom:-6px;left:var(--tx,50%)}
+
+/* ---------- Лицо карты на HTML/CSS ---------- */
+.face{position:relative;width:300px;aspect-ratio:5/7;border-radius:14px;background:var(--deck,#26221f);padding:10px 10px 26px;color:#fff;contain:layout paint}
+.face .art{position:absolute;inset:10px 10px 26px;border-radius:6px;overflow:hidden;background:#222}
+.face .art img{width:100%;height:100%;object-fit:cover}
+.face .medal{position:absolute;left:18px;top:18px;width:62px;height:62px}
+.face .glass{position:absolute;left:18px;right:18px;bottom:40px;border-radius:9px;padding:10px 12px 9px;text-align:center;
+  background:linear-gradient(180deg,var(--glass-1),var(--glass-2));border:1.5px solid var(--glass-edge)}
+.face .title{font:700 25px/1 var(--sc);color:#fbe7b0;letter-spacing:.01em}
+.face .rule{height:1px;margin:6px 30px 7px;background:linear-gradient(90deg,transparent,#e5c27a,transparent)}
+.face .tband{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 18px;background:rgba(255,255,255,.16);color:#f3e8ff;
+  clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 50%,calc(100% - 9px) 100%,9px 100%,0 50%);font:500 13px/1 var(--serif)}
+.face .tband b{font:700 13px/1 var(--sans);letter-spacing:.16em}
+.face .big{margin-top:7px;font:700 21px/1.1 var(--serif);color:#f4c95e}
+.face .txt{margin-top:5px;font:500 16px/1.22 var(--serif);color:#fff}
+.face .fl{margin-top:7px;padding-top:6px;border-top:1px solid rgba(229,194,122,.75);font:500 italic 12.5px/1.2 var(--serif);letter-spacing:-.01em;color:#f1e6ff}
+.face .owner{position:absolute;left:0;right:0;bottom:6px;text-align:center;font:700 12px/1 var(--sans);letter-spacing:.22em;color:#e2c47c}
