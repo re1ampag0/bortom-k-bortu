@@ -1,7 +1,8 @@
 // Builds PDFs of the deliverables through Chromium (Playwright page.pdf).
-// Usage: node docs/deliverables/build-pdf.mjs otchet-testirovaniya [pokaz-09-12 ...]
+// Usage: node docs/deliverables/build-pdf.mjs otchet-testirovaniya [pokaz-yanvar ...]
 // Each name is a Markdown file next to this script; the PDF lands next to it.
-// The Markdown subset: # headings, paragraphs, - lists (with [ ] boxes), | tables |, ``` blocks, **bold**, `code`.
+// The Markdown subset: # headings, paragraphs, - lists (with [ ] boxes), 1. lists, | tables |, ``` blocks, **bold**, `code`,
+// [links](file.md) (printed as their text).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,6 +13,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const inline = (s) =>
   esc(s)
+    .replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1')
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
     .replace(/\[(заполнить[^\]]*|после окна[^\]]*|уточнить[^\]]*)\]/g, '<span class="todo">[$1]</span>');
@@ -45,11 +47,15 @@ function toHtml(md) {
         items.push(`<li${nested}>${inline(text.replace(/^\[ \] /, '☐ '))}</li>`);
       }
       out.push(`<ul>${items.join('')}</ul>`);
+    } else if (/^\d+\. /.test(line)) {
+      const items = [];
+      for (; i < lines.length && /^\d+\. /.test(lines[i]); i++) items.push(`<li>${inline(lines[i].replace(/^\d+\. /, ''))}</li>`);
+      out.push(`<ol>${items.join('')}</ol>`);
     } else if (line.trim() === '') {
       i++;
     } else {
       const para = [];
-      for (; i < lines.length && lines[i].trim() !== '' && !/^(#|\||- |```)/.test(lines[i]); i++) para.push(lines[i]);
+      for (; i < lines.length && lines[i].trim() !== '' && !/^(#|\||- |```|\d+\. )/.test(lines[i]); i++) para.push(lines[i]);
       out.push(`<p>${inline(para.join(' '))}</p>`);
     }
   }
@@ -63,7 +69,7 @@ h1 { font-size: 15pt; margin: 0 0 3pt; color: #6b2414; }
 h2 { font-size: 11pt; margin: 8pt 0 3pt; color: #6b2414; border-bottom: 1px solid #d9c9a8; padding-bottom: 1pt; }
 h3 { font-size: 10pt; margin: 6pt 0 2pt; }
 p { margin: 2pt 0 3pt; }
-ul { margin: 2pt 0 3pt; padding-left: 14pt; }
+ul, ol { margin: 2pt 0 3pt; padding-left: 14pt; }
 li { margin: 0 0 1pt; }
 li.sub { margin-left: 12pt; }
 table { border-collapse: collapse; width: 100%; margin: 3pt 0 4pt; }
