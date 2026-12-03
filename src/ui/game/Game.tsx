@@ -1377,7 +1377,7 @@ export function Game({
       </aside>
       {wideLog && alarmOn && handActions}
       <FxBusy fx={fx}>{(busy) => (
-      <nav className={`bottom-bar ${canHoldOf(busy) ? 'has-pause' : ''}`}>{s.winner?finishedActions:<>
+      <nav className={`bottom-bar ${canHoldOf(busy) ? 'has-pause' : ''} ${net && mode.k !== 'ending' && !botBusyOf(busy) ? 'has-remind' : ''}`}>{s.winner?finishedActions:<>
         {/* A5Phone: «Журнал» and «Правила» are square icons with a caption; «Ход окончен» says who is ready under its name */}
         <button className="btn tile" onClick={() => setSheet({ k: 'log' })}>
           <span className="tile-ic" aria-hidden dangerouslySetInnerHTML={{ __html: ROUND_ICON.log }} />

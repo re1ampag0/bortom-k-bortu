@@ -138,3 +138,14 @@
 }
 @media(max-width:700px){.game .board[data-card-decision] .plans-sheet .cs-title{font-size:11px;white-space:normal;overflow:visible;min-width:0;max-width:none;word-break:normal}}
 @media(max-width:700px){.game .board[data-card-decision] .plans-sheet .ps-main{grid-template-columns:100px minmax(0,1fr)}}
+/* online-fixes: «Закрома «Жемчужины»» on a laptop (1366×660) — the counters and the vault stood in one row with the
+   cards, and the row of cards got 150 px (one card and a cut, no hint of the scroll); the note was brown on black.
+   The vault and the counters are one column, the cards take the rest, the cut edge fades; the note is light. */
+@media(min-width:701px){
+ .game .plans-sheet.play-sheet .ds-note{color:#cfc6b4}
+ .game .plans-sheet .ds-body{display:grid;grid-template-columns:150px minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:12px;row-gap:4px;align-items:start;overflow:visible}
+ .game .plans-sheet .plans-vault{grid-column:1;grid-row:1;justify-self:center}
+ .game .plans-sheet .plans-added{grid-column:1;grid-row:2;text-align:center}
+ .game .plans-sheet .plans-count{grid-column:1;grid-row:3;text-align:center;font-size:11px;line-height:1.25;text-wrap:balance}
+ .game .plans-sheet .choice-cards{grid-column:2;grid-row:1/4;min-width:0;overflow-x:auto;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);padding-right:28px}
+}
