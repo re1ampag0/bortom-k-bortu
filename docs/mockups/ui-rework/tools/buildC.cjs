@@ -86,7 +86,8 @@ function field(o = {}) {
   const fogOn = o.fog !== false;
   const mv = o.swap ? 'moved' : '';
   return `<div class="field${fogOn ? ' fog' : ''}">
-      <svg class="diag" aria-hidden="true"><line x1="9%" y1="16%" x2="91%" y2="84%"/><line x1="91%" y1="16%" x2="9%" y2="84%"/></svg>
+      <svg class="diag" aria-hidden="true"><line x1="${o.lx ?? 9}%" y1="16%" x2="${100 - (o.lx ?? 9)}%" y2="84%"/><line x1="${100 - (o.lx ?? 9)}%" y1="16%" x2="${o.lx ?? 9}%" y2="84%"/></svg>
+      ${fogOn ? [[o.mx ?? 27, 33], [100 - (o.mx ?? 27), 33], [o.mx ?? 27, 67], [100 - (o.mx ?? 27), 67]].map(([x, y]) => `<i class="xmark" style="left:${x}%;top:${y}%"></i>`).join('') : ''}
       <div class="c1 r1">${token('endeavour')}</div>
       <div class="c2 r1"><span class="ribbon company">Компания</span></div>
       <div class="c3 r1">${token('dutch')}</div>
@@ -149,7 +150,8 @@ body.phone{background:var(--paper)}
 .turn .step .box{width:18px;height:18px}
 .turn .step > div{display:flex;flex-direction:column;gap:1px;white-space:nowrap}
 .turn .step b{font-size:13px}
-.turn .now-line{margin:4px 1px 0;font:500 italic 13px/1.2 var(--serif);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.turn .now-line{display:flex;align-items:center;gap:6px;margin:4px 1px 0;font:500 italic 13px/1.2 var(--serif);color:var(--ink)}
+.turn .now-line > span:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .turn .now-line b{font-style:normal}
 /* середина: стол прокручивается пальцем */
 .mid{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
@@ -186,10 +188,14 @@ body.phone{background:var(--paper)}
 .sch-head b{font:700 15px/1 var(--sc)}
 .sch-head i{flex:1;font:500 italic 12px/1 var(--serif);color:var(--sepia)}
 .sch-head .help{align-self:center}
-.scheme .field{--tw:62px;padding:0 2px}
+.scheme .field{--tw:62px;grid-template-columns:78px minmax(0,1fr) 78px;padding:0}
+.scheme .field .tok .tn{letter-spacing:-.01em}
+.scheme .field .tok.moved .tn{margin-top:4px}
+.scheme .sdeck{width:34px;height:48px}
+.scheme .scard{width:46px;height:64px}
 .scheme .searow{padding:4px 5px;border:1px solid var(--line-soft);border-radius:4px;background:var(--paper-hi)}
 .scheme .rgrow{padding:0 2px}
-.swaparc{grid-column:1 / 4;grid-row:4;justify-self:stretch;height:20px;position:relative;margin:2px calc(var(--tw) / 2 - 2px) 0}
+.swaparc{grid-column:1 / 4;grid-row:4;justify-self:stretch;height:18px;position:relative;margin:9px 34px 0}
 .swaparc i{position:absolute;inset:0 0 2px;border:2px solid var(--gold);border-top:0;border-radius:0 0 50% 50% / 0 0 100% 100%}
 .swaparc::before,.swaparc::after{content:"";position:absolute;top:-6px;width:0;height:0;border:6px solid transparent;border-bottom:8px solid var(--gold);border-top:0}
 .swaparc::before{left:-6px}.swaparc::after{right:-6px}
@@ -229,9 +235,13 @@ function hcard(c, i, sel) {
 const FANC = { order: ['rgba(72,44,118,.96)', 'rgba(46,26,84,.9)'], reaction: ['rgba(30,72,118,.96)', 'rgba(18,46,82,.9)'], charge: ['rgba(140,66,24,.96)', 'rgba(96,42,14,.9)'], repair: ['rgba(48,92,40,.96)', 'rgba(30,62,26,.9)'] };
 function fcard(c, i, lift) {
   const t = TYPEKEY(c);
-  const rot = [-7, -3.5, 0, 3.5, 7][i], dy = [10, 3, 0, 3, 10][i];
+  const rot = [-5, -2.5, 0, 2.5, 5][i], dy = [8, 2, 0, 2, 8][i];
   const price = c.cost ? `<img class="pr" src="${A}/icons/coin-${c.cost}.webp" alt="цена ${c.cost}">` : `<span class="pr0">0</span>`;
-  return `<div class="fcard${lift === i ? ' lift' : ''}" style="--i:${i};--fc1:${FANC[t][0]};--fc2:${FANC[t][1]};transform:translateY(${dy}px) rotate(${rot}deg);z-index:${i + 1}"><img class="art" src="${A}/cards/scene-${c.slug}.webp" alt=""><div class="tagl"><div class="top"><img class="med" src="${A}/icons/medal-${t}.webp" alt="${c.type}">${price}</div><div class="nm">${c.name}</div><div class="ty">${c.type[0] + c.type.slice(1).toLowerCase()}</div></div></div>`;
+  // a lifted card is shown whole: the cards to its right close up so that only their spines (34 px) stay visible
+  const F = '(100% - 110px)';
+  let left = `calc(${i} * ${F} / 4)`;
+  if (lift != null && i > lift) left = `calc(${lift} * ${F} / 4 + 110px + ${i - lift - 1} * ((100% - 220px - ${lift} * ${F} / 4) / ${3 - lift}))`;
+  return `<div class="fcard${lift === i ? ' lift' : ''}" style="left:${left};--i:${i};--fc1:${FANC[t][0]};--fc2:${FANC[t][1]};transform:translateY(${dy}px) rotate(${rot}deg);z-index:${i + 1}"><img class="art" src="${A}/cards/scene-${c.slug}.webp" alt=""><div class="spine"><img class="med" src="${A}/icons/medal-${t}.webp" alt="${c.type}">${price}<div class="nm">${c.name}</div></div></div>`;
 }
 
 function phoneApp(o = {}) {
@@ -267,9 +277,8 @@ function phoneApp(o = {}) {
     <button class="gear" aria-label="Настройки">${gearSvg}</button>
   </div>
   <section class="turn frame">
-    <div class="head"><span class="cap">Ход Пиратов — по порядку</span><span class="help">?</span></div>
-    <ol class="steps">${STEPS[stepsKey].map(([c, b, s], i) => `<li class="step ${c}"><span class="box">${i + 1}</span><div><b>${b}</b><small>${s}</small></div></li>`).join('')}</ol>
-    <div class="now-line">${nowLine}</div>
+    <ol class="steps" aria-label="Ход Пиратов — по порядку">${STEPS[stepsKey].map(([c, b, s], i) => `<li class="step ${c}"><span class="box">${i + 1}</span><div><b>${b}</b><small>${s}</small></div></li>`).join('')}</ol>
+    <div class="now-line"><span>${nowLine}</span><span class="help">?</span></div>
   </section>
 </header>
 <div class="mid"><div class="scroll">
@@ -310,20 +319,27 @@ fs.writeFileSync(`${OUT}/phone-swap.html`, page('Перестроение — т
 fs.writeFileSync(`${OUT}/phone-hand-a.html`, page('Рука А: ряд карт — телефон (C)', 'phone', phoneStyle, phoneApp({ hand: 'a', sel: 1 })));
 const handBStyle = phoneStyle + `
 .ft .handbox .head{padding-bottom:2px}
-.fan{--fh:182px;margin:0 2px}
+.fan{--fh:200px}
 .fan .hint{position:absolute;left:0;top:0;font:500 11px/1 var(--sans);color:var(--sepia)}
 `;
 fs.writeFileSync(`${OUT}/phone-hand-b.html`, page('Рука Б: веер — телефон (C)', 'phone', handBStyle, phoneApp({ hand: 'b' })));
 
 /* --- Начало хода: Порох +3 в Трюм --- */
 const powderStyle = phoneStyle + `
-.hold-row.pir{background:#fff6dc;border:1.5px solid var(--gold);margin-top:58px}
+.hold-row.pir{background:#fff6dc;border:1.5px solid var(--gold);margin-top:76px}
+.pwfx{position:absolute;right:0;top:-73px;height:90px;pointer-events:none;z-index:6}
+.ptok{position:absolute;display:block;border-radius:50%;border:1.5px solid var(--sepia);background:var(--tone) url(icons/powder.svg) center/84% no-repeat}
+.pstack{position:absolute;width:28px;height:28px}
+.pstack .ptok{width:26px;height:26px}
+.pstack .ptok:nth-child(1){left:4px;top:-6px}.pstack .ptok:nth-child(2){left:2px;top:-3px}.pstack .ptok:nth-child(3){left:0;top:0}
+.pstack b{position:absolute;left:24px;top:12px;padding:0 4px;border-radius:7px;background:var(--gold);color:#fff;font:700 12px/16px var(--sans)}
+.callout{white-space:normal}
 .turn .step.now{box-shadow:0 0 0 3px rgba(226,191,110,.55)}
 .turn .step:not(.now):not(.done) b{color:var(--sepia)}
 .pw-fx{position:absolute;left:0;right:0;bottom:0;height:0;pointer-events:none}
 `;
 // flight: 3 powder coins from the callout into nests 3–5 (static trail of ghosts, the real clip animates transform/opacity only)
-function powderFx() {
+function powderFxOld() {
   // positions relative to the hold row: slots start at the right; coordinates use the row's right edge
   const nests = [5, 4, 3]; // slot index (1-based) the coin lands in
   let g = '';
@@ -336,7 +352,22 @@ function powderFx() {
   });
   return g;
 }
-const powderCallout = `<div class="callout" style="left:4px;top:-54px"><img src="${A}/icons/coin.webp" alt="" style="width:30px;height:31px"><span>Порох +3 в Трюм команды<small>ход начинается здесь · потом жгут Пожары</small></span></div>`;
+function powderFx() {
+  // local box: 200×90 anchored to the hold row's right edge, 70 px above it
+  const W = 200, sy = 86, src = [168, 20];
+  const nest = (n) => W - (4 + (8 - n) * 30 + 13.5); // centre x of nest n
+  const tokenAt = (x, y, op, sz = 25) => `<i class="ptok" style="left:${(x - sz / 2).toFixed(1)}px;top:${(y - sz / 2).toFixed(1)}px;width:${sz}px;height:${sz}px;opacity:${op}"></i>`;
+  let paths = '', g = '';
+  [5, 4, 3].forEach((n, k) => {
+    const ex = nest(n), ey = sy, cx = (src[0] + ex) / 2 + 10 - k * 6, cy = -6 - k * 4;
+    paths += `<path d="M${src[0]} ${src[1]} Q ${cx} ${cy} ${ex} ${ey - 16}"/>`;
+    const q = (t) => [(1 - t) * (1 - t) * src[0] + 2 * (1 - t) * t * cx + t * t * ex, (1 - t) * (1 - t) * src[1] + 2 * (1 - t) * t * cy + t * t * (ey - 16)];
+    [[0.3, 0.2], [0.58, 0.38], [0.86, 0.7]].forEach(([t, op]) => { const [x, y] = q(t); g += tokenAt(x, y, op); });
+  });
+  const stack = `<span class="pstack" style="left:${src[0] - 14}px;top:${src[1] - 14}px"><i class="ptok"></i><i class="ptok"></i><i class="ptok"></i><b>+3</b></span>`;
+  return `<div class="pwfx" style="width:${W}px"><svg class="flightpath" viewBox="0 0 ${W} 90" style="left:0;top:0;width:${W}px;height:90px">${paths}</svg>${g}${stack}</div>`;
+}
+const powderCallout = `<div class="callout" style="left:2px;top:-70px"><img src="${P('powder')}" alt="" style="width:32px;height:32px"><span>Порох +3<br>в Трюм команды<small>ход начинается здесь,<br>потом жгут Пожары</small></span></div>`;
 const powderPage = phoneApp({ state: 'powder' }).replace('<div class="hold-row pir glow">', `<div class="hold-row pir glow">${powderCallout}${powderFx()}`);
 fs.writeFileSync(`${OUT}/phone-powder.html`, page('Начало хода: Порох — телефон (C)', 'phone', powderStyle, powderPage + scrollEnd));
 
@@ -347,19 +378,20 @@ const seaStyle = phoneStyle + `
 .top .coin.now span{color:var(--t-sea)}
 .scheme .searow{position:relative;border:1.5px solid var(--gold);background:#fff6dc;box-shadow:0 0 0 3px rgba(226,191,110,.45)}
 .scard.slotonly{border-color:var(--gold)}
-.flip{position:absolute;z-index:8;width:62px;height:87px;border-radius:5px;background:var(--t-sea);padding:3px;transform:perspective(300px) rotateY(-38deg) rotate(-6deg)}
+.scheme .searow.seafx{padding-top:84px;align-items:flex-end}
+.flip{position:absolute;z-index:8;width:52px;height:73px;border-radius:5px;background:var(--t-sea);padding:3px;transform:perspective(300px) rotateY(-32deg) rotate(-4deg)}
 .flip img{width:100%;height:100%;object-fit:cover;border-radius:3px}
 .flip .nm{position:absolute;left:5px;right:5px;bottom:5px;border-radius:3px;background:rgba(20,74,72,.92);border:1px solid #7cc3bf;font:700 11px/15px var(--sc);color:#fbe7b0;text-align:center}
-.flipback{position:absolute;z-index:7;width:44px;height:62px;border-radius:4px;overflow:hidden;border:1px solid var(--sepia)}
+.flipback{position:absolute;z-index:7;width:34px;height:48px;border-radius:4px;overflow:hidden;border:1px solid var(--sepia)}
 .flipback img{width:100%;height:100%;object-fit:cover}
 `;
-const seaFx = `<svg class="flightpath" style="left:0;top:0;width:100%;height:100%"><path d="M30 6 C 40 -40, 80 -48, 96 -16"/></svg>
-<div class="flipback" style="left:24px;top:-34px;opacity:.25;transform:rotate(-12deg)"><img src="${A}/cards/back-sea.webp" alt=""></div>
-<div class="flipback" style="left:46px;top:-50px;opacity:.45;transform:perspective(300px) rotateY(-65deg) rotate(-9deg)"><img src="${A}/cards/back-sea.webp" alt=""></div>
-<div class="flip" style="left:84px;top:-44px"><img src="${A}/cards/scene-tortuga.webp" alt=""><div class="nm">Тортуга</div></div>
-<div class="callout" style="right:4px;top:-50px"><img src="${P('seaCard')}" alt="" style="width:32px;height:32px"><span>Карта моря<small>из колоды — на своё место</small></span></div>`;
-const seaPage = phoneApp({ state: 'sea' }).replace('<div class="searow">', `<div class="searow">${seaFx}`);
-fs.writeFileSync(`${OUT}/phone-sea.html`, page('Начало раунда: карта моря — телефон (C)', 'phone', seaStyle + `.scheme{margin-top:58px}`, seaPage + scrollTo('.scheme', 64)));
+const seaFx = `<svg class="flightpath" viewBox="0 0 120 80" style="left:6px;top:4px;width:120px;height:80px"><path d="M22 74 C 22 30, 50 8, 74 36"/><path d="M70 30l5 7 2-8" style="stroke-dasharray:none"/><path d="M78 78 v-1"/></svg>
+<div class="flipback" style="left:8px;top:40px;opacity:.22;transform:rotate(-8deg)"><img src="${A}/cards/back-sea.webp" alt=""></div>
+<div class="flipback" style="left:26px;top:14px;opacity:.42;transform:perspective(300px) rotateY(-62deg) rotate(-6deg)"><img src="${A}/cards/back-sea.webp" alt=""></div>
+<div class="flip" style="left:58px;top:4px"><img src="${A}/cards/scene-tortuga.webp" alt=""><div class="nm">Тортуга</div></div>
+<div class="callout" style="right:6px;top:8px"><img src="${P('seaCard')}" alt="" style="width:32px;height:32px"><span>Сначала — карта моря<small>из колоды переворачивается<br>на своё место</small></span></div>`;
+const seaPage = phoneApp({ state: 'sea' }).replace('<div class="searow">', `<div class="searow seafx">${seaFx}`);
+fs.writeFileSync(`${OUT}/phone-sea.html`, page('Начало раунда: карта моря — телефон (C)', 'phone', seaStyle, seaPage + scrollTo('.scheme', 4)));
 
 /* --- Планшет раскрыт целиком касанием --- */
 const sheetStyle = phoneStyle + `
@@ -375,7 +407,10 @@ const sheetStyle = phoneStyle + `
 .sh-top .motto{margin-top:4px;font:500 italic 12px/1.2 var(--serif);color:var(--sepia)}
 .sh-top .x{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--paper-hi);display:grid;place-items:center;font:700 20px/1 var(--sans);color:var(--sepia)}
 .sh-tag{display:inline-block;margin:6px 0 0;height:18px;padding:0 8px;border-radius:9px;background:var(--gold);color:#fff;font:700 11px/18px var(--sans)}
-.tr2{display:grid;grid-template-columns:34px minmax(0,1fr);gap:2px 8px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line-soft)}
+.tr2{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px 8px;align-items:center;padding:6px 0 7px;border-bottom:1px solid var(--line-soft)}
+.tr2 .row2{grid-column:2;display:flex;align-items:center;gap:8px}
+.tr2:not(.long) .nums{flex:none}.tr2:not(.long) .nums span{width:30px;flex:none}
+.tr2.long .row2{flex-direction:column;align-items:stretch;gap:4px}
 .tr2 .pico{grid-row:1 / 3}
 .tr2 .lb{display:flex;align-items:baseline;gap:6px}
 .tr2 .lb b{font:700 15px/1 var(--sc)}
@@ -385,13 +420,22 @@ const sheetStyle = phoneStyle + `
 .nums span{position:relative;flex:1 1 0;max-width:30px;min-width:0;height:26px;border:1.5px solid var(--line);border-radius:4px;background:var(--paper-hi);
   display:grid;place-items:center;font:700 12px/1 var(--sans);color:var(--sepia)}
 .nums span.st{border:2px solid var(--ink)}
-.nums span.st::after{content:"★";position:absolute;right:-5px;top:-9px;font:700 11px/1 var(--sans);color:var(--gold)}
+.nums span.st::after{content:"★";position:absolute;right:-4px;top:-8px;font:700 12px/1 var(--sans);color:var(--gold);text-shadow:0 0 2px var(--paper),0 0 2px var(--paper)}
 .nums span.mk{background:#3b2a17;color:#f6e2a8;border-color:#3b2a17}
 .nums span.zero{border-style:dashed}
-.tr2 .note{grid-column:2;font:500 11px/1.2 var(--sans);color:var(--sepia)}
-.fires{display:flex;gap:6px}
-.fires span{width:40px;height:40px;border-radius:50%;border:1.5px dashed var(--line);display:grid;place-items:center;background:var(--paper-hi)}
-.fires img{width:30px;height:30px;opacity:.28}
+.tr2 .note{min-width:0;font:500 11px/1.2 var(--sans);color:var(--sepia)}
+.fires{display:flex;gap:5px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px;padding:7px 0 8px;border-bottom:1px solid var(--line-soft)}
+.half{display:grid;grid-template-columns:32px minmax(0,1fr);gap:7px 7px;align-content:start}
+.half .lb{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:4px;row-gap:2px}
+.half .lb b{font:700 15px/1 var(--sc)}
+.half .lb .v{margin-left:auto;font:700 14px/1 var(--serif)}
+.half .lb i{flex-basis:100%;font:500 italic 12px/1.1 var(--serif);color:var(--sepia)}
+.half .nums,.half .fires{grid-column:1 / 3;padding-top:3px}
+.half .nums span{width:30px;flex:none}
+.half .note{grid-column:1 / 3;font:500 11px/1.2 var(--sans);color:var(--sepia);margin-top:-3px}
+.fires span{width:34px;height:34px;border-radius:50%;border:1.5px dashed var(--line);display:grid;place-items:center;background:var(--paper-hi)}
+.fires img{width:26px;height:26px;opacity:.28}
 .lgbox{display:flex;gap:10px;align-items:center;margin-top:8px;padding:8px;border:1.5px dashed var(--gold);border-radius:6px;background:#fff6dc}
 .lgbox .legend-slot{width:48px;height:48px}
 .lgbox .legend-slot img{width:34px;height:34px}
@@ -402,17 +446,22 @@ const sheetStyle = phoneStyle + `
   background-image:repeating-linear-gradient(180deg,transparent 0 21px,rgba(107,79,46,.13) 21px 22px)}
 .abil h3{margin:6px 0 2px;font:700 15px/1.1 var(--sc);color:var(--red)}
 .abil h3:first-child{margin-top:0}
-.abil p{margin:0;font:500 13.5px/1.36 var(--serif)}
+.abil p{margin:0;font:500 13px/1.32 var(--serif)}
 .abil p b{font-weight:700}
 .sh-acts{display:flex;gap:8px;align-items:center;margin-top:8px}
 .sh-acts .btn{flex:1 1 0}
 .plans{display:flex;align-items:center;gap:5px;font:700 12px/1.1 var(--sans);color:var(--sepia)}
 .plans i{width:26px;height:36px;border:1.5px dashed var(--line);border-radius:3px}
 `;
+function halfTrack(k, label, hint, from, max, start, now, note = '') {
+  let c = '';
+  for (let v = from; v <= max; v++) c += `<span class="${[v === start ? 'st' : '', v === now ? 'mk' : '', v === 0 ? 'zero' : ''].filter(Boolean).join(' ')}">${v}</span>`;
+  return `<div class="half">${pico(k, 32)}<div class="lb"><b>${label}</b><span class="v">${now}/${start}</span><i>${hint}</i></div><div class="nums">${c}</div>${note ? `<div class="note">${note}</div>` : ''}</div>`;
+}
 function bigTrack(k, label, hint, from, max, start, now, note = '') {
   let c = '';
   for (let v = from; v <= max; v++) c += `<span class="${[v === start ? 'st' : '', v === now ? 'mk' : '', v === 0 ? 'zero' : ''].filter(Boolean).join(' ')}">${v}</span>`;
-  return `<div class="tr2">${pico(k, 32)}<div class="lb"><b>${label}</b><i>${hint}</i><span class="v">${now}/${start}</span></div><div class="nums">${c}</div>${note ? `<div class="note">${note}</div>` : ''}</div>`;
+  return `<div class="tr2${max - from > 5 ? ' long' : ''}">${pico(k, 32)}<div class="lb"><b>${label}</b><i>${hint}</i><span class="v">${now}/${start}</span></div><div class="row2"><div class="nums">${c}</div>${note ? `<div class="note">${note}</div>` : ''}</div></div>`;
 }
 const pearl = data.ships.find((s) => s.code === 'Ж');
 const legJ = data.legends['Ж'];
@@ -425,11 +474,9 @@ const sheet = `<div class="dim"></div>
     <button class="x" aria-label="Закрыть">×</button>
   </div>
   <span class="sh-tag">вы · капитан на борту · ваш ход</span>
-  ${bigTrack('sails', 'Паруса', TRHINT.sails, 0, 3, 3, 3, '0 — нет Перестроения')}
-  ${bigTrack('crew', 'Команда', TRHINT.crew, 1, 3, 3, 3, 'не ниже 1')}
-  ${bigTrack('guns', 'Пушки', TRHINT.guns, 0, 2, 2, 2, '0 — Залп невозможен')}
+  <div class="pair">${halfTrack('sails', 'Паруса', 'Реакций за ход противника', 0, 3, 3, 3, '0 — нет Перестроения')}${halfTrack('crew', 'Команда', TRHINT.crew, 1, 3, 3, 3, 'не ниже 1')}</div>
+  <div class="pair">${halfTrack('guns', 'Пушки', TRHINT.guns, 0, 2, 2, 2, '0 — Залп невозможен')}<div class="half">${pico('fire', 32)}<div class="lb"><b>Пожары</b><span class="v">0</span><i>не больше 3</i></div><div class="fires"><span><img src="${P('fire')}" alt=""></span><span><img src="${P('fire')}" alt=""></span><span><img src="${P('fire')}" alt=""></span></div></div></div>
   ${bigTrack('hull', 'Корпус', 'прочность', 0, 9, 9, 9, '★ — старт шкалы, выше не восстанавливать · 0 — тонет')}
-  <div class="tr2">${pico('fire', 32)}<div class="lb"><b>Пожары</b><i>не больше 3</i><span class="v">0</span></div><div class="fires"><span><img src="${P('fire')}" alt=""></span><span><img src="${P('fire')}" alt=""></span><span><img src="${P('fire')}" alt=""></span></div></div>
   <div class="lgbox"><span class="legend-slot"><img src="${P('legend')}" alt=""></span><div class="t"><span class="cap">Легенда · раз за игру · ещё в игре</span><b>«${legJ.name}»</b> — ${legJ.type.toLowerCase()}, ${legJ.cost} Пороха. ${legJ.text}</div></div>
   <div class="abil"><span class="cap">Особенности корабля</span>${pearl.abilities.map((a) => `<h3>${a.name}</h3><p>${a.text}</p>`).join('')}</div>
   <div class="sh-acts"><button class="btn">Залп<span class="cost">1${powder}</span></button><div class="plans">Планы<i></i><i></i>0 из 2</div></div>
@@ -491,25 +538,21 @@ fs.writeFileSync(`${OUT}/phone-card.html`, page('Карта поднята — �
 /* ======================= PC ======================= */
 function pcBoard(key) {
   const s = SHIPS[key];
-  const big = (k, label, hint, cur, max, start) => `<div class="track big t-${k}">${ico(k)}<span class="tl"><b>${label}</b><small>${hint}</small></span>${cells(cur, max, start, true)}<span class="val">${cur}/${max}</span></div>`;
+  const big = (k, label, hint, cur, max, start) => `<div class="track big t-${k}">${ico(k)}<span class="tl"><b>${label}</b><small>${hint}</small></span>${cells(cur, max, start, true)}<span class="val">${cur}</span></div>`;
   const sm = (k) => `<div class="track sm">${ico(k)}<span class="st"><b>${TR[k]}</b>${cells(s.t[k][0], s.t[k][1], s.t[k][1], true)}</span></div>`;
   const souls = s.souls ? `<div class="track souls">${ico('souls')}<span class="st"><b>Души</b>${cells(s.souls[0], s.souls[1], s.souls[2], true)}</span><small>Кракен — 3</small></div>` : '';
-  const acts = s.acts ? `<div class="acts">${s.acts.map(([n, c]) => `<button class="btn">${n === 'Меч' ? 'Меч Тритона' : n}<span class="cost">${c}${powder}</span></button>`).join('')}</div>` : '';
+  const acts = s.acts ? `<div class="acts">${s.acts.map(([n, c]) => `<button class="btn"${n === 'Меч' ? ' title="Меч Тритона"' : ''}>${n}<span class="cost">${c}${powder}</span></button>`).join('')}</div>` : '';
   return `<article class="board wide ${s.side}${s.me ? ' me' : ''}${s.ally ? ' ally' : ''}">
   ${s.me ? '<span class="tag">вы · капитан на борту</span>' : ''}${s.ally ? '<span class="tag ally">союзник · можно передать 1 карту</span>' : ''}
-  <div class="bl">
-    <header class="bh">
-      <span class="emb ${key}" style="width:38px;height:38px;font-size:17px">${s.code}</span>
-      <div class="bn"><div class="name">${s.name}</div><div class="sub"><span class="ribbon ${s.side}">${SIDE[s.side]}</span><i>${s.captain}</i><span class="handc" title="карт в руке">${s.hand}</span></div></div>
-    </header>
-    ${big('hull', 'Корпус', 'прочность', s.t.hull[0], s.t.hull[1], s.t.hull[1])}
-    <div class="small3">${sm('sails')}${sm('guns')}${sm('crew')}</div>
-  </div>
-  <div class="br">
-    <div class="lg" title="Легенда «${s.legend}»"><span class="legend-slot" style="width:34px;height:34px"><img src="icons/legend.svg" alt=""></span><small>Легенда<i>раз за игру · «${s.legend}»</i></small></div>
-    <div class="feat"><span><span class="cap">Особенности</span><br>${s.feats.join(' · ')}</span><span class="help">?</span></div>
-    ${souls}${acts}
-  </div>
+  <header class="bh">
+    <span class="emb ${key}" style="width:36px;height:36px;font-size:16px">${s.code}</span>
+    <div class="bn"><div class="name">${s.name}</div><div class="sub"><span class="ribbon ${s.side}">${SIDE[s.side]}</span><i>${s.captain}</i><span class="handc" title="карт в руке">${s.hand}</span></div></div>
+    <div class="lg" title="Легенда «${s.legend}»"><span class="legend-slot" style="width:32px;height:32px"><img src="icons/legend.svg" alt=""></span><small>Легенда<i>раз за игру</i></small></div>
+  </header>
+  ${big('hull', 'Корпус', 'прочность', s.t.hull[0], s.t.hull[1], s.t.hull[1])}
+  <div class="feat${s.acts || s.souls ? '' : ' span'}" title="Особенности корабля"><span>${s.feats.join(' · ')}</span><span class="help">?</span></div>
+  <div class="small3">${sm('sails')}${sm('guns')}${sm('crew')}</div>
+  <div class="ba">${souls}${acts}</div>
 </article>`;
 }
 
@@ -539,26 +582,33 @@ body.pc{height:100vh;min-height:640px;overflow:hidden;padding:8px;display:grid;g
 .tb-phase .coin.done::after{left:22px;top:-3px}
 .tb-phase .arrow{height:34px}
 .tb-turn{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
-.tb-turn > .cap{width:72px;line-height:1.15}
+.tb-turn > .cap{width:86px;line-height:1.15}
 .tb-turn .steps{display:flex;gap:6px;flex:1;min-width:0}
-.tb-turn .step{padding:4px 8px 4px 4px;border:1.5px solid transparent;border-radius:4px;white-space:nowrap}
+.tb-turn .step{padding:4px 7px 4px 4px;border:1.5px solid transparent;border-radius:4px;white-space:nowrap}
 .tb-turn .step div{display:flex;flex-direction:column;gap:2px}
 .tb-turn .step small{font-size:11.5px}
-.tb-btns{display:flex;gap:6px}.tb-btns .btn{width:106px}
+.tb-btns{display:flex;gap:6px}.tb-btns .btn{width:98px}
 /* поле: планшеты Компании — Схема боя — планшеты Пиратов */
-.field-pc{grid-column:1;grid-row:2;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px}
+.field-pc{grid-column:1;grid-row:2;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:11px}
 .brow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .board{position:relative;background:var(--paper-hi);border:1px solid var(--line);border-radius:4px;
   box-shadow:inset 0 0 0 3px var(--paper-hi),inset 0 0 0 4px var(--line-soft);contain:layout style}
-.board.wide{display:grid;grid-template-columns:minmax(0,1fr) 184px;gap:10px;padding:7px 10px 8px}
+.board.wide{display:grid;grid-template-columns:minmax(0,1fr) 196px;grid-template-rows:auto auto auto;align-items:center;gap:6px 12px;padding:6px 10px 7px}
+.board.wide .bh{grid-column:1 / 3;padding-bottom:3px;border-bottom:1px solid var(--line-soft)}
+.board.wide .bh .emb{width:32px!important;height:32px!important;font-size:15px!important}
+.board.wide .feat{grid-column:2;grid-row:2;padding-left:10px;border-left:1px solid var(--line-soft);align-self:stretch;align-items:center;font-size:12px}
+.board.wide .feat.span{grid-row:2 / 4}
+.board.wide .feat > span:first-child{text-decoration:underline dotted var(--line);text-underline-offset:3px}
+.board.wide .ba{grid-column:2;grid-row:3;padding-left:10px;border-left:1px solid var(--line-soft);align-self:stretch;display:flex;align-items:flex-end}
+.board.wide .ba .acts{flex:1}
 .board.me{border:2px solid var(--gold);padding:6px 9px 7px}
-.board .tag{position:absolute;right:200px;top:-9px;height:17px;padding:0 8px;border-radius:9px;background:var(--gold);color:#fff;font:700 11.5px/17px var(--sans);z-index:1}
+.board .tag{position:absolute;right:220px;top:-9px;height:17px;padding:0 8px;border-radius:9px;background:var(--gold);color:#fff;font:700 11.5px/17px var(--sans);z-index:1}
 .board .tag.ally{background:var(--paper-hi);color:var(--sepia);border:1px solid var(--line);line-height:15px}
 .bl{display:flex;flex-direction:column;gap:6px;min-width:0}
 .br{display:flex;flex-direction:column;gap:6px;padding-left:10px;border-left:1px solid var(--line-soft);min-width:0}
 .bh{display:flex;align-items:center;gap:7px}
 .bh .bn{flex:1;min-width:0}
-.bh .name{font:700 17px/1.05 var(--sc);white-space:nowrap}
+.bh .name{font:700 16.5px/1.05 var(--sc);white-space:nowrap}
 .bh .sub{display:flex;align-items:center;gap:6px;margin-top:3px;font:500 italic 12.5px/1 var(--serif);color:var(--sepia);white-space:nowrap}
 .handc{flex:none;width:16px;height:20px;border:1px solid var(--sepia);border-radius:2px;display:grid;place-items:center;font:700 12px/1 var(--serif);font-style:normal;color:var(--ink);
   background:repeating-linear-gradient(45deg,var(--paper-lo) 0 2px,var(--paper-hi) 2px 4px)}
@@ -566,27 +616,28 @@ body.pc{height:100vh;min-height:640px;overflow:hidden;padding:8px;display:grid;g
 .lg small{display:flex;flex-direction:column;gap:2px;font:700 12px/1.1 var(--sans);color:#7a5a12}.lg small i{font:500 italic 11.5px/1.1 var(--serif);color:var(--sepia)}
 .board .track .ico{width:24px;height:24px}
 .board .big{gap:6px}
-.board .tl{display:flex;flex-direction:column;gap:1px;width:62px;flex:none}
+.board .tl{display:flex;flex-direction:column;gap:1px;width:54px;flex:none}
 .board .tl b{font:700 13.5px/1 var(--sc)}
 .board .tl small{font:500 11px/1.05 var(--sans);color:var(--sepia)}
-.board .cell{height:17px;min-width:14px}
+.board .cell{height:17px;min-width:13px}
 .board .cell[data-n]::before{content:attr(data-n);position:absolute;inset:0;text-align:center;font:700 11px/15px var(--sans);color:var(--sepia)}
 .board .cell.on::before{color:#f7e9c8}
 .board .cell.start::after{inset:auto;right:-4px;top:-6px;width:10px;height:10px;margin:0;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 .4l1.35 3.05 3.3.3-2.5 2.2.75 3.25L5 7.5 2.1 9.2l.75-3.25-2.5-2.2 3.3-.3z' fill='%23b0832b' stroke='%23fbf5e6' stroke-width='.8'/%3E%3C/svg%3E")}
-.board .big .val{width:38px;text-align:right}
+.board .big .val{width:20px;text-align:right}
 .small3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .board .sm,.board .souls{gap:5px;align-items:flex-end}
 .board .st{display:flex;flex-direction:column;gap:3px}
 .board .st b{font:700 12.5px/1 var(--sc)}
 .board .sm .cells,.board .souls .cells{flex:none}.board .sm .cell,.board .souls .cell{width:17px;flex:none}
 .board .souls small{font:500 11px/1 var(--sans);color:var(--sepia);margin-left:4px}
-.feat{display:flex;align-items:flex-start;gap:6px;font:700 12.5px/1.25 var(--serif);color:var(--ink)}
+.feat{display:flex;align-items:flex-start;gap:6px;font:700 12.5px/1.2 var(--serif);color:var(--ink)}
+.feat .cap{margin-right:2px}
 .feat > span:first-child{flex:1}
-.acts{display:flex;gap:6px;margin-top:auto}.acts .btn{flex:1 1 0;padding:0 6px;min-width:0}
+.acts{display:flex;gap:6px}.acts .btn{flex:1 1 0;padding:0 6px;min-width:0}
 /* Схема боя на неподвижной карте Карибов */
 .band{position:relative;min-height:0;display:grid;grid-template-columns:254px minmax(0,1fr) 262px;gap:14px;align-items:stretch;padding:8px 12px;
-  border:1px solid var(--line);border-radius:4px;contain:layout paint;
+  border:1px solid var(--line);border-radius:4px;contain:layout;
   background:linear-gradient(rgba(250,244,228,.6),rgba(250,244,228,.6)),url(${A}/art/map.webp) 50% 38% / cover no-repeat;
   box-shadow:inset 0 0 0 3px rgba(251,245,230,.7),inset 0 0 0 4px var(--line-soft)}
 .band .title{position:absolute;left:14px;top:-9px;background:var(--paper);padding:0 8px;font:700 14px/18px var(--sc);letter-spacing:.06em;color:var(--sepia);z-index:2}
@@ -598,7 +649,7 @@ body.pc{height:100vh;min-height:640px;overflow:hidden;padding:8px;display:grid;g
 .hold-row .lbl small{font:700 11.5px/1 var(--sans);color:var(--sepia)}
 .hold-row .lbl .n{margin-left:auto;font:700 14px/1 var(--serif)}
 .band .key{padding:0 4px;font-size:11.5px}
-.band .field{--tw:82px;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(26px,1fr) auto}
+.band .field{--tw:80px;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(26px,1fr) auto}
 .band .field .c1 .tok{flex-direction:row-reverse;width:auto;gap:7px}
 .band .field .c3 .tok{flex-direction:row;width:auto;gap:7px}
 .band .field .tok .pl{width:var(--tw)}
@@ -617,7 +668,7 @@ body.pc{height:100vh;min-height:640px;overflow:hidden;padding:8px;display:grid;g
 .band .searow{padding:5px 6px;border-radius:5px;background:rgba(251,245,230,.9);border:1px solid var(--line-soft);gap:7px}
 .band .sdeck{width:46px;height:64px}
 .band .scard{width:64px;height:90px}
-.band .rgrow{flex-direction:column;align-items:flex-start;gap:4px;padding:5px 7px;border-radius:5px;background:rgba(251,245,230,.9);border:1px solid var(--line-soft)}
+.band .rgrow{flex-direction:column;align-items:flex-start;gap:3px;padding:4px 7px;border-radius:5px;background:rgba(251,245,230,.9);border:1px solid var(--line-soft)}
 .band .rgrow .btn{width:100%}
 .band .rgrow .why{font-size:11.5px}
 /* рука: печатные лица */
@@ -653,11 +704,26 @@ body.pc{height:100vh;min-height:640px;overflow:hidden;padding:8px;display:grid;g
 .log li.rnd{justify-content:center;font:700 13px/1 var(--sc);letter-spacing:.12em;color:var(--sepia)}
 .log .more{display:flex;gap:6px;margin-top:6px}.log .more .btn{flex:1}
 .memo{padding:8px 10px 9px}
+.right .key{padding:6px 10px;font-size:12px;line-height:1.3}
 .memo .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.memo .head b{font:700 14px/1 var(--sc)}
 .memo ul{margin:0;padding:0 0 0 14px;font:500 12.5px/1.25 var(--serif)}.memo li{margin:2px 0}.memo li::marker{color:var(--gold)}
 .right .btn.main{height:52px;font-size:20px;flex:none}
 @media (max-height:700px){
-  .cface{--cw:112px}
+  body.pc{grid-template-rows:44px minmax(0,1fr) auto}
+  .field-pc{gap:10px}
+  .cface{--cw:104px}
+  .cface .title{font-size:12.5px}
+  .board.wide{gap:5px 12px;padding:5px 10px 6px}
+  .board.wide.me{padding:4px 9px 5px}
+  .board .st{gap:2px}
+  .band .rgrow .why{display:none}
+  .band .rgrow::after{content:"поменять места жетонов · раз в ход";font:700 11.5px/1 var(--sans);color:var(--ink)}
+  .band .field{--tw:70px}
+  .band .sdeck{width:38px;height:53px}
+  .band .scard{width:52px;height:72px}
+  .band .searow{padding:3px 6px}
+  .band .field .tok .tn{width:70px;font-size:12px}
+  .band .stxt small{display:none}
   .log li{min-height:26px}
   .log ol{background-size:100% 26px}
   .memo li.opt{display:none}
@@ -668,14 +734,13 @@ function schemePC() {
   return `<section class="band" aria-label="Схема боя">
   <span class="title">Схема боя<i>жетоны — места кораблей; планшеты не двигаются</i></span>
   <div class="holds">
-    <div class="hold-row"><span class="lbl"><b>Трюм Компании</b><small>общий на оба корабля</small><span class="n">4/8</span></span><span class="slots">${slotsN(4)}</span></div>
-    <p class="key"><span class="st">★</span> — старт шкалы · тёмные клетки — сколько сейчас.<br>Трюм общий: Порох тратят оба корабля команды.</p>
-    <div class="hold-row"><span class="lbl"><b>Трюм Пиратов</b><small>общий · ход начинается здесь</small><span class="n">2/8</span></span><span class="slots">${slotsN(2)}</span></div>
+    <div class="hold-row"><span class="lbl"><b>Трюм Компании</b><small>общий</small><span class="n">4/8</span></span><span class="slots">${slotsN(4)}</span></div>
+    <div class="hold-row"><span class="lbl"><b>Трюм Пиратов</b><small>общий</small><span class="n">2/8</span></span><span class="slots">${slotsN(2)}</span></div>
   </div>
-  ${field({})}
+  ${field({ lx: 24, mx: 38 })}
   <div class="seacol">
     ${seaRow({ txt: `<span class="cap">Карта моря · ${fog.when.toLowerCase()}</span><b>Туман</b><span class="big">${fog.big}</span><small>Залпы по диагонали невозможны. Новая — в начале раунда, из колоды (16).</small>` })}
-    <div class="rgrow"><button class="btn free">${swapIco}Перестроение<span class="cost">бесплатно</span></button><span class="why"><b>поменять места жетонов</b> «Жемчужины» и «Мести» · раз в ход · «Быстрее ветра»</span></div>
+    <div class="rgrow"><button class="btn free">${swapIco}Перестроение<span class="cost">бесплатно</span></button><span class="why"><b>поменять места жетонов</b> · раз в ход</span></div>
   </div>
 </section>`;
 }
@@ -692,7 +757,7 @@ const pc = `
     <ol class="steps">
       <li class="step done"><span class="box">1</span><div><b>Порох +2</b><small>в Трюм, потом Пожары</small></div></li>
       <li class="step done"><span class="box">2</span><div><b>Добор</b><small>до 5 карт</small></div></li>
-      <li class="step now"><span class="box">3</span><div><b>Действия — сейчас</b><small>карт 0 из 3 · Залп · свободные</small></div></li>
+      <li class="step now"><span class="box">3</span><div><b>Действия — сейчас</b><small>карт 0 из 3 · Залп</small></div></li>
       <li class="step"><span class="box">4</span><div><b>«Ход окончен»</b><small>ходит Компания</small></div></li>
     </ol><span class="help">?</span>
   </div>
@@ -724,6 +789,7 @@ const pc = `
     </ol>
     <div class="more"><button class="btn">Весь журнал</button><button class="btn">Скачать</button></div>
   </section>
+  <p class="key frame"><span class="st">★</span> — старт шкалы · тёмные клетки — сколько сейчас · <b>◌ Легенда</b> — раз за игру · <b>Трюм</b> общий на оба корабля, с него начинается ход</p>
   <section class="memo frame">
     <div class="head"><b>Памятка · шаг 3</b><span class="cap">свободные действия</span></div>
     <ul>

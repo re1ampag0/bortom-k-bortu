@@ -26,7 +26,8 @@ body.phone{background:var(--paper)}
 .turn .step .box{width:18px;height:18px}
 .turn .step > div{display:flex;flex-direction:column;gap:1px;white-space:nowrap}
 .turn .step b{font-size:13px}
-.turn .now-line{margin:4px 1px 0;font:500 italic 13px/1.2 var(--serif);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.turn .now-line{display:flex;align-items:center;gap:6px;margin:4px 1px 0;font:500 italic 13px/1.2 var(--serif);color:var(--ink)}
+.turn .now-line > span:first-child{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .turn .now-line b{font-style:normal}
 /* середина: стол прокручивается пальцем */
 .mid{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
@@ -63,10 +64,14 @@ body.phone{background:var(--paper)}
 .sch-head b{font:700 15px/1 var(--sc)}
 .sch-head i{flex:1;font:500 italic 12px/1 var(--serif);color:var(--sepia)}
 .sch-head .help{align-self:center}
-.scheme .field{--tw:62px;padding:0 2px}
+.scheme .field{--tw:62px;grid-template-columns:78px minmax(0,1fr) 78px;padding:0}
+.scheme .field .tok .tn{letter-spacing:-.01em}
+.scheme .field .tok.moved .tn{margin-top:4px}
+.scheme .sdeck{width:34px;height:48px}
+.scheme .scard{width:46px;height:64px}
 .scheme .searow{padding:4px 5px;border:1px solid var(--line-soft);border-radius:4px;background:var(--paper-hi)}
 .scheme .rgrow{padding:0 2px}
-.swaparc{grid-column:1 / 4;grid-row:4;justify-self:stretch;height:20px;position:relative;margin:2px calc(var(--tw) / 2 - 2px) 0}
+.swaparc{grid-column:1 / 4;grid-row:4;justify-self:stretch;height:18px;position:relative;margin:9px 34px 0}
 .swaparc i{position:absolute;inset:0 0 2px;border:2px solid var(--gold);border-top:0;border-radius:0 0 50% 50% / 0 0 100% 100%}
 .swaparc::before,.swaparc::after{content:"";position:absolute;top:-6px;width:0;height:0;border:6px solid transparent;border-bottom:8px solid var(--gold);border-top:0}
 .swaparc::before{left:-6px}.swaparc::after{right:-6px}
@@ -93,12 +98,13 @@ body.phone{background:var(--paper)}
 .top .coin.now span{color:var(--t-sea)}
 .scheme .searow{position:relative;border:1.5px solid var(--gold);background:#fff6dc;box-shadow:0 0 0 3px rgba(226,191,110,.45)}
 .scard.slotonly{border-color:var(--gold)}
-.flip{position:absolute;z-index:8;width:62px;height:87px;border-radius:5px;background:var(--t-sea);padding:3px;transform:perspective(300px) rotateY(-38deg) rotate(-6deg)}
+.scheme .searow.seafx{padding-top:84px;align-items:flex-end}
+.flip{position:absolute;z-index:8;width:52px;height:73px;border-radius:5px;background:var(--t-sea);padding:3px;transform:perspective(300px) rotateY(-32deg) rotate(-4deg)}
 .flip img{width:100%;height:100%;object-fit:cover;border-radius:3px}
 .flip .nm{position:absolute;left:5px;right:5px;bottom:5px;border-radius:3px;background:rgba(20,74,72,.92);border:1px solid #7cc3bf;font:700 11px/15px var(--sc);color:#fbe7b0;text-align:center}
-.flipback{position:absolute;z-index:7;width:44px;height:62px;border-radius:4px;overflow:hidden;border:1px solid var(--sepia)}
+.flipback{position:absolute;z-index:7;width:34px;height:48px;border-radius:4px;overflow:hidden;border:1px solid var(--sepia)}
 .flipback img{width:100%;height:100%;object-fit:cover}
-.scheme{margin-top:58px}</style></head>
+</style></head>
 <body class="phone">
 <div class="app">
 <header class="hd">
@@ -112,9 +118,8 @@ body.phone{background:var(--paper)}
     <button class="gear" aria-label="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.2" fill="none" stroke="#3b2a17" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="#3b2a17"/><path d="M12 1.8v4M12 18.2v4M1.8 12h4M18.2 12h4M4.8 4.8l2.8 2.8M16.4 16.4l2.8 2.8M4.8 19.2l2.8-2.8M16.4 7.6l2.8-2.8" stroke="#3b2a17" stroke-width="2.2" stroke-linecap="round"/></svg></button>
   </div>
   <section class="turn frame">
-    <div class="head"><span class="cap">Ход Пиратов — по порядку</span><span class="help">?</span></div>
-    <ol class="steps"><li class="step wait"><span class="box">1</span><div><b>Порох</b><small>+3 в Трюм</small></div></li><li class="step wait"><span class="box">2</span><div><b>Добор</b><small>до 5 карт</small></div></li><li class="step wait"><span class="box">3</span><div><b>Действия</b><small>карты, Залп</small></div></li><li class="step wait"><span class="box">4</span><div><b>Конец</b><small>«Ход окончен»</small></div></li></ol>
-    <div class="now-line"><b>Начало раунда 2:</b> сначала откройте карту моря</div>
+    <ol class="steps" aria-label="Ход Пиратов — по порядку"><li class="step wait"><span class="box">1</span><div><b>Порох</b><small>+3 в Трюм</small></div></li><li class="step wait"><span class="box">2</span><div><b>Добор</b><small>до 5 карт</small></div></li><li class="step wait"><span class="box">3</span><div><b>Действия</b><small>карты, Залп</small></div></li><li class="step wait"><span class="box">4</span><div><b>Конец</b><small>«Ход окончен»</small></div></li></ol>
+    <div class="now-line"><span><b>Начало раунда 2:</b> сначала откройте карту моря</span><span class="help">?</span></div>
   </section>
 </header>
 <div class="mid"><div class="scroll">
@@ -146,13 +151,14 @@ body.phone{background:var(--paper)}
 </article></div>
   <section class="scheme frame corners">
     <div class="sch-head"><b>Схема боя</b><i>жетоны — места кораблей</i><span class="help">?</span></div>
-    <div class="searow"><svg class="flightpath" style="left:0;top:0;width:100%;height:100%"><path d="M30 6 C 40 -40, 80 -48, 96 -16"/></svg>
-<div class="flipback" style="left:24px;top:-34px;opacity:.25;transform:rotate(-12deg)"><img src="../assets/cards/back-sea.webp" alt=""></div>
-<div class="flipback" style="left:46px;top:-50px;opacity:.45;transform:perspective(300px) rotateY(-65deg) rotate(-9deg)"><img src="../assets/cards/back-sea.webp" alt=""></div>
-<div class="flip" style="left:84px;top:-44px"><img src="../assets/cards/scene-tortuga.webp" alt=""><div class="nm">Тортуга</div></div>
-<div class="callout" style="right:4px;top:-50px"><img src="../assets/svg/icon-seaCard.svg" alt="" style="width:32px;height:32px"><span>Карта моря<small>из колоды — на своё место</small></span></div><div class="sdeck" title="Колода моря"><img src="../assets/cards/back-sea.webp" alt="Колода моря"><b>15</b></div><i class="sflow"></i><div class="scard slotonly" data-slot></div><div class="stxt"><span class="cap">Карта моря · раунд 2</span><b>Тортуга</b><span class="big">Порох на карты</span><small>сразу · «Туман» — в сброс</small></div></div>
+    <div class="searow seafx"><svg class="flightpath" viewBox="0 0 120 80" style="left:6px;top:4px;width:120px;height:80px"><path d="M22 74 C 22 30, 50 8, 74 36"/><path d="M70 30l5 7 2-8" style="stroke-dasharray:none"/><path d="M78 78 v-1"/></svg>
+<div class="flipback" style="left:8px;top:40px;opacity:.22;transform:rotate(-8deg)"><img src="../assets/cards/back-sea.webp" alt=""></div>
+<div class="flipback" style="left:26px;top:14px;opacity:.42;transform:perspective(300px) rotateY(-62deg) rotate(-6deg)"><img src="../assets/cards/back-sea.webp" alt=""></div>
+<div class="flip" style="left:58px;top:4px"><img src="../assets/cards/scene-tortuga.webp" alt=""><div class="nm">Тортуга</div></div>
+<div class="callout" style="right:6px;top:8px"><img src="../assets/svg/icon-seaCard.svg" alt="" style="width:32px;height:32px"><span>Сначала — карта моря<small>из колоды переворачивается<br>на своё место</small></span></div><div class="sdeck" title="Колода моря"><img src="../assets/cards/back-sea.webp" alt="Колода моря"><b>15</b></div><i class="sflow"></i><div class="scard slotonly" data-slot></div><div class="stxt"><span class="cap">Карта моря · раунд 2</span><b>Тортуга</b><span class="big">Порох на карты</span><small>сразу · «Туман» — в сброс</small></div></div>
     <div class="field">
       <svg class="diag" aria-hidden="true"><line x1="9%" y1="16%" x2="91%" y2="84%"/><line x1="91%" y1="16%" x2="9%" y2="84%"/></svg>
+      
       <div class="c1 r1"><div class="tok company"><span class="pl"><img src="../assets/art/token-ship-endeavour.webp" alt="жетон «Индевор»"></span><span class="tn">Индевор</span></div></div>
       <div class="c2 r1"><span class="ribbon company">Компания</span></div>
       <div class="c3 r1"><div class="tok company"><span class="pl"><img src="../assets/art/token-ship-dutch.webp" alt="жетон «Голландец»"></span><span class="tn">Голландец</span></div></div>
@@ -203,5 +209,5 @@ body.phone{background:var(--paper)}
   <nav class="bar"><button class="btn">Журнал</button><button class="btn">Правила</button><button class="btn main">Ход окончен</button></nav>
 </footer>
 
-</div><script>(function(){var s=document.querySelector('.scroll'),t=document.querySelector('.scheme');s.scrollTop=t.offsetTop-s.offsetTop-64;})();</script>
+</div><script>(function(){var s=document.querySelector('.scroll'),t=document.querySelector('.scheme');s.scrollTop=t.offsetTop-s.offsetTop-4;})();</script>
 </body></html>

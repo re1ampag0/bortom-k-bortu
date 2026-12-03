@@ -25,26 +25,33 @@ body.pc{height:100vh;min-height:640px;overflow:hidden;padding:8px;display:grid;g
 .tb-phase .coin.done::after{left:22px;top:-3px}
 .tb-phase .arrow{height:34px}
 .tb-turn{flex:1;min-width:0;display:flex;align-items:center;gap:8px}
-.tb-turn > .cap{width:72px;line-height:1.15}
+.tb-turn > .cap{width:86px;line-height:1.15}
 .tb-turn .steps{display:flex;gap:6px;flex:1;min-width:0}
-.tb-turn .step{padding:4px 8px 4px 4px;border:1.5px solid transparent;border-radius:4px;white-space:nowrap}
+.tb-turn .step{padding:4px 7px 4px 4px;border:1.5px solid transparent;border-radius:4px;white-space:nowrap}
 .tb-turn .step div{display:flex;flex-direction:column;gap:2px}
 .tb-turn .step small{font-size:11.5px}
-.tb-btns{display:flex;gap:6px}.tb-btns .btn{width:106px}
+.tb-btns{display:flex;gap:6px}.tb-btns .btn{width:98px}
 /* поле: планшеты Компании — Схема боя — планшеты Пиратов */
-.field-pc{grid-column:1;grid-row:2;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:8px}
+.field-pc{grid-column:1;grid-row:2;min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:11px}
 .brow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .board{position:relative;background:var(--paper-hi);border:1px solid var(--line);border-radius:4px;
   box-shadow:inset 0 0 0 3px var(--paper-hi),inset 0 0 0 4px var(--line-soft);contain:layout style}
-.board.wide{display:grid;grid-template-columns:minmax(0,1fr) 184px;gap:10px;padding:7px 10px 8px}
+.board.wide{display:grid;grid-template-columns:minmax(0,1fr) 196px;grid-template-rows:auto auto auto;align-items:center;gap:6px 12px;padding:6px 10px 7px}
+.board.wide .bh{grid-column:1 / 3;padding-bottom:3px;border-bottom:1px solid var(--line-soft)}
+.board.wide .bh .emb{width:32px!important;height:32px!important;font-size:15px!important}
+.board.wide .feat{grid-column:2;grid-row:2;padding-left:10px;border-left:1px solid var(--line-soft);align-self:stretch;align-items:center;font-size:12px}
+.board.wide .feat.span{grid-row:2 / 4}
+.board.wide .feat > span:first-child{text-decoration:underline dotted var(--line);text-underline-offset:3px}
+.board.wide .ba{grid-column:2;grid-row:3;padding-left:10px;border-left:1px solid var(--line-soft);align-self:stretch;display:flex;align-items:flex-end}
+.board.wide .ba .acts{flex:1}
 .board.me{border:2px solid var(--gold);padding:6px 9px 7px}
-.board .tag{position:absolute;right:200px;top:-9px;height:17px;padding:0 8px;border-radius:9px;background:var(--gold);color:#fff;font:700 11.5px/17px var(--sans);z-index:1}
+.board .tag{position:absolute;right:220px;top:-9px;height:17px;padding:0 8px;border-radius:9px;background:var(--gold);color:#fff;font:700 11.5px/17px var(--sans);z-index:1}
 .board .tag.ally{background:var(--paper-hi);color:var(--sepia);border:1px solid var(--line);line-height:15px}
 .bl{display:flex;flex-direction:column;gap:6px;min-width:0}
 .br{display:flex;flex-direction:column;gap:6px;padding-left:10px;border-left:1px solid var(--line-soft);min-width:0}
 .bh{display:flex;align-items:center;gap:7px}
 .bh .bn{flex:1;min-width:0}
-.bh .name{font:700 17px/1.05 var(--sc);white-space:nowrap}
+.bh .name{font:700 16.5px/1.05 var(--sc);white-space:nowrap}
 .bh .sub{display:flex;align-items:center;gap:6px;margin-top:3px;font:500 italic 12.5px/1 var(--serif);color:var(--sepia);white-space:nowrap}
 .handc{flex:none;width:16px;height:20px;border:1px solid var(--sepia);border-radius:2px;display:grid;place-items:center;font:700 12px/1 var(--serif);font-style:normal;color:var(--ink);
   background:repeating-linear-gradient(45deg,var(--paper-lo) 0 2px,var(--paper-hi) 2px 4px)}
@@ -52,27 +59,28 @@ body.pc{height:100vh;min-height:640px;overflow:hidden;padding:8px;display:grid;g
 .lg small{display:flex;flex-direction:column;gap:2px;font:700 12px/1.1 var(--sans);color:#7a5a12}.lg small i{font:500 italic 11.5px/1.1 var(--serif);color:var(--sepia)}
 .board .track .ico{width:24px;height:24px}
 .board .big{gap:6px}
-.board .tl{display:flex;flex-direction:column;gap:1px;width:62px;flex:none}
+.board .tl{display:flex;flex-direction:column;gap:1px;width:54px;flex:none}
 .board .tl b{font:700 13.5px/1 var(--sc)}
 .board .tl small{font:500 11px/1.05 var(--sans);color:var(--sepia)}
-.board .cell{height:17px;min-width:14px}
+.board .cell{height:17px;min-width:13px}
 .board .cell[data-n]::before{content:attr(data-n);position:absolute;inset:0;text-align:center;font:700 11px/15px var(--sans);color:var(--sepia)}
 .board .cell.on::before{color:#f7e9c8}
 .board .cell.start::after{inset:auto;right:-4px;top:-6px;width:10px;height:10px;margin:0;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M5 .4l1.35 3.05 3.3.3-2.5 2.2.75 3.25L5 7.5 2.1 9.2l.75-3.25-2.5-2.2 3.3-.3z' fill='%23b0832b' stroke='%23fbf5e6' stroke-width='.8'/%3E%3C/svg%3E")}
-.board .big .val{width:38px;text-align:right}
+.board .big .val{width:20px;text-align:right}
 .small3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .board .sm,.board .souls{gap:5px;align-items:flex-end}
 .board .st{display:flex;flex-direction:column;gap:3px}
 .board .st b{font:700 12.5px/1 var(--sc)}
 .board .sm .cells,.board .souls .cells{flex:none}.board .sm .cell,.board .souls .cell{width:17px;flex:none}
 .board .souls small{font:500 11px/1 var(--sans);color:var(--sepia);margin-left:4px}
-.feat{display:flex;align-items:flex-start;gap:6px;font:700 12.5px/1.25 var(--serif);color:var(--ink)}
+.feat{display:flex;align-items:flex-start;gap:6px;font:700 12.5px/1.2 var(--serif);color:var(--ink)}
+.feat .cap{margin-right:2px}
 .feat > span:first-child{flex:1}
-.acts{display:flex;gap:6px;margin-top:auto}.acts .btn{flex:1 1 0;padding:0 6px;min-width:0}
+.acts{display:flex;gap:6px}.acts .btn{flex:1 1 0;padding:0 6px;min-width:0}
 /* Схема боя на неподвижной карте Карибов */
 .band{position:relative;min-height:0;display:grid;grid-template-columns:254px minmax(0,1fr) 262px;gap:14px;align-items:stretch;padding:8px 12px;
-  border:1px solid var(--line);border-radius:4px;contain:layout paint;
+  border:1px solid var(--line);border-radius:4px;contain:layout;
   background:linear-gradient(rgba(250,244,228,.6),rgba(250,244,228,.6)),url(../assets/art/map.webp) 50% 38% / cover no-repeat;
   box-shadow:inset 0 0 0 3px rgba(251,245,230,.7),inset 0 0 0 4px var(--line-soft)}
 .band .title{position:absolute;left:14px;top:-9px;background:var(--paper);padding:0 8px;font:700 14px/18px var(--sc);letter-spacing:.06em;color:var(--sepia);z-index:2}
@@ -84,7 +92,7 @@ body.pc{height:100vh;min-height:640px;overflow:hidden;padding:8px;display:grid;g
 .hold-row .lbl small{font:700 11.5px/1 var(--sans);color:var(--sepia)}
 .hold-row .lbl .n{margin-left:auto;font:700 14px/1 var(--serif)}
 .band .key{padding:0 4px;font-size:11.5px}
-.band .field{--tw:82px;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(26px,1fr) auto}
+.band .field{--tw:80px;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(26px,1fr) auto}
 .band .field .c1 .tok{flex-direction:row-reverse;width:auto;gap:7px}
 .band .field .c3 .tok{flex-direction:row;width:auto;gap:7px}
 .band .field .tok .pl{width:var(--tw)}
@@ -103,7 +111,7 @@ body.pc{height:100vh;min-height:640px;overflow:hidden;padding:8px;display:grid;g
 .band .searow{padding:5px 6px;border-radius:5px;background:rgba(251,245,230,.9);border:1px solid var(--line-soft);gap:7px}
 .band .sdeck{width:46px;height:64px}
 .band .scard{width:64px;height:90px}
-.band .rgrow{flex-direction:column;align-items:flex-start;gap:4px;padding:5px 7px;border-radius:5px;background:rgba(251,245,230,.9);border:1px solid var(--line-soft)}
+.band .rgrow{flex-direction:column;align-items:flex-start;gap:3px;padding:4px 7px;border-radius:5px;background:rgba(251,245,230,.9);border:1px solid var(--line-soft)}
 .band .rgrow .btn{width:100%}
 .band .rgrow .why{font-size:11.5px}
 /* рука: печатные лица */
@@ -139,11 +147,26 @@ body.pc{height:100vh;min-height:640px;overflow:hidden;padding:8px;display:grid;g
 .log li.rnd{justify-content:center;font:700 13px/1 var(--sc);letter-spacing:.12em;color:var(--sepia)}
 .log .more{display:flex;gap:6px;margin-top:6px}.log .more .btn{flex:1}
 .memo{padding:8px 10px 9px}
+.right .key{padding:6px 10px;font-size:12px;line-height:1.3}
 .memo .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.memo .head b{font:700 14px/1 var(--sc)}
 .memo ul{margin:0;padding:0 0 0 14px;font:500 12.5px/1.25 var(--serif)}.memo li{margin:2px 0}.memo li::marker{color:var(--gold)}
 .right .btn.main{height:52px;font-size:20px;flex:none}
 @media (max-height:700px){
-  .cface{--cw:112px}
+  body.pc{grid-template-rows:44px minmax(0,1fr) auto}
+  .field-pc{gap:10px}
+  .cface{--cw:104px}
+  .cface .title{font-size:12.5px}
+  .board.wide{gap:5px 12px;padding:5px 10px 6px}
+  .board.wide.me{padding:4px 9px 5px}
+  .board .st{gap:2px}
+  .band .rgrow .why{display:none}
+  .band .rgrow::after{content:"поменять места жетонов · раз в ход";font:700 11.5px/1 var(--sans);color:var(--ink)}
+  .band .field{--tw:70px}
+  .band .sdeck{width:38px;height:53px}
+  .band .scard{width:52px;height:72px}
+  .band .searow{padding:3px 6px}
+  .band .field .tok .tn{width:70px;font-size:12px}
+  .band .stxt small{display:none}
   .log li{min-height:26px}
   .log ol{background-size:100% 26px}
   .memo li.opt{display:none}
@@ -162,7 +185,7 @@ body.pc{height:100vh;min-height:640px;overflow:hidden;padding:8px;display:grid;g
     <ol class="steps">
       <li class="step done"><span class="box">1</span><div><b>Порох +2</b><small>в Трюм, потом Пожары</small></div></li>
       <li class="step done"><span class="box">2</span><div><b>Добор</b><small>до 5 карт</small></div></li>
-      <li class="step now"><span class="box">3</span><div><b>Действия — сейчас</b><small>карт 0 из 3 · Залп · свободные</small></div></li>
+      <li class="step now"><span class="box">3</span><div><b>Действия — сейчас</b><small>карт 0 из 3 · Залп</small></div></li>
       <li class="step"><span class="box">4</span><div><b>«Ход окончен»</b><small>ходит Компания</small></div></li>
     </ol><span class="help">?</span>
   </div>
@@ -172,44 +195,36 @@ body.pc{height:100vh;min-height:640px;overflow:hidden;padding:8px;display:grid;g
 <main class="field-pc">
   <div class="brow"><article class="board wide company">
   
-  <div class="bl">
-    <header class="bh">
-      <span class="emb endeavour" style="width:38px;height:38px;font-size:17px">И</span>
-      <div class="bn"><div class="name">«Индевор»</div><div class="sub"><span class="ribbon company">Компания</span><i>лорд Катлер Беккет</i><span class="handc" title="карт в руке">5</span></div></div>
-    </header>
-    <div class="track big t-hull"><img class="ico" src="icons/hull.svg" alt=""><span class="tl"><b>Корпус</b><small>прочность</small></span><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on" data-n="3"></i><i class="cell on" data-n="4"></i><i class="cell on" data-n="5"></i><i class="cell on" data-n="6"></i><i class="cell on" data-n="7"></i><i class="cell on" data-n="8"></i><i class="cell on" data-n="9"></i><i class="cell on" data-n="10"></i><i class="cell on" data-n="11"></i><i class="cell on start" data-n="12"></i></span><span class="val">12/12</span></div>
-    <div class="small3"><div class="track sm"><img class="ico" src="icons/sails.svg" alt=""><span class="st"><b>Паруса</b><span class="cells"><i class="cell on start" data-n="1"></i></span></span></div><div class="track sm"><img class="ico" src="icons/guns.svg" alt=""><span class="st"><b>Пушки</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div><div class="track sm"><img class="ico" src="icons/crew.svg" alt=""><span class="st"><b>Команда</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on start" data-n="2"></i></span></span></div></div>
-  </div>
-  <div class="br">
-    <div class="lg" title="Легенда «Армада Компании»"><span class="legend-slot" style="width:34px;height:34px"><img src="icons/legend.svg" alt=""></span><small>Легенда<i>раз за игру · «Армада Компании»</i></small></div>
-    <div class="feat"><span><span class="cap">Особенности</span><br>Казна Компании · Сердце Дейви Джонса</span><span class="help">?</span></div>
-    
-  </div>
+  <header class="bh">
+    <span class="emb endeavour" style="width:36px;height:36px;font-size:16px">И</span>
+    <div class="bn"><div class="name">«Индевор»</div><div class="sub"><span class="ribbon company">Компания</span><i>лорд Катлер Беккет</i><span class="handc" title="карт в руке">5</span></div></div>
+    <div class="lg" title="Легенда «Армада Компании»"><span class="legend-slot" style="width:32px;height:32px"><img src="icons/legend.svg" alt=""></span><small>Легенда<i>раз за игру</i></small></div>
+  </header>
+  <div class="track big t-hull"><img class="ico" src="icons/hull.svg" alt=""><span class="tl"><b>Корпус</b><small>прочность</small></span><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on" data-n="3"></i><i class="cell on" data-n="4"></i><i class="cell on" data-n="5"></i><i class="cell on" data-n="6"></i><i class="cell on" data-n="7"></i><i class="cell on" data-n="8"></i><i class="cell on" data-n="9"></i><i class="cell on" data-n="10"></i><i class="cell on" data-n="11"></i><i class="cell on start" data-n="12"></i></span><span class="val">12</span></div>
+  <div class="feat span" title="Особенности корабля"><span>Казна Компании · Сердце Дейви Джонса</span><span class="help">?</span></div>
+  <div class="small3"><div class="track sm"><img class="ico" src="icons/sails.svg" alt=""><span class="st"><b>Паруса</b><span class="cells"><i class="cell on start" data-n="1"></i></span></span></div><div class="track sm"><img class="ico" src="icons/guns.svg" alt=""><span class="st"><b>Пушки</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div><div class="track sm"><img class="ico" src="icons/crew.svg" alt=""><span class="st"><b>Команда</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on start" data-n="2"></i></span></span></div></div>
+  <div class="ba"></div>
 </article><article class="board wide company">
   
-  <div class="bl">
-    <header class="bh">
-      <span class="emb dutch" style="width:38px;height:38px;font-size:17px">Г</span>
-      <div class="bn"><div class="name">«Летучий голландец»</div><div class="sub"><span class="ribbon company">Компания</span><i>Дейви Джонс</i><span class="handc" title="карт в руке">5</span></div></div>
-    </header>
-    <div class="track big t-hull"><img class="ico" src="icons/hull.svg" alt=""><span class="tl"><b>Корпус</b><small>прочность</small></span><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on" data-n="3"></i><i class="cell on" data-n="4"></i><i class="cell on" data-n="5"></i><i class="cell on" data-n="6"></i><i class="cell on" data-n="7"></i><i class="cell on" data-n="8"></i><i class="cell on" data-n="9"></i><i class="cell on" data-n="10"></i><i class="cell on start" data-n="11"></i></span><span class="val">11/11</span></div>
-    <div class="small3"><div class="track sm"><img class="ico" src="icons/sails.svg" alt=""><span class="st"><b>Паруса</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div><div class="track sm"><img class="ico" src="icons/guns.svg" alt=""><span class="st"><b>Пушки</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on start" data-n="2"></i></span></span></div><div class="track sm"><img class="ico" src="icons/crew.svg" alt=""><span class="st"><b>Команда</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div></div>
-  </div>
-  <div class="br">
-    <div class="lg" title="Легенда «Кракен»"><span class="legend-slot" style="width:34px;height:34px"><img src="icons/legend.svg" alt=""></span><small>Легенда<i>раз за игру · «Кракен»</i></small></div>
-    <div class="feat"><span><span class="cap">Особенности</span><br>Вечная служба · Погружение</span><span class="help">?</span></div>
-    <div class="track souls"><img class="ico" src="icons/souls.svg" alt=""><span class="st"><b>Души</b><span class="cells"><i class="cell on start" data-n="1"></i><i class="cell" data-n="2"></i><i class="cell" data-n="3"></i><i class="cell" data-n="4"></i><i class="cell" data-n="5"></i></span></span><small>Кракен — 3</small></div>
-  </div>
+  <header class="bh">
+    <span class="emb dutch" style="width:36px;height:36px;font-size:16px">Г</span>
+    <div class="bn"><div class="name">«Летучий голландец»</div><div class="sub"><span class="ribbon company">Компания</span><i>Дейви Джонс</i><span class="handc" title="карт в руке">5</span></div></div>
+    <div class="lg" title="Легенда «Кракен»"><span class="legend-slot" style="width:32px;height:32px"><img src="icons/legend.svg" alt=""></span><small>Легенда<i>раз за игру</i></small></div>
+  </header>
+  <div class="track big t-hull"><img class="ico" src="icons/hull.svg" alt=""><span class="tl"><b>Корпус</b><small>прочность</small></span><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on" data-n="3"></i><i class="cell on" data-n="4"></i><i class="cell on" data-n="5"></i><i class="cell on" data-n="6"></i><i class="cell on" data-n="7"></i><i class="cell on" data-n="8"></i><i class="cell on" data-n="9"></i><i class="cell on" data-n="10"></i><i class="cell on start" data-n="11"></i></span><span class="val">11</span></div>
+  <div class="feat" title="Особенности корабля"><span>Вечная служба · Погружение</span><span class="help">?</span></div>
+  <div class="small3"><div class="track sm"><img class="ico" src="icons/sails.svg" alt=""><span class="st"><b>Паруса</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div><div class="track sm"><img class="ico" src="icons/guns.svg" alt=""><span class="st"><b>Пушки</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on start" data-n="2"></i></span></span></div><div class="track sm"><img class="ico" src="icons/crew.svg" alt=""><span class="st"><b>Команда</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div></div>
+  <div class="ba"><div class="track souls"><img class="ico" src="icons/souls.svg" alt=""><span class="st"><b>Души</b><span class="cells"><i class="cell on start" data-n="1"></i><i class="cell" data-n="2"></i><i class="cell" data-n="3"></i><i class="cell" data-n="4"></i><i class="cell" data-n="5"></i></span></span><small>Кракен — 3</small></div></div>
 </article></div>
   <section class="band" aria-label="Схема боя">
   <span class="title">Схема боя<i>жетоны — места кораблей; планшеты не двигаются</i></span>
   <div class="holds">
-    <div class="hold-row"><span class="lbl"><b>Трюм Компании</b><small>общий на оба корабля</small><span class="n">4/8</span></span><span class="slots"><i class="slot full">1</i><i class="slot full">2</i><i class="slot full">3</i><i class="slot full">4</i><i class="slot">5</i><i class="slot">6</i><i class="slot">7</i><i class="slot">8</i></span></div>
-    <p class="key"><span class="st">★</span> — старт шкалы · тёмные клетки — сколько сейчас.<br>Трюм общий: Порох тратят оба корабля команды.</p>
-    <div class="hold-row"><span class="lbl"><b>Трюм Пиратов</b><small>общий · ход начинается здесь</small><span class="n">2/8</span></span><span class="slots"><i class="slot full">1</i><i class="slot full">2</i><i class="slot">3</i><i class="slot">4</i><i class="slot">5</i><i class="slot">6</i><i class="slot">7</i><i class="slot">8</i></span></div>
+    <div class="hold-row"><span class="lbl"><b>Трюм Компании</b><small>общий</small><span class="n">4/8</span></span><span class="slots"><i class="slot full">1</i><i class="slot full">2</i><i class="slot full">3</i><i class="slot full">4</i><i class="slot">5</i><i class="slot">6</i><i class="slot">7</i><i class="slot">8</i></span></div>
+    <div class="hold-row"><span class="lbl"><b>Трюм Пиратов</b><small>общий</small><span class="n">2/8</span></span><span class="slots"><i class="slot full">1</i><i class="slot full">2</i><i class="slot">3</i><i class="slot">4</i><i class="slot">5</i><i class="slot">6</i><i class="slot">7</i><i class="slot">8</i></span></div>
   </div>
   <div class="field fog">
-      <svg class="diag" aria-hidden="true"><line x1="9%" y1="16%" x2="91%" y2="84%"/><line x1="91%" y1="16%" x2="9%" y2="84%"/></svg>
+      <svg class="diag" aria-hidden="true"><line x1="24%" y1="16%" x2="76%" y2="84%"/><line x1="76%" y1="16%" x2="24%" y2="84%"/></svg>
+      <i class="xmark" style="left:38%;top:33%"></i><i class="xmark" style="left:62%;top:33%"></i><i class="xmark" style="left:38%;top:67%"></i><i class="xmark" style="left:62%;top:67%"></i>
       <div class="c1 r1"><div class="tok company"><span class="pl"><img src="../assets/art/token-ship-endeavour.webp" alt="жетон «Индевор»"></span><span class="tn">Индевор</span></div></div>
       <div class="c2 r1"><span class="ribbon company">Компания</span></div>
       <div class="c3 r1"><div class="tok company"><span class="pl"><img src="../assets/art/token-ship-dutch.webp" alt="жетон «Голландец»"></span><span class="tn">Голландец</span></div></div>
@@ -223,39 +238,31 @@ body.pc{height:100vh;min-height:640px;overflow:hidden;padding:8px;display:grid;g
     </div>
   <div class="seacol">
     <div class="searow"><div class="sdeck" title="Колода моря"><img src="../assets/cards/back-sea.webp" alt="Колода моря"><b>16</b></div><i class="sflow"></i><div class="scard"><img src="../assets/cards/scene-tuman.webp" alt=""><div class="nm">Туман</div></div><div class="stxt"><span class="cap">Карта моря · весь раунд</span><b>Туман</b><span class="big">только напротив</span><small>Залпы по диагонали невозможны. Новая — в начале раунда, из колоды (16).</small></div></div>
-    <div class="rgrow"><button class="btn free"><svg viewBox="0 0 18 14" aria-hidden="true"><path d="M1 4h14M12 1l3 3-3 3M17 10H3M6 7l-3 3 3 3" fill="none" stroke="#3b2a17" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Перестроение<span class="cost">бесплатно</span></button><span class="why"><b>поменять места жетонов</b> «Жемчужины» и «Мести» · раз в ход · «Быстрее ветра»</span></div>
+    <div class="rgrow"><button class="btn free"><svg viewBox="0 0 18 14" aria-hidden="true"><path d="M1 4h14M12 1l3 3-3 3M17 10H3M6 7l-3 3 3 3" fill="none" stroke="#3b2a17" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Перестроение<span class="cost">бесплатно</span></button><span class="why"><b>поменять места жетонов</b> · раз в ход</span></div>
   </div>
 </section>
   <div class="brow"><article class="board wide pirates me">
   <span class="tag">вы · капитан на борту</span>
-  <div class="bl">
-    <header class="bh">
-      <span class="emb pearl" style="width:38px;height:38px;font-size:17px">Ж</span>
-      <div class="bn"><div class="name">«Чёрная жемчужина»</div><div class="sub"><span class="ribbon pirates">Пираты</span><i>капитан Джек Воробей</i><span class="handc" title="карт в руке">5</span></div></div>
-    </header>
-    <div class="track big t-hull"><img class="ico" src="icons/hull.svg" alt=""><span class="tl"><b>Корпус</b><small>прочность</small></span><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on" data-n="3"></i><i class="cell on" data-n="4"></i><i class="cell on" data-n="5"></i><i class="cell on" data-n="6"></i><i class="cell on" data-n="7"></i><i class="cell on" data-n="8"></i><i class="cell on start" data-n="9"></i></span><span class="val">9/9</span></div>
-    <div class="small3"><div class="track sm"><img class="ico" src="icons/sails.svg" alt=""><span class="st"><b>Паруса</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div><div class="track sm"><img class="ico" src="icons/guns.svg" alt=""><span class="st"><b>Пушки</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on start" data-n="2"></i></span></span></div><div class="track sm"><img class="ico" src="icons/crew.svg" alt=""><span class="st"><b>Команда</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div></div>
-  </div>
-  <div class="br">
-    <div class="lg" title="Легенда «Джек ускользает»"><span class="legend-slot" style="width:34px;height:34px"><img src="icons/legend.svg" alt=""></span><small>Легенда<i>раз за игру · «Джек ускользает»</i></small></div>
-    <div class="feat"><span><span class="cap">Особенности</span><br>Безумный план · Быстрее ветра</span><span class="help">?</span></div>
-    <div class="acts"><button class="btn">Залп<span class="cost">1<img src="icons/powder.svg" alt="Порох"></span></button></div>
-  </div>
+  <header class="bh">
+    <span class="emb pearl" style="width:36px;height:36px;font-size:16px">Ж</span>
+    <div class="bn"><div class="name">«Чёрная жемчужина»</div><div class="sub"><span class="ribbon pirates">Пираты</span><i>капитан Джек Воробей</i><span class="handc" title="карт в руке">5</span></div></div>
+    <div class="lg" title="Легенда «Джек ускользает»"><span class="legend-slot" style="width:32px;height:32px"><img src="icons/legend.svg" alt=""></span><small>Легенда<i>раз за игру</i></small></div>
+  </header>
+  <div class="track big t-hull"><img class="ico" src="icons/hull.svg" alt=""><span class="tl"><b>Корпус</b><small>прочность</small></span><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on" data-n="3"></i><i class="cell on" data-n="4"></i><i class="cell on" data-n="5"></i><i class="cell on" data-n="6"></i><i class="cell on" data-n="7"></i><i class="cell on" data-n="8"></i><i class="cell on start" data-n="9"></i></span><span class="val">9</span></div>
+  <div class="feat" title="Особенности корабля"><span>Безумный план · Быстрее ветра</span><span class="help">?</span></div>
+  <div class="small3"><div class="track sm"><img class="ico" src="icons/sails.svg" alt=""><span class="st"><b>Паруса</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div><div class="track sm"><img class="ico" src="icons/guns.svg" alt=""><span class="st"><b>Пушки</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on start" data-n="2"></i></span></span></div><div class="track sm"><img class="ico" src="icons/crew.svg" alt=""><span class="st"><b>Команда</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div></div>
+  <div class="ba"><div class="acts"><button class="btn">Залп<span class="cost">1<img src="icons/powder.svg" alt="Порох"></span></button></div></div>
 </article><article class="board wide pirates ally">
   <span class="tag ally">союзник · можно передать 1 карту</span>
-  <div class="bl">
-    <header class="bh">
-      <span class="emb revenge" style="width:38px;height:38px;font-size:17px">М</span>
-      <div class="bn"><div class="name">«Месть королевы Анны»</div><div class="sub"><span class="ribbon pirates">Пираты</span><i>Чёрная Борода</i><span class="handc" title="карт в руке">5</span></div></div>
-    </header>
-    <div class="track big t-hull"><img class="ico" src="icons/hull.svg" alt=""><span class="tl"><b>Корпус</b><small>прочность</small></span><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on" data-n="3"></i><i class="cell on" data-n="4"></i><i class="cell on" data-n="5"></i><i class="cell on" data-n="6"></i><i class="cell on" data-n="7"></i><i class="cell on" data-n="8"></i><i class="cell on" data-n="9"></i><i class="cell on" data-n="10"></i><i class="cell on start" data-n="11"></i></span><span class="val">11/11</span></div>
-    <div class="small3"><div class="track sm"><img class="ico" src="icons/sails.svg" alt=""><span class="st"><b>Паруса</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on start" data-n="2"></i></span></span></div><div class="track sm"><img class="ico" src="icons/guns.svg" alt=""><span class="st"><b>Пушки</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div><div class="track sm"><img class="ico" src="icons/crew.svg" alt=""><span class="st"><b>Команда</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div></div>
-  </div>
-  <div class="br">
-    <div class="lg" title="Легенда «Корабль в бутылке»"><span class="legend-slot" style="width:34px;height:34px"><img src="icons/legend.svg" alt=""></span><small>Легенда<i>раз за игру · «Корабль в бутылке»</i></small></div>
-    <div class="feat"><span><span class="cap">Особенности</span><br>Греческий огонь · Меч Тритона</span><span class="help">?</span></div>
-    <div class="acts"><button class="btn">Залп<span class="cost">1<img src="icons/powder.svg" alt="Порох"></span></button><button class="btn">Меч Тритона<span class="cost">1<img src="icons/powder.svg" alt="Порох"></span></button></div>
-  </div>
+  <header class="bh">
+    <span class="emb revenge" style="width:36px;height:36px;font-size:16px">М</span>
+    <div class="bn"><div class="name">«Месть королевы Анны»</div><div class="sub"><span class="ribbon pirates">Пираты</span><i>Чёрная Борода</i><span class="handc" title="карт в руке">5</span></div></div>
+    <div class="lg" title="Легенда «Корабль в бутылке»"><span class="legend-slot" style="width:32px;height:32px"><img src="icons/legend.svg" alt=""></span><small>Легенда<i>раз за игру</i></small></div>
+  </header>
+  <div class="track big t-hull"><img class="ico" src="icons/hull.svg" alt=""><span class="tl"><b>Корпус</b><small>прочность</small></span><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on" data-n="3"></i><i class="cell on" data-n="4"></i><i class="cell on" data-n="5"></i><i class="cell on" data-n="6"></i><i class="cell on" data-n="7"></i><i class="cell on" data-n="8"></i><i class="cell on" data-n="9"></i><i class="cell on" data-n="10"></i><i class="cell on start" data-n="11"></i></span><span class="val">11</span></div>
+  <div class="feat" title="Особенности корабля"><span>Греческий огонь · Меч Тритона</span><span class="help">?</span></div>
+  <div class="small3"><div class="track sm"><img class="ico" src="icons/sails.svg" alt=""><span class="st"><b>Паруса</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on start" data-n="2"></i></span></span></div><div class="track sm"><img class="ico" src="icons/guns.svg" alt=""><span class="st"><b>Пушки</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div><div class="track sm"><img class="ico" src="icons/crew.svg" alt=""><span class="st"><b>Команда</b><span class="cells"><i class="cell on" data-n="1"></i><i class="cell on" data-n="2"></i><i class="cell on start" data-n="3"></i></span></span></div></div>
+  <div class="ba"><div class="acts"><button class="btn">Залп<span class="cost">1<img src="icons/powder.svg" alt="Порох"></span></button><button class="btn" title="Меч Тритона">Меч<span class="cost">1<img src="icons/powder.svg" alt="Порох"></span></button></div></div>
 </article></div>
 </main>
 
@@ -303,6 +310,7 @@ body.pc{height:100vh;min-height:640px;overflow:hidden;padding:8px;display:grid;g
     </ol>
     <div class="more"><button class="btn">Весь журнал</button><button class="btn">Скачать</button></div>
   </section>
+  <p class="key frame"><span class="st">★</span> — старт шкалы · тёмные клетки — сколько сейчас · <b>◌ Легенда</b> — раз за игру · <b>Трюм</b> общий на оба корабля, с него начинается ход</p>
   <section class="memo frame">
     <div class="head"><b>Памятка · шаг 3</b><span class="cap">свободные действия</span></div>
     <ul>
