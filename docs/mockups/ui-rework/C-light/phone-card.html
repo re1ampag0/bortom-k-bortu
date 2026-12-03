@@ -3,81 +3,90 @@
 <title>Карта поднята — телефон (C)</title>
 <link rel="stylesheet" href="c-light.css">
 <style>
-body.phone{width:390px;min-height:844px;margin:0 auto;padding:6px 8px 0}
-.table{display:flex;flex-direction:column;gap:5px}
-/* верх: раунд, фаза, настройки */
-.top{display:flex;align-items:center;gap:6px;height:48px}
-.round{width:54px;height:46px;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.round .cap{font-size:11px;letter-spacing:.05em}
-.round b{font:700 21px/1 var(--sc)}
-.top .phase{flex:1;justify-content:center}
-.gear{width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--paper-hi)}
-.gear svg{width:24px;height:24px}
-/* ход команды */
-.turn{padding:5px 8px 6px}
-.turn .head{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
-.turn .steps{grid-template-columns:auto auto auto auto;justify-content:space-between;gap:3px}
-.turn .step b{white-space:nowrap}
-.turn .step{padding:3px 4px;gap:5px}
-.turn .step > div{display:flex;flex-direction:column;gap:1px}
-.turn .now-line{margin-top:5px;font:500 italic 13px/1.2 var(--serif);color:var(--ink)}
+body.phone{background:var(--paper)}
+.app{height:100vh;height:100dvh;max-width:480px;margin:0 auto;display:flex;flex-direction:column;overflow:hidden;position:relative}
+/* шапка: фаза раунда и ход команды — закреплены */
+.hd{flex:none;position:relative;z-index:3;padding:5px 8px 6px;display:flex;flex-direction:column;gap:5px;
+  background:var(--paper);border-bottom:1px solid var(--line);box-shadow:0 1px 0 var(--paper-hi),0 3px 6px -3px rgba(59,42,23,.25);contain:layout paint}
+.top{display:flex;align-items:center;gap:4px;height:52px}
+.round{flex:none;width:46px;height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.round .cap{font-size:11px;letter-spacing:.04em}
+.round b{font:700 20px/1 var(--sc)}
+.top .phase{flex:1;min-width:0;justify-content:center}
+.top .coin{width:auto;min-width:56px;flex:0 1 auto}
+.top .coin img{width:34px;height:34px}
+.top .coin.done::after{left:auto;right:6px}
+.top .arrow{height:34px;width:10px}
+.gear{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);background:var(--paper-hi)}
+.gear svg{width:22px;height:22px}
+.turn{padding:4px 6px 5px}
+.turn .head{display:flex;align-items:center;justify-content:space-between;margin:0 1px 3px}
+.turn .steps{grid-template-columns:repeat(4,auto);justify-content:space-between;gap:3px}
+.turn .step{padding:2px 4px 2px 3px;gap:4px;border:1.5px solid transparent;border-radius:4px}
+.turn .step .box{width:18px;height:18px}
+.turn .step > div{display:flex;flex-direction:column;gap:1px;white-space:nowrap}
+.turn .step b{font-size:13px}
+.turn .now-line{margin:4px 1px 0;font:500 italic 13px/1.2 var(--serif);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .turn .now-line b{font-style:normal}
-/* схема боя */
-.scheme{padding:6px 6px 7px;background:#f9f1dd}
-.scheme .title{position:absolute;left:50%;top:-8px;transform:translateX(-50%);background:var(--paper);padding:0 8px;font:700 12px/16px var(--sc);letter-spacing:.06em;color:var(--sepia)}
-.hold-row{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:2px 2px 0}
-.hold-row .lbl{display:flex;flex-direction:column;gap:1px}
-.hold-row .lbl b{font:700 13px/1 var(--sc)}
-.hold-row .lbl small{font:700 11px/1 var(--sans);color:var(--sepia)}
-.hold-row .n{font:700 14px/1 var(--serif)}
+/* середина: стол прокручивается пальцем */
+.mid{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.mid::after{content:"";position:absolute;left:0;right:0;bottom:0;height:16px;background:linear-gradient(rgba(246,236,212,0),var(--paper));pointer-events:none;z-index:2}
+.scroll{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+  padding:8px 8px 18px;display:flex;flex-direction:column;gap:7px;
+  background:repeating-linear-gradient(90deg,transparent 0 63px,rgba(107,79,46,.07) 63px 64px),repeating-linear-gradient(0deg,transparent 0 63px,rgba(107,79,46,.07) 63px 64px),var(--paper)}
+.hold-row{position:relative;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:3px 4px;border-radius:5px}
+.hold-row .lbl{display:flex;flex-direction:column;gap:2px;min-width:0}
+.hold-row .lbl b{font:700 13px/1.05 var(--sc)}
+.hold-row .lbl small{font:700 11px/1 var(--sans);color:var(--sepia);white-space:nowrap}
 .boards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px}
-.board{position:relative;padding:6px;display:flex;flex-direction:column;gap:5px;background:var(--paper-hi);
+.board{position:relative;padding:6px;display:flex;flex-direction:column;gap:5px;background:var(--paper-hi);min-width:0;
   border:1px solid var(--line);border-radius:4px;box-shadow:inset 0 0 0 2px var(--paper-hi),inset 0 0 0 3px var(--line-soft);contain:layout style}
 .board.me{border:2px solid var(--gold);padding:5px;box-shadow:inset 0 0 0 2px var(--paper-hi),inset 0 0 0 3px rgba(176,131,43,.45)}
-.board .tag{position:absolute;right:6px;top:-7px;height:15px;padding:0 6px;border-radius:8px;background:var(--gold);color:#fff;font:700 11px/15px var(--sans);z-index:1}
-.board .tag.ally{background:var(--paper-hi);color:var(--sepia);border:1px solid var(--line);line-height:13px}
+.board .tag{position:absolute;right:6px;top:-8px;height:16px;padding:0 6px;border-radius:8px;background:var(--gold);color:#fff;font:700 11px/16px var(--sans);z-index:1;white-space:nowrap}
+.board .tag.ally{background:var(--paper-hi);color:var(--sepia);border:1px solid var(--line);line-height:14px}
 .bh{display:flex;align-items:center;gap:5px}
 .bh .bn{flex:1;min-width:0}
-.bh .name{font:700 15px/1.05 var(--sc);white-space:nowrap}
+.bh .name{font:700 15px/1.05 var(--sc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bh .sub{display:flex;align-items:center;gap:4px;margin-top:3px}
+.bh .more{flex:none;align-self:flex-start;width:22px;height:18px;border-radius:9px;border:1px solid var(--line-soft);display:grid;place-items:center;font:700 13px/1 var(--sans);color:var(--sepia);background:var(--paper)}
 .handc{flex:none;width:15px;height:19px;border:1px solid var(--sepia);border-radius:2px;display:grid;place-items:center;font:700 11px/1 var(--serif);
   background:repeating-linear-gradient(45deg,var(--paper-lo) 0 2px,var(--paper-hi) 2px 4px)}
 .board .track .ico{width:24px;height:24px}
-.small3{display:flex;justify-content:space-between}
+.small3{display:flex;justify-content:space-between;gap:2px}
 .small3 .track{gap:2px}.small3 .cells{flex:none}.small3 .cell{flex:none;width:8px}
+.board .cell.start::after{width:9px;height:9px}
 .feat{font:700 11px/1.2 var(--sans);color:var(--sepia)}
-.acts{display:flex;gap:5px;margin-top:1px}.acts .btn{flex:1 1 0;padding:0 4px;font-size:13.5px}
-/* середина схемы: напротив / по диагонали + море */
-.mid{position:relative;height:60px;display:grid;grid-template-columns:52px 1fr 52px;align-items:center}
-.mid svg.lines{position:absolute;inset:0;width:100%;height:100%}
-.vs{justify-self:center;font:700 11px/1.1 var(--sans);color:var(--sepia);position:relative;background:#f9f1dd;padding:2px 0}
-.sea{position:relative;display:flex;align-items:center;gap:6px;justify-self:center;padding:2px 8px 2px 4px;background:var(--paper-hi);border:1px solid var(--line);border-radius:4px}
-.sea .deck{position:relative;width:30px;height:42px;border-radius:3px;overflow:hidden;border:1px solid var(--sepia)}
-.sea .deck img{width:100%;height:100%;object-fit:cover}
-.sea .deck b{position:absolute;right:1px;bottom:1px;min-width:16px;height:15px;border-radius:7px;background:var(--paper-hi);font:700 11px/15px var(--serif);text-align:center;color:var(--ink)}
-.sea .sc-card{width:38px;height:52px;border-radius:4px;background:var(--t-sea);padding:3px;flex:none}
-.sea .sc-card img{width:100%;height:100%;object-fit:cover;border-radius:2px}
-.sea .txt .cap{font-size:11px;color:var(--t-sea)}
-.sea .txt b{display:block;font:700 14px/1.05 var(--sc)}
-.sea .txt span{display:block;font:700 13px/1.15 var(--serif);color:#1f5e5c}
-.sea .txt small{display:block;font:500 11px/1.15 var(--sans);color:var(--sepia)}
-/* трюм пиратов + перестроение */
-.regroup{height:40px;flex-direction:column;gap:2px;padding:0 9px}
-.regroup b{font:700 13px/1 var(--serif);display:flex;align-items:center;gap:5px}
-.regroup small{font:700 11px/1 var(--sans);color:var(--t-repair)}
-.regroup svg{width:18px;height:14px}
-/* рука */
-.handbox{padding:0 0 2px}
-.handbox .head{display:flex;justify-content:space-between;align-items:baseline;padding:0 2px 4px}
-.handbox .head b{font:700 14px/1 var(--sc)}
-.handbox .head small{font:500 11px/1 var(--sans);color:var(--sepia)}
-.hand{position:relative;contain:layout paint}
-.hand .row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 4px}
-.hand::after{content:"";position:absolute;right:0;top:0;bottom:0;width:34px;background:linear-gradient(90deg,rgba(246,236,212,0),var(--paper));pointer-events:none}
-.mini.sel{outline:2px solid var(--gold);outline-offset:1px}
-/* низ */
-.bar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:3px 0 6px}
+.acts{display:flex;gap:5px;margin-top:1px}.acts .btn{flex:1 1 0;padding:0 4px;font-size:13.5px;min-width:0}
+/* схема боя */
+.scheme{padding:7px 7px 8px;background:#f9f1dd;display:flex;flex-direction:column;gap:7px}
+.sch-head{display:flex;align-items:baseline;gap:8px;padding:0 2px}
+.sch-head b{font:700 15px/1 var(--sc)}
+.sch-head i{flex:1;font:500 italic 12px/1 var(--serif);color:var(--sepia)}
+.sch-head .help{align-self:center}
+.scheme .field{--tw:62px;padding:0 2px}
+.scheme .searow{padding:4px 5px;border:1px solid var(--line-soft);border-radius:4px;background:var(--paper-hi)}
+.scheme .rgrow{padding:0 2px}
+.swaparc{grid-column:1 / 4;grid-row:4;justify-self:stretch;height:20px;position:relative;margin:2px calc(var(--tw) / 2 - 2px) 0}
+.swaparc i{position:absolute;inset:0 0 2px;border:2px solid var(--gold);border-top:0;border-radius:0 0 50% 50% / 0 0 100% 100%}
+.swaparc::before,.swaparc::after{content:"";position:absolute;top:-6px;width:0;height:0;border:6px solid transparent;border-bottom:8px solid var(--gold);border-top:0}
+.swaparc::before{left:-6px}.swaparc::after{right:-6px}
+/* низ: рука и кнопки — закреплены */
+.ft{flex:none;position:relative;z-index:3;padding:4px 8px 6px;background:var(--paper);border-top:1px solid var(--line);box-shadow:0 -3px 6px -3px rgba(59,42,23,.25);contain:layout paint}
+.handbox .head{display:flex;justify-content:space-between;align-items:baseline;gap:6px;padding:0 2px 3px}
+.handbox .head b{font:700 14px/1 var(--sc);white-space:nowrap}
+.handbox .head small{font:500 11px/1 var(--sans);color:var(--sepia);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding-top:5px}
 .bar .btn{height:44px;font-size:15px}
+.bar .btn.main{font-size:15px;letter-spacing:.04em}
+/* маленький телефон 375×548: шапка в одну строку шагов, рука ниже */
+@media (max-height:640px){
+  .turn .head,.turn .now-line{display:none}
+  .top{height:48px}
+  .hcard{--hpic:44px}
+  .hcard .nm{height:30px;font-size:12px}
+  .bar .btn{height:40px}
+  .bar .btn::after{inset:-2px 0}
+}
 
 :root{--g-order-1:rgba(72,44,118,.93);--g-order-2:rgba(46,26,84,.95);--g-order-e:#9d83cf;
 --g-reaction-1:rgba(30,72,118,.93);--g-reaction-2:rgba(18,46,82,.95);--g-reaction-e:#7fa6d4;
@@ -86,9 +95,9 @@ body.phone{width:390px;min-height:844px;margin:0 auto;padding:6px 8px 0}
 .face .price{position:absolute;right:18px;top:20px;display:flex;align-items:center;gap:2px;height:34px;padding:0 6px 0 10px;border-radius:17px;background:#fbf0d6;color:var(--ink);font:700 20px/1 var(--serif)}
 .face .price img{width:26px;height:26px}
 
-.dim{position:fixed;inset:0;background:rgba(38,26,12,.86);z-index:10}
-.lift{position:fixed;left:0;right:0;top:0;bottom:0;z-index:11;display:flex;flex-direction:column;align-items:center;padding:18px 12px 0;width:390px;margin:0 auto}
-.lift .face{width:322px}
+.dim{position:absolute;inset:0;background:rgba(38,26,12,.86);z-index:10}
+.lift{position:absolute;inset:0;z-index:11;display:flex;flex-direction:column;align-items:center;padding:18px 12px 0}
+.lift .face{width:min(322px,82vw)}
 .why{width:100%;margin-top:10px;padding:7px 10px;font:500 13px/1.25 var(--serif)}
 .why b{font-weight:700}
 .why .row{display:flex;gap:6px;align-items:center}
@@ -98,110 +107,105 @@ body.phone{width:390px;min-height:844px;margin:0 auto;padding:6px 8px 0}
 .lift .play{width:100%;height:48px;margin-top:8px;font-size:18px}
 </style></head>
 <body class="phone">
-<main class="table">
+<div class="app">
+<header class="hd">
   <div class="top">
     <div class="round frame"><span class="cap">Раунд</span><b>1</b></div>
     <div class="phase" aria-label="Фаза раунда">
-      <div class="coin done"><img src="icons/phaseSea.svg" alt=""><span>Море</span></div><i class="arrow"></i>
-      <div class="coin now"><img src="icons/phasePirates.svg" alt=""><span>Пираты</span></div><i class="arrow"></i>
-      <div class="coin"><img src="icons/phaseCompany.svg" alt=""><span>Компания</span></div>
+      <div class="coin done"><img src="../assets/svg/icon-phaseSea.svg" alt=""><span>Карта моря</span></div><i class="arrow"></i>
+      <div class="coin now"><img src="../assets/svg/icon-phasePirates.svg" alt=""><span>Пираты</span></div><i class="arrow"></i>
+      <div class="coin "><img src="../assets/svg/icon-phaseCompany.svg" alt=""><span>Компания</span></div>
     </div>
     <button class="gear" aria-label="Настройки"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.2" fill="none" stroke="#3b2a17" stroke-width="2"/><circle cx="12" cy="12" r="2.6" fill="#3b2a17"/><path d="M12 1.8v4M12 18.2v4M1.8 12h4M18.2 12h4M4.8 4.8l2.8 2.8M16.4 16.4l2.8 2.8M4.8 19.2l2.8-2.8M16.4 7.6l2.8-2.8" stroke="#3b2a17" stroke-width="2.2" stroke-linecap="round"/></svg></button>
   </div>
-
   <section class="turn frame">
     <div class="head"><span class="cap">Ход Пиратов — по порядку</span><span class="help">?</span></div>
-    <ol class="steps">
-      <li class="step done"><span class="box">1</span><div><b>Порох</b><small>+2 в Трюм</small></div></li>
-      <li class="step done"><span class="box">2</span><div><b>Добор</b><small>до 5 карт</small></div></li>
-      <li class="step now"><span class="box">3</span><div><b>Действия</b><small>карт 0 из 3</small></div></li>
-      <li class="step"><span class="box">4</span><div><b>Ход окончен</b><small>кнопка внизу</small></div></li>
-    </ol>
+    <ol class="steps"><li class="step done"><span class="box">1</span><div><b>Порох</b><small>+2 в Трюм</small></div></li><li class="step done"><span class="box">2</span><div><b>Добор</b><small>до 5 карт</small></div></li><li class="step now"><span class="box">3</span><div><b>Действия</b><small>карт 0 из 3</small></div></li><li class="step "><span class="box">4</span><div><b>Конец</b><small>«Ход окончен»</small></div></li></ol>
     <div class="now-line"><b>«Жемчужина»:</b> карта, Залп или свободное действие</div>
   </section>
-
-  <section class="scheme frame corners">
-    <span class="title">Схема боя</span>
-    <div class="hold-row" style="margin-bottom:6px">
-      <div class="lbl"><b>Трюм Компании</b><small>общий на команду</small></div>
-      <div class="hold"><span class="slots"><i class="slot full">1</i><i class="slot full">2</i><i class="slot full">3</i><i class="slot full">4</i><i class="slot">5</i><i class="slot">6</i><i class="slot">7</i><i class="slot">8</i></span><span class="n">4/8</span></div>
-    </div>
-    <div class="boards"><article class="board company">
+</header>
+<div class="mid"><div class="scroll">
+  <div class="hold-row"><div class="lbl"><b>Трюм Компании</b><small>общий · 4/8</small></div><span class="slots"><i class="slot full">1</i><i class="slot full">2</i><i class="slot full">3</i><i class="slot full">4</i><i class="slot">5</i><i class="slot">6</i><i class="slot">7</i><i class="slot">8</i></span></div>
+  <div class="boards"><article class="board company">
   
   <header class="bh">
-    <span class="emb endeavour" style="width:32px;height:32px">И</span>
+    <span class="emb endeavour" style="width:30px;height:30px">И</span>
     <div class="bn"><div class="name">Индевор</div><div class="sub"><span class="ribbon company">Компания</span><span class="handc" title="карт в руке">5</span></div></div>
-    <span class="legend-slot" title="Легенда «Армада Компании» — ещё в игре" style="width:30px;height:30px"><img src="icons/legend.svg" alt=""></span>
+    <span class="more" aria-label="открыть планшет">⋯</span>
   </header>
   <div class="track hull"><img class="ico" src="icons/hull.svg" alt=""><span class="cells"><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on start"></i></span><span class="val">12</span></div>
   <div class="small3"><span class="track" title="Паруса 1/1"><img class="ico" src="icons/sails.svg" alt=""><span class="cells"><i class="cell on start"></i></span></span><span class="track" title="Пушки 3/3"><img class="ico" src="icons/guns.svg" alt=""><span class="cells"><i class="cell on"></i><i class="cell on"></i><i class="cell on start"></i></span></span><span class="track" title="Команда 2/2"><img class="ico" src="icons/crew.svg" alt=""><span class="cells"><i class="cell on"></i><i class="cell on start"></i></span></span></div>
   <div class="feat">Казна Компании · Сердце Дейви Джонса</div>
+  <div class="lgrow"><span class="legend-slot" style="width:26px;height:26px"><img src="icons/legend.svg" alt=""></span>Легенда <i>· раз за игру</i></div>
   
 </article><article class="board company">
   
   <header class="bh">
-    <span class="emb dutch" style="width:32px;height:32px">Г</span>
+    <span class="emb dutch" style="width:30px;height:30px">Г</span>
     <div class="bn"><div class="name">Голландец</div><div class="sub"><span class="ribbon company">Компания</span><span class="handc" title="карт в руке">5</span></div></div>
-    <span class="legend-slot" title="Легенда «Кракен» — ещё в игре" style="width:30px;height:30px"><img src="icons/legend.svg" alt=""></span>
+    <span class="more" aria-label="открыть планшет">⋯</span>
   </header>
   <div class="track hull"><img class="ico" src="icons/hull.svg" alt=""><span class="cells"><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on start"></i></span><span class="val">11</span></div>
   <div class="small3"><span class="track" title="Паруса 3/3"><img class="ico" src="icons/sails.svg" alt=""><span class="cells"><i class="cell on"></i><i class="cell on"></i><i class="cell on start"></i></span></span><span class="track" title="Пушки 2/2"><img class="ico" src="icons/guns.svg" alt=""><span class="cells"><i class="cell on"></i><i class="cell on start"></i></span></span><span class="track" title="Команда 3/3"><img class="ico" src="icons/crew.svg" alt=""><span class="cells"><i class="cell on"></i><i class="cell on"></i><i class="cell on start"></i></span></span></div><div class="track souls"><img class="ico" src="icons/souls.svg" alt=""><span class="cells"><i class="cell on start"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i></span><span class="val">1/5</span></div>
   <div class="feat">Вечная служба · Погружение</div>
+  <div class="lgrow"><span class="legend-slot" style="width:26px;height:26px"><img src="icons/legend.svg" alt=""></span>Легенда <i>· раз за игру</i></div>
   
 </article></div>
-    <div class="mid">
-      <svg class="lines" viewBox="0 0 364 60" preserveAspectRatio="none" aria-hidden="true">
-        <path d="M26 2V58M338 2V58" stroke="#6b4f2e" stroke-width="1.3" fill="none"/>
-        <path d="M22 8l4-6 4 6M22 52l4 6 4-6M334 8l4-6 4 6M334 52l4 6 4-6" stroke="#6b4f2e" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
-        <path d="M70 2L294 58M294 2L70 58" stroke="#a3362a" stroke-width="1.2" stroke-dasharray="4 4" fill="none" opacity=".55"/>
-      </svg>
-      <span class="vs" style="margin-top:0">напротив</span>
-      <div class="sea">
-        <div class="deck"><img src="../assets/cards/back-sea.webp" alt="Колода моря"><b>16</b></div>
-        <div class="sc-card"><img src="../assets/cards/scene-tuman.webp" alt=""></div>
-        <div class="txt"><span class="cap">Карта моря · весь раунд</span><b>Туман</b><span>только напротив</span></div>
-      </div>
-      <span class="vs">напротив</span>
+  <section class="scheme frame corners">
+    <div class="sch-head"><b>Схема боя</b><i>жетоны — места кораблей</i><span class="help">?</span></div>
+    <div class="searow"><div class="sdeck" title="Колода моря"><img src="../assets/cards/back-sea.webp" alt="Колода моря"><b>16</b></div><i class="sflow"></i><div class="scard"><img src="../assets/cards/scene-tuman.webp" alt=""><div class="nm">Туман</div></div><div class="stxt"><span class="cap">Карта моря · весь раунд</span><b>Туман</b><span class="big">только напротив</span><small>Залпы по диагонали невозможны</small></div></div>
+    <div class="field fog">
+      <svg class="diag" aria-hidden="true"><line x1="9%" y1="16%" x2="91%" y2="84%"/><line x1="91%" y1="16%" x2="9%" y2="84%"/></svg>
+      <div class="c1 r1"><div class="tok company"><span class="pl"><img src="../assets/art/token-ship-endeavour.webp" alt="жетон «Индевор»"></span><span class="tn">Индевор</span></div></div>
+      <div class="c2 r1"><span class="ribbon company">Компания</span></div>
+      <div class="c3 r1"><div class="tok company"><span class="pl"><img src="../assets/art/token-ship-dutch.webp" alt="жетон «Голландец»"></span><span class="tn">Голландец</span></div></div>
+      <div class="c1 r2 opp"><i class="ar"></i><span>напротив</span></div>
+      <div class="c2 r2"><span class="dlab"><s>по диагонали −1</s><b>Туман: нельзя</b></span></div>
+      <div class="c3 r2 opp"><i class="ar"></i><span>напротив</span></div>
+      <div class="c1 r3"><div class="tok pirates me"><span class="pl"><img src="../assets/art/token-ship-pearl.webp" alt="жетон «Жемчужина»"></span><span class="tn">Жемчужина</span></div></div>
+      <div class="c2 r3"><span class="ribbon pirates">Пираты</span></div>
+      <div class="c3 r3"><div class="tok pirates"><span class="pl"><img src="../assets/art/token-ship-revenge.webp" alt="жетон «Месть»"></span><span class="tn">Месть</span></div></div>
+      
     </div>
-    <div class="boards"><article class="board pirates me">
+    <div class="rgrow"><button class="btn free"><svg viewBox="0 0 18 14" aria-hidden="true"><path d="M1 4h14M12 1l3 3-3 3M17 10H3M6 7l-3 3 3 3" fill="none" stroke="#3b2a17" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Перестроение<span class="cost">бесплатно</span></button><span class="why"><b>поменять места жетонов</b> «Жемчужины» и «Мести» · раз в ход</span></div>
+  </section>
+  <p class="key"><span class="st">★</span> — старт шкалы · тёмные клетки — сколько сейчас · <b>касание планшета</b> — открыть целиком</p>
+  <div class="boards"><article class="board pirates me">
   <span class="tag">вы · капитан</span>
   <header class="bh">
-    <span class="emb pearl" style="width:32px;height:32px">Ж</span>
+    <span class="emb pearl" style="width:30px;height:30px">Ж</span>
     <div class="bn"><div class="name">Жемчужина</div><div class="sub"><span class="ribbon pirates">Пираты</span><span class="handc" title="карт в руке">5</span></div></div>
-    <span class="legend-slot" title="Легенда «Джек ускользает» — ещё в игре" style="width:30px;height:30px"><img src="icons/legend.svg" alt=""></span>
+    <span class="more" aria-label="открыть планшет">⋯</span>
   </header>
   <div class="track hull"><img class="ico" src="icons/hull.svg" alt=""><span class="cells"><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on start"></i></span><span class="val">9</span></div>
   <div class="small3"><span class="track" title="Паруса 3/3"><img class="ico" src="icons/sails.svg" alt=""><span class="cells"><i class="cell on"></i><i class="cell on"></i><i class="cell on start"></i></span></span><span class="track" title="Пушки 2/2"><img class="ico" src="icons/guns.svg" alt=""><span class="cells"><i class="cell on"></i><i class="cell on start"></i></span></span><span class="track" title="Команда 3/3"><img class="ico" src="icons/crew.svg" alt=""><span class="cells"><i class="cell on"></i><i class="cell on"></i><i class="cell on start"></i></span></span></div>
   <div class="feat">Безумный план · Быстрее ветра</div>
+  <div class="lgrow"><span class="legend-slot" style="width:26px;height:26px"><img src="icons/legend.svg" alt=""></span>Легенда <i>· раз за игру</i></div>
   <div class="acts"><button class="btn">Залп<span class="cost">1<img src="icons/powder.svg" alt="Порох"></span></button></div>
 </article><article class="board pirates ally">
-  <span class="tag ally">союзник</span>
+  <span class="tag ally">союзник · передать карту</span>
   <header class="bh">
-    <span class="emb revenge" style="width:32px;height:32px">М</span>
+    <span class="emb revenge" style="width:30px;height:30px">М</span>
     <div class="bn"><div class="name">Месть</div><div class="sub"><span class="ribbon pirates">Пираты</span><span class="handc" title="карт в руке">5</span></div></div>
-    <span class="legend-slot" title="Легенда «Корабль в бутылке» — ещё в игре" style="width:30px;height:30px"><img src="icons/legend.svg" alt=""></span>
+    <span class="more" aria-label="открыть планшет">⋯</span>
   </header>
   <div class="track hull"><img class="ico" src="icons/hull.svg" alt=""><span class="cells"><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on"></i><i class="cell on start"></i></span><span class="val">11</span></div>
   <div class="small3"><span class="track" title="Паруса 2/2"><img class="ico" src="icons/sails.svg" alt=""><span class="cells"><i class="cell on"></i><i class="cell on start"></i></span></span><span class="track" title="Пушки 3/3"><img class="ico" src="icons/guns.svg" alt=""><span class="cells"><i class="cell on"></i><i class="cell on"></i><i class="cell on start"></i></span></span><span class="track" title="Команда 3/3"><img class="ico" src="icons/crew.svg" alt=""><span class="cells"><i class="cell on"></i><i class="cell on"></i><i class="cell on start"></i></span></span></div>
   <div class="feat">Греческий огонь · Меч Тритона</div>
+  <div class="lgrow"><span class="legend-slot" style="width:26px;height:26px"><img src="icons/legend.svg" alt=""></span>Легенда <i>· раз за игру</i></div>
   <div class="acts"><button class="btn">Залп<span class="cost">1<img src="icons/powder.svg" alt="Порох"></span></button><button class="btn">Меч<span class="cost">1<img src="icons/powder.svg" alt="Порох"></span></button></div>
 </article></div>
-    <div class="hold-row" style="margin-top:7px">
-      <div>
-        <div class="lbl" style="flex-direction:row;align-items:baseline;gap:6px;margin-bottom:3px"><b>Трюм Пиратов</b><small>общий · 2/8</small></div>
-        <div class="hold"><span class="slots"><i class="slot full">1</i><i class="slot full">2</i><i class="slot">3</i><i class="slot">4</i><i class="slot">5</i><i class="slot">6</i><i class="slot">7</i><i class="slot">8</i></span></div>
-      </div>
-      <button class="btn free regroup"><b><svg viewBox="0 0 18 14"><path d="M1 4h14M12 1l3 3-3 3M17 10H3M6 7l-3 3 3 3" fill="none" stroke="#3b2a17" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>Перестроение</b><small>местами · бесплатно</small></button>
-    </div>
-  </section>
-
+  <div class="hold-row pir"><div class="lbl"><b>Трюм Пиратов</b><small>общий · 2/8</small></div><span class="slots"><i class="slot full">1</i><i class="slot full">2</i><i class="slot">3</i><i class="slot">4</i><i class="slot">5</i><i class="slot">6</i><i class="slot">7</i><i class="slot">8</i></span></div>
+  
+</div></div>
+<footer class="ft">
   <section class="handbox">
     <div class="head"><b>Рука «Жемчужины» · 5</b><small>колода 19 · сброс 0 · сыграно 0 из 3</small></div>
-    <div class="hand"><div class="row"><div class="mini"><div class="type t-reaction">РЕАКЦИЯ<i>0</i></div><img src="../assets/cards/scene-lovkost-ruk.webp" alt=""><div class="nm">Ловкость рук</div></div><div class="mini sel"><div class="type t-order">ПРИКАЗ<i>0</i></div><img src="../assets/cards/scene-ograblenie-banka.webp" alt=""><div class="nm">Ограбление банка</div></div><div class="mini"><div class="type t-order">ПРИКАЗ<i>0</i></div><img src="../assets/cards/scene-bezumnyy-plan.webp" alt=""><div class="nm">Безумный план</div></div><div class="mini"><div class="type t-order">ПРИКАЗ<i>2</i></div><img src="../assets/cards/scene-bochki-s-porohom.webp" alt=""><div class="nm">Бочки с порохом</div></div><div class="mini"><div class="type t-reaction">РЕАКЦИЯ<i>0</i></div><img src="../assets/cards/scene-chernye-parusa-v-nochi.webp" alt=""><div class="nm">Чёрные паруса в ночи</div></div></div></div>
+    <div class="hrow"><div class="row"><div class="hcard"><img class="pic" src="../assets/cards/scene-lovkost-ruk.webp" alt=""><img class="med" src="../assets/icons/medal-reaction.webp" alt="РЕАКЦИЯ"><span class="pr0" title="бесплатно">0</span><div class="band t-reaction">РЕАКЦИЯ</div><div class="nm">Ловкость рук</div></div><div class="hcard sel"><img class="pic" src="../assets/cards/scene-ograblenie-banka.webp" alt=""><img class="med" src="../assets/icons/medal-order.webp" alt="ПРИКАЗ"><span class="pr0" title="бесплатно">0</span><div class="band t-order">ПРИКАЗ</div><div class="nm">Ограбление банка</div></div><div class="hcard"><img class="pic" src="../assets/cards/scene-bezumnyy-plan.webp" alt=""><img class="med" src="../assets/icons/medal-order.webp" alt="ПРИКАЗ"><span class="pr0" title="бесплатно">0</span><div class="band t-order">ПРИКАЗ</div><div class="nm">Безумный план</div></div><div class="hcard"><img class="pic" src="../assets/cards/scene-bochki-s-porohom.webp" alt=""><img class="med" src="../assets/icons/medal-order.webp" alt="ПРИКАЗ"><img class="pr" src="../assets/icons/coin-2.webp" alt="цена 2"><div class="band t-order">ПРИКАЗ</div><div class="nm">Бочки с порохом</div></div><div class="hcard"><img class="pic" src="../assets/cards/scene-chernye-parusa-v-nochi.webp" alt=""><img class="med" src="../assets/icons/medal-reaction.webp" alt="РЕАКЦИЯ"><span class="pr0" title="бесплатно">0</span><div class="band t-reaction">РЕАКЦИЯ</div><div class="nm">Чёрные паруса в ночи</div></div></div></div>
   </section>
-
   <nav class="bar"><button class="btn">Журнал</button><button class="btn">Правила</button><button class="btn main">Ход окончен</button></nav>
-</main>
+</footer>
+
 <div class="dim"></div>
 <div class="lift">
   <div class="face " style="--glass-1:var(--g-order-1);--glass-2:var(--g-order-2);--glass-edge:var(--g-order-e)">
@@ -224,5 +228,6 @@ body.phone{width:390px;min-height:844px;margin:0 auto;padding:6px 8px 0}
     <button class="btn">Передать<small>«Мести»</small></button>
     <button class="btn">Отмена<small>закрыть</small></button>
   </div>
+</div>
 </div>
 </body></html>
