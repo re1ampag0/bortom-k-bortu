@@ -44,6 +44,30 @@ describe('the displayed state in the queue', () => {
   });
 });
 
+describe('the Hold between the clips', () => {
+  // online-fixes: a phone once showed «11 из 8» for a moment at «Сырой порох». The displayed Powder after each clip stays
+  // within 0…cap (the loss of the sea clip comes before the income of the turn).
+  it('the displayed Powder never leaves 0…cap after any clip (60 bot games, both sides)', () => {
+    const problems: string[] = [];
+    for (let seed = 1; seed <= 60; seed++) {
+      const { start, steps } = playGame(seed, seed % 2 === 0);
+      for (const side of ['P', 'C'] as const) {
+        const planner = plannerFor(data, SIDES[side], start.sea?.current ?? null);
+        const d = displayFrom(start);
+        for (const st of steps) {
+          const item = planItem(planner, st.n, st.events[side], st.action);
+          for (const c of item.clips) {
+            applyClip(d, item, c, rules);
+            for (const [team, n] of Object.entries(d.powder)) if (n < 0 || n > data.econ.cap) problems.push(`seed ${seed} ${side} #${st.n} ${c.kind}: ${team} ${n}`);
+          }
+          applyQuiet(d, item, rules);
+        }
+      }
+    }
+    expect(problems.slice(0, 5)).toEqual([]);
+  });
+});
+
 describe('the table drawn from D', () => {
   it('takes the displayed fields from D and the rest from the real state', () => {
     const s = turnOf('ПИРАТЫ');
