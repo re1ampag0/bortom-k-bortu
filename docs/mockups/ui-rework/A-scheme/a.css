@@ -1,0 +1,275 @@
+/* Direction A «Схема боя»: the table is the printed Scheme of battle on the Caribbean map. */
+html,body{margin:0}
+body{background:#2a1d10;font-family:'Alegreya Sans',sans-serif;color:var(--ink)}
+.ic{width:24px;height:24px;flex:none}
+.pw{width:24px;height:24px}
+.num{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:800 13px/1 'Alegreya SC',serif;font-style:normal;
+  color:#f6e3b0;background:radial-gradient(circle at 35% 30%,#9c4a2a,#6a2412);box-shadow:inset 0 0 0 1.5px #d9a74e}
+
+/* ——— the map table ——— */
+.phone,.desk{position:relative;background:
+  radial-gradient(ellipse 80% 70% at 50% 45%,rgba(255,246,220,0) 50%,rgba(70,40,12,.38)),
+  linear-gradient(rgba(240,224,186,.25),rgba(240,224,186,.25)),
+  url(../assets/art/map.webp) center/cover #e8d8b0}
+.phone{width:390px;min-height:844px;margin:0 auto;display:flex;flex-direction:column;gap:4px;padding-bottom:0;overflow:hidden}
+
+/* top: «Фаза раунда» plate + tools */
+.top{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px 6px 3px 8px;
+  background:linear-gradient(#f8efd8,#ecdcb2);box-shadow:0 1px 0 #8a6526,0 2px 0 #e8c878,0 3px 0 #8a6526,0 5px 8px rgba(40,20,0,.35);position:relative;z-index:2}
+.phase{display:flex;align-items:center;gap:2px}
+.phase .lbl{display:flex;flex-direction:column;align-items:center;margin-right:4px;font:700 11px/1 'Alegreya Sans',sans-serif;color:var(--ink2)}
+.phase .lbl b{font:800 24px/1 'Alegreya SC',serif;color:var(--ink)}
+.phase .ar{color:#8a6a3a;flex:none;margin-top:-22px}
+.phc{display:flex;flex-direction:column;align-items:center;gap:2px;width:56px;text-align:center;font:700 11px/1.05 'Alegreya Sans',sans-serif;color:var(--ink2)}
+.phc .coin{position:relative;width:34px;height:34px;border-radius:50%;background:#f6ead0;box-shadow:inset 0 0 0 1px #b8935a}
+.phc .coin img{width:34px;height:34px}
+.phc.done .coin{opacity:.72}
+.phc.done span{color:#7d8f8f}
+.phc .ok{position:absolute;right:-4px;bottom:-3px;width:17px;height:17px;border-radius:50%;background:#3f8a4e;color:#fff;display:grid;place-items:center;box-shadow:0 0 0 1.5px #f8efd8}
+.phc.cur .coin{box-shadow:0 0 0 2.5px #c9342a,0 0 0 4.5px #f6d27a,0 0 8px 3px rgba(201,52,42,.45)}
+.phc.cur span{color:#1f1a16;font-weight:700}
+.phc.com span{color:#a3281c}
+.tools{display:flex;gap:2px}
+.tb{position:relative;width:42px;height:44px;border:0;background:none;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--ink);font:700 11px/1 'Alegreya Sans',sans-serif;cursor:pointer}
+
+/* holds: the printed hold sheet, 8 nests */
+.hold-row{display:flex;align-items:center;gap:6px;margin:0 8px;padding:4px 7px;border-radius:6px;
+  background:linear-gradient(#f6ead0,#ead9ae);box-shadow:0 0 0 1px #8a6526,inset 0 0 0 2px #f1dca0,0 2px 4px rgba(40,20,0,.3)}
+.hold-row .hl{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.hold-row .hl b{font:800 13px/1 'Alegreya SC',serif;white-space:nowrap}
+.hold-row .hl span{font:500 11px/1.1 'Alegreya Sans',sans-serif;color:var(--ink2);white-space:nowrap}
+.hold-row .nests{display:flex;gap:2px}
+.hold-row.pir .hl b::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:#26221f;margin-right:5px;vertical-align:0}
+.hold-row.com .hl b::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;background:#b8302a;margin-right:5px;vertical-align:0}
+
+/* collapsed plank strips (phone) */
+.planks{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 8px}
+.strip{position:relative;padding:4px 6px 5px;border-radius:6px;display:flex;flex-direction:column;gap:4px;cursor:pointer;
+  background:linear-gradient(rgba(250,242,222,.80),rgba(244,232,204,.86)),var(--bgimg) 35% 40%/260% auto;
+  box-shadow:0 0 0 1px #6e4f1c,inset 0 0 0 2px #e8c878,inset 0 0 0 3px rgba(138,101,38,.6),0 3px 6px rgba(40,20,0,.4)}
+.s-pearl{--bgimg:url(../assets/art/board-pearl.webp)}.s-revenge{--bgimg:url(../assets/art/board-revenge.webp)}
+.s-endeavour{--bgimg:url(../assets/art/board-endeavour.webp)}.s-dutch{--bgimg:url(../assets/art/board-dutch.webp)}
+.strip.sel{box-shadow:0 0 0 2px #f2c14e,0 0 0 4px #6e4f1c,inset 0 0 0 2px #e8c878,0 4px 10px rgba(40,20,0,.5)}
+.capt{position:absolute;left:8px;top:-9px;padding:1px 7px 2px;border-radius:8px;background:#2f6b3f;color:#fff;font:700 11px/1.2 'Alegreya Sans',sans-serif;box-shadow:0 0 0 1.5px #f2c14e;z-index:2}
+.st-h{display:flex;align-items:center;gap:4px;height:30px}
+.st-h .emb{width:30px;height:30px;flex:none}
+.st-h .nm{flex:1;min-width:0;font:800 14px/1 'Alegreya SC',serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hc{flex:none;width:17px;height:23px;border-radius:2.5px;display:grid;place-items:center;font:800 11px/1 'Alegreya Sans',sans-serif;color:#f6e3b0;
+  background:linear-gradient(135deg,#3a5a7a,#1d3048);box-shadow:inset 0 0 0 1.2px #d8b468,1.5px 1.5px 0 -0.3px #e9dcbc,1.5px 1.5px 0 .6px #6e4f1c}
+.leg{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1.5px dashed #b38a3c;background:rgba(255,246,214,.7)}
+.leg .ic{width:24px;height:24px}
+.st-hull{display:flex;align-items:center;gap:4px}
+.st-hull .cells{flex:1}
+.st-hull b,.sv b{font:800 16px/1 'Alegreya SC',serif}
+.sv small{font:700 11px/1 'Alegreya Sans',sans-serif;color:var(--ink2)}
+.strip .cell{border-radius:1.5px;box-shadow:inset 0 0 0 1px #b89458}
+.strip .cell.st{box-shadow:inset 0 0 0 1.6px #2a1c0c}
+.strip .mkr{inset:-3px -1px;border-radius:2px}
+.strip .mkr i{display:none}
+.st-sc{display:flex;justify-content:space-between}
+.sv{display:flex;align-items:center;gap:2px}
+.st-a{display:flex;gap:5px;margin-top:2px}
+.st-a .btn{flex:1;padding:0 6px;font-size:14px}
+.st-a .btn .cost{padding-left:4px;gap:0}
+
+/* the Scheme */
+.scheme{display:flex;gap:6px;margin:0 8px;align-items:stretch}
+.sch-l{flex:none;width:258px;padding:3px 5px 5px;border-radius:6px;display:flex;flex-direction:column;align-items:center;gap:4px;
+  background:rgba(250,242,222,.35);box-shadow:inset 0 0 0 1px rgba(110,79,28,.55),inset 0 0 0 3px rgba(250,242,222,.35)}
+.sch-t{display:flex;align-items:baseline;justify-content:space-between;width:100%;padding:0 2px}
+.sch-t b{font:800 15px/1 'Alegreya SC',serif}
+.sch-t span{font:italic 500 12px/1 Alegreya,serif;color:var(--ink2)}
+.field{position:relative}
+.field .lines{position:absolute;left:0;top:0}
+.lines .dg{stroke:#5f6f72;stroke-width:1.6;stroke-dasharray:5 4;opacity:.6}
+.lines .op{stroke:#3a2410;stroke-width:1.8}
+.lines .op.hit{stroke:#a3281c;stroke-width:2.6}
+.nst{position:absolute;border-radius:5px;padding:3px;display:flex;flex-direction:column;align-items:center;
+  box-shadow:0 0 0 1px #7a5520,inset 0 0 0 2px #e0b860,inset 0 0 0 3px #8a6526,0 2px 4px rgba(40,20,0,.35)}
+.nst.com{background:#f3d9cf}
+.nst.pir{background:#e2e0dc}
+.nst img{width:100%;flex:1;min-height:0;object-fit:contain;border-radius:2px}
+.nst span{font:800 11px/1 'Alegreya SC',serif;padding:1px 0 1px}
+.nst.me{box-shadow:0 0 0 2px #f2c14e,0 0 0 3.5px #6e4f1c,inset 0 0 0 2px #e0b860,0 3px 8px rgba(40,20,0,.45)}
+.rib{position:absolute;width:78px;height:auto;transform:translateX(-50%)}
+.rib.rp{transform:translate(-50%,-100%)}
+.tag{position:absolute;transform:translate(-50%,-50%);padding:1px 6px;border-radius:3px;background:#fbf3dc;box-shadow:0 0 0 1px #8a6a3a,0 1px 2px rgba(0,0,0,.25);
+  font:700 11px/1.1 'Alegreya Sans',sans-serif;color:var(--ink);white-space:nowrap;text-align:center}
+.tag.dg-t{display:flex;flex-direction:column;background:#eef6f6;box-shadow:0 0 0 1px #2f8a96,0 1px 2px rgba(0,0,0,.25)}
+.tag.dg-t s{color:#6a5c4c;text-decoration-thickness:1px;text-decoration-color:#a3281c}
+.tag.dg-t em{font-style:normal;color:#17525c}
+.btn.swap{width:100%;justify-content:center}
+.btn .free{font:700 12px/1 'Alegreya Sans',sans-serif;color:#2f6b3f}
+
+/* sea deck + sea card */
+.sea{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 4px 6px;border-radius:6px;
+  background:rgba(232,244,244,.55);box-shadow:inset 0 0 0 1px rgba(23,82,92,.55)}
+.sl{font:800 12px/1.05 'Alegreya SC',serif;color:#17525c;text-align:center}
+.deck{position:relative;width:52px;height:70px;margin:2px 0 4px}
+.deck img{position:absolute;width:48px;height:66px;border-radius:4px;box-shadow:0 0 0 1px #0c2a32}
+.deck img:nth-child(1){left:4px;top:4px}.deck img:nth-child(2){left:2px;top:2px}.deck img:nth-child(3){left:0;top:0}
+.deck b{position:absolute;right:-8px;bottom:-4px;min-width:22px;height:22px;border-radius:11px;padding:0 4px;display:grid;place-items:center;background:#17525c;color:#fff;font:800 12px/1 'Alegreya Sans',sans-serif;box-shadow:0 0 0 1.5px #bfe3e6}
+.pf.seac{box-shadow:0 0 0 2px #6fb6c0,0 0 10px 2px rgba(47,138,150,.5)}
+.sea-cap{display:flex;flex-direction:column;align-items:center;font:700 12px/1.1 'Alegreya Sans',sans-serif;color:var(--ink);text-align:center}
+.sea-cap b{font:700 11px/1.1 'Alegreya Sans',sans-serif;color:#17525c;text-transform:uppercase;letter-spacing:.06em}
+
+/* hand rail */
+.hand{margin-top:auto;padding:4px 8px 6px;background:linear-gradient(#4a321c,#2c1c0e);box-shadow:inset 0 2px 0 #8a6526,inset 0 3px 0 #2a180a}
+.hand-h{display:flex;justify-content:space-between;align-items:baseline;color:#f0dcae;margin-bottom:4px}
+.hand-h>b{font:800 13px/1 'Alegreya SC',serif;color:#f6e3b0}
+.hand-h span{font:500 12px/1 'Alegreya Sans',sans-serif}
+.hand-h span b{color:#f6d27a}
+.cards{display:flex;justify-content:space-between}
+.hc-slot{cursor:pointer}
+.hc-slot .pf{box-shadow:0 2px 4px rgba(0,0,0,.5)}
+
+/* turn plate = footer */
+.turn{display:flex;align-items:center;gap:5px;padding:5px 8px 6px;position:relative;
+  background:linear-gradient(#f8efd8,#ecdcb2);box-shadow:0 -1px 0 #8a6526}
+.turn .tl{position:absolute;left:10px;top:-8px;padding:1px 6px;border-radius:3px;background:#f8efd8;box-shadow:0 0 0 1px #8a6526;font:800 11px/1.1 'Alegreya SC',serif}
+.steps{display:flex;gap:4px;flex:1}
+.stp{display:flex;flex-direction:column;align-items:center;gap:2px;flex:1;font:700 12px/1 'Alegreya Sans',sans-serif;color:var(--ink2)}
+.stp span{display:flex;flex-direction:column;align-items:center}
+.stp em{font:italic 500 11px/1.1 Alegreya,serif}
+.stp.done .num{background:#3f8a4e;box-shadow:inset 0 0 0 1.5px #bfe3c4;color:#fff}
+.stp.done{color:#4d6b52}
+.stp.cur{color:var(--ink)}
+.stp.cur .num{box-shadow:inset 0 0 0 1.5px #d9a74e,0 0 0 2.5px #f2c14e}
+.btn.undo{width:40px;padding:0}
+.btn.end{padding:0 12px 0 6px;font-size:15px;gap:6px}
+.btn.end .num{width:22px;height:22px;background:#f6e3b0;color:#7a1e16;box-shadow:inset 0 0 0 1.5px #d6a24a}
+
+/* phone: card raised */
+.veil{position:absolute;inset:0;background:rgba(14,8,3,.88);z-index:10}
+.sheet{position:absolute;left:0;right:0;top:44px;z-index:11;display:flex;flex-direction:column;align-items:center;gap:9px;padding:0 20px}
+.sheet .pf{box-shadow:0 10px 30px rgba(0,0,0,.6)}
+.sheet .x{position:absolute;right:12px;top:-30px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(250,240,214,.95);color:#3a240c;font:700 26px/1 'Alegreya Sans',sans-serif;box-shadow:0 0 0 1.5px #8a6526}
+.why{display:flex;flex-direction:column;align-items:center;gap:2px;width:318px;padding:5px 8px;border-radius:6px;background:rgba(36,22,10,.95);box-shadow:inset 0 0 0 1px rgba(201,162,83,.5);color:#f0dcae;font:500 13px/1.25 'Alegreya Sans',sans-serif;text-align:center}
+.why b{color:#f6d27a}
+.btn.play{width:318px;height:38px;font-size:17px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:318px}
+.row2 .btn{padding:0 6px}
+.hc-slot.up{visibility:hidden}
+
+/* ——————————————— PC ——————————————— */
+.desk{width:1366px;height:768px;display:grid;grid-template-columns:380px 1fr 380px;grid-template-rows:42px 1fr 158px;gap:8px 10px;padding:0 10px 0;overflow:hidden}
+.pc-top{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;margin:0 -10px;padding:0 14px;
+  background:linear-gradient(#f8efd8,#ecdcb2);box-shadow:0 1px 0 #8a6526,0 2px 0 #e8c878,0 3px 0 #8a6526,0 5px 8px rgba(40,20,0,.3)}
+.pc-top .who{display:flex;align-items:baseline;gap:14px}
+.pc-top .who b{font:800 20px/1 'Alegreya SC',serif}
+.pc-top .who span{font:500 16px/1 Alegreya,serif;color:var(--ink2)}
+.pc-top .tools{gap:8px}
+.pc-top .tools .btn{width:118px}
+.col{display:flex;flex-direction:column;gap:12px;min-height:0;padding-top:2px}
+
+/* full mini board */
+.board{position:relative;flex:1;min-height:0;padding:6px 10px 7px;border-radius:7px;display:flex;flex-direction:column;gap:3px;
+  background:linear-gradient(rgba(250,242,222,.72),rgba(244,232,204,.80)),var(--bgimg) center/cover;
+  box-shadow:0 0 0 1px #6e4f1c,inset 0 0 0 2.5px #e8c878,inset 0 0 0 4px rgba(138,101,38,.55),0 4px 10px rgba(40,20,0,.45)}
+.b-pearl{--bgimg:url(../assets/art/board-pearl.webp)}.b-revenge{--bgimg:url(../assets/art/board-revenge.webp)}
+.b-endeavour{--bgimg:url(../assets/art/board-endeavour.webp)}.b-dutch{--bgimg:url(../assets/art/board-dutch.webp)}
+.board.sel{box-shadow:0 0 0 2.5px #f2c14e,0 0 0 4.5px #6e4f1c,inset 0 0 0 2.5px #e8c878,0 6px 16px rgba(40,20,0,.5)}
+.board .capt{top:-10px;left:auto;right:14px}
+.bh{display:flex;align-items:center;gap:8px;padding:0 2px 3px;border-bottom:1px solid rgba(110,79,28,.35)}
+.bh .emb{width:42px;height:42px;flex:none}
+.bt{flex:1;min-width:0}
+.bt h2{margin:0;font:800 19px/1.05 'Alegreya SC',serif;white-space:nowrap}
+.bt span{font:italic 500 13px/1.2 Alegreya,serif;color:var(--ink2)}
+.brib{width:70px;height:auto;flex:none}
+.tracks{display:grid;grid-template-columns:1fr 92px;grid-auto-rows:28px;row-gap:2px;margin-top:3px}
+.tracks .tr{grid-column:1}
+.tracks .tr-souls{grid-column:1/-1}
+.tr{display:flex;align-items:center;gap:6px}
+.tr .ic{width:26px;height:26px}
+.tn{width:142px;flex:none;display:flex;flex-direction:column}
+.tn b{font:800 14px/1 'Alegreya SC',serif}
+.tn em{font:italic 500 11px/1.1 Alegreya,serif;color:var(--ink2);white-space:nowrap}
+.board .cell .star{top:-8px;right:-5px;font-size:11px}
+.tr-hull{align-items:flex-end;margin-top:2px}
+.tr-hull .ic{margin-bottom:1px}
+.hw{display:flex;flex-direction:column;gap:3px}
+.hw .tn{flex-direction:row;align-items:baseline;gap:6px;width:auto}
+.ab{grid-column:2;grid-row:1/4;align-self:stretch;display:flex;flex-direction:column;gap:3px;padding:4px 6px;border-radius:2px;
+  background:repeating-linear-gradient(#fbf7ec 0 13px,#d8e2ec 13px 14px);box-shadow:0 1px 3px rgba(40,20,0,.35);transform:rotate(1.2deg)}
+.ab b{font:800 11px/1 'Alegreya SC',serif;color:#7a2a1c}
+.ab span{font:700 12px/1.1 Alegreya,serif;color:var(--ink);border-bottom:1px dotted #8a6a3a;align-self:flex-start}
+.bf{display:flex;align-items:center;gap:8px;margin-top:auto;min-height:36px}
+.bf .btn{padding:0 10px}
+.bf .btn .ic{width:24px;height:24px}
+.fires{display:flex;align-items:center;gap:4px;font:800 12px/1 'Alegreya SC',serif}
+.fires i{width:26px;height:26px;border-radius:50%;border:1.5px dashed #b0663a;background:rgba(255,236,220,.5) url(../assets/svg/icon-fire.svg) center/18px no-repeat;opacity:.55}
+.plans{display:flex;align-items:center;gap:4px;font:800 12px/1 'Alegreya SC',serif}
+.plans i{width:22px;height:30px;border-radius:3px;border:1.5px dashed #6e4f1c;background:rgba(255,248,226,.6)}
+.lg-slot{flex:none;width:112px;display:flex;align-items:center;gap:4px;padding:2px 4px 2px 3px;border-radius:6px;border:1.5px dashed #a98236;background:rgba(255,248,226,.65)}
+.lg-slot img{width:32px;height:32px;flex:none}
+.lg-slot div{display:flex;flex-direction:column}
+.lg-slot b{font:800 11px/1 'Alegreya SC',serif;color:#7a5a12}
+.lg-slot span{font:700 11px/1.1 'Alegreya Sans',sans-serif;color:var(--ink)}
+.embw{position:relative;flex:none;width:44px;height:44px;margin-bottom:6px}
+.embw .emb{width:44px;height:44px}
+.embw .brib{position:absolute;left:50%;bottom:-9px;width:60px;transform:translateX(-50%)}
+.bt h2{font-size:17px!important;letter-spacing:-.01em}
+.hand-n{margin-left:auto;display:flex;align-items:center;gap:5px;font:500 12px/1 'Alegreya Sans',sans-serif;color:var(--ink2)}
+.bf .btn{min-width:132px}
+
+/* the scheme sheet in the centre */
+.sheet-map{min-height:0;display:flex;flex-direction:column;gap:6px;padding:6px 8px;margin-top:2px;border-radius:8px;
+  background:rgba(250,242,222,.30);box-shadow:inset 0 0 0 1.5px rgba(110,79,28,.6),inset 0 0 0 4px rgba(250,242,222,.4),0 0 0 1px rgba(250,242,222,.5)}
+.sheet-map .hold-row{margin:0}
+.sheet-map .hold-row .hl b{font-size:15px}
+.sheet-map .hold-row .hl span{font-size:12px}
+.mid{flex:1;display:flex;gap:8px;min-height:0}
+.plates{width:138px;display:flex;flex-direction:column;gap:8px}
+.plates .plate{padding:7px 8px 8px}
+.plates h3{font-size:14px;margin-bottom:6px}
+.phase.v{flex-direction:column;gap:0}
+.phase.v .phc{flex-direction:row;width:100%;gap:8px;text-align:left;font-size:12px}
+.phase.v .ar{transform:rotate(90deg);margin:1px 0 1px 11px;align-self:flex-start}
+.phase.v .phc .coin,.phase.v .phc .coin img{width:34px;height:34px}
+.steps.v{flex-direction:column;gap:6px}
+.steps.v .stp{flex-direction:row;align-items:flex-start;gap:6px;text-align:left}
+.steps.v .stp span{align-items:flex-start}
+.steps.v .stp b{font-size:13px}
+.steps.v .stp.cur{background:rgba(242,193,78,.28);margin:-3px -4px;padding:3px 4px;border-radius:4px}
+.sch{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px}
+.sch .sch-t{flex-direction:column;align-items:center;gap:2px}
+.sch .sch-t b{font-size:17px}
+.sch .sch-t span{font-size:13px}
+.sch .nst span{font-size:13px}
+.sch .tag{font-size:12px}
+.sch .rib{width:104px}
+.sch .btn.swap{width:276px}
+.joint p{margin:0;font:500 12px/1.2 'Alegreya Sans',sans-serif;color:var(--ink2)}
+.joint h3{font-size:13px!important;margin-bottom:3px!important}
+.desk .sea{flex:none;width:116px;padding:5px 4px}
+.desk .deck{width:58px;height:78px}
+.desk .deck img{width:54px;height:74px}
+.sl.eff{color:var(--ink);margin-top:2px}
+.eff-slot{width:110px;height:30px;border-radius:5px;border:1.5px dashed #8a6a3a;display:grid;place-items:center;font:italic 500 12px/1 Alegreya,serif;color:var(--ink2)}
+
+/* PC hand */
+.pc-hand{grid-column:1/-1;margin:0 -10px;padding:4px 16px 6px;display:flex;align-items:flex-end;gap:16px;
+  background:linear-gradient(#4a321c,#2c1c0e);box-shadow:inset 0 2px 0 #8a6526,inset 0 3px 0 #2a180a}
+.pc-hand .hand-h{flex-direction:column;align-items:flex-start;gap:7px;width:220px;margin:0 0 6px}
+.pc-hand .hand-h>b{font-size:16px}
+.pc-hand .hand-h span{font-size:14px}
+.pc-hand .cards{gap:12px;justify-content:center;flex:1}
+.pc-hand .cards .pf{box-shadow:0 3px 6px rgba(0,0,0,.55)}
+.pc-hand .cards .pf:nth-child(2){transform:translateY(-10px);box-shadow:0 0 0 2.5px #f2c14e,0 8px 14px rgba(0,0,0,.6)}
+.btn.give{margin-top:2px}
+.end-box{display:flex;flex-direction:column;gap:10px;align-items:stretch;margin-bottom:8px}
+.end-box .btn{width:220px}
+.end-box .btn.end{height:52px;font-size:20px}
+.end-box .btn.end .num{width:28px;height:28px;font-size:15px}
+
+/* phone: plank tapped open — bottom sheet with the full board */
+.bsheet{position:absolute;left:0;right:0;bottom:0;z-index:11;padding:8px 6px 10px;border-radius:14px 14px 0 0;
+  background:linear-gradient(#efe2c0,#e4d3a8);box-shadow:0 -1px 0 #8a6526,0 -2px 0 #e8c878,0 -3px 0 #8a6526}
+.grab{width:44px;height:5px;border-radius:3px;background:#a98a5a;margin:0 auto 14px}
+.bsheet .board{flex:none;height:266px}
+.bsheet .board .tn{width:136px}
+.abil{display:flex;flex-direction:column;gap:7px;margin:10px 4px 0;padding:8px 10px;border-radius:3px;
+  background:repeating-linear-gradient(#fbf7ec 0 19px,#d8e2ec 19px 20px);box-shadow:0 1px 4px rgba(40,20,0,.35)}
+.abil b{font:800 14px/1.2 'Alegreya SC',serif;color:#7a2a1c}
+.abil p{margin:1px 0 0;font:500 13px/1.35 Alegreya,serif;color:var(--ink)}
+.abil p b{font:inherit;font-weight:800;color:inherit}

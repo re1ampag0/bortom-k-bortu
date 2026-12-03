@@ -1,0 +1,115 @@
+/* Printed components shared by both directions: card face, hold nests, powder tokens, scale cells, markers,
+   plates, buttons. Colours follow the print kit (tools/print/colors.ts). Static, no animation. */
+:root{
+  --ink:#2a1c0c; --ink2:#5a4126; --paper:#f6ecd4; --paper2:#efe1bd; --brass:#b8893a; --brass-l:#e2b75c; --brass-d:#3a220e;
+  --pir:#26221f; --com:#9c2a22;
+  --t-charge:#c4602f; --t-order:#7a5c9c; --t-repair:#4a8f56; --t-reaction:#3a7aa2; --t-sea:#2f8a96;
+  --sh-pearl:#26221f; --sh-revenge:#8a2e1c; --sh-endeavour:#9c7a2c; --sh-dutch:#2c6658;
+}
+*{box-sizing:border-box}
+img{display:block}
+.sc{font-family:'Alegreya SC',serif}
+.sans{font-family:'Alegreya Sans',sans-serif}
+
+/* ——— printed card face (63 × 88 mm), --w = width in px, 1 «mm» = --u ——— */
+.pf{--u:calc(var(--w)/63);position:relative;flex:none;width:var(--w);height:calc(var(--u)*88);overflow:hidden;
+  background:#1c120a;color:#fff;border-radius:calc(var(--u)*2.4);font-family:Alegreya,serif}
+.pf .art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pf .bd{position:absolute;left:0;right:0;bottom:0;height:calc(var(--u)*9);
+  background:linear-gradient(to bottom,transparent,var(--band) 26%)}
+.pf .bd span{position:absolute;left:0;right:0;bottom:calc(var(--u)*5);transform:translateY(50%);text-align:center;
+  font:800 calc(var(--u)*2.3)/1 'Alegreya Sans',sans-serif;letter-spacing:.14em;color:#f6e7c1;white-space:nowrap}
+.pf .fr{position:absolute;inset:0;border:calc(var(--u)*2) solid var(--frame);border-radius:inherit}
+.pf .md{position:absolute;left:calc(var(--u)*3.6);top:calc(var(--u)*3.6);width:calc(var(--u)*10.6);height:auto}
+.pf .pr{position:absolute;right:calc(var(--u)*3.6);top:calc(var(--u)*3.6);width:calc(var(--u)*10.2);height:auto}
+.pf .pr-s{position:absolute;left:calc(var(--u)*10);top:calc(var(--u)*10);width:calc(var(--u)*5.6);height:auto}
+.pf .gl{position:absolute;left:calc(var(--u)*3.4);right:calc(var(--u)*3.4);bottom:calc(var(--u)*10.3);
+  border-radius:calc(var(--u)*2.1);border:calc(var(--u)*.3) solid var(--rim);
+  padding:calc(var(--u)*1.9) calc(var(--u)*2.1) calc(var(--u)*1.7);display:flex;flex-direction:column;align-items:center;
+  gap:calc(var(--u)*.95);text-align:center;color:#fff;
+  background:
+    radial-gradient(70% 55% at 22% 18%,rgba(255,255,255,.10),transparent 70%),
+    radial-gradient(60% 60% at 85% 90%,rgba(0,0,0,.22),transparent 70%),
+    linear-gradient(170deg,color-mix(in srgb,var(--tint) 62%,var(--rim)) 0%,var(--tint) 58%,color-mix(in srgb,var(--tint) 80%,var(--rim)) 100%);
+  opacity:1}
+.pf .nm{font:700 calc(var(--u)*4.9)/1 'Alegreya SC',serif;color:#ffe9b8;white-space:nowrap;padding-bottom:calc(var(--u)*.2)}
+.pf .vr{width:calc(var(--u)*19);height:calc(var(--u)*.35);flex:none;background:var(--brass-l);clip-path:polygon(0 50%,50% 0,100% 50%,50% 100%)}
+.pf .rb{flex:none;padding:calc(var(--u)*.6) calc(var(--u)*3.4) calc(var(--u)*.9);
+  clip-path:polygon(calc(var(--u)*1.7) 0,calc(100% - var(--u)*1.7) 0,100% 50%,calc(100% - var(--u)*1.7) 100%,calc(var(--u)*1.7) 100%,0 50%);
+  background:linear-gradient(color-mix(in srgb,var(--tt) 82%,#000),var(--ttd));
+  font:500 calc(var(--u)*2.47)/1 'Alegreya Sans',sans-serif;letter-spacing:.05em;white-space:nowrap;color:#fff}
+.pf .rb b{font-weight:700;letter-spacing:.14em}
+.pf .bg{font:700 calc(var(--u)*3.88)/1.08 'Alegreya Sans',sans-serif;color:#ffdc8c}
+.pf .tx{font:500 calc(var(--u)*3.18)/1.24 Alegreya,serif;text-wrap:pretty}
+.pf .tx b{font-weight:800}
+.pf .fv{font:italic 500 calc(var(--u)*2.47)/1.18 Alegreya,serif;border-top:calc(var(--u)*.22) solid rgba(226,183,92,.55);
+  padding-top:calc(var(--u)*.6);width:100%;text-wrap:balance}
+/* deck / type colours */
+.d-pearl{--frame:#26262a;--band:#26262a}
+.d-revenge{--frame:#8e2420;--band:#8e2420}
+.d-endeavour{--frame:#24497a;--band:#24497a}
+.d-dutch{--frame:#2f6b4a;--band:#2f6b4a}
+.d-sea{--frame:#16404e;--band:#16404e}
+.t-order{--tt:#7a5c9c;--ttd:#4f3868;--rim:#7a5c9c;--tint:#2c1650}
+.t-reaction{--tt:#3a7aa2;--ttd:#1f5070;--rim:#3a7aa2;--tint:#082a4c}
+.t-charge{--tt:#c4602f;--ttd:#8a3c1c;--rim:#c4602f;--tint:#4a1a08}
+.t-repair{--tt:#4a8f56;--ttd:#2c5e35;--rim:#4a8f56;--tint:#0c3416}
+.t-sea{--tt:#2f8a96;--ttd:#17525c;--rim:#6fb6c0;--tint:#08242c}
+
+/* hand version of the face: picture, medal, price, glass with the name (+ ribbon and big line when .rich) */
+.pf.mini .gl{left:calc(var(--u)*2.6);right:calc(var(--u)*2.6);bottom:calc(var(--u)*2.6);padding:4px 3px 5px;gap:3px;border-radius:5px}
+.pf.mini .nm{font:700 11px/1.05 'Alegreya Sans',sans-serif;white-space:normal;color:#ffe9b8;letter-spacing:0}
+.pf.mini .bd,.pf.mini .tx,.pf.mini .fv,.pf.mini .vr{display:none}
+.pf.mini .fr{border-width:3px}
+.pf.mini .md{left:3px;top:3px;width:26px}
+.pf.mini .pr{right:3px;top:3px;width:26px}
+.pf.mini .rb{font-size:10px;padding:2px 9px 3px;clip-path:polygon(5px 0,calc(100% - 5px) 0,100% 50%,calc(100% - 5px) 100%,5px 100%,0 50%)}
+.pf.mini.rich .nm{font:700 14px/1.05 'Alegreya SC',serif}
+.pf.mini.rich .bg{font-size:12px;line-height:1.1}
+.pf.mini.rich .vr{display:block;width:40%;height:1.5px}
+
+/* ——— hold: 8 printed nests, powder tokens ——— */
+.nest{position:relative;flex:none;width:var(--n,30px);height:var(--n,30px);border-radius:50%;
+  background:radial-gradient(circle,#fbf3dc 0 56%,#f1e2b8 57% 100%);
+  box-shadow:inset 0 0 0 2px #c9a253,inset 0 0 0 3px #f7ecce,inset 0 0 0 4px rgba(184,137,58,.55);
+  display:grid;place-items:center;font:700 calc(var(--n,30px)*.4)/1 'Alegreya SC',serif;color:#b99a62}
+.nest::after{content:"";position:absolute;inset:18%;border-radius:50%;border:1px dashed rgba(170,130,60,.55)}
+.tok{position:absolute;inset:-1px;border-radius:50%;background:radial-gradient(circle,#f8eed4 0 60%,#e7d3a0 61% 100%);
+  box-shadow:inset 0 0 0 2px #a87a2e,inset 0 0 0 3.5px #f0d48a,inset 0 0 0 5px #7a5420,0 2px 3px rgba(40,20,0,.45);z-index:1;
+  display:grid;place-items:center}
+.tok img{width:72%;height:72%}
+.tok.new::before{content:"";position:absolute;inset:-3px;border-radius:50%;border:1.5px solid #3f9a55}
+
+/* ——— scale cells ——— */
+.cells{display:flex;gap:var(--cg,3px)}
+.cell{position:relative;flex:none;width:var(--c,20px);height:var(--c,20px);border-radius:3px;background:#fbf4e0;
+  box-shadow:inset 0 0 0 1.5px #b89458,0 1px 0 rgba(255,255,255,.6);display:grid;place-items:center;
+  font:700 11px/1 'Alegreya Sans',sans-serif;color:#8a6a3a}
+.cell.st{box-shadow:inset 0 0 0 2.5px #2a1c0c}
+.cell .star{position:absolute;top:-10px;right:-4px;font:700 11px/1 'Alegreya Sans',sans-serif;color:#2a1c0c;text-shadow:0 0 2px #fbf4e0}
+.cell.off{background:#e9dcbc;color:#b19a70}
+.cell.mk{color:#fff}
+/* marker: the ship's marker tile from the print sheet (colour square, letter in a coin) */
+.mkr{position:absolute;inset:-2px;border-radius:4px;background:var(--mc);box-shadow:inset 0 0 0 1.5px rgba(255,236,190,.65),0 1px 2px rgba(0,0,0,.5);
+  display:grid;place-items:center;z-index:1}
+.mkr i{font:800 calc(var(--c,20px)*.52)/1 'Alegreya SC',serif;font-style:normal;color:#f6e3b0;
+  width:76%;height:76%;border-radius:50%;display:grid;place-items:center;background:rgba(0,0,0,.25);box-shadow:inset 0 0 0 1px rgba(246,227,176,.6)}
+.m-pearl{--mc:#2b2723}.m-revenge{--mc:#8a2e1c}.m-endeavour{--mc:#8e6c22}.m-dutch{--mc:#2c6658}
+
+/* ——— printed plate (parchment with brass frame) ——— */
+.plate{position:relative;background:linear-gradient(#f8efd8,#efe1bd);border-radius:5px;color:var(--ink);
+  box-shadow:0 0 0 1px #8a6526,inset 0 0 0 2px #e8c878,inset 0 0 0 3px #a37a34,0 2px 6px rgba(30,15,0,.35)}
+.plate h3{margin:0;font:800 15px/1 'Alegreya SC',serif;color:var(--ink)}
+.plate .note{font:italic 500 12px/1.2 Alegreya,serif;color:var(--ink2)}
+
+/* ——— buttons: visible 34 px, hit area 44 px ——— */
+.btn{position:relative;height:34px;padding:0 12px;border:0;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  font:700 14px/1 'Alegreya Sans',sans-serif;color:#3a240c;white-space:nowrap;cursor:pointer;
+  background:linear-gradient(#fbf1d6,#ead6a4);box-shadow:inset 0 0 0 1.5px #8a6526,inset 0 0 0 3px #f6e6b8,0 2px 0 #6e4f1c,0 3px 4px rgba(0,0,0,.35)}
+.btn::before{content:"";position:absolute;inset:-5px 0}
+.btn img{width:24px;height:24px}
+.btn .cost{display:inline-flex;align-items:center;gap:2px;padding-left:7px;margin-left:2px;border-left:1px solid rgba(90,60,20,.35)}
+.btn.red{color:#f6e3b0;background:linear-gradient(#a8342a,#7a1e16);box-shadow:inset 0 0 0 1.5px #3a0c06,inset 0 0 0 3px #d6a24a,0 2px 0 #3a0c06,0 3px 5px rgba(0,0,0,.45);
+  font:800 16px/1 'Alegreya SC',serif;letter-spacing:.08em}
+.btn.dark{color:#f3dfae;background:linear-gradient(#4a3218,#2e1e0e);box-shadow:inset 0 0 0 1.5px #c9a253,0 2px 0 #1a0f05,0 3px 4px rgba(0,0,0,.4)}
+.gold{color:#e9c46a}
