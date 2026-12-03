@@ -70,6 +70,14 @@ export function sword(ctx: Ctx, code: string): void {
   const { s, data } = ctx;
   const ship = abilityShip(ctx, code, ABILITY.sword);
   if (s.turn.swordUsed) throw new RuleError('Меч Тритона — раз в ход');
+  if (s.redesign?.sword2) {
+    // «Правила 2.0»: the team's Volleys have no diagonal penalty this turn; nobody changes places.
+    pay(ctx, ship.side, data.rules.swordCost, 'ability');
+    s.turn.swordUsed = true;
+    s.turn.noDiag = true;
+    ctx.events.push({ type: 'sword', ship: code });
+    return;
+  }
   const enemies = aliveShips(s, otherSide(ship.side));
   if (enemies.some((x) => x.blockaded)) throw new RuleError('Вражеский корабль под «Блокадой» не меняется местами');
   pay(ctx, ship.side, data.rules.swordCost, 'ability');

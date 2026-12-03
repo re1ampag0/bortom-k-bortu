@@ -39,6 +39,11 @@ export function refusal(state: GameState, data: GameData, seats: readonly Seat[]
     case 'extinguish':
     case 'playLegend':
       return mine(action.seat) ? turnAction() : NOT_YOURS;
+    // «Правила 2.0» (bot games only, docs/rules-2/): not offered on the site.
+    case 'signal':
+    case 'spot':
+    case 'teamUlt':
+      return 'Этого действия нет в основной игре';
     case 'dive':
     case 'sword':
     case 'treasury':

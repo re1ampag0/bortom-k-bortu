@@ -382,7 +382,10 @@ export class TurnBot extends View {
           break;
         }
         case 'dmg': {
-          const [, scope, track, n] = op as [string, string, Track, number];
+          const [, scope, track, printed] = op as [string, string, Track, number];
+          // «Правила 2.0» «Армада» по раундам: as the engine (cards.ts).
+          const armada = this.s.redesign?.armadaRound && card.code === 'И-Л' && track === 'hull';
+          const n = armada ? Math.min(this.s.round, this.s.redesign!.armadaRound!) : printed;
           if (scope === 'all') total += this.enemies().reduce((sum, e) => sum + this.dmgValue(e, track, n, s), 0);
           else if (scope === 'same') {
             if (tgt) total += this.dmgValue(tgt, track, n, s);
@@ -508,7 +511,9 @@ export class TurnBot extends View {
       for (const c of cap.hand) if (this.card(c).type === 'ЗАРЯД') opts.push({ card: c, plan: false, holder: cap });
     }
     // Redesign «Карта союзнику»: the ally's Charge, against the ally's Crew limit.
-    const ally = this.s.redesign?.allyCards ? this.alive(this.side).find((x) => x.code !== s.code) : undefined;
+    // «Правила 2.0» «Флаг эскадры»: only while the flag is raised.
+    const flagOk = !this.s.redesign?.flag || !!this.s.teams[this.side].flag;
+    const ally = this.s.redesign?.allyCards && flagOk ? this.alive(this.side).find((x) => x.code !== s.code) : undefined;
     if (ally && this.playsLeft(ally) > 0) {
       for (const c of ally.hand) if (this.card(c).type === 'ЗАРЯД') opts.push({ card: c, plan: false, holder: ally });
     }
@@ -615,8 +620,11 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
 
   yield* regroup();
   yield* legends();
+  yield* teamUlt();
   yield* playPhase('setup');
   yield* sword();
+  yield* signal();
+  yield* spot();
   const ships = [...bot.alive(side)].sort((a, b) => b.tracks.guns - a.tracks.guns).map((x) => x.code);
   for (const code of ships) {
     if (bot.winner) return;
@@ -636,6 +644,63 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
 
   // ---------- parts of the turn
 
+  /** «Правила 2.0» «Флаг эскадры»: the signal when the extra joint damage may sink the weakest enemy, else keep the flag. */
+  function* signal(): Generator<Action, void, BotFeedback> {
+    const rule = bot.s.redesign?.flag;
+    if (!rule || !bot.s.teams[side].flag) return;
+    const al = bot.alive(side).filter((x) => x.tracks.guns > 0 && !x.submerged && !x.parley && !bot.volleyed(x));
+    const es = bot.enemies();
+    if (al.length < 2 || es.length === 0 || bot.powder(side) < 2) return;
+    const t = minBy(es, (e) => e.tracks.hull)!;
+    const est = al.reduce((sum, x) => sum + x.tracks.guns - (x.pos !== t.pos ? 1 : 0), 0) + data.rules.jointBonus;
+    const safe = bot.alive(side).every((x) => x.tracks.hull > 7);
+    // Timing test of scripts/sim-rules2.ts: «flag:always» — the signal at once, the flag never kept for the enemy turn.
+    if ((t.tracks.hull > est && t.tracks.hull <= est + rule.jointExtra + 1) || safe || off.has('flag:always')) yield* act({ type: 'signal', side });
+  }
+
+  /** «Правила 2.0» «Наводка»: a weak ship (no Guns, no Powder for two Volleys, or 1 damage) marks the ally's target. */
+  function* spot(): Generator<Action, void, BotFeedback> {
+    if (!bot.s.redesign?.spot || bot.s.turn.spot) return;
+    const al = bot.alive(side).filter((x) => !x.submerged && !bot.volleyed(x));
+    if (al.length < 2) return;
+    const [w, a] = [...al].sort((x, y) => x.tracks.guns - y.tracks.guns);
+    if (a.tracks.guns === 0 || a.parley) return;
+    const cost = shipData(data, a.code).volleyCost;
+    if (bot.powder(side) < cost) return;
+    const t = bot.chooseVolley(a, false).target;
+    if (!t) return;
+    const own = w.tracks.guns - (w.pos !== t.pos ? 1 : 0);
+    const poor = bot.powder(side) < 2 * cost + bot.reactReserve();
+    if (w.tracks.guns === 0 || w.parley || own <= 1 || poor) yield* act({ type: 'spot', ship: w.code, target: t.code });
+  }
+
+  /**
+   * «Правила 2.0» «Слава эскадры»: the team Legend. At max Glory always; earlier only at a good moment — «Чёрный флаг»
+   * when the Volleys may sink the weakest enemy, «Сомкнуть строй» when a ship of ours is in danger.
+   */
+  function* teamUlt(): Generator<Action, void, BotFeedback> {
+    const rule = bot.s.redesign?.glory;
+    const ult = rule?.ult[side];
+    const glory = bot.s.teams[side].glory ?? 0;
+    if (!rule || !ult || glory < rule.need) return;
+    const al = bot.alive(side);
+    if (al.some((x) => bot.playsLeft(x) <= 0)) return;
+    const strong = glory >= rule.max;
+    let good = false;
+    if (ult === 'blackFlag') {
+      const shooters = al.filter((x) => x.tracks.guns > 0 && !x.submerged && !x.parley);
+      const es = bot.enemies();
+      if (shooters.length === 0 || es.length === 0 || bot.powder(side) < shooters.length) return;
+      const t = minBy(es, (e) => e.tracks.hull)!;
+      good = t.tracks.hull <= shooters.reduce((sum, x) => sum + x.tracks.guns + 1, 0);
+    } else {
+      const danger = Math.max(0, ...bot.alive(bot.enemy).map((e) => e.tracks.guns)) + 2;
+      good = al.some((x) => x.tracks.hull <= danger);
+    }
+    // Timing tests of scripts/sim-rules2.ts: «ult:asap» — at once when allowed, «ult:max» — only at max Glory.
+    if (strong || off.has('ult:asap') || (good && !off.has('ult:max'))) yield* act({ type: 'teamUlt', side });
+  }
+
   function* regroup(): Generator<Action, void, BotFeedback> {
     const al = bot.alive(side);
     const sea = bot.sea();
@@ -654,7 +719,8 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     };
     const d0 = danger({ [al[0].code]: al[0].pos, [al[1].code]: al[1].pos });
     const d1 = danger({ [al[0].code]: al[1].pos, [al[1].code]: al[0].pos });
-    if (d1 < d0 - 0.12) yield* act({ type: 'regroup', side });
+    // «eager:regroup» (scripts/sim-rules2.ts): Regroup on any gain, not only a clear one.
+    if (d1 < d0 - (off.has('eager:regroup') ? 0 : 0.12)) yield* act({ type: 'regroup', side });
   }
 
   function* sword(): Generator<Action, void, BotFeedback> {
@@ -665,7 +731,8 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     if (es.length === 0 || bot.powder(side) < data.rules.swordCost + volleyCost + bot.reactReserve()) return;
     const weakest = minBy(es, (e) => e.tracks.hull)!;
     const killSoon = weakest.tracks.hull <= m.tracks.guns + 1;
-    if (weakest.pos !== m.pos && killSoon && bot.sea() !== 'maelstrom' && !bot.s.turn.noDiag) {
+    // «eager:sword» (scripts/sim-rules2.ts, the audit of rules): the Sword whenever the weakest enemy is not opposite.
+    if (weakest.pos !== m.pos && (killSoon || off.has('eager:sword')) && bot.sea() !== 'maelstrom' && !bot.s.turn.noDiag) {
       yield* act({ type: 'sword', ship: m.code });
     }
   }
@@ -674,6 +741,8 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     for (const code of bot.alive(side).map((x) => x.code)) {
       const s = bot.ship(code);
       if (s.sunk || !s.legend || bot.playsLeft(s) <= 0) continue;
+      // «legend:<ship>» (scripts/sim-rules2.ts, the audit of rules): the bots never play this Legend.
+      if (off.has(`legend:${code}`)) continue;
       // Redesign «Командная Легенда»: the ally afloat spends a card play too.
       if (bot.s.redesign?.teamLegend && !bot.alive(side).some((x) => x.code !== code && bot.playsLeft(x) > 0)) continue;
       const L = bot.card(`${code}-Л`);
@@ -706,7 +775,9 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
       }
       const al = bot.alive(side);
       // Redesign «Карта союзнику»: an Order or a Repair of one ship played on the ally's board, against its own Crew.
-      if (bot.s.redesign?.allyCards && al.length === 2) {
+      // «Правила 2.0» «Флаг эскадры»: a card for the ally spends the flag, so it must be worth more.
+      const flagRule = !!bot.s.redesign?.flag;
+      if (bot.s.redesign?.allyCards && al.length === 2 && (!flagRule || bot.s.teams[side].flag)) {
         for (const s of al) {
           if (bot.playsLeft(s) <= 0) continue;
           const ally = al.find((x) => x.code !== s.code)!;
@@ -715,7 +786,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
             if ((c.type !== 'ПРИКАЗ' && c.type !== 'РЕМОНТ') || bot.refused.has(code)) continue;
             if (powder - c.cost < res && c.cost > 0) continue;
             const [sc] = bot.cardScore(ally, c, phase);
-            const net = sc - c.cost * bot.pv() - c.soul * 0.9;
+            const net = sc - c.cost * bot.pv() - c.soul * 0.9 - (flagRule ? 0.8 : 0);
             if (net >= 0.6 && (!best || net > best.net)) best = { net, seat: s.code, card: code, s: ally, forAlly: true };
           }
         }

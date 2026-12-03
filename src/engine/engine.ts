@@ -5,6 +5,7 @@ import { choose, playCard } from './cards';
 import { checkGameOver } from './damage';
 import { jack, playLegend } from './legends';
 import { runQueue } from './queue';
+import { signal, spot, teamUlt } from './rules2';
 import { closeWindow, cover, noReaction, react } from './reactions';
 import { createRng } from './rng';
 import { tortuga } from './sea';
@@ -101,6 +102,15 @@ export function applyAction(
       break;
     case 'cover':
       cover(ctx, action.seat);
+      break;
+    case 'signal':
+      signal(ctx, action.side);
+      break;
+    case 'spot':
+      spot(ctx, action.ship, action.target);
+      break;
+    case 'teamUlt':
+      teamUlt(ctx, action.side);
       break;
     case 'noReaction':
       noReaction(ctx, action.seat);

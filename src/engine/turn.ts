@@ -1,5 +1,6 @@
 // Round and turn order, drawing, card limits and free actions (RULES.md 4, 5, 7, 8).
 import { addPowder, dealDamage, pay } from './damage';
+import { gainGlory, spendFlag, startTurn2 } from './rules2';
 import { seaAtOnce, swapPlaces } from './sea';
 import {
   ABILITY,
@@ -73,6 +74,8 @@ export function startTurn(ctx: Ctx, side: Side): void {
   s.active = side;
   s.turn = newTurn();
   ctx.events.push({ type: 'turnStarted', side });
+  // «Правила 2.0» (bot games only): the flag is raised, «Сомкнуть строй» ends.
+  if (s.redesign) startTurn2(ctx, side);
 
   const firstTurn = s.round === 1 && side === firstSide(s);
   addPowder(ctx, side, firstTurn ? data.econ.first_income : data.econ.income, 'hold');
@@ -197,6 +200,10 @@ export function useCardPlay(ctx: Ctx, seat: string, forShip: string): Step[] {
     if (turn.played[seat] >= turn.limit[seat]) {
       throw new RuleError(`${shipName(ctx.data, seat)} уже разыграл ${turn.limit[seat]} карт(ы) — это лимит Команды`);
     }
+    // «Правила 2.0»: a card for the ally spends the «Флаг эскадры» and gives «Слава эскадры».
+    const side = getShip(ctx.s, seat).side;
+    spendFlag(ctx, side, 'карта союзнику');
+    gainGlory(ctx, side);
     turn.played[seat]++;
   } else {
     if (!isCaptain(ctx.s, seat) || allyOf(ctx.s, seat).code !== forShip) {

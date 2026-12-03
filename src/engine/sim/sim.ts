@@ -246,6 +246,19 @@ function record(data: GameData, stats: Record<Side, SideStats>, before: GameStat
       case 'covered':
         count(sideOf(e.seat), 'covers');
         break;
+      // Counters of «Правила 2.0» (scripts/sim-rules2.ts).
+      case 'signal':
+        count(e.side, 'team:signal');
+        break;
+      case 'spotted':
+        count(sideOf(e.ship), 'team:spot');
+        break;
+      case 'teamUlt':
+        count(e.side, e.strong ? 'team:ultStrong' : 'team:ult');
+        break;
+      case 'glory':
+        count(e.side, 'team:glory');
+        break;
       case 'volley':
         if (e.joint) count(sideOf(e.ship), 'joint');
         if (e.chargeFrom && e.chargeFrom !== e.ship) count(sideOf(e.ship), 'allyCharges');

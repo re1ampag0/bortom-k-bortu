@@ -2,10 +2,12 @@
 // «после Залпа» after its damage. Limits: Sails (7.2, 7.3); Plans of the Black Pearl and the captain of a sunk ship
 // play beyond them (7.5, 14.1, 17.3).
 import { payCardCost, discard, findCard } from './turn';
+import { gainGlory, spendFlag } from './rules2';
 import { cancelCharge } from './volley';
 import { pay } from './damage';
 import {
   ABILITY,
+  hasAbility,
   RuleError,
   cardByCode,
   getShip,
@@ -298,13 +300,19 @@ export function coverRefusal(ctx: Ctx, seat: string, window: ReactionWindow, sub
   const v = s.volley;
   if (ship.side === s.active || ship.sunk || ship.submerged) return 'Прикрыть может корабль на плаву в ход противника';
   if (v.target === ship.code || getShip(s, v.target).side !== ship.side) return 'Залп и так идёт в этот корабль';
-  if (s.turn.covered) return 'Прикрыть союзника — один раз за ход противника';
+  // «Правила 2.0»: «Плечом к плечу» — a Reaction of the covering ship instead of «once a turn»; «Флаг эскадры» — the flag.
+  if (s.redesign?.coverBySails) {
+    if (s.turn.noReact.includes(ship.code) || s.turn.noReactTeam) return 'Реакции сейчас запрещены';
+    if ((s.turn.reactions[ship.code] ?? 0) >= ship.tracks.sails) return 'Реакций больше, чем Парусов, не сыграть';
+  } else if (s.turn.covered) return 'Прикрыть союзника — один раз за ход противника';
+  if (s.redesign?.flag && !s.teams[ship.side].flag) return 'Флаг эскадры уже спущен';
   if (s.teams[ship.side].powder < coverCost(ctx, ship.side)) return 'Не хватает Пороха';
   return null;
 }
 
 export function coverCost(ctx: Ctx, side: Side): number {
   const rule = ctx.s.redesign!.cover!;
+  if (ctx.s.redesign?.flag || ctx.s.redesign?.coverBySails) return 0;
   const pearl = rule.pearlFree && seatsOf(ctx.s, side).some((x) => !x.sunk && shipData(ctx.data, x.code).abilities.some((a) => a.name === ABILITY.fasterThanWind));
   return pearl ? 0 : rule.cost;
 }
@@ -319,10 +327,15 @@ export function cover(ctx: Ctx, seat: string): void {
   const v = s.volley!;
   pay(ctx, ship.side, coverCost(ctx, ship.side), 'reaction');
   s.turn.covered = true;
+  if (s.redesign?.coverBySails) s.turn.reactions[ship.code] = (s.turn.reactions[ship.code] ?? 0) + 1;
+  spendFlag(ctx, ship.side, 'прикрыть союзника');
+  gainGlory(ctx, ship.side);
   ctx.events.push({ type: 'covered', seat, target: v.target });
   // As «Прикрыть бортом»: the Volley hits the covering ship, less; nothing else is recalculated (18.1).
   v.target = ship.code;
-  v.adjust.push({ what: 'Прикрыть союзника', n: -s.redesign!.cover!.reduce, src: { kind: 'reaction', card: 'cover' } });
+  const pearl = s.redesign?.pearlCover !== undefined && hasAbility(ctx.data, ship, ABILITY.fasterThanWind);
+  const reduce = pearl ? s.redesign!.pearlCover! : s.redesign!.cover!.reduce;
+  v.adjust.push({ what: 'Прикрыть союзника', n: -reduce, src: { kind: 'reaction', card: 'cover' } });
   s.pending = null;
   pushSteps(s, { k: 'window', window: pending.window, subject: pending.subject });
 }

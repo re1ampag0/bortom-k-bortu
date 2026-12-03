@@ -1,0 +1,300 @@
+// Bot games of «Правила 2.0» (docs/rules-2/): the audit of every rule and the variants of the new rules.
+//   npm run sim:rules2 -- --audit [--games 3000]      — every rule off one at a time, and the Bots using it eagerly
+//   npm run sim:rules2 -- --timing [--games 3000]     — how long each card waits in the hand before it is played
+//   npm run sim:rules2 -- --config <name> [--games 3000] [--seed 1]  — one variant of the new rules (see CONFIGS)
+// Same seeds as npm run sim (labSeeds): «main» with seed 1 and 3000 games gives the 46.5 % of the main report.
+// The main game, the type Variant and scripts/sim.ts do not change: the new rules are GameOptions.redesign, off by default.
+import fs from 'node:fs';
+import raw from '../data/game-data.json';
+import { botAnswer, botTurn, newBotMemory } from '../src/engine/ai/bot';
+import { loadGameData } from '../src/engine/data';
+import { applyAction, createGame } from '../src/engine/engine';
+import { labData, labSeeds } from '../src/engine/sim/lab';
+import { playGame, SIDES, type GameResult, type PlayOptions } from '../src/engine/sim/sim';
+import { RuleError, cardByCode, type Action, type GameEvent, type GameState, type Redesign, type Variant } from '../src/engine/state';
+import type { GameData, Side } from '../src/engine/types';
+
+interface Config {
+  name: string;
+  variant?: Variant;
+  sea?: boolean;
+  legends?: boolean;
+  /** Features the bots skip (sim/lab.ts FEATURES, 'treasury', 'legend:<ship>') or use eagerly ('eager:sword', 'eager:regroup'). */
+  off?: string[];
+  /** Changes of data.rules and data.econ (numbers only). */
+  rules?: Record<string, number>;
+  econ?: Record<string, number>;
+  redesign?: Redesign;
+}
+
+const NO_REGROUP = { regroupCost: 99 };
+
+/** The audit: the main game with one rule off (or used eagerly) at a time. `n` — the number of the rule in audit.md. */
+const AUDIT: (Config & { n: string })[] = [
+  { n: '0', name: 'всё включено' },
+  { n: '3', name: 'без Колоды моря', sea: false },
+  { n: '4', name: 'без предела Трюма 8', econ: { cap: 99 } },
+  { n: '5', name: 'без Пожаров (огонь не ставится)', rules: { maxFires: 0 } },
+  { n: '10', name: 'без совместного залпа', rules: { jointBonus: 0 } },
+  { n: '13', name: 'без продажи карты (0 Пороха)', rules: { sellGain: 0 } },
+  { n: '15', name: 'без Перестроения (и «Быстрее ветра»)', rules: NO_REGROUP, off: ['free_regroup'] },
+  { n: '15+', name: 'Перестроение «жадно» (боты делают при любой пользе)', off: ['eager:regroup'] },
+  { n: '17', name: 'Компания начинает с 0 Пороха', econ: { second_start: 0 } },
+  { n: '18', name: 'без Планов «Жемчужины»', off: ['plans'] },
+  { n: '19', name: 'без бесплатного Перестроения Пиратов', off: ['free_regroup'] },
+  { n: '20', name: 'без Меча Тритона', off: ['sword'] },
+  { n: '20+', name: 'Меч Тритона «жадно» (всегда, когда слабейший враг не напротив)', off: ['eager:sword'] },
+  { n: '21', name: 'без Казны Компании', off: ['treasury'] },
+  { n: '22', name: 'без Сердца Дейви Джонса', off: ['heart'] },
+  { n: '23', name: 'без Душ «Голландца»', off: ['souls'] },
+  { n: '24', name: 'без Погружения', off: ['dive'] },
+  { n: '25', name: 'без всех Легенд', legends: false },
+  { n: '25Ж', name: 'без «Джек ускользает»', off: ['jack'] },
+  { n: '25М', name: 'без «Корабль в бутылке»', off: ['bottle'] },
+  { n: '25И', name: 'без «Армада Компании»', off: ['legend:И'] },
+  { n: '25Г', name: 'без «Кракен»', off: ['legend:Г'] },
+];
+
+/**
+ * The common base of «Правила 2.0»: no Regroup (the team concept covers instead), «Меч Тритона» without moving ships,
+ * the Pearl covers −2 («Быстрее ветра» 2.0), «Казна Компании» for 1 Powder.
+ */
+const BASE: Redesign = { sword2: true, pearlCover: 2, cover: { cost: 1, reduce: 1, pearlFree: false }, allyCards: true, armadaRound: 3 };
+const BASE_RULES = { treasuryCost: 1 };
+const GLORY: Redesign['glory'] = { need: 3, max: 5, ult: { ПИРАТЫ: 'blackFlag', КОМПАНИЯ: 'closeRanks' } };
+
+/** Variants of «Правила 2.0» (docs/rules-2/variants.md). */
+export const CONFIGS: Record<string, Config> = {
+  main: { name: 'Основная игра (как на сайте)' },
+  // Concept A «Флаг эскадры»: one team move a round — cover (free), a card for the ally, or the signal (joint +1 more).
+  flag: { name: 'А. Флаг эскадры', rules: BASE_RULES, redesign: { ...BASE, flag: { jointExtra: 1 } } },
+  // Concept B «Плечом к плечу»: help paid by the helper — the cover is a Reaction of its own, «Наводка» is its Volley.
+  shoulder: { name: 'Б. Плечом к плечу', rules: BASE_RULES, redesign: { ...BASE, coverBySails: true, spot: true } },
+  // Concept C «Слава эскадры»: team moves fill the track, the team Legend spends it.
+  glory: { name: 'В. Слава эскадры', rules: BASE_RULES, redesign: { ...BASE, glory: GLORY } },
+  // Runs 4–6: one change each after runs 1–3 (docs/rules-2/variants.md).
+  flag2: { name: 'А2. Флаг эскадры + «Быстрее ветра»: флаг Пиратов поднимается и в ход противника', rules: BASE_RULES, redesign: { ...BASE, flag: { jointExtra: 1, pearlTwice: true } } },
+  shoulder2: { name: 'Б2. Плечом к плечу: прикрыть без −1 (у «Жемчужины» −1)', rules: BASE_RULES, redesign: { ...BASE, cover: { cost: 0, reduce: 0, pearlFree: false }, pearlCover: 1, coverBySails: true, spot: true } },
+  glory2: { name: 'В2. Слава: «Чёрный флаг» всегда без Реакций, в полную силу +2', rules: BASE_RULES, redesign: { ...BASE, glory: { ...GLORY!, blackFlagStrong: 2, blackFlagNoReact: true } } },
+  // Run 7: «Слава эскадры» with the Pearl's cover free (as «Быстрее ветра» of docs/ideas/redesign.md).
+  glory3: { name: 'В3. Слава (В2) + Пиратам прикрыть бесплатно, пока «Жемчужина» на плаву', rules: BASE_RULES, redesign: { ...BASE, cover: { cost: 1, reduce: 1, pearlFree: true }, glory: { ...GLORY!, blackFlagStrong: 2, blackFlagNoReact: true } } },
+  // Run 8: the timing test of «Флаг эскадры» — the bots raise the signal at once and never keep the flag for the cover.
+  flagRush: { name: 'А2, но сигнал всегда сразу (флаг не бережём для защиты)', rules: BASE_RULES, off: ['flag:always'], redesign: { ...BASE, flag: { jointExtra: 1, pearlTwice: true } } },
+};
+
+function dataOf(base: GameData, c: Config): GameData {
+  const d = labData(base, (c.off ?? []).filter((x) => x === 'souls' || x === 'free_regroup'));
+  return {
+    ...d,
+    rules: c.rules ? { ...d.rules, ...c.rules } : d.rules,
+    econ: c.econ ? { ...d.econ, ...c.econ } : d.econ,
+  };
+}
+
+export interface Row {
+  n?: string;
+  name: string;
+  games: number;
+  pirates: number;
+  company: number;
+  draws: number;
+  rounds: number;
+  rounds10: number;
+  rounds90: number;
+  /** Per game, by side: «ПИРАТЫ.covers» … */
+  per: Record<string, number>;
+}
+
+const COUNTERS = [
+  'volleys', 'joint', 'regroups', 'covers', 'allyPlays', 'allyCharges', 'passes', 'planned', 'sword', 'heart', 'dived',
+  'treasury', 'soulsSpent', 'firesTaken', 'firesOut', 'jackEscape', 'volleysCancelled',
+];
+
+function run(base: GameData, c: Config, games: number, seed: number): Row {
+  const data = dataOf(base, c);
+  const opts: PlayOptions = { off: new Set(c.off ?? []), sea: c.sea, legends: c.legends, redesign: c.redesign };
+  const wins = { ПИРАТЫ: 0, КОМПАНИЯ: 0, НИЧЬЯ: 0 };
+  const rounds: number[] = [];
+  const per: Record<string, number> = {};
+  const add = (k: string, n: number) => (per[k] = (per[k] ?? 0) + n / games);
+  for (const s of labSeeds(seed, games)) {
+    const g: GameResult = playGame(data, s, c.variant ?? 'standard', undefined, opts);
+    wins[g.winner]++;
+    rounds.push(g.rounds);
+    for (const side of SIDES) {
+      const st = g.stats[side];
+      for (const k of COUNTERS) add(`${side}.${k}`, st.counts[k] ?? 0);
+      add(`${side}.legends`, st.legends);
+      add(`${side}.reactions`, st.reactions);
+      add(`${side}.sold`, st.sold);
+      add(`${side}.turns`, st.turns);
+      add(`${side}.cards`, st.cardsPlayed);
+      add(`${side}.income`, st.income);
+      add(`${side}.wasted`, st.wasted);
+      add(`${side}.powderZero`, st.turnsPowderZero);
+      add(`${side}.spentReactions`, st.spentReactions);
+      for (const [k, n] of Object.entries(st.counts)) {
+        if (k.startsWith('swap:') || k.startsWith('legend:') || k.startsWith('dmg:') || k.startsWith('team:')) add(`${side}.${k}`, n);
+      }
+    }
+  }
+  const sorted = [...rounds].sort((a, b) => a - b);
+  return {
+    name: c.name,
+    games,
+    pirates: (wins.ПИРАТЫ / games) * 100,
+    company: (wins.КОМПАНИЯ / games) * 100,
+    draws: (wins.НИЧЬЯ / games) * 100,
+    rounds: rounds.reduce((a, b) => a + b, 0) / games,
+    rounds10: sorted[Math.floor(games / 10)],
+    rounds90: sorted[Math.floor((games * 9) / 10)],
+    per,
+  };
+}
+
+// ---------- How long cards wait in the hand (the question «what is played at the first chance»)
+
+interface Wait {
+  plays: number;
+  /** Played in the first turn it could be played (own turn for most cards, enemy turn for a Reaction). */
+  first: number;
+  /** Sum of the turns waited, for the mean. */
+  waited: number;
+  /** Left the hand otherwise: sold, used to put out a Fire, discarded or stolen. */
+  lost: number;
+}
+
+/**
+ * Plays bot games as sim.ts playGame does and follows every card of the hands and the Plans: in how many turns of the
+ * right kind it waited before it was played. A card is «in the first chance» when it is played in the first own turn
+ * it is held (a Reaction: in the first enemy turn).
+ */
+function timing(data: GameData, games: number, seed: number, c: Config = {} as Config): { cards: Record<string, Wait>; legendRound: Record<string, number[]> } {
+  const cards: Record<string, Wait> = {};
+  const legendRound: Record<string, number[]> = {};
+  for (const gseed of labSeeds(seed, games)) {
+    const mem = newBotMemory(gseed ^ 0x2545f491, new Set(c.off ?? []));
+    let state: GameState = createGame(data, { seed: gseed, variant: c.variant ?? 'standard', sea: c.sea, legends: c.legends, redesign: c.redesign }).state;
+    /** Card code → turns of the right kind it has been held, and the side that holds it. */
+    const held = new Map<string, { n: number; side: Side }>();
+    const isReaction = (code: string) => cardByCode(data, code).type === 'РЕАКЦИЯ';
+    const entryCount = (code: string, side: Side, active: Side) => (isReaction(code) ? (side !== active ? 1 : 0) : side === active ? 1 : 0);
+    const holding = (s: GameState) => {
+      const out = new Map<string, Side>();
+      for (const sh of Object.values(s.ships)) for (const c of [...sh.hand, ...sh.plans]) out.set(c, sh.side);
+      return out;
+    };
+    for (const [c, side] of holding(state)) held.set(c, { n: entryCount(c, side, state.active), side });
+
+    const keyOf = (code: string) => {
+      const card = cardByCode(data, code);
+      return `${card.deck}|${card.name}|${card.type}|${card.cost}`;
+    };
+    const apply = (action: Action) => {
+      const r = applyAction(state, action, data);
+      const played = new Set<string>();
+      if (action.type === 'volley' && action.charge) played.add(action.charge);
+      for (const e of r.events as GameEvent[]) {
+        if (e.type === 'cardPlayed' || e.type === 'reaction') played.add(e.card);
+        if (e.type === 'legendPlayed') (legendRound[cardByCode(data, e.card).name] ??= []).push(state.round);
+        if (e.type === 'jackEscaped') (legendRound[cardByCode(data, `${e.ship}-Л`).name] ??= []).push(state.round);
+        if (e.type === 'turnStarted') {
+          for (const [code, h] of held) {
+            if (isReaction(code) ? h.side !== e.side : h.side === e.side) h.n++;
+          }
+        }
+      }
+      state = r.state;
+      const now = holding(state);
+      for (const [code, h] of held) {
+        if (now.has(code) && now.get(code) === h.side) continue;
+        if (code.endsWith('-Л')) continue;
+        const w = (cards[keyOf(code)] ??= { plays: 0, first: 0, waited: 0, lost: 0 });
+        if (played.has(code)) {
+          w.plays++;
+          if (h.n <= 1) w.first++;
+          w.waited += Math.max(0, h.n - 1);
+        } else w.lost++;
+        held.delete(code);
+      }
+      for (const [code, side] of now) if (!held.has(code)) held.set(code, { n: entryCount(code, side, state.active), side });
+    };
+    const settle = () => {
+      while (state.pending && !state.winner) apply(botAnswer(state, data, mem));
+    };
+    settle();
+    while (!state.winner) {
+      const turn = botTurn(state, data, mem.rng, mem.off);
+      let next = turn.next();
+      while (!next.done && !state.winner) {
+        let error: string | undefined;
+        try {
+          apply(next.value);
+        } catch (e) {
+          if (!(e instanceof RuleError)) throw e;
+          error = e.message;
+        }
+        settle();
+        next = turn.next({ state, error });
+      }
+    }
+  }
+  return { cards, legendRound };
+}
+
+const f = (x: number, d = 1) => x.toFixed(d).replace('.', ',');
+
+function arg(name: string, fallback: string): string {
+  const i = process.argv.indexOf(`--${name}`);
+  return i >= 0 && process.argv[i + 1] !== undefined ? process.argv[i + 1] : fallback;
+}
+
+const data = loadGameData(raw);
+const seed = Number(arg('seed', '1'));
+fs.mkdirSync('report/rules-2', { recursive: true });
+
+if (process.argv.includes('--audit')) {
+  const games = Number(arg('games', '3000'));
+  const rows: Row[] = [];
+  console.log(`== Аудит правил: ${games} партий на строку, seed ${seed}`);
+  for (const c of AUDIT) {
+    const r = { ...run(data, c, games, seed), n: c.n };
+    rows.push(r);
+    const base = rows[0].pirates;
+    console.log(`${c.n.padEnd(4)} ${r.name.padEnd(62)} Пираты ${f(r.pirates).padStart(5)} %  (${(r.pirates - base >= 0 ? '+' : '') + f(r.pirates - base)})  раундов ${f(r.rounds)}`);
+  }
+  fs.writeFileSync('report/rules-2/audit.json', JSON.stringify(rows, null, 1));
+} else if (process.argv.includes('--timing')) {
+  const games = Number(arg('games', '3000'));
+  const key = arg('config', 'main');
+  const conf = CONFIGS[key];
+  const { cards, legendRound } = timing(dataOf(data, conf), games, seed, conf);
+  console.log(`== Сколько карта ждёт в руке: ${conf.name}, ${games} партий, seed ${seed}`);
+  console.log('колода|карта|тип|цена | сыграна за партию | в первый же ход, % | ждала ходов в среднем | ушла иначе за партию');
+  const rows = Object.entries(cards).sort((a, b) => b[1].first / Math.max(1, b[1].plays) - a[1].first / Math.max(1, a[1].plays));
+  for (const [k, w] of rows) {
+    console.log(`${k} | ${f(w.plays / games, 2)} | ${f((w.first / Math.max(1, w.plays)) * 100, 0)} | ${f(w.waited / Math.max(1, w.plays), 2)} | ${f(w.lost / games, 2)}`);
+  }
+  console.log('Легенды: раунд розыгрыша (среднее, доля в раундах 1–2), сыграна за партию');
+  for (const [name, r] of Object.entries(legendRound)) {
+    console.log(`${name}: ${f(r.reduce((a, b) => a + b, 0) / r.length)} раунд, в 1–2 — ${f((r.filter((x) => x <= 2).length / r.length) * 100, 0)} %, ${f(r.length / games, 2)} за партию`);
+  }
+  fs.writeFileSync(`report/rules-2/timing-${key}.json`, JSON.stringify({ cards, legendRound }, null, 1));
+} else {
+  const key = arg('config', 'main');
+  const c = CONFIGS[key];
+  if (!c) {
+    console.error(`Нет конфигурации ${key}: ${Object.keys(CONFIGS).join(', ')}`);
+    process.exit(1);
+  }
+  const games = Number(arg('games', '3000'));
+  const started = Date.now();
+  const r = run(data, c, games, seed);
+  console.log(`== ${r.name}: ${games} партий, seed ${seed} (${((Date.now() - started) / 1000).toFixed(1)} с)`);
+  console.log(`Победы Пиратов ${f(r.pirates)} %, Компании ${f(r.company)} %, ничьи ${f(r.draws)} %`);
+  console.log(`Раундов: среднее ${f(r.rounds)}, 10 % — ${r.rounds10}, 90 % — ${r.rounds90}`);
+  console.log('За партию (Пираты / Компания):');
+  const keys = [...new Set(Object.keys(r.per).map((k) => k.split('.').slice(1).join('.')))].sort();
+  for (const k of keys) console.log(`  ${k.padEnd(48)} ${f(r.per[`ПИРАТЫ.${k}`] ?? 0, 2).padStart(6)} / ${f(r.per[`КОМПАНИЯ.${k}`] ?? 0, 2)}`);
+  fs.writeFileSync(`report/rules-2/${key}.json`, JSON.stringify(r, null, 1));
+}

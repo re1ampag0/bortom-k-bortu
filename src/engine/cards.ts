@@ -464,7 +464,10 @@ function cardOp(ctx: Ctx, c: CardResolution, op: Op): void {
       break;
     }
     case 'dmg': {
-      const [, scope, track, amount] = op as [string, string, Track, number];
+      const [, scope, track, printed] = op as [string, string, Track, number];
+      // «Правила 2.0» «Армада» по раундам (bot games only): the Hull damage of the Legend is the round, at most armadaRound.
+      const armada = s.redesign?.armadaRound && c.card === 'И-Л' && track === 'hull';
+      const amount = armada ? Math.min(s.round, s.redesign!.armadaRound!) : printed;
       // «Зомби-офицеры», «Морская пехота»: all Crew damage of the card is cancelled (11.6).
       if (track === 'crew' && c.crewCancelled) break;
       const ships = scope === 'all' ? enemyTargets(s, ship) : target ? [target] : [];
