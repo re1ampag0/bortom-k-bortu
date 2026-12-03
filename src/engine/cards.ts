@@ -90,7 +90,14 @@ export function playCard(ctx: Ctx, seat: string, card: string, params: CardParam
   const c = cardByCode(data, card);
   if (c.type === 'ЗАРЯД') throw new RuleError('Заряд играется только вместе с Залпом своего корабля');
   if (c.type === 'РЕАКЦИЯ') throw new RuleError('Реакцию можно сыграть только в ход противника');
-  const ship = seatShip(s, seat)!;
+  let ship = seatShip(s, seat)!;
+  if (params.forAlly) {
+    // Redesign «Карта союзнику»: the card is played on the ally's board (turn.ts useCardPlay counts it).
+    if (!s.redesign?.allyCards) throw new RuleError('Играть карту на союзника можно только в варианте «Карта союзнику»');
+    const ally = allyOf(s, ship.code);
+    if (ship.code !== seat || ally.sunk) throw new RuleError('Союзника на плаву нет');
+    ship = ally;
+  }
   // «Блокада»: the ship itself plays no Repair; the ally may repair it (18.10, Q21).
   if (c.type === 'РЕМОНТ' && ship.blockaded) throw new RuleError('Корабль под «Блокадой» не может разыгрывать Ремонт');
 
@@ -457,7 +464,10 @@ function cardOp(ctx: Ctx, c: CardResolution, op: Op): void {
       break;
     }
     case 'dmg': {
-      const [, scope, track, amount] = op as [string, string, Track, number];
+      const [, scope, track, printed] = op as [string, string, Track, number];
+      // «Правила 2.0» «Армада» по раундам (bot games only): the Hull damage of the Legend is the round, at most armadaRound.
+      const armada = s.redesign?.armadaRound && c.card === 'И-Л' && track === 'hull';
+      const amount = armada ? Math.min(s.round, s.redesign!.armadaRound!) : printed;
       // «Зомби-офицеры», «Морская пехота»: all Crew damage of the card is cancelled (11.6).
       if (track === 'crew' && c.crewCancelled) break;
       const ships = scope === 'all' ? enemyTargets(s, ship) : target ? [target] : [];

@@ -41,7 +41,11 @@ export function playLegend(ctx: Ctx, seat: string, target?: string): void {
     targets.push(...aliveShips(s, otherSide(ship.side)).filter((x) => !x.submerged).map((x) => x.code));
   }
 
+  // Redesign «Командная Легенда»: both ships play it, each spends a card play of its Crew.
+  const partner = s.redesign?.teamLegend ? aliveShips(s, ship.side).find((x) => x.code !== seat) : undefined;
+  if (s.redesign?.teamLegend && !partner) throw new RuleError('Командную Легенду играют два корабля на плаву');
   const voodoo = useCardPlay(ctx, seat, seat);
+  if (partner) voodoo.push(...useCardPlay(ctx, partner.code, partner.code));
   payCardCost(ctx, code, ship);
   ship.legend = false;
   ctx.events.push({ type: 'legendPlayed', seat, card: code, target: target ?? null });

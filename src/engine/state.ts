@@ -5,6 +5,54 @@ import type { CardInstance, Fx, GameData, SeaCardInstance, Ship, Side, Track } f
 
 /** "first" — «Первая партия», "quick" — «Быстрый бой» (RULES.md 20). */
 export type Variant = 'standard' | 'first' | 'quick';
+
+/**
+ * Rules of the redesign proposal (docs/ideas/redesign.md): bot games only, not the site. Each rule is off when absent;
+ * the main game has no `redesign` at all.
+ */
+export interface Redesign {
+  /** No «Перестроение» at all (the base game, «Прикрыть союзника»). */
+  noRegroup?: boolean;
+  /**
+   * «Прикрыть союзника» instead of «Перестроение»: once in each enemy turn, when a Volley at the ally is declared, the
+   * other ship of the team takes it, `reduce` less, for `cost` Powder (free for the Pirates with the Pearl afloat if
+   * `pearlFree` — «Быстрее ветра»).
+   */
+  cover?: { cost: number; reduce: number; pearlFree: boolean };
+  /**
+   * «Карта союзнику» instead of «Передать карту»: a ship may play its card for the ally (an Order or a Repair on the ally's
+   * board, a Charge to the ally's Volley) against its own Crew limit.
+   */
+  allyCards?: boolean;
+  /**
+   * «Командная Легенда» instead of four: each team keeps the Legend of one ship (by side), played by both ships together —
+   * both afloat, each spends one card play of its Crew.
+   */
+  teamLegend?: Partial<Record<Side, string>>;
+  // ---- «Правила 2.0» (docs/rules-2/, scripts/sim-rules2.ts): bot games only.
+  /** «Меч Тритона» 2.0: for 1 Powder the team's Volleys have no diagonal penalty this turn (no change of places). */
+  sword2?: boolean;
+  /**
+   * «Флаг эскадры»: one team move a round. The flag is raised when the team's turn starts and spent on one of: «Прикрыть
+   * союзника» in the enemy turn (no Powder), a card played for the ally, or the signal — the joint volley +`jointExtra`.
+   */
+  flag?: { jointExtra: number; pearlTwice?: boolean };
+  /** «Плечом к плечу»: the cover costs a Reaction of the covering ship (against its Sails), no Powder, not once a turn. */
+  coverBySails?: boolean;
+  /** «Наводка»: instead of its Volley a ship marks a target; the ally's Volleys at it — no diagonal penalty, no Reactions. */
+  spot?: boolean;
+  /** The Pearl covers with this reduce instead of `cover.reduce` («Быстрее ветра» 2.0). */
+  pearlCover?: number;
+  /**
+   * «Слава эскадры»: a team track 0…max; +1 for a joint volley, a cover, a card for the ally. At `need` or more the team
+   * plays its team Legend (each ship afloat spends a card play); at `max` it is stronger. The track goes back to 0.
+   */
+  glory?: { need: number; max: number; ult: Partial<Record<Side, TeamUlt>>; blackFlagStrong?: number; blackFlagNoReact?: boolean };
+  /** «Армада Компании» 2.0: its Hull damage is the number of the round, at most this (2 as printed now). */
+  armadaRound?: number;
+}
+/** Team Legends of «Слава эскадры»: «Чёрный флаг» (Volleys +1; at max also no Reactions), «Сомкнуть строй» (shield). */
+export type TeamUlt = 'blackFlag' | 'closeRanks';
 export type Winner = Side | 'НИЧЬЯ';
 /** Left or right place of a team's row (RULES.md 2.1). */
 export type Pos = 0 | 1;
@@ -60,6 +108,10 @@ export interface ShipState {
 
 export interface TeamState {
   powder: number;
+  /** «Правила 2.0»: the «Флаг эскадры» is raised; «Слава эскадры»; «Сомкнуть строй» until the team's next turn. */
+  flag?: boolean;
+  glory?: number;
+  shield?: number;
 }
 
 /** Counters of the current turn; reset when a turn starts. Keys are ship codes. */
@@ -101,6 +153,12 @@ export interface TurnState {
   noDiag: boolean;
   /** «Чёрная метка»: extra damage of each Volley at the ship this turn. */
   marks: Record<string, number>;
+  /** Redesign «Прикрыть союзника»: the defending team covered an ally this turn. */
+  covered?: boolean;
+  /** «Правила 2.0»: the signal of «Флаг эскадры» was given; «Наводка»: the marked target and the ship that marked it. */
+  signal?: boolean;
+  spot?: string | null;
+  spotter?: string | null;
 }
 
 /** One addend of a Volley's damage, e.g. { what: 'Пушки', n: 3, src: { kind: 'guns' } }. */
@@ -181,6 +239,8 @@ export interface CardParams {
   souls?: number;
   /** «Строй линии»: make the free Regroup (Q46). */
   regroup?: boolean;
+  /** Redesign «Карта союзнику»: the card is played for the ally's ship. */
+  forAlly?: boolean;
 }
 
 /** An Order, a Repair or a Legend being resolved (RULES.md 9.7, 12.2). */
@@ -285,6 +345,8 @@ export interface GameState {
   teams: Record<Side, TeamState>;
   /** null when the variant plays without the sea deck. */
   sea: SeaState | null;
+  /** Rules of the redesign proposal; absent in the main game. */
+  redesign?: Redesign;
   turn: TurnState;
   winner: Winner | null;
   /** Work left to do, see queue.ts. */
@@ -324,6 +386,11 @@ export type Action =
   | { type: 'sell'; seat: string; card: string }
   | { type: 'pass'; seat: string; card: string }
   | { type: 'regroup'; side: Side }
+  /** Redesign «Прикрыть союзника» in the Reaction window before a Volley's damage. */
+  | { type: 'cover'; seat: string }
+  | { type: 'signal'; side: Side }
+  | { type: 'spot'; ship: string; target: string }
+  | { type: 'teamUlt'; side: Side }
   | { type: 'extinguish'; seat: string; card: string }
   | { type: 'dive'; ship: string }
   | { type: 'sword'; ship: string }
@@ -377,6 +444,11 @@ export type GameEvent =
   | { type: 'sold'; seat: string; card: string }
   | { type: 'passed'; seat: string; to: string; card: string }
   | { type: 'regrouped'; side: Side; ships: string[] }
+  | { type: 'covered'; seat: string; target: string }
+  | { type: 'signal'; side: Side }
+  | { type: 'spotted'; ship: string; target: string }
+  | { type: 'teamUlt'; side: Side; ult: TeamUlt; strong: boolean }
+  | { type: 'glory'; side: Side; glory: number }
   | { type: 'swapped'; side: Side; reason: SwapReason; ships: string[] }
   | { type: 'hit'; ship: string; target: string; damage: number; track: Track; terms: Term[] }
   | { type: 'volleyCancelled'; ship: string; target: string }

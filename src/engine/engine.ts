@@ -5,7 +5,8 @@ import { choose, playCard } from './cards';
 import { checkGameOver } from './damage';
 import { jack, playLegend } from './legends';
 import { runQueue } from './queue';
-import { closeWindow, noReaction, react } from './reactions';
+import { signal, spot, teamUlt } from './rules2';
+import { closeWindow, cover, noReaction, react } from './reactions';
 import { createRng } from './rng';
 import { tortuga } from './sea';
 import { RuleError, otherSide, type Action, type Ctx, type GameEvent, type GameState, type Pending } from './state';
@@ -17,7 +18,7 @@ export { createGame, type GameOptions } from './setup';
 
 /** Actions that answer each kind of pending decision; nothing else is allowed meanwhile. */
 const ANSWERS: Record<Pending['kind'], Action['type'][]> = {
-  reactions: ['react', 'noReaction', 'closeWindow'],
+  reactions: ['react', 'cover', 'noReaction', 'closeWindow'],
   jack: ['jack'],
   tortuga: ['tortuga'],
   choice: ['choose'],
@@ -98,6 +99,18 @@ export function applyAction(
       break;
     case 'react':
       react(ctx, action.seat, action.card);
+      break;
+    case 'cover':
+      cover(ctx, action.seat);
+      break;
+    case 'signal':
+      signal(ctx, action.side);
+      break;
+    case 'spot':
+      spot(ctx, action.ship, action.target);
+      break;
+    case 'teamUlt':
+      teamUlt(ctx, action.side);
       break;
     case 'noReaction':
       noReaction(ctx, action.seat);

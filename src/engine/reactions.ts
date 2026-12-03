@@ -2,8 +2,12 @@
 // «после Залпа» after its damage. Limits: Sails (7.2, 7.3); Plans of the Black Pearl and the captain of a sunk ship
 // play beyond them (7.5, 14.1, 17.3).
 import { payCardCost, discard, findCard } from './turn';
+import { gainGlory, spendFlag } from './rules2';
 import { cancelCharge } from './volley';
+import { pay } from './damage';
 import {
+  ABILITY,
+  hasAbility,
   RuleError,
   cardByCode,
   getShip,
@@ -43,7 +47,7 @@ export function openWindow(ctx: Ctx, window: ReactionWindow, subject: Subject): 
   if (!side) return;
   const seats = seatsOf(ctx.s, side)
     .map((x) => x.code)
-    .filter((seat) => reactionOptions(ctx, seat, side, window, subject).length > 0);
+    .filter((seat) => reactionOptions(ctx, seat, side, window, subject).length > 0 || !coverRefusal(ctx, seat, window, subject));
   if (seats.length === 0 && !ctx.s.pauseEmptyWindows) return;
   ctx.s.pending = { kind: 'reactions', window, subject, side, waiting: seats };
   ctx.events.push({ type: 'windowOpened', window, side, seats });
@@ -281,6 +285,59 @@ export function closeWindow(ctx: Ctx): void {
   const pending = requirePending(ctx.s, 'reactions');
   for (const seat of pending.waiting) ctx.events.push({ type: 'noReaction', seat });
   ctx.s.pending = null;
+}
+
+/**
+ * Redesign «Прикрыть союзника»: why the seat cannot take the declared Volley at its ally now, or null. Once in each enemy
+ * turn per team, before the damage, by a ship afloat and not under water that the Volley is not aimed at.
+ */
+export function coverRefusal(ctx: Ctx, seat: string, window: ReactionWindow, subject: Subject): string | null {
+  const { s } = ctx;
+  const rule = s.redesign?.cover;
+  if (!rule) return 'В этом варианте нет «Прикрыть союзника»';
+  if (window !== 'before' || subject !== 'volley' || !s.volley) return 'Прикрыть можно только от объявленного Залпа';
+  const ship = getShip(s, seat);
+  const v = s.volley;
+  if (ship.side === s.active || ship.sunk || ship.submerged) return 'Прикрыть может корабль на плаву в ход противника';
+  if (v.target === ship.code || getShip(s, v.target).side !== ship.side) return 'Залп и так идёт в этот корабль';
+  // «Правила 2.0»: «Плечом к плечу» — a Reaction of the covering ship instead of «once a turn»; «Флаг эскадры» — the flag.
+  if (s.redesign?.coverBySails) {
+    if (s.turn.noReact.includes(ship.code) || s.turn.noReactTeam) return 'Реакции сейчас запрещены';
+    if ((s.turn.reactions[ship.code] ?? 0) >= ship.tracks.sails) return 'Реакций больше, чем Парусов, не сыграть';
+  } else if (s.turn.covered) return 'Прикрыть союзника — один раз за ход противника';
+  if (s.redesign?.flag && !s.teams[ship.side].flag) return 'Флаг эскадры уже спущен';
+  if (s.teams[ship.side].powder < coverCost(ctx, ship.side)) return 'Не хватает Пороха';
+  return null;
+}
+
+export function coverCost(ctx: Ctx, side: Side): number {
+  const rule = ctx.s.redesign!.cover!;
+  if (ctx.s.redesign?.flag || ctx.s.redesign?.coverBySails) return 0;
+  const pearl = rule.pearlFree && seatsOf(ctx.s, side).some((x) => !x.sunk && shipData(ctx.data, x.code).abilities.some((a) => a.name === ABILITY.fasterThanWind));
+  return pearl ? 0 : rule.cost;
+}
+
+export function cover(ctx: Ctx, seat: string): void {
+  const { s } = ctx;
+  const pending = requirePending(s, 'reactions');
+  if (!pending.waiting.includes(seat)) throw new RuleError('Этот игрок сейчас не может прикрыть союзника');
+  const refusal = coverRefusal(ctx, seat, pending.window, pending.subject);
+  if (refusal) throw new RuleError(refusal);
+  const ship = getShip(s, seat);
+  const v = s.volley!;
+  pay(ctx, ship.side, coverCost(ctx, ship.side), 'reaction');
+  s.turn.covered = true;
+  if (s.redesign?.coverBySails) s.turn.reactions[ship.code] = (s.turn.reactions[ship.code] ?? 0) + 1;
+  spendFlag(ctx, ship.side, 'прикрыть союзника');
+  gainGlory(ctx, ship.side);
+  ctx.events.push({ type: 'covered', seat, target: v.target });
+  // As «Прикрыть бортом»: the Volley hits the covering ship, less; nothing else is recalculated (18.1).
+  v.target = ship.code;
+  const pearl = s.redesign?.pearlCover !== undefined && hasAbility(ctx.data, ship, ABILITY.fasterThanWind);
+  const reduce = pearl ? s.redesign!.pearlCover! : s.redesign!.cover!.reduce;
+  v.adjust.push({ what: 'Прикрыть союзника', n: -reduce, src: { kind: 'reaction', card: 'cover' } });
+  s.pending = null;
+  pushSteps(s, { k: 'window', window: pending.window, subject: pending.subject });
 }
 
 /** The seat plays no (more) Reactions in this window. The window closes when every waiting seat has declined. */

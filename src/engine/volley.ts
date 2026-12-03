@@ -22,6 +22,7 @@ import {
   type VolleyState,
 } from './state';
 import { discard, findCard, payCardCost, requireSeat, useCardPlay } from './turn';
+import { gainGlory } from './rules2';
 import type { Fx } from './types';
 
 export interface VolleyOrder {
@@ -198,7 +199,15 @@ function aim(ctx: Ctx, v: VolleyState, code: string): void {
   v.adjust = [];
   v.cancelled = false;
   v.crewCancelled = false;
+  // «Правила 2.0» (bot games only): «Наводка» of the ally, «Сомкнуть строй» of the target's team.
+  if (s.turn.spot === code && s.turn.spotter !== v.shooter) {
+    v.lineNoDiag = true;
+    v.noReact = true;
+  }
+  const shield = s.teams[target.side].shield ?? 0;
+  if (shield) v.adjust.push({ what: 'Сомкнуть строй', n: -shield, src: { kind: 'reaction', card: 'shield' } });
   setJoint(ctx, v);
+  if (v.joint) gainGlory(ctx, shooter.side);
   ctx.events.push({
     type: 'volley',
     ship: v.shooter,
@@ -240,7 +249,8 @@ export function volleyTerms(ctx: Ctx, v: VolleyState): Term[] {
   if (fx.paid && v.paid) terms.push({ what: 'доплата Порохом', n: v.paid, src: { kind: 'paid' } });
   if (fx.if_fire && v.ifFire) terms.push({ what: name, n: fx.if_fire, src: charge });
   if (fx.if_damaged && v.ifDamaged) terms.push({ what: name, n: fx.if_damaged, src: charge });
-  if (v.joint) terms.push({ what: 'совместный залп', n: data.rules.jointBonus, src: { kind: 'joint', ally: ctx.s.turn.firstShooter! } });
+  const signal = ctx.s.turn.signal ? (ctx.s.redesign?.flag?.jointExtra ?? 0) : 0;
+  if (v.joint) terms.push({ what: 'совместный залп', n: data.rules.jointBonus + signal, src: { kind: 'joint', ally: ctx.s.turn.firstShooter! } });
   if (v.storm) terms.push({ what: 'Буря', n: -v.storm, src: { kind: 'sea', card: ctx.s.sea!.current! } });
   if (v.clear) terms.push({ what: 'Ясное небо', n: v.clear, src: { kind: 'clear' } });
   if (v.surfaced) terms.push({ what: 'всплытие', n: v.surfaced, src: { kind: 'surface' } });
