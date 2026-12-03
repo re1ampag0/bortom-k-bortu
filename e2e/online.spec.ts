@@ -1,13 +1,21 @@
 // A network game of four people (online-fixes): «Первая партия», a person at each ship. The Company sees the Powder of
 // its turn under the banner «Ваш ход»; a reload of a player opens no blocking window at the others; «Спустить флаг» in
 // one's own turn is a vote the ally sees and answers. Screenshots go to e2e-shots/online/ (replaced on every run).
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 
 const SERVER = 'http://localhost:8090/bortom-k-bortu/';
 const SHOTS = 'e2e-shots/online';
 
+// The tabs of a test are closed after it: a tab left open goes on drawing the game (with its animations) through the
+// next tests of the worker and slows them down (online-fixes: e2e/ship-window.spec.ts 20 s → 50–60 s, over its limit).
+const opened: BrowserContext[] = [];
+test.afterEach(async () => {
+  await Promise.all(opened.splice(0).map((c) => c.close()));
+});
+
 async function tab(browser: Browser, url: string, width = 1366, height = 660): Promise<Page> {
   const context = await browser.newContext({ viewport: { width, height } });
+  opened.push(context);
   const page = await context.newPage();
   await page.goto(url);
   return page;
@@ -58,9 +66,20 @@ test('four people: the Powder of the turn in words, a reload opens no window, a 
   // «Перестроение» says what it does
   await expect(a.locator('.btn.cmd.regroup:visible')).toHaveAttribute('data-tip', /местами/);
 
+  // Гоша (390 px) waits: the oak board by «Напомнить» says «Ходят Пираты» whole, not «ХОДЯТ ПИ…»
+  await expect(d.locator('.bottom-bar .end-turn')).toContainText('Ходят Пираты');
+  expect(await d.locator('.bottom-bar .end-turn .oak-pan b').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+
   // The Pirates end the turn; at the start of the Company's turn Вера reads how much Powder came into her Hold
   await expect(a).toHaveTitle(/● Ваш ход/);
-  await endTurn(a);
+  // Аня's «Закрома «Жемчужины»» (1366×660): the row of cards has the width of three cards, not one and a cut
+  await a.locator('[data-testid="end-turn"]:visible').click();
+  const sure = a.locator('[data-testid="confirm-yes"]:visible');
+  if (await sure.isVisible({ timeout: 1500 }).catch(() => false)) await sure.click();
+  await expect(a.getByTestId('plans-panel')).toBeVisible();
+  expect(await a.locator('[data-testid="plans-panel"] .choice-cards').evaluate((el) => el.clientWidth)).toBeGreaterThan(300);
+  await a.screenshot({ path: `${SHOTS}/laptop-0-plans.png` });
+  await a.getByTestId('no-plans').click();
   // Боря sails «Месть»: «Ход окончен» asks him about his Volley, never about the Plans of Аня's «Жемчужина»
   await b.locator('[data-testid="end-turn"]:visible').click();
   const yes = b.locator('[data-testid="confirm-yes"]:visible');

@@ -5,9 +5,8 @@ import type {GameData} from '../src/engine/types';
 const data=JSON.parse(readFileSync('data/game-data.json','utf8')) as GameData;
 for(const [width,height] of [[1366,660],[1920,944],[430,740]]){
  test(`ship window ${width}×${height}: all four ships, data, prepared motion, pause, discard and close${width<=700?' @iphone':''}`,async({page,browserName})=>{
-  // PR #85 reveals one node per frame: software WebKit needs time for four complete scenes. Chromium on a busy CI runner
-  // took 50–60 s here (20–30 s usually; the same under CPU throttling on main and on the branch), so it gets 120 s.
-  test.setTimeout(browserName==='webkit'?240000:120000);await page.setViewportSize({width,height});
+  // PR #85 reveals one node per frame: software WebKit needs time for four complete scenes.
+  test.setTimeout(browserName==='webkit'?240000:60000);await page.setViewportSize({width,height});
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('?seed=1&speed=instant&perf=0');
   for(const id of ['quick-duo','prep-start','placement-done','curtain-ready','placement-done','curtain-ready'])await page.getByTestId(id).click();

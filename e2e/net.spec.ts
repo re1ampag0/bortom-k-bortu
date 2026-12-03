@@ -2,7 +2,7 @@
 // take the seats, place the ships, play turns with a Volley and a Reaction, reload one tab — the player comes back to
 // the seat. Screenshots go to e2e-shots/stage8/ (replaced on every run).
 import { readFileSync } from 'node:fs';
-import { expect, test, type Browser, type Page } from '@playwright/test';
+import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
 import { loadGameData } from '../src/engine/data';
 import { applyAction, createGame } from '../src/engine/engine';
 
@@ -60,8 +60,16 @@ async function endTurn(page: Page) {
   if (await noPlans.isVisible({ timeout: 1000 }).catch(() => false)) await noPlans.click();
 }
 
+// The tabs of a test are closed after it: a tab left open goes on drawing the game (with its animations) through the
+// next tests of the worker and slows them down (online-fixes: e2e/ship-window.spec.ts 20 s → 50–60 s, over its limit).
+const opened: BrowserContext[] = [];
+test.afterEach(async () => {
+  await Promise.all(opened.splice(0).map((c) => c.close()));
+});
+
 async function tab(browser: Browser, url: string, width = 1366, height = 660): Promise<Page> {
   const context = await browser.newContext({ viewport: { width, height } });
+  opened.push(context);
   const page = await context.newPage();
   await page.goto(url);
   return page;
