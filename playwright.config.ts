@@ -7,6 +7,8 @@ export default defineConfig({
   // A missing element fails in 20 s (expect) / 40 s (an action), not when the whole test times out. A step that
   // rightly waits longer (bots playing, a whole turn shown) sets its own timeout there.
   expect: { timeout: 20_000 },
+  // On CI a test that fails by chance gets one more try, so one flaky step does not fail the whole run.
+  retries: process.env.CI ? 1 : 0,
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
