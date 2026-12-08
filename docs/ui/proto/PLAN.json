@@ -26,87 +26,87 @@
   "10-sea": "Карта моря",
   "11-end": "Итог боя"
  },
- "note": "status: todo|done|failed; score: 1-5 from the reviewer; explore-N renamed after step 1b",
+ "note": "status: todo|done|failed; score: 1-5 from the reviewer; x-* = search directions (screen 3 only); dirs = folder under styles/",
  "rows": [
   {
-   "style": "explore-1",
+   "style": "x-print",
    "screen": "03-table-my",
    "size": "phone",
    "status": "todo",
    "score": null
   },
   {
-   "style": "explore-1",
+   "style": "x-print",
    "screen": "03-table-my",
    "size": "pc",
    "status": "todo",
    "score": null
   },
   {
-   "style": "explore-2",
+   "style": "x-deck",
    "screen": "03-table-my",
    "size": "phone",
    "status": "todo",
    "score": null
   },
   {
-   "style": "explore-2",
+   "style": "x-deck",
    "screen": "03-table-my",
    "size": "pc",
    "status": "todo",
    "score": null
   },
   {
-   "style": "explore-3",
+   "style": "x-lantern",
    "screen": "03-table-my",
    "size": "phone",
    "status": "todo",
    "score": null
   },
   {
-   "style": "explore-3",
+   "style": "x-lantern",
    "screen": "03-table-my",
    "size": "pc",
    "status": "todo",
    "score": null
   },
   {
-   "style": "explore-4",
+   "style": "x-chart",
    "screen": "03-table-my",
    "size": "phone",
    "status": "todo",
    "score": null
   },
   {
-   "style": "explore-4",
+   "style": "x-chart",
    "screen": "03-table-my",
    "size": "pc",
    "status": "todo",
    "score": null
   },
   {
-   "style": "explore-5",
+   "style": "x-chalk",
    "screen": "03-table-my",
    "size": "phone",
    "status": "todo",
    "score": null
   },
   {
-   "style": "explore-5",
+   "style": "x-chalk",
    "screen": "03-table-my",
    "size": "pc",
    "status": "todo",
    "score": null
   },
   {
-   "style": "explore-6",
+   "style": "x-theatre",
    "screen": "03-table-my",
    "size": "phone",
    "status": "todo",
    "score": null
   },
   {
-   "style": "explore-6",
+   "style": "x-theatre",
    "screen": "03-table-my",
    "size": "pc",
    "status": "todo",
@@ -616,5 +616,14 @@
    "status": "todo",
    "score": null
   }
- ]
+ ],
+ "dirs": {
+  "A": "A-print",
+  "x-print": "A-print",
+  "x-deck": "deck",
+  "x-lantern": "lantern",
+  "x-chart": "chart",
+  "x-chalk": "chalk",
+  "x-theatre": "theatre"
+ }
 }

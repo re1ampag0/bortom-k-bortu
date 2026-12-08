@@ -17,7 +17,7 @@ if (!style) { console.error('--style is required'); process.exit(1); }
 const onlyScreens = arg('screen') ? String(arg('screen')).split(',') : null;
 const onlySizes = arg('size') ? String(arg('size')).split(',') : null;
 const notch = !!arg('notch'), low = !!arg('low'), jpg = !!arg('jpg');
-const page0 = arg('page', `styles/${style}/index.html`);
+const page0 = arg('page', `styles/${(plan.dirs && plan.dirs[style]) || style}/index.html`);
 
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.mjs': 'text/javascript', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.png': 'image/png', '.jpg': 'image/jpeg', '.woff2': 'font/woff2', '.json': 'application/json' };
 const server = http.createServer((req, res) => {
@@ -35,6 +35,8 @@ if (!rows.length) rows = [{ screen: '03-table-my', size: 'phone' }, { screen: '0
 rows = rows.filter((r) => (!onlyScreens || onlyScreens.includes(r.screen)) && (!onlySizes || onlySizes.includes(r.size)));
 
 const outPng = path.join(REPO, 'report/ui-proto', style);
+// favicon and other harmless misses are not errors
+
 const outJpg = path.join(ROOT, 'shots', style);
 fs.mkdirSync(outPng, { recursive: true });
 if (jpg) fs.mkdirSync(outJpg, { recursive: true });
