@@ -296,6 +296,20 @@ function record(data: GameData, stats: Record<Side, SideStats>, before: GameStat
       case 'adrift':
         count(sideOf(e.ship), 'team:adrift');
         break;
+      // Runs 2 of December 2026 (docs/rules-2/runs-2026-12-2.md).
+      case 'legend2':
+        count(e.side, 'team:legend2');
+        count(e.side, e.full ? 'team:legend2:full' : 'team:legend2:weak');
+        count(e.side, `team:legend2:by:${e.ship}`);
+        count(e.side, 'team:legend2:roundSum', e.round);
+        break;
+      case 'swordBlock':
+        count(sideOf(e.ship), 'team:swordBlock');
+        break;
+      case 'revengeShot':
+        count(sideOf(e.ship), 'team:revengeShot');
+        count(sideOf(e.ship), 'team:revengeDmg', e.damage);
+        break;
       case 'pumped':
         count(sideOf(e.ship), `team:pump:${e.by}`);
         break;

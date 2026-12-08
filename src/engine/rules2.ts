@@ -1,7 +1,7 @@
 // «Правила 2.0» (docs/rules-2/): team rules of the proposal, for bot games only (scripts/sim-rules2.ts). Each rule works
 // only when GameState.redesign has it; the main game and the site have no `redesign` at all.
-import { discard, useCardPlay } from './turn';
-import { sinkShip } from './damage';
+import { discard, regroupPrice, regroupRefusal, useCardPlay } from './turn';
+import { pay, sinkShip } from './damage';
 import { swapPlaces } from './sea';
 import { ABILITY, RuleError, aliveShips, cardByCode, getShip, hasAbility, otherSide, pushSteps, requirePending, seaKey, shipData, teamShips, type Ctx, type GameState, type ShipState, type Step } from './state';
 import type { Side } from './types';
@@ -41,6 +41,9 @@ export function startTurn2(ctx: Ctx, side: Side): void {
   const r2 = ctx.s.r2;
   if (r2?.holding) r2.holding = r2.holding.filter((x) => getShip(ctx.s, x).side !== side);
   if (r2?.swordTired && getShip(ctx.s, r2.swordTired).side === side) r2.swordTired = null;
+  // Runs 2, «Командная Легенда»: +1 charge; the Company's shield lasts until its next turn.
+  if (ctx.s.redesign?.legend2) addCharge(ctx.s, side);
+  if (r2?.shield?.side === side) r2.shield = null;
 }
 
 /** «Флаг эскадры», own turn: the signal — the joint volley of this turn deals `jointExtra` more. */
@@ -119,11 +122,111 @@ export function hullRoom(s: GameState, ship: ShipState): number {
   return Math.max(0, cap - (s.turn.hullLost?.[ship.code] ?? 0));
 }
 
-/** B1: counts the Hull the ship lost in this turn. */
+/** B1: counts the Hull the ship lost in this turn. Runs 2, «Командная Легенда»: +1 charge for every 3 Hull lost. */
 export function noteHullLost(s: GameState, ship: ShipState, n: number): void {
-  if (!s.redesign?.hullCap || n <= 0) return;
-  const lost = (s.turn.hullLost ??= {});
-  lost[ship.code] = (lost[ship.code] ?? 0) + n;
+  if (n <= 0) return;
+  if (s.redesign?.hullCap) {
+    const lost = (s.turn.hullLost ??= {});
+    lost[ship.code] = (lost[ship.code] ?? 0) + n;
+  }
+  if (s.redesign?.legend2) {
+    const r2 = (s.r2 ??= {});
+    const acc = (r2.hullAcc ??= {});
+    acc[ship.code] = (acc[ship.code] ?? 0) + n;
+    while (acc[ship.code] >= 3) {
+      acc[ship.code] -= 3;
+      addCharge(s, ship.side);
+    }
+  }
+}
+
+// ---------- Runs 2 of December 2026 (docs/rules-2/runs-2026-12-2.md): bot games only.
+
+/** «Командная Легенда»: +1 charge, not above the full version. */
+function addCharge(s: GameState, side: Side): void {
+  const rule = s.redesign?.legend2;
+  if (!rule) return;
+  const ch = ((s.r2 ??= {}).charges ??= {});
+  ch[side] = Math.min(rule.full, (ch[side] ?? 0) + 1);
+}
+
+export function charges(s: GameState, side: Side): number {
+  return s.r2?.charges?.[side] ?? 0;
+}
+
+/**
+ * «Командная Легенда»: the seat's ship plays it in its own turn (a card play of that ship): the weak version at `weak`
+ * charges, the full one at `full`; the charges go back to 0. The Pirates — this turn the ship's Volleys +boost and no
+ * Reactions to them; the Company — until its next turn every Volley at the ship deals `shield` less.
+ */
+export function legend2(ctx: Ctx, seat: string, full: boolean): void {
+  const { s } = ctx;
+  const rule = s.redesign?.legend2;
+  if (!rule) throw new RuleError('В этом варианте нет командной Легенды');
+  const ship = getShip(s, seat);
+  if (ship.side !== s.active || ship.sunk) throw new RuleError('Командную Легенду играет корабль на плаву в свой ход');
+  const need = full ? rule.full : rule.weak;
+  if (charges(s, ship.side) < need) throw new RuleError(`Нужно ${need} зарядов`);
+  const steps = useCardPlay(ctx, seat, seat);
+  s.r2!.charges![ship.side] = 0;
+  const i = full ? 1 : 0;
+  if (ship.side === 'ПИРАТЫ') s.turn.boost = { ship: seat, n: rule.boost[i] };
+  else s.r2!.shield = { side: ship.side, ship: seat, n: rule.shield[i] };
+  ctx.events.push({ type: 'legend2', side: ship.side, ship: seat, full, round: s.round });
+  if (steps.length > 0) pushSteps(s, ...steps);
+}
+
+/** The ship of the side with «Меч Тритона» that may act in the enemy turn, or undefined. */
+function revenge(ctx: Ctx, side: Side): ShipState | undefined {
+  return aliveShips(ctx.s, side).find((x) => hasAbility(ctx.data, x, ABILITY.sword) && !x.submerged && !x.adrift);
+}
+
+/**
+ * 3a «Меч Тритона» in the enemy turn, when the enemy declares the first Volley of its turn. In bot games the choice is
+ * made here: block when the enemy could swap between its Volleys (the ally of the shooter has not fired and stands on the
+ * diagonal to the target, the swap is allowed and paid) and the two Volleys with the swap might sink the target.
+ */
+export function swordBlockCheck(ctx: Ctx, shooter: string, target: string): void {
+  const { s, data } = ctx;
+  if (!s.redesign?.swordBlock || s.turn.swapBlocked) return;
+  const enemy = s.active;
+  const m = revenge(ctx, otherSide(enemy));
+  if (!m || s.teams[m.side].powder < data.rules.swordCost) return;
+  if (s.turn.firstTarget !== null || s.turn.regrouped) return;
+  const shooters = aliveShips(s, enemy);
+  if (shooters.length !== 2) return;
+  const next = shooters.find((x) => x.code !== shooter)!;
+  const t = getShip(s, target);
+  if (next.pos === t.pos || next.tracks.guns <= 0 || next.submerged || next.parley || next.adrift) return;
+  if ((s.turn.volleys[next.code] ?? 0) >= shipData(data, next.code).volleysPerTurn || s.turn.dived.includes(next.code)) return;
+  if (regroupRefusal(ctx, enemy)) return;
+  if (s.teams[enemy].powder < regroupPrice(ctx, enemy) + shipData(data, next.code).volleyCost) return;
+  const first = getShip(s, shooter).tracks.guns - (getShip(s, shooter).pos !== t.pos ? 1 : 0);
+  if (t.tracks.hull > first + next.tracks.guns + data.rules.jointBonus) return;
+  pay(ctx, m.side, data.rules.swordCost, 'ability');
+  s.turn.swapBlocked = true;
+  ctx.events.push({ type: 'swordBlock', ship: m.code });
+}
+
+/**
+ * 3b after an enemy Regroup in its turn «Месть» fires one shot at once: its Guns, no diagonal penalty, at the enemy on
+ * the diagonal (a lone enemy wherever it is), 1 Powder, no Reactions. In bot games it always fires when it can.
+ */
+export function revengeShot(ctx: Ctx, side: Side): void {
+  const { s, data } = ctx;
+  if (!s.redesign?.revengeShot || side !== s.active) return;
+  const m = revenge(ctx, otherSide(side));
+  if (!m || m.tracks.guns <= 0 || m.parley) return;
+  const cost = shipData(data, m.code).volleyCost;
+  if (s.teams[m.side].powder < cost) return;
+  const es = aliveShips(s, side).filter((x) => !x.submerged);
+  const fog = seaKey(ctx) === 'fog';
+  const t = es.find((x) => x.pos !== m.pos && !fog) ?? (es.length === 1 && es[0].pos === m.pos ? es[0] : undefined);
+  if (!t) return;
+  pay(ctx, m.side, cost, 'volley');
+  const n = m.tracks.guns;
+  ctx.events.push({ type: 'revengeShot', ship: m.code, target: t.code, damage: n });
+  pushSteps(s, { k: 'damage', ship: t.code, track: shipData(data, m.code).defaultTrack, n, src: m.code });
 }
 
 /** B2: the first ship sunk fixes the round; the game ends with the next round. */

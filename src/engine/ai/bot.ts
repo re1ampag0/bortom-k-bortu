@@ -6,7 +6,8 @@
 // (botAnswer) and resumes the generator with the new state. Numbers below are sim.py's weights for its greedy
 // estimates, not rule numbers: those come from GameData.
 import { coverCost, coverRefusal, legalReactions } from '../reactions';
-import { captainCan, holdDamage, holdRefusal, hullRoom, sideCoverCost, sideCoverRefusal } from '../rules2';
+import { captainCan, charges, holdDamage, holdRefusal, hullRoom, sideCoverCost, sideCoverRefusal } from '../rules2';
+import { regroupPrice, regroupRefusal } from '../turn';
 import { createRng, type Rng } from '../rng';
 import {
   ABILITY,
@@ -649,6 +650,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
   yield* regroup();
   yield* legends();
   yield* teamUlt();
+  yield* legend2('before');
   yield* playPhase('setup');
   yield* sword();
   yield* signal();
@@ -666,6 +668,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
   if (!bot.winner) yield* heart();
   if (!bot.winner) {
     yield* legends();
+    yield* legend2('end');
     yield* playPhase('main');
   }
   if (!bot.winner) {
@@ -855,11 +858,77 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     if (!next || next.pos === target.pos) return;
     const sea = bot.sea();
     if (sea === 'calm' || sea === 'reefs' || sea === 'maelstrom' || t.noDiag || al.some((x) => x.blockaded || x.tracks.sails === 0)) return;
-    const free = al.some((x) => hasAbility(data, x, ABILITY.fasterThanWind)) || sea === 'wind';
+    if (regroupRefusal(bot.ctx, side)) return;
+    const price = regroupPrice(bot.ctx, side);
     const cost = shipData(data, next.code).volleyCost;
-    if (!free && bot.powder(side) < data.rules.regroupCost + cost + bot.reactReserve()) return;
+    if (price > 0 && bot.powder(side) < price + cost + bot.reactReserve()) return;
     if (bot.powder(side) < cost) return;
+    // Runs 2, 3b: the enemy «Месть» answers the swap with a shot — swap only when it makes the kill and the shot sinks
+    // no ship of ours (the ship now opposite «Месть» ends on its diagonal).
+    const m = revengeReady();
+    if (m) {
+      const opp = target.pos === next.pos ? 0 : 1;
+      const d = next.tracks.guns + (t.jointUsed ? 0 : data.rules.jointBonus);
+      if (!(target.tracks.hull > d - opp && target.tracks.hull <= d)) return;
+      const hit = al.find((x) => x.pos === m.pos);
+      if (hit && hit.tracks.hull <= m.tracks.guns) return;
+    }
     yield* act({ type: 'regroup', side });
+  }
+
+  /** Runs 2, 3b: the enemy «Месть» that would answer our change of places with a shot, or undefined. */
+  function revengeReady(): ShipState | undefined {
+    if (!bot.s.redesign?.revengeShot) return undefined;
+    const m = bot.alive(bot.enemy).find((x) => hasAbility(data, x, ABILITY.sword) && !x.submerged && !x.adrift && !x.parley);
+    return m && m.tracks.guns > 0 && bot.powder(bot.enemy) >= shipData(data, m.code).volleyCost ? m : undefined;
+  }
+
+  /**
+   * Runs 2, «Командная Легенда»: the Pirates play it before the Volleys when the bonus sinks a target the Volleys would
+   * not sink; the Company after its Volleys when the shield saves a ship from sinking in the enemy turn. Otherwise the
+   * team keeps the charges and plays the full version as soon as it has it.
+   */
+  function* legend2(when: 'before' | 'end'): Generator<Action, void, BotFeedback> {
+    const rule = bot.s.redesign?.legend2;
+    if (!rule || bot.winner) return;
+    const ch = charges(bot.s, side);
+    const pirates = side === 'ПИРАТЫ';
+    if (ch < rule.weak || pirates !== (when === 'before')) return;
+    const players = bot.alive(side).filter((x) => bot.playsLeft(x) > 0);
+    if (players.length === 0) return;
+    const versions = ch >= rule.full ? [false, true] : [false];
+    const fog = bot.sea() === 'fog';
+    const dmg = (x: ShipState, e: ShipState) => (fog && x.pos !== e.pos ? 0 : Math.max(0, x.tracks.guns - (x.pos !== e.pos ? 1 : 0)));
+    if (pirates) {
+      const shooters = bot.alive(side).filter((x) => x.tracks.guns > 0 && !x.submerged && !x.parley && !x.adrift && !bot.volleyed(x));
+      const can = players.filter((x) => shooters.includes(x));
+      if (can.length === 0 || bot.powder(side) < 1) return;
+      for (const full of versions) {
+        const n = rule.boost[full ? 1 : 0];
+        for (const e of bot.enemies()) {
+          const base = shooters.reduce((sum, x) => sum + dmg(x, e), 0) + (shooters.length === 2 ? data.rules.jointBonus : 0);
+          const x = maxBy(can.filter((y) => !fog || y.pos === e.pos), (y) => dmg(y, e));
+          if (x && e.tracks.hull > base && e.tracks.hull <= base + n) {
+            yield* act({ type: 'legend2', seat: x.code, full });
+            return;
+          }
+        }
+      }
+      if (ch >= rule.full) yield* act({ type: 'legend2', seat: maxBy(can, (x) => x.tracks.guns)!.code, full: true });
+      return;
+    }
+    const es = bot.alive(bot.enemy).filter((e) => e.tracks.guns > 0 && !e.parley);
+    if (es.length === 0) return;
+    const threat = (x: ShipState) => es.reduce((sum, e) => sum + dmg(e, x), 0) + (es.length === 2 ? data.rules.jointBonus : 0) + 1;
+    for (const full of versions) {
+      const n = rule.shield[full ? 1 : 0] * es.length;
+      const x = minBy(players.filter((y) => y.tracks.hull <= threat(y) && y.tracks.hull > threat(y) - n), (y) => y.tracks.hull);
+      if (x) {
+        yield* act({ type: 'legend2', seat: x.code, full });
+        return;
+      }
+    }
+    if (ch >= rule.full) yield* act({ type: 'legend2', seat: minBy(players, (x) => x.tracks.hull - threat(x))!.code, full: true });
   }
 
   function regroupBlocked(): boolean {
@@ -886,6 +955,8 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     }
     if (al.length !== 2 || sea === 'calm' || bot.s.turn.regrouped || al.some((x) => x.blockaded)) return;
     if (sea === 'reefs') return;
+    // Runs 2, 3b: no change of places before the Volleys under the enemy «Месть»'s shot.
+    if (revengeReady()) return;
     const free = bot.alive(side).some((x) => hasAbility(data, x, ABILITY.fasterThanWind)) || sea === 'wind';
     if (!free && bot.powder(side) < data.rules.regroupCost + bot.reactReserve()) return;
     const danger = (pos: Record<string, number>) => {

@@ -22,7 +22,7 @@ import {
   type VolleyState,
 } from './state';
 import { discard, findCard, payCardCost, requireSeat, useCardPlay } from './turn';
-import { gainGlory } from './rules2';
+import { gainGlory, swordBlockCheck } from './rules2';
 import type { Fx } from './types';
 
 export interface VolleyOrder {
@@ -111,6 +111,8 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
     s.turn.volleys[shooter.code]++;
   }
   pay(ctx, shooter.side, volleyCost, 'volley');
+  // Runs 2, 3a: «Меч Тритона» may forbid the change of places when the first Volley of the turn is declared.
+  if (s.redesign?.swordBlock && !order.free) swordBlockCheck(ctx, shooter.code, targets[0]);
   let voodoo: Step[] = [];
   if (order.charge && chargeFrom && chargeList) {
     voodoo = useCardPlay(ctx, chargeFrom, shooter.code);
@@ -215,7 +217,15 @@ function aim(ctx: Ctx, v: VolleyState, code: string): void {
   const stance = s.r2?.stance?.[target.side];
   if (stance === 'attack') v.adjust.push({ what: 'Атака', n: 1, src: { kind: 'flags' } });
   if (stance === 'manoeuvre') v.lineNoDiag = true;
-  const shield = s.teams[target.side].shield ?? 0;
+  // Runs 2, «Командная Легенда»: the Pirates' ship this turn +n and no Reactions; the Company's ship −n.
+  const boost = s.turn.boost;
+  if (boost?.ship === v.shooter) {
+    v.adjust.push({ what: 'Командная Легенда', n: boost.n, src: { kind: 'flags' } });
+    v.noReact = true;
+  }
+  const guard = s.r2?.shield;
+  if (guard?.ship === code) v.adjust.push({ what: 'Командная Легенда', n: -guard.n, src: { kind: 'reaction', card: 'shield' } });
+    const shield = s.teams[target.side].shield ?? 0;
   if (shield) v.adjust.push({ what: 'Сомкнуть строй', n: -shield, src: { kind: 'reaction', card: 'shield' } });
   setJoint(ctx, v);
   if (v.joint) gainGlory(ctx, shooter.side);

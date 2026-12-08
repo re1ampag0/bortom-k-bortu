@@ -1,6 +1,6 @@
 // Round and turn order, drawing, card limits and free actions (RULES.md 4, 5, 7, 8).
 import { addPowder, dealDamage, pay } from './damage';
-import { captainCan, cardLimit, finalRoundOver, gainGlory, spendFlag, startTurn2 } from './rules2';
+import { captainCan, cardLimit, finalRoundOver, gainGlory, revengeShot, spendFlag, startTurn2 } from './rules2';
 import { seaAtOnce, swapPlaces } from './sea';
 import {
   ABILITY,
@@ -282,18 +282,31 @@ export function passCard(ctx: Ctx, seat: string, card: string): void {
  */
 export function regroup(ctx: Ctx, side: Side): void {
   requireActive(ctx, side);
-  const { s, data } = ctx;
+  const { s } = ctx;
   const refusal = regroupRefusal(ctx, side);
   if (refusal) throw new RuleError(refusal);
   const ships = aliveShips(s, side);
-  const maneuver = s.r2?.stance?.[side] === 'manoeuvre' && !s.turn.maneuverUsed;
-  const free =
-    maneuver || seaKey(ctx) === 'wind' || teamShips(s, side).some((x) => hasAbility(data, x, ABILITY.fasterThanWind));
-  if (maneuver) s.turn.maneuverUsed = true;
-  if (!free) pay(ctx, side, data.rules.regroupCost, 'regroup');
+  const price = regroupPrice(ctx, side);
+  if (s.r2?.stance?.[side] === 'manoeuvre' && !s.turn.maneuverUsed) s.turn.maneuverUsed = true;
+  if (price > 0) pay(ctx, side, price, 'regroup');
   s.turn.regrouped = true;
   ctx.events.push({ type: 'regrouped', side, ships: ships.map((x) => x.code) });
   swapPlaces(ctx, side, 'regroup');
+  // Runs 2, 3b: «Месть» answers the enemy change of places with a shot.
+  if (s.redesign?.revengeShot) revengeShot(ctx, side);
+}
+
+/**
+ * Powder for the team's Regroup now: free with «Быстрее ветра», in «Попутный ветер» and in D «Манёвр», else
+ * `regroupCost`. Runs 2: the manoeuvre between the team's Volleys may be priced otherwise (Redesign.maneuver).
+ */
+export function regroupPrice(ctx: Ctx, side: Side): number {
+  const { s, data } = ctx;
+  if ((s.r2?.stance?.[side] === 'manoeuvre' && !s.turn.maneuverUsed) || seaKey(ctx) === 'wind') return 0;
+  const m = s.redesign?.maneuver;
+  const between = s.turn.firstTarget !== null || s.turn.heartUsed || Object.values(s.turn.volleys).some((n) => n > 0);
+  if (m && between && m !== 'asNow') return m === 'free' ? 0 : data.rules.regroupCost;
+  return teamShips(s, side).some((x) => hasAbility(data, x, ABILITY.fasterThanWind)) ? 0 : data.rules.regroupCost;
 }
 
 /** Why the team cannot regroup now, or null (RULES.md 8.3, 16, 18.10, 18.16). */
@@ -305,6 +318,8 @@ export function regroupRefusal(ctx: Ctx, side: Side): string | null {
   const maneuver = s.r2?.stance?.[side] === 'manoeuvre' && !s.turn.maneuverUsed;
   if (s.redesign?.sideCover && seaKey(ctx) !== 'wind' && !maneuver) return 'В этом варианте Перестроения в свой ход нет';
   if (s.turn.regrouped) return 'Перестроение — один раз за ход';
+  // Runs 2, 3a: «Меч Тритона» in this turn forbade the change of places.
+  if (s.turn.swapBlocked) return 'Меч Тритона: корабли не меняются местами до конца хода';
   // Runs of December 2026, A: no Regroup between the team's Volleys (the trick «перестроиться между Залпами»).
   if (s.redesign?.regroupBeforeVolley && (s.turn.firstTarget !== null || s.turn.heartUsed || Object.values(s.turn.volleys).some((n) => n > 0))) {
     return 'Перестроение — только до первого Залпа команды в этот ход';

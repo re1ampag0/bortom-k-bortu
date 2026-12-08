@@ -25,6 +25,8 @@ interface Config {
   rules?: Record<string, number>;
   econ?: Record<string, number>;
   redesign?: Redesign;
+  /** Runs 2: Hull added to every ship (data only). */
+  hull?: number;
 }
 
 const NO_REGROUP = { regroupCost: 99 };
@@ -66,6 +68,9 @@ const GLORY: Redesign['glory'] = { need: 3, max: 5, ult: { ПИРАТЫ: 'blackF
 /** Runs of December 2026, C: the bundle «Ноль компонентов» (docs/rules-2/team-variants.md, section 4). */
 const ZERO: Redesign = { sideCover: { cost: 1, pearlFree: true, lone: 1 }, crewMove: true, spot2: true, swordPairs: true, armadaRound: 2 };
 
+/** Runs 2, «Командная Легенда» (the author's decision of 09.12): [weak, full] of the Pirates' bonus and the Company's shield. */
+const LEGEND2: Redesign['legend2'] = { weak: 3, full: 5, boost: [1, 2], shield: [1, 2] };
+
 /** Variants of «Правила 2.0» (docs/rules-2/variants.md). */
 export const CONFIGS: Record<string, Config> = {
   main: { name: 'Основная игра (как на сайте)' },
@@ -97,6 +102,14 @@ export const CONFIGS: Record<string, Config> = {
   b3: { name: 'B3. Пробоина', redesign: { breach: true } },
   b3b2: { name: 'B3 Пробоина + B2 Финальный раунд', redesign: { breach: true, finalRound: true } },
   d: { name: 'D. Стойки (Атака / Оборона / Манёвр) + Подставить борт', redesign: { stances: true, sideCover: { cost: 1, pearlFree: true, lone: 1 } } },
+  // ---- Runs 2 of December 2026 (docs/rules-2/runs-2026-12-2.md). «trick:regroup»: both sides know the manoeuvre.
+  l1: { name: '1. Командная Легенда: 3 заряда — слабая (+1 / −1), 5 — полная (+2 / −2)', redesign: { legend2: LEGEND2 } },
+  ma: { name: '2а. Манёвр между Залпами бесплатно обеим сторонам, раз за ход', off: ['trick:regroup'], redesign: { maneuver: 'free' } },
+  mb: { name: '2б. Манёвр: 1 Порох, Пиратам бесплатно с «Жемчужиной» (как сейчас)', off: ['trick:regroup'], redesign: { maneuver: 'asNow' } },
+  mc: { name: '2в. Манёвр: 1 Порох обеим сторонам всегда', off: ['trick:regroup'], redesign: { maneuver: 'always' } },
+  sa: { name: '3а. Манёвр 2а + Меч Тритона в ход врага запрещает перестановку (1 Порох)', off: ['trick:regroup'], redesign: { maneuver: 'free', swordBlock: true } },
+  sb: { name: '3б. Манёвр 2а + «Месть» стреляет по диагонали без штрафа после вражеской перестановки', off: ['trick:regroup'], redesign: { maneuver: 'free', revengeShot: true } },
+  h2: { name: '4. Корпус всем +2', hull: 2 },
   flagRush: { name: 'А2, но сигнал всегда сразу (флаг не бережём для защиты)', rules: BASE_RULES, off: ['flag:always'], redesign: { ...BASE, flag: { jointExtra: 1, pearlTwice: true } } },
 };
 
@@ -104,6 +117,7 @@ function dataOf(base: GameData, c: Config): GameData {
   const d = labData(base, (c.off ?? []).filter((x) => x === 'souls' || x === 'free_regroup'));
   return {
     ...d,
+    ships: c.hull ? d.ships.map((x) => ({ ...x, hull: x.hull + c.hull! })) : d.ships,
     rules: c.rules ? { ...d.rules, ...c.rules } : d.rules,
     econ: c.econ ? { ...d.econ, ...c.econ } : d.econ,
   };
@@ -339,6 +353,12 @@ if (process.argv.includes('--audit')) {
   console.log(`Победы Пиратов ${f(r.pirates)} %, Компании ${f(r.company)} %, ничьи ${f(r.draws)} %`);
   console.log(`Раундов: среднее ${f(r.rounds)}, 10 % — ${r.rounds10}, 90 % — ${r.rounds90}`);
   console.log(`Первое потопление: раунд ${f(r.firstSink)}; ходов с одним кораблём ${f(r.lone)} % (Пираты ${f(r.loneBy.ПИРАТЫ)} %, Компания ${f(r.loneBy.КОМПАНИЯ)} %)`);
+  for (const side of ['ПИРАТЫ', 'КОМПАНИЯ']) {
+    const n = r.per[`${side}.team:legend2`] ?? 0;
+    if (!n) continue;
+    const by = Object.keys(r.per).filter((k) => k.startsWith(`${side}.team:legend2:by:`)).map((k) => `${k.split(':').pop()} ${f(((r.per[k] ?? 0) / n) * 100, 0)} %`);
+    console.log(`Командная Легенда, ${side}: ${f(n, 2)} за партию, раунд ${f((r.per[`${side}.team:legend2:roundSum`] ?? 0) / n)}, полная ${f(((r.per[`${side}.team:legend2:full`] ?? 0) / n) * 100, 0)} %, играл: ${by.join(', ')}`);
+  }
   console.log('За партию (Пираты / Компания):');
   const keys = [...new Set(Object.keys(r.per).map((k) => k.split('.').slice(1).join('.')))].sort();
   for (const k of keys) console.log(`  ${k.padEnd(48)} ${f(r.per[`ПИРАТЫ.${k}`] ?? 0, 2).padStart(6)} / ${f(r.per[`КОМПАНИЯ.${k}`] ?? 0, 2)}`);

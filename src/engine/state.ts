@@ -79,6 +79,24 @@ export interface Redesign {
   swordPairs?: boolean;
   /** D «Стойки» of the team after the draw: attack, defence, manoeuvre. */
   stances?: boolean;
+  // ---- Runs 2 of December 2026 (docs/rules-2/runs-2026-12-2.md): bot games only.
+  /**
+   * 1 «Командная Легенда» (the author's decision of 09.12): +1 charge at the start of each turn of the team and +1 for
+   * every 3 Hull a ship of the team loses; at `weak` charges the weak version, at `full` the full one (no more charges
+   * than `full`). One ship of the team plays it (a card play of that ship), the charges go back to 0. The Pirates: this
+   * turn the ship's Volleys +boost and no Reactions to them; the Company: until its next turn Volleys at the ship −shield.
+   * The pairs are [weak, full].
+   */
+  legend2?: { weak: number; full: number; boost: [number, number]; shield: [number, number] };
+  /**
+   * 2 the manoeuvre «перестроиться между Залпами» (the Regroup after the team's first Volley, once a turn as any Regroup):
+   * 'free' — free for both; 'asNow' — 1 Powder, the Pirates free with the Pearl afloat; 'always' — 1 Powder for both.
+   */
+  maneuver?: 'free' | 'asNow' | 'always';
+  /** 3a «Меч Тритона» in the enemy turn: for 1 Powder the enemy may not change places until the end of its turn. */
+  swordBlock?: boolean;
+  /** 3b after an enemy Regroup «Месть» fires one shot at once: its Guns at the enemy on the diagonal, no penalty, 1 Powder. */
+  revengeShot?: boolean;
 }
 /** D «Стойки». */
 export type Stance = 'attack' | 'defence' | 'manoeuvre';
@@ -93,6 +111,10 @@ export interface R2State {
   holding?: string[];
   /** Ships that were pumped once (B3). */
   pumped?: string[];
+  /** Runs 2, «Командная Легенда»: charges of the teams; Hull lost by each ship since its last charge; the Company's shield. */
+  charges?: Partial<Record<Side, number>>;
+  hullAcc?: Record<string, number>;
+  shield?: { side: Side; ship: string; n: number } | null;
 }
 /** Team Legends of «Слава эскадры»: «Чёрный флаг» (Volleys +1; at max also no Reactions), «Сомкнуть строй» (shield). */
 export type TeamUlt = 'blackFlag' | 'closeRanks';
@@ -213,6 +235,9 @@ export interface TurnState {
   maneuverUsed?: boolean;
   /** B3: allies that spent a card play of this turn on pumping out water. */
   pumpPlayed?: string[];
+  /** Runs 2: the Pirates' «Командная Легенда» of this turn; «Меч Тритона» forbade the change of places this turn. */
+  boost?: { ship: string; n: number };
+  swapBlocked?: boolean;
 }
 
 /** One addend of a Volley's damage, e.g. { what: 'Пушки', n: 3, src: { kind: 'guns' } }. */
@@ -453,6 +478,8 @@ export type Action =
   | { type: 'hold'; ship: string }
   | { type: 'holdShot'; seat: string }
   | { type: 'stance'; side: Side; stance: Stance }
+  /** Runs 2 (bot games only): «Командная Легенда» played by the seat's ship. */
+  | { type: 'legend2'; seat: string; full: boolean }
   | { type: 'extinguish'; seat: string; card: string }
   | { type: 'dive'; ship: string }
   | { type: 'sword'; ship: string }
@@ -518,6 +545,9 @@ export type GameEvent =
   | { type: 'stanceSet'; side: Side; stance: Stance }
   | { type: 'adrift'; ship: string }
   | { type: 'pumped'; ship: string; by: 'card' | 'powder' }
+  | { type: 'legend2'; side: Side; ship: string; full: boolean; round: number }
+  | { type: 'swordBlock'; ship: string }
+  | { type: 'revengeShot'; ship: string; target: string; damage: number }
   | { type: 'swapped'; side: Side; reason: SwapReason; ships: string[] }
   | { type: 'hit'; ship: string; target: string; damage: number; track: Track; terms: Term[] }
   | { type: 'volleyCancelled'; ship: string; target: string }
