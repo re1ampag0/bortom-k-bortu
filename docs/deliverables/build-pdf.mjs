@@ -16,6 +16,7 @@ const inline = (s) =>
     .replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1')
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+    .replace(/ (%|пункт)/g, '&nbsp;$1')
     .replace(/\[(заполнить[^\]]*|после окна[^\]]*|уточнить[^\]]*)\]/g, '<span class="todo">[$1]</span>');
 
 function toHtml(md) {
