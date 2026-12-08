@@ -315,8 +315,10 @@ function howtoHtml(ctx: Ctx, deck: DeckCode | 'sea', mode: Mode, pos: string): s
   }
   const h = TXT.howto;
   const rows = (['ЗАРЯД', 'ПРИКАЗ', 'РЕМОНТ', 'РЕАКЦИЯ'] as CardType[]).map(t => `<div class="rw"><img src="${ctx.icon('medal-' + TYPE[t].key)}" alt=""><div><b style="color:${TYPE[t].td}">${t}</b><span>${esc(TYPE[t].when)}</span></div></div>`).join('');
-  const pic = (name: string, h: number) => `<img src="${ctx.icon(name)}" alt="" style="display:inline-block;height:${h}mm;width:auto;vertical-align:-${(h * .32).toFixed(2)}mm;margin:-1mm .2mm -1mm 0">`;
-  const line = (l: string) => rich(l).replace('{coin}', pic('coin-1', 5)).replace('{flask}', pic('flask-2', 5.4));
+  // drop — how far the picture hangs below the baseline (× its height): the flask stands in mid-line, so it hangs less, clear
+  // of the next line's capitals (the final check 08.12: it touched «Нет»)
+  const pic = (name: string, h: number, drop = .32) => `<img src="${ctx.icon(name)}" alt="" style="display:inline-block;height:${h}mm;width:auto;vertical-align:-${(h * drop).toFixed(2)}mm;margin:-1mm .2mm -1mm 0">`;
+  const line = (l: string) => rich(l).replace('{coin}', pic('coin-1', 5)).replace('{flask}', pic('flask-2', 5, .2));
   return `<div class="cd ht" style="${pos}--frame:${frame}"><div class="in"><h3>${esc(h.title)}</h3><div class="ld">${esc(mode.index ? h.leadIndex : h.leadPlain)}</div><div class="ln"></div><div style="display:grid;grid-template-columns:1fr 1.18fr;gap:1.3mm 1mm;align-items:center">${rows}</div><div class="ln"></div>${h.lines.map((l: string) => `<p>${line(l)}</p>`).join('')}</div><div class="fr"></div></div>`;
 }
 function spareHtml(deck: DeckCode, pos: string): string {
