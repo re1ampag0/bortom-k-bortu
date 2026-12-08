@@ -76,6 +76,7 @@ li.sub { margin-left: 12pt; }
 table { border-collapse: collapse; width: 100%; margin: 3pt 0 4pt; }
 th, td { border: 1px solid #cdbd9c; padding: 1.2pt 4pt; vertical-align: top; text-align: left; }
 th { background: #f1e7d2; }
+td:empty { height: 17pt; min-width: 22mm; } /* blank cells of fill-in forms */
 code { font-family: 'DejaVu Sans Mono', monospace; font-size: 8.6pt; }
 pre { background: #f6f0e3; padding: 4pt 6pt; font-size: 8.6pt; }
 .todo { background: #fff0a8; }
