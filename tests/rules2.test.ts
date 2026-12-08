@@ -5,7 +5,8 @@ import { loadGameData } from '../src/engine/data';
 import { applyAction, createGame } from '../src/engine/engine';
 import { labSeeds } from '../src/engine/sim/lab';
 import { playGame } from '../src/engine/sim/sim';
-import { RuleError, type Redesign } from '../src/engine/state';
+import { charges, noteHullLost } from '../src/engine/rules2';
+import { RuleError, shipData, type GameState, type Redesign } from '../src/engine/state';
 
 const data = loadGameData(raw);
 const BASE: Redesign = { sword2: true, pearlCover: 2, cover: { cost: 1, reduce: 1, pearlFree: false }, allyCards: true, armadaRound: 3 };
@@ -109,5 +110,89 @@ describe('runs of December 2026', () => {
       expect(sunk).toBeGreaterThanOrEqual(1);
       expect(sunk).toBeLessThanOrEqual(2);
     }
+  });
+});
+
+// Runs 2 of December 2026 (docs/rules-2/runs-2026-12-2.md): «Командная Легенда», the manoeuvre, «Меч Тритона» answers.
+describe('runs 2 of December 2026', () => {
+  const LEGEND: Redesign = { legend2: { weak: 3, full: 5, boost: [0, 1], shield: [1, 2] } };
+  const pirates = (s: GameState) => Object.values(s.ships).filter((x) => x.side === 'ПИРАТЫ');
+
+  it('the main game refuses the team Legend and keeps no charges', () => {
+    const { state } = createGame(data, { seed: 1 });
+    expect(() => applyAction(state, { type: 'legend2', seat: pirates(state)[0].code, full: false }, data)).toThrow(RuleError);
+    expect(state.r2).toBeUndefined();
+  });
+
+  it('charges: +1 when the team turn starts, +1 for every 3 Hull lost, never above the full version', () => {
+    const { state } = createGame(data, { seed: 1, redesign: LEGEND });
+    expect(charges(state, state.active)).toBe(1);
+    const ship = pirates(state)[0];
+    const s = structuredClone(state);
+    s.r2!.charges = { ПИРАТЫ: 1 };
+    noteHullLost(s, ship, 2);
+    expect(charges(s, 'ПИРАТЫ')).toBe(1);
+    noteHullLost(s, ship, 1);
+    expect(charges(s, 'ПИРАТЫ')).toBe(2);
+    noteHullLost(s, ship, 30);
+    expect(charges(s, 'ПИРАТЫ')).toBe(5);
+  });
+
+  it('the Pirates play it by one ship: its Volley gets the bonus and no Reactions; the charges go to 0', () => {
+    const { state } = createGame(data, { seed: 1, redesign: LEGEND });
+    expect(state.active).toBe('ПИРАТЫ');
+    const m = pirates(state).find((x) => x.code === 'М')!;
+    expect(() => applyAction(state, { type: 'legend2', seat: m.code, full: false }, data)).toThrow(/зарядов/);
+    const s0 = structuredClone(state);
+    s0.r2!.charges = { ПИРАТЫ: 5 };
+    const s1 = applyAction(s0, { type: 'legend2', seat: m.code, full: true }, data).state;
+    expect(charges(s1, 'ПИРАТЫ')).toBe(0);
+    expect(s1.turn.boost).toEqual({ ship: m.code, n: 1 });
+    const enemy = Object.values(s1.ships).find((x) => x.side === 'КОМПАНИЯ' && x.pos === m.pos)!;
+    const r = applyAction(s1, { type: 'volley', ship: m.code, target: enemy.code }, data);
+    const v = r.events.find((e) => e.type === 'volley');
+    expect(v?.type === 'volley' && v.terms.some((t) => t.what === 'Командная Легенда' && t.n === 1)).toBe(true);
+    expect(r.events.some((e) => e.type === 'windowOpened')).toBe(false);
+  });
+
+  it('the manoeuvre between the Volleys: free for both or 1 Powder for both', () => {
+    for (const [maneuver, paid] of [['free', 0], ['always', 1]] as const) {
+      const { state } = createGame(data, { seed: 1, redesign: { maneuver } });
+      const [a] = pirates(state);
+      const enemy = Object.values(state.ships).find((x) => x.side === 'КОМПАНИЯ' && x.pos === a.pos)!;
+      let s = applyAction(state, { type: 'volley', ship: a.code, target: enemy.code }, data).state;
+      while (s.pending?.kind === 'reactions') s = applyAction(s, { type: 'closeWindow' }, data).state;
+      const before = s.teams.ПИРАТЫ.powder;
+      s = applyAction(s, { type: 'regroup', side: 'ПИРАТЫ' }, data).state;
+      expect(before - s.teams.ПИРАТЫ.powder).toBe(paid);
+    }
+  });
+
+  it('3a: after «Меч Тритона» in its turn the enemy may not change places', () => {
+    const { state } = createGame(data, { seed: 1, redesign: { maneuver: 'free', swordBlock: true } });
+    const s = structuredClone(state);
+    s.turn.swapBlocked = true;
+    expect(() => applyAction(s, { type: 'regroup', side: 'ПИРАТЫ' }, data)).toThrow(/Меч Тритона/);
+  });
+
+  it('3b: «Месть» fires at the enemy on its diagonal right after the enemy Regroup, for 1 Powder', () => {
+    const { state } = createGame(data, { seed: 1, redesign: { maneuver: 'free', revengeShot: true } });
+    const s = structuredClone(state);
+    s.active = 'КОМПАНИЯ';
+    s.teams.ПИРАТЫ.powder = 3;
+    s.teams.КОМПАНИЯ.powder = 3;
+    const r = applyAction(s, { type: 'regroup', side: 'КОМПАНИЯ' }, data);
+    const shot = r.events.find((e) => e.type === 'revengeShot');
+    expect(shot?.type === 'revengeShot' && shot.ship).toBe('М');
+    const m = r.state.ships.М;
+    const t = shot?.type === 'revengeShot' ? r.state.ships[shot.target] : null;
+    expect(t?.pos).not.toBe(m.pos);
+    expect(r.state.teams.ПИРАТЫ.powder).toBe(2);
+    expect(t!.tracks.hull).toBe(shipData(data, t!.code).hull - m.tracks.guns);
+  });
+
+  it('bots play the new rules to the end and use them', () => {
+    const c = counts({ ...LEGEND, maneuver: 'free', swordBlock: true }, 30);
+    expect(c['team:legend2']).toBeGreaterThan(0);
   });
 });

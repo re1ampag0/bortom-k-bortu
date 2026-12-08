@@ -111,6 +111,10 @@ export const CONFIGS: Record<string, Config> = {
   sa: { name: '3а. Манёвр 2а + Меч Тритона в ход врага запрещает перестановку (1 Порох)', off: ['trick:regroup'], redesign: { maneuver: 'free', swordBlock: true } },
   sb: { name: '3б. Манёвр 2а + «Месть» стреляет по диагонали без штрафа после вражеской перестановки', off: ['trick:regroup'], redesign: { maneuver: 'free', revengeShot: true } },
   h2: { name: '4. Корпус всем +2', hull: 2 },
+  pack: { name: 'Отладка: Легенда v2 + манёвр 2б', off: ['trick:regroup'], redesign: { maneuver: 'asNow', legend2: { ...LEGEND2!, boost: [0, 1] } } },
+  packA: { name: 'Отладка: Легенда v2 + манёвр 2а (бесплатно обеим)', off: ['trick:regroup'], redesign: { maneuver: 'free', legend2: { ...LEGEND2!, boost: [0, 1] } } },
+  packAH: { name: 'Отладка: Легенда v2 + манёвр 2а + Корпус всем +2', hull: 2, off: ['trick:regroup'], redesign: { maneuver: 'free', legend2: { ...LEGEND2!, boost: [0, 1] } } },
+  packH: { name: 'Отладка: Легенда v2 + манёвр 2б + Корпус всем +2', hull: 2, off: ['trick:regroup'], redesign: { maneuver: 'asNow', legend2: { ...LEGEND2!, boost: [0, 1] } } },
   h2mb: { name: '4. Корпус всем +2 + манёвр 2б (как сейчас, обе стороны знают)', hull: 2, off: ['trick:regroup'], redesign: { maneuver: 'asNow' } },
   flagRush: { name: 'А2, но сигнал всегда сразу (флаг не бережём для защиты)', rules: BASE_RULES, off: ['flag:always'], redesign: { ...BASE, flag: { jointExtra: 1, pearlTwice: true } } },
 };
