@@ -52,7 +52,7 @@ jobs:
           npm run print -- --check --check-pdf
           npx vite-node tools/print/check-text.ts
           mkdir -p dist/print
-          cp out/print/*.pdf out/print/index.html dist/print/
+          cp out/print/*.pdf out/print/*.zip out/print/index.html dist/print/
           cp -r out/print/obrazcy dist/print/
           ls -la dist/print dist/print/obrazcy
       - uses: actions/upload-artifact@v4
