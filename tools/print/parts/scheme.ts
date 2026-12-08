@@ -370,7 +370,7 @@ function medallion(name: keyof typeof MEDALLION): { x: number; y: number; R: num
 function phaseSvg(y: number): { svg: string; box: Rect } {
   const p = S.phase, x = COL.x, R = MED.d / 2, seat = R + MED.rim, pitch = 2 * seat + MED.gap, mx = x + COL.w / 2;
   const cy = y + 20, capTop = cy + 9.6, capLh = 3.7, capS = 9, capBox = (n: number) => pt(capS) * 1.26 + (n - 1) * capLh;
-  const back = capTop + capBox(2) + 2.4, b = { x, y, w: COL.w, h: back - y + 2.6 }, out = [slip('phase', b)];
+  const back = capTop + capBox(2) + 4.4, b = { x, y, w: COL.w, h: back - y + 2.6 }, out = [slip('phase', b)];
   out.push(text(x + 3.2, y + 6.6, p.title, 10.5, { font: 'Alegreya', w: 700, in: 'phase' }));
   out.push(text(x + COL.w - 3.2, y + 6.6, p.sub, 8.5, { color: LOOK.soft, anchor: 'end', in: 'phase' }));
   const names: (keyof typeof MEDALLION)[] = ['phaseSea', 'phasePirates', 'phaseCompany'], colors = [SEA_INK, SIDE.pirates.ink, SIDE.company.ink];
@@ -389,8 +389,10 @@ function phaseSvg(y: number): { svg: string; box: Rect } {
     if (i < 2) { const a0 = c + seat + 1, a1 = xs[i + 1] - seat - 0.9; out.push(`<path d="M${r(a0)} ${r(cy)}H${r(a1 - 1.6)}" ${trail} stroke-dasharray="1.3 .8"/>${barb(a1, cy, 1, 0, 2.3, 1)}`); }
   }
   // and back: from under «Компания» along the foot of the plate to under «Море»
-  const yR = back, upTo = capTop + capBox(1) + 0.9;
-  out.push(`<path d="M${r(xs[2])} ${r(capTop + capBox(2) + 0.9)}V${r(yR - 1.2)}Q${r(xs[2])} ${r(yR)} ${r(xs[2] - 1.2)} ${r(yR)}H${r(xs[0] + 1.2)}Q${r(xs[0])} ${r(yR)} ${r(xs[0])} ${r(yR - 1.2)}V${r(upTo + 1.6)}" ${trail} stroke-dasharray="1.3 .8"/>${barb(xs[0], upTo, 0, -1, 2.3, 1)}`);
+  // up to the foot of the first step's caption: «Карта моря» is two lines (one line was «Море» — the head sat on «моря»)
+  const nLines = (i: number) => p.steps[i].includes(' ') ? 2 : 1;
+  const yR = back, upTo = capTop + capBox(nLines(0)) + 0.9;
+  out.push(`<path d="M${r(xs[2])} ${r(capTop + capBox(nLines(2)) + 0.9)}V${r(yR - 1.2)}Q${r(xs[2])} ${r(yR)} ${r(xs[2] - 1.2)} ${r(yR)}H${r(xs[0] + 1.2)}Q${r(xs[0])} ${r(yR)} ${r(xs[0])} ${r(yR - 1.2)}V${r(upTo + 1.6)}" ${trail} stroke-dasharray="1.3 .8"/>${barb(xs[0], upTo, 0, -1, 2.3, 1)}`);
   return { svg: out.join(''), box: b };
 }
 /** a cartouche: a slip with flourishes at its corners */

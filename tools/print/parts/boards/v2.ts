@@ -850,17 +850,18 @@ function onceCell(L: Look, id: string): string {
 }
 
 /** every line of the log has one line height (--lh), so the baselines stay on the ruled lines; a heading's larger size sits
- *  its baseline 0.33·Δem lower in the same line box and is lifted back (--lift-h, --lift-n) */
+ *  its baseline 0.33·Δem lower in the same line box and is lifted back (--lift-h, --lift-n). A `font:` shorthand resets the
+ *  line height: it is set again after it (the heading) or to 0 (the name's large initial — it must not make its row taller). */
 export const V2_CSS = `
 .v2{position:absolute;inset:0}
 .v2-svg{position:absolute;left:0;top:0;width:297mm;height:210mm}
 .v2-abs{position:absolute}
 .v2-log{font:500 var(--fs) Alegreya,serif;line-height:var(--lh);color:var(--ink);overflow:hidden}
 .v2-log *{line-height:var(--lh)}
-.v2-h{font:italic 500 11.5pt Alegreya,serif;color:var(--c);position:relative;top:var(--lift-h)}
+.v2-h{font:italic 500 11.5pt Alegreya,serif;line-height:var(--lh);color:var(--c);position:relative;top:var(--lift-h)}
 .v2-an{display:flex;align-items:baseline;gap:1.4mm;font:800 10pt 'Alegreya SC',serif;letter-spacing:.04em;color:var(--c);position:relative;top:var(--lift-n)}
 .v2-an .v2-nm{flex:0 1 auto;min-width:0}
-.v2-an .v2-nm b{font:800 13pt Alegreya,serif;letter-spacing:0;margin-right:.1mm}
+.v2-an .v2-nm b{font:800 13pt Alegreya,serif;line-height:0;letter-spacing:0;margin-right:.1mm}
 /* the ornamental rule after a name; when the name leaves it less than 8 mm (beside the «раз в ход» sign, or a name
    wrapped to two lines) the dot and the line shrink to nothing (width 0, not moved away: nothing may overflow the page,
    or Chromium shrinks the sheet to fit): no stub, no lone dot */
