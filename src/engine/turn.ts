@@ -293,6 +293,10 @@ export function regroupRefusal(ctx: Ctx, side: Side): string | null {
   const { s } = ctx;
   if (s.redesign?.noRegroup || s.redesign?.cover) return 'В этом варианте нет Перестроения';
   if (s.turn.regrouped) return 'Перестроение — один раз за ход';
+  // Runs of December 2026, A: no Regroup between the team's Volleys (the trick «перестроиться между Залпами»).
+  if (s.redesign?.regroupBeforeVolley && (s.turn.firstTarget !== null || s.turn.heartUsed || Object.values(s.turn.volleys).some((n) => n > 0))) {
+    return 'Перестроение — только до первого Залпа команды в этот ход';
+  }
   const ships = aliveShips(s, side);
   if (ships.some((x) => x.tracks.sails === 0)) return 'Перестроение невозможно: у корабля Паруса 0';
   if (seaKey(ctx) === 'calm') return 'Штиль: корабли не меняются местами';

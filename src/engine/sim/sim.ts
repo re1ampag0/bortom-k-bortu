@@ -241,6 +241,8 @@ function record(data: GameData, stats: Record<Side, SideStats>, before: GameStat
         break;
       case 'regrouped':
         count(e.side, 'regroups');
+        // Runs of December 2026, A: the Regroup between the team's Volleys.
+        if (before.turn.firstTarget !== null) count(e.side, 'team:regroupBetween');
         break;
       // Counters of the redesign study (scripts/sim-redesign.ts); they change no number of the main report.
       case 'covered':

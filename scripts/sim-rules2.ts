@@ -79,6 +79,9 @@ export const CONFIGS: Record<string, Config> = {
   // Run 7: «Слава эскадры» with the Pearl's cover free (as «Быстрее ветра» of docs/ideas/redesign.md).
   glory3: { name: 'В3. Слава (В2) + Пиратам прикрыть бесплатно, пока «Жемчужина» на плаву', rules: BASE_RULES, redesign: { ...BASE, cover: { cost: 1, reduce: 1, pearlFree: true }, glory: { ...GLORY!, blackFlagStrong: 2, blackFlagNoReact: true } } },
   // Run 8: the timing test of «Флаг эскадры» — the bots raise the signal at once and never keep the flag for the cover.
+  // ---- Runs of December 2026 (docs/rules-2/runs-2026-12.md). «trick:regroup»: the bots know the trick between the Volleys.
+  a0: { name: 'A0. Правила как сейчас, боты знают приём «перестроиться между Залпами»', off: ['trick:regroup'] },
+  a: { name: 'A. Строка «Перестроение — только до первого Залпа команды», боты пробуют приём', off: ['trick:regroup'], redesign: { regroupBeforeVolley: true } },
   flagRush: { name: 'А2, но сигнал всегда сразу (флаг не бережём для защиты)', rules: BASE_RULES, off: ['flag:always'], redesign: { ...BASE, flag: { jointExtra: 1, pearlTwice: true } } },
 };
 
@@ -101,6 +104,11 @@ export interface Row {
   rounds: number;
   rounds10: number;
   rounds90: number;
+  /** Runs of December 2026: the mean round of the first ship sunk (games without a sinking are left out). */
+  firstSink: number;
+  /** Share of team turns that started with one ship in line (afloat and not adrift), overall and by side. */
+  lone: number;
+  loneBy: Record<string, number>;
   /** Per game, by side: «ПИРАТЫ.covers» … */
   per: Record<string, number>;
 }
@@ -117,8 +125,27 @@ function run(base: GameData, c: Config, games: number, seed: number): Row {
   const rounds: number[] = [];
   const per: Record<string, number> = {};
   const add = (k: string, n: number) => (per[k] = (per[k] ?? 0) + n / games);
+  let sinkSum = 0;
+  let sinkGames = 0;
+  const turnsBy: Record<string, number> = { ПИРАТЫ: 0, КОМПАНИЯ: 0 };
+  const loneTurns: Record<string, number> = { ПИРАТЫ: 0, КОМПАНИЯ: 0 };
   for (const s of labSeeds(seed, games)) {
-    const g: GameResult = playGame(data, s, c.variant ?? 'standard', undefined, opts);
+    let turnKey = '';
+    let sinkRound = 0;
+    const onState = (st: GameState) => {
+      if (!sinkRound && Object.values(st.ships).some((x) => x.sunk)) sinkRound = st.round;
+      const key = `${st.round}:${st.active}`;
+      if (key !== turnKey && !st.winner) {
+        turnKey = key;
+        turnsBy[st.active]++;
+        if (Object.values(st.ships).filter((x) => x.side === st.active && !x.sunk && !x.adrift).length === 1) loneTurns[st.active]++;
+      }
+    };
+    const g: GameResult = playGame(data, s, c.variant ?? 'standard', onState, opts);
+    if (sinkRound) {
+      sinkSum += sinkRound;
+      sinkGames++;
+    }
     wins[g.winner]++;
     rounds.push(g.rounds);
     for (const side of SIDES) {
@@ -148,6 +175,9 @@ function run(base: GameData, c: Config, games: number, seed: number): Row {
     rounds: rounds.reduce((a, b) => a + b, 0) / games,
     rounds10: sorted[Math.floor(games / 10)],
     rounds90: sorted[Math.floor((games * 9) / 10)],
+    firstSink: sinkGames ? sinkSum / sinkGames : 0,
+    lone: ((loneTurns.ПИРАТЫ + loneTurns.КОМПАНИЯ) / Math.max(1, turnsBy.ПИРАТЫ + turnsBy.КОМПАНИЯ)) * 100,
+    loneBy: { ПИРАТЫ: (loneTurns.ПИРАТЫ / Math.max(1, turnsBy.ПИРАТЫ)) * 100, КОМПАНИЯ: (loneTurns.КОМПАНИЯ / Math.max(1, turnsBy.КОМПАНИЯ)) * 100 },
     per,
   };
 }
@@ -293,6 +323,7 @@ if (process.argv.includes('--audit')) {
   console.log(`== ${r.name}: ${games} партий, seed ${seed} (${((Date.now() - started) / 1000).toFixed(1)} с)`);
   console.log(`Победы Пиратов ${f(r.pirates)} %, Компании ${f(r.company)} %, ничьи ${f(r.draws)} %`);
   console.log(`Раундов: среднее ${f(r.rounds)}, 10 % — ${r.rounds10}, 90 % — ${r.rounds90}`);
+  console.log(`Первое потопление: раунд ${f(r.firstSink)}; ходов с одним кораблём ${f(r.lone)} % (Пираты ${f(r.loneBy.ПИРАТЫ)} %, Компания ${f(r.loneBy.КОМПАНИЯ)} %)`);
   console.log('За партию (Пираты / Компания):');
   const keys = [...new Set(Object.keys(r.per).map((k) => k.split('.').slice(1).join('.')))].sort();
   for (const k of keys) console.log(`  ${k.padEnd(48)} ${f(r.per[`ПИРАТЫ.${k}`] ?? 0, 2).padStart(6)} / ${f(r.per[`КОМПАНИЯ.${k}`] ?? 0, 2)}`);

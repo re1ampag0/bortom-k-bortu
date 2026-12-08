@@ -50,6 +50,49 @@ export interface Redesign {
   glory?: { need: number; max: number; ult: Partial<Record<Side, TeamUlt>>; blackFlagStrong?: number; blackFlagNoReact?: boolean };
   /** «Армада Компании» 2.0: its Hull damage is the number of the round, at most this (2 as printed now). */
   armadaRound?: number;
+  // ---- Runs of December 2026 (docs/rules-2/runs-2026-12.md): bot games only.
+  /** A: «Перестроение — только до первого Залпа команды в этот ход». */
+  regroupBeforeVolley?: boolean;
+  /** B1 «Бой до первого потопления»: the team that sinks the first ship wins. */
+  firstSink?: boolean;
+  /** B1: a ship loses at most this much Hull in one enemy turn. */
+  hullCap?: number;
+  /** B2 «Финальный раунд»: after the first sinking the game ends with the next round; fewer losses wins, then Hull %. */
+  finalRound?: boolean;
+  /** B3 «Пробоина»: at Hull 0 a ship drifts and sinks at the start of its team's turn unless the ally pumps the water. */
+  breach?: boolean;
+  /** B4 «Двойной экипаж»: the captain on the ally's board plays one more card and one more Reaction. */
+  doubleCrew?: boolean;
+  /**
+   * C «Подставить борт»: no Regroup in the own turn; after a Volley at your ship is declared the team swaps places and the
+   * ship now in the target's place takes it, for `cost` Powder (0 for the Pirates with the Pearl afloat if `pearlFree`)
+   * and a Reaction of that ship; a lone ship moves to the empty place for `lone` Powder, the Volley deals 1 less.
+   */
+  sideCover?: { cost: number; pearlFree: boolean; lone: number };
+  /** C «Перебросить матросов» instead of «Передать карту»; extra card plays do not stack above the starting Crew + 1. */
+  crewMove?: boolean;
+  /** C «Наводка» 2: the ship opposite the target does not fire; one ally Volley at it — no diagonal penalty, +1. */
+  spot2?: boolean;
+  /** C «Держать залп»: a ship with Sails 2+ keeps 1 Powder and fires back in the enemy turn as a Reaction. */
+  holdFire?: boolean;
+  /** C «Меч режет пары»: after the team's first Volley, swap the enemies for 1 Powder; one Reaction less next enemy turn. */
+  swordPairs?: boolean;
+  /** D «Стойки» of the team after the draw: attack, defence, manoeuvre. */
+  stances?: boolean;
+}
+/** D «Стойки». */
+export type Stance = 'attack' | 'defence' | 'manoeuvre';
+/** State of the December 2026 run rules (bot games only). */
+export interface R2State {
+  /** Round of the first ship sunk (B2). */
+  sinkRound?: number;
+  /** The ship that used «Меч режет пары»: one Reaction less in the next enemy turn. */
+  swordTired?: string | null;
+  stance?: Partial<Record<Side, Stance>>;
+  /** Ships keeping «Держать залп». */
+  holding?: string[];
+  /** Ships that were pumped once (B3). */
+  pumped?: string[];
 }
 /** Team Legends of «Слава эскадры»: «Чёрный флаг» (Volleys +1; at max also no Reactions), «Сомкнуть строй» (shield). */
 export type TeamUlt = 'blackFlag' | 'closeRanks';
@@ -104,6 +147,8 @@ export interface ShipState {
   parley: boolean;
   /** «Кукла вуду»: the ship that played it; in its next turn the ship loses 1 Crew for each card played (Q44). */
   voodoo: string | null;
+  /** B3 «Пробоина» (bot games only): Hull 0, the ship drifts. */
+  adrift?: boolean;
 }
 
 export interface TeamState {
@@ -159,6 +204,13 @@ export interface TurnState {
   signal?: boolean;
   spot?: string | null;
   spotter?: string | null;
+  /** Runs of December 2026: «Наводка» 2 used, «Подставить борт» used, «Перебросить матросов» done, Hull lost by ship (B1). */
+  spotUsed?: boolean;
+  sideCovered?: boolean;
+  crewMoved?: boolean;
+  hullLost?: Record<string, number>;
+  /** D «Манёвр»: the free change of places used. */
+  maneuverUsed?: boolean;
 }
 
 /** One addend of a Volley's damage, e.g. { what: 'Пушки', n: 3, src: { kind: 'guns' } }. */
@@ -347,6 +399,7 @@ export interface GameState {
   sea: SeaState | null;
   /** Rules of the redesign proposal; absent in the main game. */
   redesign?: Redesign;
+  r2?: R2State;
   turn: TurnState;
   winner: Winner | null;
   /** Work left to do, see queue.ts. */

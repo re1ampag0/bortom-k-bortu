@@ -631,6 +631,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     if (bot.ship(code).sunk) continue;
     if (yield* maybeDive(code)) continue;
     yield* doVolley(code, false);
+    yield* midRegroup();
   }
   if (!bot.winner) yield* heart();
   if (!bot.winner) {
@@ -699,6 +700,28 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     }
     // Timing tests of scripts/sim-rules2.ts: «ult:asap» — at once when allowed, «ult:max» — only at max Glory.
     if (strong || off.has('ult:asap') || (good && !off.has('ult:max'))) yield* act({ type: 'teamUlt', side });
+  }
+
+  /**
+   * Runs of December 2026, A: the trick «перестроиться между Залпами» (only with «trick:regroup»): after the first Volley
+   * the team swaps places so the ship still to fire stands opposite the first target (+1 to the joint volley).
+   */
+  function* midRegroup(): Generator<Action, void, BotFeedback> {
+    if (!off.has('trick:regroup') || bot.winner) return;
+    const t = bot.s.turn;
+    const al = bot.alive(side);
+    if (al.length !== 2 || t.regrouped || t.firstTarget === null) return;
+    const target = bot.ship(t.firstTarget);
+    if (target.sunk || target.submerged) return;
+    const next = al.find((x) => !bot.volleyed(x) && x.tracks.guns > 0 && !x.submerged && !x.parley);
+    if (!next || next.pos === target.pos) return;
+    const sea = bot.sea();
+    if (sea === 'calm' || sea === 'reefs' || sea === 'maelstrom' || t.noDiag || al.some((x) => x.blockaded || x.tracks.sails === 0)) return;
+    const free = al.some((x) => hasAbility(data, x, ABILITY.fasterThanWind)) || sea === 'wind';
+    const cost = shipData(data, next.code).volleyCost;
+    if (!free && bot.powder(side) < data.rules.regroupCost + cost + bot.reactReserve()) return;
+    if (bot.powder(side) < cost) return;
+    yield* act({ type: 'regroup', side });
   }
 
   function* regroup(): Generator<Action, void, BotFeedback> {
