@@ -361,7 +361,9 @@ test('⚙ stays open when the countdown passes the turn to the bot; only the pla
     await expect(page.getByTestId('ending')).toHaveCount(0);
   };
   await finish();
-  await expect(end).toContainText('Ход окончен · 2');
+  // The countdown goes on (3 → 2 → 1). Each number is up for one second only, and a plain toContainText polls up to
+  // 1 s apart — it could jump over «· 2» and see the bot's turn already. A fast poll catches any next number.
+  await expect.poll(async () => (await end.textContent()) ?? '', { intervals: [50], timeout: 5000 }).toMatch(/Ход окончен · [12]/);
   await page.locator('[data-testid="undo"]:visible').first().click();
   await expect(end).not.toContainText('Ход окончен ·');
   await expect(end).not.toHaveAttribute('aria-disabled', 'true');
