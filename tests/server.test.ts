@@ -2,7 +2,7 @@
 // game to the end, a client reconnects in the middle, and no client ever gets an enemy hand, the Plans or the order
 // of the decks. Also: whose actions are refused, «Сдаться» by the whole team, a restart of the server, «Заменить
 // ботом», the ship bot and the limits of the server.
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -517,6 +517,18 @@ describe('game server', () => {
     expect(b2.room).toBeNull();
     b2.send({ t: 'hello', token: b.token });
     await b2.until(() => !!b2.game, 'вернулся');
+  });
+
+  it('the folder of the rooms removed under a running game: the server goes on and writes the room again', async () => {
+    const { srv, dir } = await server();
+    const { code, all } = await table(srv, { Аня: ['Ж', 'М'], Боря: ['И', 'Г'] });
+    const [a] = all;
+    rmSync(join(dir, 'rooms'), { recursive: true, force: true });
+    a.act({ type: 'sell', seat: 'Ж', card: a.view.ships['Ж'].hand[0] });
+    await a.until(() => a.game!.actions === 1, 'действие');
+    const r = await fetch(`http://127.0.0.1:${srv.port}/health`);
+    expect(await r.json()).toMatchObject({ ok: true, rooms: 1 });
+    expect(existsSync(join(dir, 'rooms', `${code}.json`))).toBe(true);
   });
 
   it('«Заменить ботом»: the creator gives a player who left to a bot; the player comes back to the seat', async () => {

@@ -35,6 +35,37 @@ export async function open(page: Page, id: string, speed = 'normal', extra = '')
   await expect(page.locator(`[data-fx-scene="${id}"]`)).toBeVisible();
 }
 
+/**
+ * The scene has played to its end. A scene that does not end in `timeout` fails with what the page stands in: the
+ * journal of the layer (the last clips started and ended), what is still in the layer, the animations not finished,
+ * the visibility of the page — a run on CI that cannot be repeated by hand still says where it stopped.
+ */
+export async function waitDone(page: Page, scene: string, timeout = 30_000) {
+  try {
+    await page.waitForFunction(() => document.body.dataset.fxDone === '1', null, { timeout });
+  } catch (err) {
+    const state = await page
+      .evaluate(() => ({
+        hidden: document.hidden,
+        body: { ...document.body.dataset },
+        busy: !!document.querySelector('[data-fx-busy]'),
+        trace: ((window as unknown as { __fxTrace?: () => string[] }).__fxTrace?.() ?? []).slice(0, 12),
+        layer: Array.from(document.querySelectorAll('.fx-layer > *')).map((e) => `${e.tagName.toLowerCase()}.${(e.getAttribute('class') ?? '').trim().replace(/\s+/g, '.')}`).slice(0, 12),
+        animations: document
+          .getAnimations()
+          .filter((a) => a.playState !== 'finished')
+          .map((a) => {
+            const t = (a.effect as KeyframeEffect | null)?.target;
+            const name = (a as CSSAnimation).animationName ?? '';
+            return `${a.playState} ${name} ${t ? `${t.tagName.toLowerCase()}.${(t.getAttribute('class') ?? '').trim().split(/\s+/)[0]}` : '-'} t=${Math.round(Number(a.currentTime ?? -1))}`;
+          })
+          .slice(0, 15),
+      }))
+      .catch((e: Error) => ({ error: e.message }));
+    throw new Error(`«${scene}» did not end in ${timeout / 1000} s: ${JSON.stringify(state, null, 1)}\n${(err as Error).message}`);
+  }
+}
+
 /** The show is on: something is in the layer and the scene has not ended. */
 export async function playing(page: Page) {
   await page.waitForFunction(() => document.body.dataset.fxStart === '1' && document.querySelectorAll('.fx-layer > *').length > 0 && !document.body.dataset.fxDone);
@@ -60,7 +91,7 @@ export async function clickMisses(page: Page) {
  *  layer by design: the whirlpool of «Водоворот» lives till the end of the turn (PERSIST.whirl; the reference clears it
  *  only because its scene ends). */
 export async function expectResult(page: Page, id: string, keep?: string) {
-  await page.waitForFunction(() => document.body.dataset.fxDone === '1', null, { timeout: 30_000 });
+  await waitDone(page, id);
   const want = finalOf(id);
   const shown = await page.evaluate(() =>
     Array.from(document.querySelectorAll('[data-fx-ship]')).map((p) => ({

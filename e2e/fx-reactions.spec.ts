@@ -4,7 +4,7 @@
 // by capture.mjs into e2e-shots/a2b/ref/. After the show the numbers are the result of the scene and the layer is empty.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { clickMisses, expectResult, open, playing } from './fx-scene';
+import { clickMisses, expectResult, open, playing, waitDone } from './fx-scene';
 
 const SHOTS = 'e2e-shots/a2b';
 const TIMES = `${SHOTS}/times.json`;
@@ -98,7 +98,7 @@ test('the Reaction scenes play in Safari without errors @iphone', async ({ page 
     await open(page, id, 'fast');
     await page.waitForFunction(() =>
       (window as Window & { __reactionPlayback?: { observed: boolean } }).__reactionPlayback?.observed === true);
-    await page.waitForFunction(() => document.body.dataset.fxDone === '1', null, { timeout: 30_000 });
+    await waitDone(page, id);
     expect(await page.locator('.fx-layer > *:not(.whirl)').count(), id).toBe(0);
     expect(errors, id).toEqual([]);
   }

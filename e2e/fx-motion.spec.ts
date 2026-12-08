@@ -4,9 +4,9 @@
 // capture.mjs into e2e-shots/a3/ref/. After the show the numbers are the result of the scene, the planks are the
 // same DOM nodes in their new places, the steady look («Под водой», sunk) is a class, no animation hangs on a plank.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { expect, test, type Page } from '@playwright/test';
+import { devices, expect, test, type Page } from '@playwright/test';
 import type { Track } from '../src/engine/types';
-import { clickMisses, expectResult, finalOf, open, playing } from './fx-scene';
+import { clickMisses, expectResult, finalOf, open, playing, waitDone } from './fx-scene';
 
 const SHOTS = 'e2e-shots/a3';
 const TIMES = `${SHOTS}/times.json`;
@@ -156,32 +156,37 @@ test.describe('the ships in motion through ?fxScene', () => {
   });
 });
 
-test('the scenes of the ships in motion play in Safari without errors @iphone', async ({ page }) => {
+// Each scene in a context of its own: the web process of the WebKit of Playwright (software drawing, no GPU) holds
+// 1.4 GB after «guns» alone and 1.5–1.8 GB after the six scenes in one tab; twice on CI it crashed in the fifth
+// scene («Target crashed»). A crash of the browser is named as such, not as a scene that did not end.
+test('the scenes of the ships in motion play in Safari without errors @iphone', async ({ browser }, testInfo) => {
   test.setTimeout(300_000);
-  const errors: string[] = [];
-  let scene = '';
-  const note = (text: string) => {
-    errors.push(text);
-    console.log(`[iphone ${scene}] ${text}`);
-  };
-  page.on('pageerror', (e) => note(`pageerror: ${e.message}\n${e.stack ?? ''}`));
-  page.on('console', (m) => m.type() === 'error' && note(`console: ${m.text()}`));
-  // The scenes of A3 are short (under a second at «fast»): whether the layer showed something is recorded from the
-  // load of the page, not caught by polling.
-  await page.addInitScript(() => {
-    const w = window as unknown as { __sawLayer: boolean };
-    w.__sawLayer = false;
-    new MutationObserver(() => {
-      if (document.querySelector('.fx-layer > *')) w.__sawLayer = true;
-    }).observe(document, { subtree: true, childList: true });
-  });
   for (const [id, extra] of [['regroup', ''], ['sword', ''], ['dive', ''], ['surface', '&only=surfaced'], ['guns', ''], ['heart', '']]) {
-    scene = id;
+    const context = await browser.newContext({ ...devices['iPhone 15 Pro Max'], baseURL: testInfo.project.use.baseURL });
+    const page = await context.newPage();
+    const errors: string[] = [];
+    const note = (text: string) => {
+      errors.push(text);
+      console.log(`[iphone ${id}] ${text}`);
+    };
+    page.on('pageerror', (e) => note(`pageerror: ${e.message}\n${e.stack ?? ''}`));
+    page.on('console', (m) => m.type() === 'error' && note(`console: ${m.text()}`));
+    page.on('crash', () => note('the web process of the browser crashed'));
+    // The scenes of A3 are short (under a second at «fast»): whether the layer showed something is recorded from the
+    // load of the page, not caught by polling.
+    await page.addInitScript(() => {
+      const w = window as unknown as { __sawLayer: boolean };
+      w.__sawLayer = false;
+      new MutationObserver(() => {
+        if (document.querySelector('.fx-layer > *')) w.__sawLayer = true;
+      }).observe(document, { subtree: true, childList: true });
+    });
     await open(page, id, 'fast', extra);
-    await page.waitForFunction(() => document.body.dataset.fxDone === '1', null, { timeout: 30_000 });
+    await waitDone(page, id);
     expect(errors, id).toEqual([]);
     expect(await page.evaluate(() => (window as unknown as { __sawLayer: boolean }).__sawLayer), `${id}: the layer showed the clips`).toBe(true);
     expect(await page.locator('.fx-layer > *').count(), id).toBe(0);
+    await context.close();
   }
 });
 
