@@ -111,6 +111,7 @@ export const CONFIGS: Record<string, Config> = {
   sa: { name: '3а. Манёвр 2а + Меч Тритона в ход врага запрещает перестановку (1 Порох)', off: ['trick:regroup'], redesign: { maneuver: 'free', swordBlock: true } },
   sb: { name: '3б. Манёвр 2а + «Месть» стреляет по диагонали без штрафа после вражеской перестановки', off: ['trick:regroup'], redesign: { maneuver: 'free', revengeShot: true } },
   h2: { name: '4. Корпус всем +2', hull: 2 },
+  h2mb: { name: '4. Корпус всем +2 + манёвр 2б (как сейчас, обе стороны знают)', hull: 2, off: ['trick:regroup'], redesign: { maneuver: 'asNow' } },
   flagRush: { name: 'А2, но сигнал всегда сразу (флаг не бережём для защиты)', rules: BASE_RULES, off: ['flag:always'], redesign: { ...BASE, flag: { jointExtra: 1, pearlTwice: true } } },
 };
 
