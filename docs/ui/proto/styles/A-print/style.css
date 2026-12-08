@@ -363,7 +363,7 @@ b, strong { font-weight: 700; }
 .toast .ico { color: var(--gold); }
 .toast .tb { flex-direction: row; align-items: center; gap: 4px; }
 .toast .tb b { font: 700 28px/1 var(--f-num); color: var(--gold); }
-.toast-hold { bottom: calc(var(--hand-h) + var(--bar-h) + var(--safe-b) - 44px); }
+.toast-hold { bottom: calc(var(--hand-h) + var(--bar-h) + var(--safe-b) + var(--hold-h) + 6px); }
 .toast-scheme { top: calc(var(--safe-t) + var(--head-h) + 2px); }
 .toast.out { opacity: 0; transition: opacity .4s; }
 @keyframes tin { from { transform: translateY(12px); opacity: 0; } }
@@ -457,3 +457,13 @@ b, strong { font-weight: 700; }
 :root[data-size="phone"] .steps .step.round-step { flex-grow: 1; padding: 0 6px 0 3px; font-size: 12px; }
 .steps .step.round-step.now { background: var(--sea-d); }
 :root[data-size="land"] .chip .art { height: 24px; }
+
+/* ---------- fixes after the style review ---------- */
+:root[data-size="phone"] .turn:is(.t-enemy,.t-end,.t-sea) b { font-size: 14px; letter-spacing: 0; }
+:root[data-size="land"] .turn:is(.t-enemy,.t-end,.t-sea) b { font-size: 15px; }
+/* the Company ribbon has a swallow-tail on both ends, the Pirates ribbon is a plain banner with a notch on the left only */
+.rib.enemy { clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%); }
+.rib.mine { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 9px 50%); padding-right: 16px; }
+.turn.t-enemy { clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%); }
+.berth .who { font-size: 12px; }
+:root[data-size="phone"] .turn:is(.t-enemy,.t-end,.t-sea) > .ico { display: none; }

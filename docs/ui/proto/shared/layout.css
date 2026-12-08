@@ -130,7 +130,14 @@ img { display: block; max-width: 100%; }
 /* While a sheet is open the table yields once: hand and holds step aside, the scheme stays fully visible */
 .game[data-sheet]:not([data-sheet="none"]) { grid-template-rows: calc(var(--safe-t) + var(--head-h)) var(--steps-h) var(--scheme-yield, 300px) 0 0 1fr; }
 .game[data-sheet]:not([data-sheet="none"]) .holds, .game[data-sheet]:not([data-sheet="none"]) .hand, .game[data-sheet]:not([data-sheet="none"]) .bar { visibility: hidden; }
-.game[data-sheet]:not([data-sheet="none"]) .berth .acts, .game[data-sheet]:not([data-sheet="none"]) .berth .stats { display: none; }
+.game[data-sheet]:not([data-sheet="none"]) .berth .acts { display: none; }
+/* the table keeps all four stats while a sheet is open; only the card window (long text) takes the stats row back */
+.game[data-sheet]:not([data-sheet="none"]) { --scheme-yield: 336px; }
+.game:is([data-sheet="card"], [data-sheet="seacard"], [data-sheet="sea"]) { --scheme-yield: 300px; }
+.game:is([data-sheet="card"], [data-sheet="seacard"], [data-sheet="sea"]) .berth .stats { display: none; }
+/* a hint that the sheet body scrolls */
+.sheet .body { -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent); mask-image: linear-gradient(#000 calc(100% - 20px), transparent); padding-bottom: 20px; }
+:root[data-quality="low"] .sheet .body { -webkit-mask-image: none; mask-image: none; }
 .game[data-sheet]:not([data-sheet="none"]) .berth .ship { min-height: 0; padding: 6px 8px; }
 .game[data-sheet]:not([data-sheet="none"]) .mid { min-height: 56px; }
 .game[data-sheet]:not([data-sheet="none"]) .sheet { --sheet-max: calc(100dvh - var(--safe-t) - var(--head-h) - var(--steps-h) - var(--scheme-yield, 300px)); height: var(--sheet-max); }

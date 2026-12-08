@@ -142,7 +142,7 @@
 .toast small { font-size: 13px; opacity: .85; }
 .toast .tb { flex-direction: row; align-items: center; gap: 4px; }
 .toast .tb b { font: 700 28px/1 var(--f-num); }
-.toast-hold { bottom: calc(var(--hand-h) + var(--bar-h) + var(--safe-b) - 44px); }
+.toast-hold { bottom: calc(var(--hand-h) + var(--bar-h) + var(--safe-b) + var(--hold-h) + 6px); }
 .toast-scheme { top: calc(var(--safe-t) + var(--head-h) + 2px); }
 .toast.out { opacity: 0; transition: opacity .4s; }
 @keyframes tin { from { transform: translateY(12px); opacity: 0; } }
