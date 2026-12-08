@@ -17,6 +17,7 @@ import {
   type SpendReason,
 } from './state';
 import type { Side, Track } from './types';
+import { hullRoom, noteHullLost, noteSunk } from './rules2';
 
 /**
  * Deals n damage to a track. Damage the track cannot take (it is at its minimum) goes to the Hull
@@ -28,13 +29,17 @@ export function dealDamage(ctx: Ctx, code: string, track: Track, n: number, src:
   const ship = getShip(ctx.s, code);
   if (track === 'crew' && seaKey(ctx) === 'moon') n -= ctx.data.rules.seaMoon;
   if (n <= 0 || ship.sunk || ship.tracks.hull <= 0) return 0;
-  const take = Math.min(n, ship.tracks[track] - TRACK_MIN[track]);
+  // Runs of December 2026, B1: a ship loses at most `hullCap` Hull in one enemy turn (bot games only).
+  const room = hullRoom(ctx.s, ship);
+  let take = Math.min(n, ship.tracks[track] - TRACK_MIN[track]);
+  if (track === 'hull') take = Math.min(take, room);
   ship.tracks[track] -= take;
   let toHull = 0;
   if (track !== 'hull') {
-    toHull = Math.min(n - take, ship.tracks.hull);
+    toHull = Math.min(n - take, ship.tracks.hull, room);
     ship.tracks.hull -= toHull;
   }
+  noteHullLost(ctx.s, ship, track === 'hull' ? take : toHull);
   if (!ctx.s.turn.damaged.includes(code)) ctx.s.turn.damaged.push(code);
   ctx.events.push({ type: 'damage', ship: code, track, amount: take, toHull });
   if (track === 'crew' && src) gainSouls(ctx, src, code);
@@ -140,6 +145,7 @@ export function sinkShip(ctx: Ctx, code: string): void {
   ship.plans = [];
   ship.surfaced = false;
   ctx.events.push({ type: 'sunk', ship: code });
+  noteSunk(ctx.s);
   // «Сердце Дейви Джонса»: when the Endeavour sinks, Jones is free — the Dutchman's Guns and Crew go back to the start (14.6).
   if (shipData(ctx.data, code).abilities.some((a) => a.name === ABILITY.heart)) {
     const dutchman = teamShips(ctx.s, ship.side).find((x) => x.code !== code);
@@ -160,7 +166,7 @@ export function checkGameOver(ctx: Ctx): boolean {
   if (s.winner) return true;
   const sides: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
   const lost =
-    s.variant === 'quick'
+    s.variant === 'quick' || s.redesign?.firstSink
       ? sides.filter((side) => teamShips(s, side).some((x) => x.sunk))
       : sides.filter((side) => aliveShips(s, side).length === 0);
   if (lost.length === 0) return false;

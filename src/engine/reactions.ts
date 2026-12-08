@@ -2,7 +2,7 @@
 // «после Залпа» after its damage. Limits: Sails (7.2, 7.3); Plans of the Black Pearl and the captain of a sunk ship
 // play beyond them (7.5, 14.1, 17.3).
 import { payCardCost, discard, findCard } from './turn';
-import { gainGlory, spendFlag } from './rules2';
+import { captainCan, gainGlory, spendFlag } from './rules2';
 import { cancelCharge } from './volley';
 import { pay } from './damage';
 import {
@@ -87,7 +87,7 @@ function reactionOptions(ctx: Ctx, seat: string, side: Side, window: ReactionWin
   if (ship.submerged || s.turn.noReact.includes(ship.code) || s.turn.noReactTeam) return [];
 
   const captain = holder.sunk;
-  const fromHand = captain ? !s.turn.captainReacted.includes(seat) : (s.turn.reactions[ship.code] ?? 0) < ship.tracks.sails;
+  const fromHand = captain ? captainCan(s, s.turn.captainReacted, seat) : (s.turn.reactions[ship.code] ?? 0) < ship.tracks.sails;
   const options: ReactionOption[] = [];
   const consider = (card: string, fromPlan: boolean) => {
     // A hidden card of a player's view (viewFor): the dry runs of the interface do not know it.

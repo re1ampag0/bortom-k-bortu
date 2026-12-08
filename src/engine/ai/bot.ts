@@ -6,6 +6,7 @@
 // (botAnswer) and resumes the generator with the new state. Numbers below are sim.py's weights for its greedy
 // estimates, not rule numbers: those come from GameData.
 import { coverCost, coverRefusal, legalReactions } from '../reactions';
+import { captainCan, hullRoom } from '../rules2';
 import { createRng, type Rng } from '../rng';
 import {
   ABILITY,
@@ -160,20 +161,30 @@ export class View {
   dmgValue(tgt: ShipState, track: Track, n: number, src: ShipState | null): number {
     if (n <= 0 || tgt.sunk) return 0;
     if (track === 'crew' && this.sea() === 'moon') n -= this.data.rules.seaMoon;
+    // Runs of December 2026: B1 the Hull a ship may still lose this turn; a sinking wins (B1) or leads (B2) the game.
+    const cap = hullRoom(this.s, tgt);
+    const kill = this.killBonus();
     if (track === 'hull') {
       const hull = tgt.tracks.hull;
-      let v = Math.min(n, hull) * (1 + 3.0 / (hull + 1));
-      if (n >= hull) v += 6;
+      const m = Math.min(n, cap);
+      let v = Math.min(m, hull) * (1 + 3.0 / (hull + 1));
+      if (m >= hull) v += kill;
       return v;
     }
     const room = tgt.tracks[track] - TRACK_MIN[track];
     const take = Math.min(n, room);
-    const over = n - take;
+    const over = Math.min(n - take, cap);
     let w = TRACK_W[track];
     if (track === 'crew' && src && hasAbility(this.data, src, ABILITY.eternalService)) w += 0.6;
     let v = take * w + over * (1 + 3.0 / (tgt.tracks.hull + 1));
-    if (over >= tgt.tracks.hull) v += 6;
+    if (over >= tgt.tracks.hull) v += kill;
     return v;
+  }
+
+  /** Value of sinking a ship: 6 (sim.py); more when the first sinking ends the game (B1) or the final round (B2). */
+  killBonus(): number {
+    const r = this.s.redesign;
+    return r?.firstSink ? 30 : r?.finalRound ? 14 : 6;
   }
 
   /** How much the bot wants to keep a card (sim.py AI.keep_value). */
@@ -272,7 +283,7 @@ export class TurnBot extends View {
   }
 
   captainCanPlay(cap: ShipState): boolean {
-    return !this.s.turn.captainPlayed.includes(cap.code);
+    return captainCan(this.s, this.s.turn.captainPlayed, cap.code);
   }
 
   // ---------- Orders and Repairs
@@ -1065,9 +1076,11 @@ function reactValue(
     if (tr === 'hull' && n >= att.tracks.hull) val += 5;
     return val;
   }
+  const room = hullRoom(s, tgt);
   const lethal =
-    v.track === 'hull' ? raw >= tgt.tracks.hull : raw - (tgt.tracks[v.track] - TRACK_MIN[v.track]) >= tgt.tracks.hull;
-  const lethalBonus = lethal ? 4 : 0;
+    v.track === 'hull' ? Math.min(raw, room) >= tgt.tracks.hull : Math.min(raw - (tgt.tracks[v.track] - TRACK_MIN[v.track]), room) >= tgt.tracks.hull;
+  // Runs of December 2026: saving a ship matters more when the first sinking ends the game (B1) or the final round (B2).
+  const lethalBonus = lethal ? (s.redesign?.firstSink ? 20 : s.redesign?.finalRound ? 10 : 4) : 0;
   const diag = v.diagonal && !v.both && !vfx.no_diag && !v.lineNoDiag && !v.seaNoDiag;
   const n = fx.n ?? 0;
   switch (r) {

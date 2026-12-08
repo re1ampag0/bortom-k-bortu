@@ -82,6 +82,12 @@ export const CONFIGS: Record<string, Config> = {
   // ---- Runs of December 2026 (docs/rules-2/runs-2026-12.md). «trick:regroup»: the bots know the trick between the Volleys.
   a0: { name: 'A0. Правила как сейчас, боты знают приём «перестроиться между Залпами»', off: ['trick:regroup'] },
   a: { name: 'A. Строка «Перестроение — только до первого Залпа команды», боты пробуют приём', off: ['trick:regroup'], redesign: { regroupBeforeVolley: true } },
+  b1: { name: 'B1. Бой до первого потопления + предел урона 4 за ход противника', redesign: { firstSink: true, hullCap: 4 } },
+  b1c5: { name: 'B1. Бой до первого потопления + предел урона 5 за ход противника', redesign: { firstSink: true, hullCap: 5 } },
+  b2: { name: 'B2. Финальный раунд после первого потопления', redesign: { finalRound: true } },
+  b4: { name: 'B4. Двойной экипаж', redesign: { doubleCrew: true } },
+  b1b4: { name: 'B1 (предел 4) + B4 Двойной экипаж', redesign: { firstSink: true, hullCap: 4, doubleCrew: true } },
+  b2b4: { name: 'B2 Финальный раунд + B4 Двойной экипаж', redesign: { finalRound: true, doubleCrew: true } },
   flagRush: { name: 'А2, но сигнал всегда сразу (флаг не бережём для защиты)', rules: BASE_RULES, off: ['flag:always'], redesign: { ...BASE, flag: { jointExtra: 1, pearlTwice: true } } },
 };
 

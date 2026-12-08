@@ -1,6 +1,6 @@
 // Round and turn order, drawing, card limits and free actions (RULES.md 4, 5, 7, 8).
 import { addPowder, dealDamage, pay } from './damage';
-import { gainGlory, spendFlag, startTurn2 } from './rules2';
+import { captainCan, finalRoundOver, gainGlory, spendFlag, startTurn2 } from './rules2';
 import { seaAtOnce, swapPlaces } from './sea';
 import {
   ABILITY,
@@ -33,6 +33,8 @@ import type { Side } from './types';
 /** A new round: open the next sea card, then the turn of the first team, the Pirates (RULES.md 4.1–4.4). */
 export function startRound(ctx: Ctx): void {
   const { s, data } = ctx;
+  // Runs of December 2026, B2 «Финальный раунд» (bot games only).
+  if (finalRoundOver(ctx)) return;
   if (s.round >= data.rules.maxRounds) {
     s.winner = 'НИЧЬЯ';
     ctx.events.push({ type: 'gameOver', winner: 'НИЧЬЯ', reason: 'rounds' });
@@ -209,7 +211,7 @@ export function useCardPlay(ctx: Ctx, seat: string, forShip: string): Step[] {
     if (!isCaptain(ctx.s, seat) || allyOf(ctx.s, seat).code !== forShip) {
       throw new RuleError('Играть карты за чужой корабль может только капитан утонувшего корабля');
     }
-    if (turn.captainPlayed.includes(seat)) throw new RuleError('Капитан уже разыграл свою карту в этот ход');
+    if (!captainCan(ctx.s, turn.captainPlayed, seat)) throw new RuleError('Капитан уже разыграл свою карту в этот ход');
     turn.captainPlayed.push(seat);
   }
   const ship = getShip(ctx.s, forShip);

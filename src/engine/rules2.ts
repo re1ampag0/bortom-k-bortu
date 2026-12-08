@@ -1,7 +1,7 @@
 // «Правила 2.0» (docs/rules-2/): team rules of the proposal, for bot games only (scripts/sim-rules2.ts). Each rule works
 // only when GameState.redesign has it; the main game and the site have no `redesign` at all.
 import { useCardPlay } from './turn';
-import { ABILITY, RuleError, aliveShips, getShip, hasAbility, otherSide, pushSteps, shipData, type Ctx, type Step } from './state';
+import { ABILITY, RuleError, aliveShips, getShip, hasAbility, otherSide, pushSteps, shipData, teamShips, type Ctx, type GameState, type ShipState, type Step } from './state';
 import type { Side } from './types';
 
 /** «Флаг эскадры»: is the team's flag raised now. */
@@ -88,4 +88,61 @@ export function teamUlt(ctx: Ctx, side: Side): void {
   }
   ctx.events.push({ type: 'teamUlt', side, ult, strong });
   if (steps.length > 0) pushSteps(s, ...steps);
+}
+
+// ---------- Runs of December 2026 (docs/rules-2/runs-2026-12.md): bot games only.
+
+/** B4 «Двойной экипаж»: how many cards (and Reactions) the captain of a sunk ship plays for the ally in a turn. */
+export function captainMax(s: GameState): number {
+  return s.redesign?.doubleCrew ? 2 : 1;
+}
+
+/** Whether the captain may play one more card (or Reaction) of the list this turn. */
+export function captainCan(s: GameState, list: string[], seat: string): boolean {
+  return list.filter((x) => x === seat).length < captainMax(s);
+}
+
+/** B1: how much more Hull the ship may lose in this turn (Infinity without the cap or in its own turn). */
+export function hullRoom(s: GameState, ship: ShipState): number {
+  const cap = s.redesign?.hullCap;
+  if (!cap || ship.side === s.active) return Infinity;
+  return Math.max(0, cap - (s.turn.hullLost?.[ship.code] ?? 0));
+}
+
+/** B1: counts the Hull the ship lost in this turn. */
+export function noteHullLost(s: GameState, ship: ShipState, n: number): void {
+  if (!s.redesign?.hullCap || n <= 0) return;
+  const lost = (s.turn.hullLost ??= {});
+  lost[ship.code] = (lost[ship.code] ?? 0) + n;
+}
+
+/** B2: the first ship sunk fixes the round; the game ends with the next round. */
+export function noteSunk(s: GameState): void {
+  if (!s.redesign?.finalRound) return;
+  const r2 = (s.r2 ??= {});
+  if (r2.sinkRound === undefined) r2.sinkRound = s.round;
+}
+
+/**
+ * B2 «Финальный раунд»: when the round after the first sinking is over, fewer ships lost wins; equal — the larger sum of
+ * Hull in per cent of the start; equal again — a draw. Returns whether the game ended.
+ */
+export function finalRoundOver(ctx: Ctx): boolean {
+  const { s, data } = ctx;
+  const r = s.r2?.sinkRound;
+  if (!s.redesign?.finalRound || r === undefined || s.round < r + 1) return false;
+  const sides: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
+  const lost = sides.map((side) => teamShips(s, side).filter((x) => x.sunk).length);
+  const hull = sides.map((side) => {
+    const ships = teamShips(s, side);
+    const now = ships.reduce((sum, x) => sum + (x.sunk ? 0 : x.tracks.hull), 0);
+    const start = ships.reduce((sum, x) => sum + shipData(data, x.code).hull, 0);
+    return now / start;
+  });
+  let winner: Side | 'НИЧЬЯ' = 'НИЧЬЯ';
+  if (lost[0] !== lost[1]) winner = lost[0] < lost[1] ? sides[0] : sides[1];
+  else if (Math.abs(hull[0] - hull[1]) > 1e-9) winner = hull[0] > hull[1] ? sides[0] : sides[1];
+  s.winner = winner;
+  ctx.events.push({ type: 'gameOver', winner, reason: 'rounds' });
+  return true;
 }
