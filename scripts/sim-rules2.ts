@@ -104,6 +104,7 @@ export const CONFIGS: Record<string, Config> = {
   d: { name: 'D. Стойки (Атака / Оборона / Манёвр) + Подставить борт', redesign: { stances: true, sideCover: { cost: 1, pearlFree: true, lone: 1 } } },
   // ---- Runs 2 of December 2026 (docs/rules-2/runs-2026-12-2.md). «trick:regroup»: both sides know the manoeuvre.
   l1: { name: '1. Командная Легенда: 3 заряда — слабая (+1 / −1), 5 — полная (+2 / −2)', redesign: { legend2: LEGEND2 } },
+  l2: { name: '1. Командная Легенда, версия 2: Пираты — слабая «нельзя ответить», полная +1 и нельзя ответить; Компания −1 / −2', redesign: { legend2: { ...LEGEND2!, boost: [0, 1] } } },
   ma: { name: '2а. Манёвр между Залпами бесплатно обеим сторонам, раз за ход', off: ['trick:regroup'], redesign: { maneuver: 'free' } },
   mb: { name: '2б. Манёвр: 1 Порох, Пиратам бесплатно с «Жемчужиной» (как сейчас)', off: ['trick:regroup'], redesign: { maneuver: 'asNow' } },
   mc: { name: '2в. Манёвр: 1 Порох обеим сторонам всегда', off: ['trick:regroup'], redesign: { maneuver: 'always' } },
@@ -341,7 +342,13 @@ if (process.argv.includes('--audit')) {
   fs.writeFileSync(`report/rules-2/timing-${key}.json`, JSON.stringify({ cards, legendRound }, null, 1));
 } else {
   const key = arg('config', 'main');
-  const c = CONFIGS[key];
+  let c = CONFIGS[key];
+  // Runs 2, tuning: --legend "boostWeak,boostFull,shieldWeak,shieldFull" overrides the strength of «Командная Легенда».
+  const lg = arg('legend', '');
+  if (c && lg) {
+    const [b1, b2, s1, s2] = lg.split(',').map(Number);
+    c = { ...c, name: `${c.name} [Легенда ${lg}]`, redesign: { ...c.redesign, legend2: { ...LEGEND2!, boost: [b1, b2], shield: [s1, s2] } } };
+  }
   if (!c) {
     console.error(`Нет конфигурации ${key}: ${Object.keys(CONFIGS).join(', ')}`);
     process.exit(1);
