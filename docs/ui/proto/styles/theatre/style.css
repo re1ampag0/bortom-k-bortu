@@ -172,3 +172,12 @@ body { background: var(--cobalt-d); color: var(--ink); font: 500 15px/1.35 var(-
 :root[data-size="land"] .berth .who { top: -12px; padding: 2px 6px; font-size: 10px; }
 .berth .who { top: -12px; padding: 2px 6px; line-height: 1; } .berth .who sub, .berth .who small { line-height: 1; }
 :root[data-size="phone"] .turn:is(.t-enemy,.t-end,.t-sea) > .ico { display: none; }
+
+/* ---------- fixes after the style review ---------- */
+:root[data-size="phone"] .berth .sname { font-size: 12.5px; letter-spacing: 0; }
+:root[data-size="pc"] .berth .sname { font-size: 14px; letter-spacing: 0; line-height: 1.1; }
+:root[data-size="pc"] .berth .ship { padding-top: 16px; }
+/* low quality: one flat sea layer instead of three, no curtain shading */
+:root[data-quality="low"] .bg .w2, :root[data-quality="low"] .bg .w1 { display: none; }
+
+:root[data-size="land"] .bar .end { letter-spacing: .04em; font-size: 16px; }

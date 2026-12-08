@@ -67,6 +67,7 @@ img { display: block; max-width: 100%; }
 .berth .ship { position: relative; display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto auto auto; column-gap: 8px; row-gap: 3px; text-align: left; width: 100%; padding: 12px 8px 8px; min-height: 88px; }
 .berth .token { grid-row: 1 / span 2; width: 52px; height: 40px; object-fit: contain; align-self: center; }
 .berth .sname { grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-size="pc"] .berth .sname { white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.1; }
 .berth .hull { grid-column: 2; display: flex; align-items: center; gap: 6px; }
 .berth .cells { display: flex; gap: 1px; flex: 1 1 auto; min-width: 0; height: 9px; }
 .berth .cells i { flex: 1 1 0; }
@@ -135,10 +136,14 @@ img { display: block; max-width: 100%; }
 .game[data-sheet]:not([data-sheet="none"]) { --scheme-yield: 336px; }
 .game:is([data-sheet="card"], [data-sheet="seacard"], [data-sheet="sea"]) { --scheme-yield: 300px; }
 .game:is([data-sheet="card"], [data-sheet="seacard"], [data-sheet="sea"]) .berth .stats { display: none; }
+/* with a sheet open the middle band is short: the sea card becomes a small label so it never rides over the ships */
+:root[data-size="phone"] .game[data-sheet]:not([data-sheet="none"]) .mid .sea .sea-art { width: 34px; height: 46px; }
+:root[data-size="phone"] .game[data-sheet]:not([data-sheet="none"]) .mid .sea small { display: none; }
+:root[data-size="phone"] .game[data-sheet]:not([data-sheet="none"]) .mid .rose { width: 48px; height: 48px; }
 /* a hint that the sheet body scrolls */
 .sheet .body { -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent); mask-image: linear-gradient(#000 calc(100% - 20px), transparent); padding-bottom: 20px; }
 :root[data-quality="low"] .sheet .body { -webkit-mask-image: none; mask-image: none; }
-.game[data-sheet]:not([data-sheet="none"]) .berth .ship { min-height: 0; padding: 6px 8px; }
+.game[data-sheet]:not([data-sheet="none"]) .berth .ship { min-height: 0; padding: 12px 8px 6px; }
 .game[data-sheet]:not([data-sheet="none"]) .mid { min-height: 56px; }
 .game[data-sheet]:not([data-sheet="none"]) .sheet { --sheet-max: calc(100dvh - var(--safe-t) - var(--head-h) - var(--steps-h) - var(--scheme-yield, 300px)); height: var(--sheet-max); }
 .game[data-sheet="rules"]:not([data-sheet="none"]) .sheet { --sheet-max: 100dvh; height: 100dvh; padding-top: var(--safe-t); }
