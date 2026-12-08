@@ -6,7 +6,7 @@
 // prototype next to them are taken by hand at each stage (docs/progress/a5-legends-sea.md), not here.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
-import { clickMisses, expectResult, open, playing, readCover, watchCover } from './fx-scene';
+import { clickMisses, expectResult, open, playing, readCover, waitDone, watchCover } from './fx-scene';
 
 const SHOTS = 'e2e-shots/a5-legends-sea';
 /** The longest a label may cover a part of a plank: the short mark at a number lasts 700 ms (MARK_MS). */
@@ -273,7 +273,7 @@ test('the four Legends play in Safari without errors @iphone', async ({ page }) 
   for (const l of LEGENDS) {
     scene = l.scene;
     await open(page, scene, 'fast');
-    await page.waitForFunction(() => document.body.dataset.fxDone === '1', null, { timeout: 30_000 });
+    await waitDone(page, scene);
     expect(errors, scene).toEqual([]);
     expect(await page.evaluate(() => (window as unknown as { __sawSeal: boolean }).__sawSeal), `${scene}: the layer showed the entrance`).toBe(true);
     expect(await page.locator('.fx-layer > *').count(), scene).toBe(0);

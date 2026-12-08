@@ -6,7 +6,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { Track } from '../src/engine/types';
-import { clickMisses, expectResult, finalOf, open, playing } from './fx-scene';
+import { clickMisses, expectResult, finalOf, open, playing, waitDone } from './fx-scene';
 
 const SHOTS = 'e2e-shots/a3';
 const TIMES = `${SHOTS}/times.json`;
@@ -178,7 +178,7 @@ test('the scenes of the ships in motion play in Safari without errors @iphone', 
   for (const [id, extra] of [['regroup', ''], ['sword', ''], ['dive', ''], ['surface', '&only=surfaced'], ['guns', ''], ['heart', '']]) {
     scene = id;
     await open(page, id, 'fast', extra);
-    await page.waitForFunction(() => document.body.dataset.fxDone === '1', null, { timeout: 30_000 });
+    await waitDone(page, id);
     expect(errors, id).toEqual([]);
     expect(await page.evaluate(() => (window as unknown as { __sawLayer: boolean }).__sawLayer), `${id}: the layer showed the clips`).toBe(true);
     expect(await page.locator('.fx-layer > *').count(), id).toBe(0);
