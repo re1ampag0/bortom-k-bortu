@@ -190,6 +190,7 @@
   `fx-motion` «guns»: Target crashed (см. «CI: почему краснел e2e»).
 - `E2E_WEBKIT=1 npx playwright test e2e/fx-motion.spec.ts -g "ships in motion play in Safari" --project=iphone` после
   правки — 3 из 3.
+- CI в PR #102 (0b2b765): build и e2e зелёные — 211 из 211 (40,6 мин), iPhone `fx-motion` прошёл за 41 с.
 
 ### Шероховатости (на решение автора)
 1. **Пушка на телефоне в первые секунды партии** стоит выше, чем потом: надпись «Трюм Пиратов» и бочонки лежат на
