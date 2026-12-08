@@ -6,7 +6,7 @@
 // (botAnswer) and resumes the generator with the new state. Numbers below are sim.py's weights for its greedy
 // estimates, not rule numbers: those come from GameData.
 import { coverCost, coverRefusal, legalReactions } from '../reactions';
-import { captainCan, hullRoom } from '../rules2';
+import { captainCan, holdDamage, holdRefusal, hullRoom, sideCoverCost, sideCoverRefusal } from '../rules2';
 import { createRng, type Rng } from '../rng';
 import {
   ABILITY,
@@ -279,7 +279,10 @@ export class TurnBot extends View {
 
   playsLeft(ship: ShipState): number {
     const t = this.s.turn;
-    return (t.limit[ship.code] ?? 0) - (t.played[ship.code] ?? 0);
+    let limit = t.limit[ship.code] ?? 0;
+    // Runs of December 2026, C: extra card plays do not stack above the starting Crew + 1.
+    if (this.s.redesign?.crewMove) limit = Math.min(limit, shipData(this.data, ship.code).crew + 1);
+    return limit - (t.played[ship.code] ?? 0);
   }
 
   captainCanPlay(cap: ShipState): boolean {
@@ -548,6 +551,10 @@ export class TurnBot extends View {
     const opts = allowCharge ? this.chargeOptions(s) : [{ card: null, plan: false, holder: null }];
     const turn = this.s.turn;
     const storm = turn.reduceAll.reduce((sum, t) => sum + t.n, 0);
+    // Runs of December 2026: «Наводка» 2 (C) and the stances (D) as the engine counts them (volley.ts aim).
+    const mine = this.s.r2?.stance?.[this.side];
+    const theirs = this.s.r2?.stance?.[this.enemy];
+    const spot2 = this.s.redesign?.spot2 && !turn.spotUsed && turn.spotter !== s.code ? turn.spot : null;
     for (const { card, plan, holder } of opts) {
       const c = card ? this.card(card) : null;
       const fx: Fx = c ? planFx(c.fx, plan) : {};
@@ -566,15 +573,19 @@ export class TurnBot extends View {
       }
       for (const e of es) {
         const track = fx.track ?? 'hull';
-        const noDiag = fx.no_diag || turn.noDiag || sea === 'maelstrom';
+        const noDiag = fx.no_diag || turn.noDiag || sea === 'maelstrom' || theirs === 'manoeuvre' || spot2 === e.code;
         let d = s.tracks.guns + (fx.dmg ?? 0) + paid + extra + turn.volleyBonus + (turn.marks[e.code] ?? 0);
+        if (spot2 === e.code) d += 1;
+        if (theirs === 'attack') d += 1;
         if (e.pos !== s.pos && !noDiag) d -= 1;
         if (e.pos === s.pos && sea === 'clear') d += this.data.rules.seaClear;
         if (sea === 'storm') d -= this.data.rules.seaStorm;
         if (fx.if_fire && e.fires) d += fx.if_fire;
         if (fx.if_damaged && turn.damaged.includes(e.code)) d += fx.if_damaged;
         if (s.surfaced) d += this.data.rules.surfaceBonus;
-        if (turn.firstTarget === e.code && turn.firstShooter !== s.code && !turn.jointUsed) d += this.data.rules.jointBonus;
+        if (turn.firstTarget === e.code && turn.firstShooter !== s.code && !turn.jointUsed && mine !== 'defence') {
+          d += this.data.rules.jointBonus + (mine === 'attack' ? 1 : 0);
+        }
         d += storm;
         let v = this.dmgValue(e, track, d, s);
         if (fx.fire && e.fires < this.data.rules.maxFires) v += 1.5;
@@ -604,6 +615,10 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     bot.s = r.state;
     return !r.error;
   }
+
+  // Runs of December 2026, the draw step: «Перебросить матросов» (C), the stance (D).
+  yield* crewMove();
+  yield* stance();
 
   // Souls (sim.py AI.souls).
   const dutch = bot.alive(side).find((x) => hasAbility(data, x, ABILITY.eternalService));
@@ -641,8 +656,10 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     if (bot.winner) return;
     if (bot.ship(code).sunk) continue;
     if (yield* maybeDive(code)) continue;
+    if (yield* maybeHold(code)) continue;
     yield* doVolley(code, false);
     yield* midRegroup();
+    yield* midSword();
   }
   if (!bot.winner) yield* heart();
   if (!bot.winner) {
@@ -670,8 +687,116 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     if ((t.tracks.hull > est && t.tracks.hull <= est + rule.jointExtra + 1) || safe || off.has('flag:always')) yield* act({ type: 'signal', side });
   }
 
+  /**
+   * Runs of December 2026, C «Перебросить матросов»: a sailor goes from a ship with spare card plays to the ally that has
+   * more good cards than plays.
+   */
+  function* crewMove(): Generator<Action, void, BotFeedback> {
+    if (!bot.s.redesign?.crewMove) return;
+    const al = bot.alive(side);
+    if (al.length !== 2) return;
+    const powder = bot.powder(side);
+    const demand = (x: ShipState) => {
+      let n = 0;
+      let charges = 0;
+      for (const code of [...x.hand, ...x.plans]) {
+        const c = bot.card(code);
+        if (c.type === 'ЗАРЯД') charges++;
+        else if ((c.type === 'ПРИКАЗ' || c.type === 'РЕМОНТ') && c.cost <= powder && bot.cardScore(x, c, 'main')[0] - c.cost * bot.pv() >= 0.6) n++;
+      }
+      return n + Math.min(1, charges);
+    };
+    for (const [a, b] of [[al[0], al[1]], [al[1], al[0]]]) {
+      const spare = bot.playsLeft(a) - demand(a);
+      const need = demand(b) - bot.playsLeft(b);
+      if (spare >= 1 && need >= 1 && a.tracks.crew >= 2 && b.tracks.crew <= startValue(data, b.code, 'crew')) {
+        yield* act({ type: 'crewMove', from: a.code, to: b.code });
+        return;
+      }
+    }
+  }
+
+  /** D «Стойки»: placeholder, see stanceChoice. */
+  function* stance(): Generator<Action, void, BotFeedback> {
+    if (!bot.s.redesign?.stances) return;
+    const choice = stanceChoice(bot, side);
+    if (choice) yield* act({ type: 'stance', side, stance: choice });
+  }
+
+  /**
+   * Runs of December 2026, C «Держать залп»: a ship that has no kill and only a diagonal shot keeps its Volley for the
+   * enemy turn when a ship of the team is in danger.
+   */
+  function* maybeHold(code: string): Generator<Action, boolean, BotFeedback> {
+    if (!bot.s.redesign?.holdFire) return false;
+    const s = bot.ship(code);
+    if (s.sunk || s.submerged || s.parley || s.adrift || s.tracks.guns <= 0 || s.tracks.sails < 2 || bot.volleyed(s)) return false;
+    if (bot.powder(side) < 1) return false;
+    const es = bot.enemies();
+    if (es.length === 0 || es.some((e) => e.pos === s.pos)) return false;
+    const t = bot.s.turn;
+    const kill = es.some((e) => {
+      const joint = t.firstTarget === e.code && !t.jointUsed ? data.rules.jointBonus : 0;
+      return s.tracks.guns - 1 + joint >= e.tracks.hull;
+    });
+    if (kill) return false;
+    const threat = Math.max(0, ...bot.alive(bot.enemy).map((e) => e.tracks.guns)) + 2;
+    if (!bot.alive(side).some((x) => x.tracks.hull <= threat)) return false;
+    return yield* act({ type: 'hold', ship: code });
+  }
+
+  /** Runs of December 2026, C «Меч режет пары»: after the first Volley the next shooter gets the first target opposite. */
+  function* midSword(): Generator<Action, void, BotFeedback> {
+    if (!bot.s.redesign?.swordPairs || off.has('sword') || bot.winner) return;
+    const t = bot.s.turn;
+    const m = bot.alive(side).find((x) => hasAbility(data, x, ABILITY.sword));
+    if (!m || t.swordUsed || t.firstTarget === null || t.noDiag || bot.sea() === 'maelstrom') return;
+    const target = bot.ship(t.firstTarget);
+    if (target.sunk || target.submerged) return;
+    const next = bot.alive(side).find((x) => !bot.volleyed(x) && x.tracks.guns > 0 && !x.submerged && !x.parley);
+    if (!next || next.pos === target.pos) return;
+    if (bot.alive(bot.enemy).some((x) => x.blockaded)) return;
+    const cost = shipData(data, next.code).volleyCost;
+    if (bot.powder(side) < data.rules.swordCost + cost + bot.reactReserve()) return;
+    // Only when the +1 of the place opposite may sink the target (as the Sword of sim.py: «killSoon»).
+    const joint = !t.jointUsed && t.firstShooter !== next.code ? data.rules.jointBonus : 0;
+    const opposite = next.tracks.guns + joint;
+    if (opposite < target.tracks.hull || opposite - 1 >= target.tracks.hull) return;
+    yield* act({ type: 'sword', ship: m.code });
+  }
+
+  /**
+   * Runs of December 2026, C «Наводка» 2: the ship opposite a target marks it when one ally Volley with +1 and no diagonal
+   * penalty is worth more than the joint volley of both (it saves a Volley's Powder).
+   */
+  function* spot2(): Generator<Action, void, BotFeedback> {
+    if (bot.s.turn.spot) return;
+    const al = bot.alive(side).filter((x) => !x.submerged && !x.adrift && !bot.volleyed(x) && x.tracks.guns > 0 && !x.parley);
+    if (al.length < 2) return;
+    const powder = bot.powder(side);
+    let best: { gain: number; w: ShipState; t: ShipState } | null = null;
+    for (const w of al) {
+      const a = al.find((x) => x.code !== w.code)!;
+      const t = bot.enemies().find((e) => e.pos === w.pos);
+      if (!t) continue;
+      const costA = shipData(data, a.code).volleyCost;
+      const costW = shipData(data, w.code).volleyCost;
+      if (powder < costA) continue;
+      const aDiag = a.tracks.guns - (a.pos !== t.pos ? 1 : 0);
+      const vSpot = bot.dmgValue(t, 'hull', a.tracks.guns + 1, a) - costA * bot.pv();
+      const vJoint =
+        powder >= costA + costW
+          ? bot.dmgValue(t, 'hull', w.tracks.guns + aDiag + data.rules.jointBonus, a) - (costA + costW) * bot.pv()
+          : bot.dmgValue(t, 'hull', Math.max(w.tracks.guns, aDiag), a) - costA * bot.pv();
+      const gain = vSpot - vJoint;
+      if (gain > 0.2 && (!best || gain > best.gain)) best = { gain, w, t };
+    }
+    if (best) yield* act({ type: 'spot', ship: best.w.code, target: best.t.code });
+  }
+
   /** «Правила 2.0» «Наводка»: a weak ship (no Guns, no Powder for two Volleys, or 1 damage) marks the ally's target. */
   function* spot(): Generator<Action, void, BotFeedback> {
+    if (bot.s.redesign?.spot2) return yield* spot2();
     if (!bot.s.redesign?.spot || bot.s.turn.spot) return;
     const al = bot.alive(side).filter((x) => !x.submerged && !bot.volleyed(x));
     if (al.length < 2) return;
@@ -739,6 +864,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     const al = bot.alive(side);
     const sea = bot.sea();
     if (bot.s.redesign?.noRegroup || bot.s.redesign?.cover) return;
+    if (bot.s.redesign?.sideCover && bot.sea() !== 'wind' && !(bot.s.r2?.stance?.[side] === 'manoeuvre' && !bot.s.turn.maneuverUsed)) return;
     if (al.length !== 2 || sea === 'calm' || bot.s.turn.regrouped || al.some((x) => x.blockaded)) return;
     if (sea === 'reefs') return;
     const free = bot.alive(side).some((x) => hasAbility(data, x, ABILITY.fasterThanWind)) || sea === 'wind';
@@ -759,7 +885,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
 
   function* sword(): Generator<Action, void, BotFeedback> {
     const m = bot.alive(side).find((x) => hasAbility(data, x, ABILITY.sword));
-    if (!m || off.has('sword') || bot.s.turn.swordUsed || m.tracks.guns === 0) return;
+    if (!m || off.has('sword') || bot.s.turn.swordUsed || m.tracks.guns === 0 || bot.s.redesign?.swordPairs) return;
     const es = bot.enemies();
     const volleyCost = shipData(data, m.code).volleyCost;
     if (es.length === 0 || bot.powder(side) < data.rules.swordCost + volleyCost + bot.reactReserve()) return;
@@ -957,7 +1083,13 @@ export function botAnswer(state: GameState, data: GameData, mem: BotMemory): Act
         mem.window = key;
         mem.reactionsInWindow = 0;
       }
-      const cover = bestCover(view);
+      // Runs of December 2026, C «Держать залп»: fire back at once.
+      if (state.redesign?.holdFire) {
+        const ctx = view.ctx;
+        const seat = p.waiting.find((x) => !holdRefusal(ctx, x) && holdDamage(ctx, x) > 0);
+        if (seat) return { type: 'holdShot', seat };
+      }
+      const cover = state.redesign?.sideCover ? bestSideCover(view) : bestCover(view);
       if (cover) return { type: 'cover', seat: cover };
       const best = mem.reactionsInWindow < MAX_REACTIONS ? bestReaction(view) : null;
       if (best) {
@@ -1013,6 +1145,38 @@ function bestCover(view: View): string | null {
     if (val - thr > 0 && (!best || val - thr > best.score)) best = { score: val - thr, seat };
   }
   return best?.seat ?? null;
+}
+
+/**
+ * Runs of December 2026, C «Подставить борт»: the seat whose ship takes the declared Volley by changing places, or null.
+ * Two ships: worth it when the Volley hurts the target much more than the ship that steps in; a lone ship: when −1 saves it.
+ */
+function bestSideCover(view: View): string | null {
+  const p = view.s.pending;
+  const v = view.s.volley;
+  if (p?.kind !== 'reactions' || !v) return null;
+  const ctx = view.ctx;
+  const tgt = view.s.ships[v.target];
+  const shooter = view.s.ships[v.shooter];
+  const dmg = Math.max(0, volleyTerms(ctx, v).reduce((sum, t) => sum + t.n, 0));
+  let best: { score: number; seat: string } | null = null;
+  for (const seat of p.waiting) {
+    if (sideCoverRefusal(ctx, seat)) continue;
+    const sub = view.s.ships[seat];
+    const lone = view.alive(sub.side).length === 1;
+    const cost = sideCoverCost(ctx, sub.side, lone);
+    const val = lone
+      ? view.dmgValue(tgt, v.track, dmg, shooter) - view.dmgValue(tgt, v.track, dmg - 1, shooter)
+      : view.dmgValue(tgt, v.track, dmg, shooter) - view.dmgValue(sub, v.track, dmg, shooter);
+    const thr = 1.2 + 1.1 * cost + (view.powder(p.side) - cost < 1 && cost ? 0.3 : 0);
+    if (val - thr > 0 && (!best || val - thr > best.score)) best = { score: val - thr, seat };
+  }
+  return best?.seat ?? null;
+}
+
+/** D «Стойки»: placeholder until the stance heuristic is written. */
+export function stanceChoice(_bot: View, _side: Side): 'attack' | 'defence' | 'manoeuvre' | null {
+  return null;
 }
 
 /** The best Reaction of the defending team now, or null (sim.py Game.react: value minus a threshold). */

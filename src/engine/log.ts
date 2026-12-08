@@ -203,6 +203,28 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         break;
       case 'glory':
         break;
+      // Runs of December 2026 (bot games only).
+      case 'sideCovered':
+        push(`${name(e.seat)} подставляет борт: Залп попадёт в него.`, 'action');
+        break;
+      case 'crewMoved':
+        push(`Матрос переходит с ${name(e.from)} на ${name(e.to)}.`, 'action');
+        break;
+      case 'held':
+        push(`${name(e.ship)} держит залп.`, 'action');
+        break;
+      case 'holdFired':
+        push(`${name(e.ship)} отвечает по ${name(e.target)}: ${e.damage}.`, 'action');
+        break;
+      case 'stanceSet':
+        push(`${SIDE_NAME[e.side]}: стойка «${{ attack: 'Атака', defence: 'Оборона', manoeuvre: 'Манёвр' }[e.stance]}».`, 'action');
+        break;
+      case 'adrift':
+        push(`${name(e.ship)} получает пробоину и дрейфует.`);
+        break;
+      case 'pumped':
+        push(`С ${name(e.ship)} откачали воду.`, 'action');
+        break;
       case 'covered':
         push(`${name(e.seat)} прикрывает союзника: Залп по ${name(e.target)} попадёт в него.`, 'action');
         break;

@@ -1,6 +1,6 @@
 // Round and turn order, drawing, card limits and free actions (RULES.md 4, 5, 7, 8).
 import { addPowder, dealDamage, pay } from './damage';
-import { captainCan, finalRoundOver, gainGlory, spendFlag, startTurn2 } from './rules2';
+import { captainCan, cardLimit, finalRoundOver, gainGlory, spendFlag, startTurn2 } from './rules2';
 import { seaAtOnce, swapPlaces } from './sea';
 import {
   ABILITY,
@@ -193,7 +193,7 @@ export function discard(ctx: Ctx, card: string): void {
 export function useCardPlay(ctx: Ctx, seat: string, forShip: string): Step[] {
   const { turn } = ctx.s;
   if (seat === forShip) {
-    if (turn.played[forShip] >= turn.limit[forShip]) {
+    if (turn.played[forShip] >= cardLimit(ctx, forShip)) {
       throw new RuleError(`${shipName(ctx.data, forShip)} уже разыграл ${turn.limit[forShip]} карт(ы) — это лимит Команды`);
     }
     turn.played[forShip]++;
@@ -263,6 +263,7 @@ export function sell(ctx: Ctx, seat: string, card: string): void {
 export function passCard(ctx: Ctx, seat: string, card: string): void {
   const holder = requireSeat(ctx, seat);
   if (ctx.s.redesign?.allyCards) throw new RuleError('В этом варианте карту не передают, а играют на союзника');
+  if (ctx.s.redesign?.crewMove) throw new RuleError('В этом варианте вместо «Передать карту» — «Перебросить матросов»');
   if (ctx.s.turn.passed.includes(seat)) throw new RuleError('Передать карту можно один раз за ход');
   takeCard(holder.hand, card, 'Этой карты нет на руке');
   const ally = allyOf(ctx.s, seat);
@@ -282,8 +283,10 @@ export function regroup(ctx: Ctx, side: Side): void {
   const refusal = regroupRefusal(ctx, side);
   if (refusal) throw new RuleError(refusal);
   const ships = aliveShips(s, side);
+  const maneuver = s.r2?.stance?.[side] === 'manoeuvre' && !s.turn.maneuverUsed;
   const free =
-    seaKey(ctx) === 'wind' || teamShips(s, side).some((x) => hasAbility(data, x, ABILITY.fasterThanWind));
+    maneuver || seaKey(ctx) === 'wind' || teamShips(s, side).some((x) => hasAbility(data, x, ABILITY.fasterThanWind));
+  if (maneuver) s.turn.maneuverUsed = true;
   if (!free) pay(ctx, side, data.rules.regroupCost, 'regroup');
   s.turn.regrouped = true;
   ctx.events.push({ type: 'regrouped', side, ships: ships.map((x) => x.code) });
@@ -294,6 +297,10 @@ export function regroup(ctx: Ctx, side: Side): void {
 export function regroupRefusal(ctx: Ctx, side: Side): string | null {
   const { s } = ctx;
   if (s.redesign?.noRegroup || s.redesign?.cover) return 'В этом варианте нет Перестроения';
+  // Runs of December 2026, C: «Подставить борт» replaces the Regroup in the own turn (except «Попутный ветер»);
+  // D «Манёвр»: one free change of places.
+  const maneuver = s.r2?.stance?.[side] === 'manoeuvre' && !s.turn.maneuverUsed;
+  if (s.redesign?.sideCover && seaKey(ctx) !== 'wind' && !maneuver) return 'В этом варианте Перестроения в свой ход нет';
   if (s.turn.regrouped) return 'Перестроение — один раз за ход';
   // Runs of December 2026, A: no Regroup between the team's Volleys (the trick «перестроиться между Залпами»).
   if (s.redesign?.regroupBeforeVolley && (s.turn.firstTarget !== null || s.turn.heartUsed || Object.values(s.turn.volleys).some((n) => n > 0))) {

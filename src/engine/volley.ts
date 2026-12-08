@@ -200,10 +200,20 @@ function aim(ctx: Ctx, v: VolleyState, code: string): void {
   v.cancelled = false;
   v.crewCancelled = false;
   // «Правила 2.0» (bot games only): «Наводка» of the ally, «Сомкнуть строй» of the target's team.
-  if (s.turn.spot === code && s.turn.spotter !== v.shooter) {
+  if (s.turn.spot === code && s.turn.spotter !== v.shooter && !s.redesign?.spot2) {
     v.lineNoDiag = true;
     v.noReact = true;
   }
+  // Runs of December 2026, C «Наводка» 2: one ally Volley at the target — no diagonal penalty, +1, Reactions allowed.
+  if (s.redesign?.spot2 && s.turn.spot === code && s.turn.spotter !== v.shooter && !s.turn.spotUsed && !v.both) {
+    s.turn.spotUsed = true;
+    v.lineNoDiag = true;
+    v.adjust.push({ what: 'Наводка', n: 1, src: { kind: 'flags' } });
+  }
+  // Runs of December 2026, D «Стойки» of the target's team: Атака — Volleys at it +1; Манёвр — no diagonal penalty.
+  const stance = s.r2?.stance?.[target.side];
+  if (stance === 'attack') v.adjust.push({ what: 'Атака', n: 1, src: { kind: 'flags' } });
+  if (stance === 'manoeuvre') v.lineNoDiag = true;
   const shield = s.teams[target.side].shield ?? 0;
   if (shield) v.adjust.push({ what: 'Сомкнуть строй', n: -shield, src: { kind: 'reaction', card: 'shield' } });
   setJoint(ctx, v);
@@ -228,7 +238,9 @@ function aim(ctx: Ctx, v: VolleyState, code: string): void {
  */
 function setJoint(ctx: Ctx, v: VolleyState): void {
   const { turn } = ctx.s;
-  v.joint = !v.both && !turn.jointUsed && turn.firstTarget === v.target && turn.firstShooter !== v.shooter;
+  // D «Оборона»: no joint volley in the own turn.
+  const defence = ctx.s.r2?.stance?.[getShip(ctx.s, v.shooter).side] === 'defence';
+  v.joint = !v.both && !defence && !turn.jointUsed && turn.firstTarget === v.target && turn.firstShooter !== v.shooter;
   if (v.joint) turn.jointUsed = true;
 }
 
@@ -250,7 +262,8 @@ export function volleyTerms(ctx: Ctx, v: VolleyState): Term[] {
   if (fx.if_fire && v.ifFire) terms.push({ what: name, n: fx.if_fire, src: charge });
   if (fx.if_damaged && v.ifDamaged) terms.push({ what: name, n: fx.if_damaged, src: charge });
   const signal = ctx.s.turn.signal ? (ctx.s.redesign?.flag?.jointExtra ?? 0) : 0;
-  if (v.joint) terms.push({ what: 'совместный залп', n: data.rules.jointBonus + signal, src: { kind: 'joint', ally: ctx.s.turn.firstShooter! } });
+  const attack = ctx.s.r2?.stance?.[getShip(ctx.s, v.shooter).side] === 'attack' ? 1 : 0;
+  if (v.joint) terms.push({ what: 'совместный залп', n: data.rules.jointBonus + signal + attack, src: { kind: 'joint', ally: ctx.s.turn.firstShooter! } });
   if (v.storm) terms.push({ what: 'Буря', n: -v.storm, src: { kind: 'sea', card: ctx.s.sea!.current! } });
   if (v.clear) terms.push({ what: 'Ясное небо', n: v.clear, src: { kind: 'clear' } });
   if (v.surfaced) terms.push({ what: 'всплытие', n: v.surfaced, src: { kind: 'surface' } });

@@ -2,7 +2,7 @@
 // «после Залпа» after its damage. Limits: Sails (7.2, 7.3); Plans of the Black Pearl and the captain of a sunk ship
 // play beyond them (7.5, 14.1, 17.3).
 import { payCardCost, discard, findCard } from './turn';
-import { captainCan, gainGlory, spendFlag } from './rules2';
+import { captainCan, gainGlory, holdRefusal, reactLimit, sideCover, sideCoverRefusal, spendFlag } from './rules2';
 import { cancelCharge } from './volley';
 import { pay } from './damage';
 import {
@@ -47,7 +47,13 @@ export function openWindow(ctx: Ctx, window: ReactionWindow, subject: Subject): 
   if (!side) return;
   const seats = seatsOf(ctx.s, side)
     .map((x) => x.code)
-    .filter((seat) => reactionOptions(ctx, seat, side, window, subject).length > 0 || !coverRefusal(ctx, seat, window, subject));
+    .filter(
+      (seat) =>
+        reactionOptions(ctx, seat, side, window, subject).length > 0 ||
+        !coverRefusal(ctx, seat, window, subject) ||
+        // Runs of December 2026: «Держать залп» (the window is pending only after it opens, see holdWanted).
+        holdWanted(ctx, seat, side, window, subject),
+    );
   if (seats.length === 0 && !ctx.s.pauseEmptyWindows) return;
   ctx.s.pending = { kind: 'reactions', window, subject, side, waiting: seats };
   ctx.events.push({ type: 'windowOpened', window, side, seats });
@@ -87,7 +93,7 @@ function reactionOptions(ctx: Ctx, seat: string, side: Side, window: ReactionWin
   if (ship.submerged || s.turn.noReact.includes(ship.code) || s.turn.noReactTeam) return [];
 
   const captain = holder.sunk;
-  const fromHand = captain ? captainCan(s, s.turn.captainReacted, seat) : (s.turn.reactions[ship.code] ?? 0) < ship.tracks.sails;
+  const fromHand = captain ? captainCan(s, s.turn.captainReacted, seat) : (s.turn.reactions[ship.code] ?? 0) < reactLimit(s, ship);
   const options: ReactionOption[] = [];
   const consider = (card: string, fromPlan: boolean) => {
     // A hidden card of a player's view (viewFor): the dry runs of the interface do not know it.
@@ -293,6 +299,8 @@ export function closeWindow(ctx: Ctx): void {
  */
 export function coverRefusal(ctx: Ctx, seat: string, window: ReactionWindow, subject: Subject): string | null {
   const { s } = ctx;
+  // Runs of December 2026, C: «Подставить борт» answers with the same action.
+  if (s.redesign?.sideCover) return window === 'before' && subject === 'volley' && s.pending?.kind === 'reactions' ? sideCoverRefusal(ctx, seat) : sideCoverPreview(ctx, seat, window, subject);
   const rule = s.redesign?.cover;
   if (!rule) return 'В этом варианте нет «Прикрыть союзника»';
   if (window !== 'before' || subject !== 'volley' || !s.volley) return 'Прикрыть можно только от объявленного Залпа';
@@ -303,7 +311,7 @@ export function coverRefusal(ctx: Ctx, seat: string, window: ReactionWindow, sub
   // «Правила 2.0»: «Плечом к плечу» — a Reaction of the covering ship instead of «once a turn»; «Флаг эскадры» — the flag.
   if (s.redesign?.coverBySails) {
     if (s.turn.noReact.includes(ship.code) || s.turn.noReactTeam) return 'Реакции сейчас запрещены';
-    if ((s.turn.reactions[ship.code] ?? 0) >= ship.tracks.sails) return 'Реакций больше, чем Парусов, не сыграть';
+    if ((s.turn.reactions[ship.code] ?? 0) >= reactLimit(s, ship)) return 'Реакций больше, чем Парусов, не сыграть';
   } else if (s.turn.covered) return 'Прикрыть союзника — один раз за ход противника';
   if (s.redesign?.flag && !s.teams[ship.side].flag) return 'Флаг эскадры уже спущен';
   if (s.teams[ship.side].powder < coverCost(ctx, ship.side)) return 'Не хватает Пороха';
@@ -321,6 +329,7 @@ export function cover(ctx: Ctx, seat: string): void {
   const { s } = ctx;
   const pending = requirePending(s, 'reactions');
   if (!pending.waiting.includes(seat)) throw new RuleError('Этот игрок сейчас не может прикрыть союзника');
+  if (s.redesign?.sideCover) return sideCover(ctx, seat);
   const refusal = coverRefusal(ctx, seat, pending.window, pending.subject);
   if (refusal) throw new RuleError(refusal);
   const ship = getShip(s, seat);
@@ -347,4 +356,28 @@ export function noReaction(ctx: Ctx, seat: string): void {
   pending.waiting = pending.waiting.filter((x) => x !== seat);
   ctx.events.push({ type: 'noReaction', seat });
   if (pending.waiting.length === 0) ctx.s.pending = null;
+}
+
+/**
+ * Runs of December 2026: whether the seat could use «Подставить борт» or «Держать залп» in a window about to open. The
+ * refusals read the pending window, so the check runs with a stand-in pending decision.
+ */
+function withWindow<T>(ctx: Ctx, side: Side, window: ReactionWindow, subject: Subject, f: () => T): T {
+  const saved = ctx.s.pending;
+  ctx.s.pending = { kind: 'reactions', window, subject, side, waiting: [] };
+  try {
+    return f();
+  } finally {
+    ctx.s.pending = saved;
+  }
+}
+
+function sideCoverPreview(ctx: Ctx, seat: string, window: ReactionWindow, subject: Subject): string | null {
+  const side = getShip(ctx.s, seat).side;
+  return withWindow(ctx, side, window, subject, () => sideCoverRefusal(ctx, seat));
+}
+
+function holdWanted(ctx: Ctx, seat: string, side: Side, window: ReactionWindow, subject: Subject): boolean {
+  if (!ctx.s.redesign?.holdFire) return false;
+  return withWindow(ctx, side, window, subject, () => !holdRefusal(ctx, seat));
 }

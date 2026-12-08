@@ -277,6 +277,28 @@ function record(data: GameData, stats: Record<Side, SideStats>, before: GameStat
       case 'swapped':
         count(e.side, `swap:${e.reason}`);
         break;
+      // Runs of December 2026 (docs/rules-2/runs-2026-12.md).
+      case 'sideCovered':
+        count(sideOf(e.seat), e.lone ? 'team:sideCoverLone' : 'team:sideCover');
+        break;
+      case 'crewMoved':
+        count(sideOf(e.from), 'team:crewMove');
+        break;
+      case 'held':
+        count(sideOf(e.ship), 'team:hold');
+        break;
+      case 'holdFired':
+        count(sideOf(e.ship), 'team:holdShot');
+        break;
+      case 'stanceSet':
+        count(e.side, `team:stance:${e.stance}`);
+        break;
+      case 'adrift':
+        count(sideOf(e.ship), 'team:adrift');
+        break;
+      case 'pumped':
+        count(sideOf(e.ship), `team:pump:${e.by}`);
+        break;
       case 'fireOut':
         count(sideOf(e.seat), 'firesOut');
         break;

@@ -3,6 +3,7 @@
 // «Греческий огонь» is the Fire of the cards; «Сердце Дейви Джонса» is in volley.ts and damage.ts (Jones is free);
 // Souls for Crew damage are in damage.ts.
 import { pay, restore } from './damage';
+import { shipData } from './state';
 import { swapPlaces } from './sea';
 import {
   ABILITY,
@@ -70,6 +71,17 @@ export function sword(ctx: Ctx, code: string): void {
   const { s, data } = ctx;
   const ship = abilityShip(ctx, code, ABILITY.sword);
   if (s.turn.swordUsed) throw new RuleError('Меч Тритона — раз в ход');
+  if (s.redesign?.swordPairs) {
+    // Runs of December 2026, C «Меч режет пары»: after the team's first Volley; one Reaction less in the next enemy turn.
+    if (s.turn.firstTarget === null) throw new RuleError('Меч режет пары — после первого Залпа команды');
+    if (aliveShips(s, otherSide(ship.side)).some((x) => x.blockaded)) throw new RuleError('Вражеский корабль под «Блокадой» не меняется местами');
+    pay(ctx, ship.side, data.rules.swordCost, 'ability');
+    s.turn.swordUsed = true;
+    (s.r2 ??= {}).swordTired = code;
+    ctx.events.push({ type: 'sword', ship: code });
+    swapPlaces(ctx, otherSide(ship.side), 'sword');
+    return;
+  }
   if (s.redesign?.sword2) {
     // «Правила 2.0»: the team's Volleys have no diagonal penalty this turn; nobody changes places.
     pay(ctx, ship.side, data.rules.swordCost, 'ability');
@@ -91,6 +103,8 @@ export function treasury(ctx: Ctx, code: string): void {
   const { s, data } = ctx;
   const ship = abilityShip(ctx, code, ABILITY.treasury);
   if (s.turn.treasuryUsed) throw new RuleError('Казна Компании — раз в ход');
+  // Runs of December 2026, C: extra card plays do not stack above the starting Crew + 1.
+  if (s.redesign?.crewMove && s.turn.limit[code] >= shipData(data, code).crew + 1) throw new RuleError('Лишние карты не складываются');
   pay(ctx, ship.side, data.rules.treasuryCost, 'ability');
   s.turn.treasuryUsed = true;
   s.turn.limit[code] += data.rules.treasuryPlays;

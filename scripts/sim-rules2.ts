@@ -63,6 +63,9 @@ const BASE: Redesign = { sword2: true, pearlCover: 2, cover: { cost: 1, reduce: 
 const BASE_RULES = { treasuryCost: 1 };
 const GLORY: Redesign['glory'] = { need: 3, max: 5, ult: { ПИРАТЫ: 'blackFlag', КОМПАНИЯ: 'closeRanks' } };
 
+/** Runs of December 2026, C: the bundle «Ноль компонентов» (docs/rules-2/team-variants.md, section 4). */
+const ZERO: Redesign = { sideCover: { cost: 1, pearlFree: true, lone: 1 }, crewMove: true, spot2: true, swordPairs: true, armadaRound: 2 };
+
 /** Variants of «Правила 2.0» (docs/rules-2/variants.md). */
 export const CONFIGS: Record<string, Config> = {
   main: { name: 'Основная игра (как на сайте)' },
@@ -88,6 +91,9 @@ export const CONFIGS: Record<string, Config> = {
   b4: { name: 'B4. Двойной экипаж', redesign: { doubleCrew: true } },
   b1b4: { name: 'B1 (предел 4) + B4 Двойной экипаж', redesign: { firstSink: true, hullCap: 4, doubleCrew: true } },
   b2b4: { name: 'B2 Финальный раунд + B4 Двойной экипаж', redesign: { finalRound: true, doubleCrew: true } },
+  c: { name: 'C. «Ноль компонентов»: Подставить борт + Матросы + Наводка + Меч режет пары + Казна за 1 + Армада слабее в 1-м раунде', rules: { treasuryCost: 1 }, redesign: ZERO },
+  cHold: { name: 'C. «Ноль компонентов» с «Держать залп» вместо Наводки', rules: { treasuryCost: 1 }, redesign: { ...ZERO, spot2: false, holdFire: true } },
+  cFair: { name: 'C. «Ноль компонентов» (с Наводкой), Армада как сейчас, Компания начинает с 3 Пороха', rules: { treasuryCost: 1 }, econ: { second_start: 3 }, redesign: { ...ZERO, armadaRound: undefined } },
   flagRush: { name: 'А2, но сигнал всегда сразу (флаг не бережём для защиты)', rules: BASE_RULES, off: ['flag:always'], redesign: { ...BASE, flag: { jointExtra: 1, pearlTwice: true } } },
 };
 

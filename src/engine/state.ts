@@ -444,6 +444,11 @@ export type Action =
   | { type: 'signal'; side: Side }
   | { type: 'spot'; ship: string; target: string }
   | { type: 'teamUlt'; side: Side }
+  /** Runs of December 2026 (bot games only): «Перебросить матросов», «Держать залп» and its shot, the team's stance. */
+  | { type: 'crewMove'; from: string; to: string }
+  | { type: 'hold'; ship: string }
+  | { type: 'holdShot'; seat: string }
+  | { type: 'stance'; side: Side; stance: Stance }
   | { type: 'extinguish'; seat: string; card: string }
   | { type: 'dive'; ship: string }
   | { type: 'sword'; ship: string }
@@ -502,6 +507,13 @@ export type GameEvent =
   | { type: 'spotted'; ship: string; target: string }
   | { type: 'teamUlt'; side: Side; ult: TeamUlt; strong: boolean }
   | { type: 'glory'; side: Side; glory: number }
+  | { type: 'sideCovered'; seat: string; target: string; lone: boolean }
+  | { type: 'crewMoved'; from: string; to: string }
+  | { type: 'held'; ship: string }
+  | { type: 'holdFired'; ship: string; target: string; damage: number }
+  | { type: 'stanceSet'; side: Side; stance: Stance }
+  | { type: 'adrift'; ship: string }
+  | { type: 'pumped'; ship: string; by: 'card' | 'powder' }
   | { type: 'swapped'; side: Side; reason: SwapReason; ships: string[] }
   | { type: 'hit'; ship: string; target: string; damage: number; track: Track; terms: Term[] }
   | { type: 'volleyCancelled'; ship: string; target: string }
