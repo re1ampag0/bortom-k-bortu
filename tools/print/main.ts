@@ -3,6 +3,7 @@
 //                 [--draft-art] [--back-shift-x mm] [--back-shift-y mm] [--no-samples] [--check] [--check-pdf] [--board a|b]
 //                 [--counters board|strip|none] [--tokens old|new] [--test-set]
 //   --test-set: only the parts of the test set without card backs (test-set.ts) and out/print/test/; the full build writes it too
+//   the full build also writes the course pack out/print/pnp/ and out/print/Bortom-k-bortu-PnP.zip (pnp.ts)
 // Writes out/print/*.pdf and the sample pictures out/print/obrazcy/. See tools/print/README.md.
 import path from 'node:path';
 import fs from 'node:fs';
@@ -12,6 +13,7 @@ import { makeIcons } from './icons';
 import { pruneArt } from './art';
 import { cardParts } from './parts/cards';
 import { TEST_ONE, TEST_PARTS, TEST_TWO, buildTestSet } from './test-set';
+import { PNP_NAME, buildPnp } from './pnp';
 
 const args = process.argv.slice(2);
 const opt = (name: string, def: string) => { const i = args.indexOf(name); return i < 0 ? def : args[i + 1]; };
@@ -72,6 +74,8 @@ if (!opts.only) {
 }
 // the one-sided test set from the PDFs just written (the full build and --test-set)
 if (!opts.only || has('--test-set')) { const t = await buildTestSet(); console.log(`test/${TEST_TWO} — ${t.two} листов с двух сторон, test/${TEST_ONE} — ${t.one} листов с одной стороны`); }
+// the course pack (pnp.ts): the printed files in one folder and one zip, with the README — the full build only
+if (!opts.only) { const p = await buildPnp(); console.log(`pnp/${PNP_NAME}/ — ${p.all} листов (${p.thick} плотных, ${p.plain} обычных)${p.zip ? `, ${path.basename(p.zip)} — ${(fs.statSync(p.zip).size / 1048576).toFixed(1)} МБ` : ', zip не найден — без архива'}`); }
 if (opts.check && !(await (await import('./check')).checkLayout(ctx))) process.exitCode = 1;
 await browser.close();
 if (opts.checkPdf && !(await (await import('./check')).checkPdf())) process.exitCode = 1;

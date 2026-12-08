@@ -15,6 +15,9 @@
 - `--backs 1|2|3` — вариант рубашек.
 - `--draft` — картинки карт 160 dpi, быстро; `--no-art` — без картинок; `--draft-art` — брать и черновые сцены.
 - `--back-shift-x/-y <мм>` — сдвиг рубашек (для разработчика; пользователю — готовые файлы `05b-rubashki-<буква>.pdf`).
+- Полная сборка пишет и комплект для курса (`pnp.ts`): папку `out/print/pnp/Bortom-k-bortu-PnP/` (файлы для печати,
+  пробный лист, `PECHAT.txt`, `zapas/` — 05a и все 05b, `00-PROCHITAJ-PERVYM.txt` из `text/PnP-README.txt` с числом листов
+  из PDF) и архив `out/print/Bortom-k-bortu-PnP.zip` (без сжатия; он же — на сайте в `print/`).
 - `--check` — проверка вёрстки в браузере (`report/print/check.json`); `--check-pdf` — проверка PDF через poppler.
 
 ## Печать
