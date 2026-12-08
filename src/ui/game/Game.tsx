@@ -273,7 +273,8 @@ export function Game({
   // a game that starts now (not one loaded half-way): its clock starts at 0
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const freshGame = useMemo(() => (local ? local.actions.length === 0 : s.round === 1), [clockId]);
-  const playMs = usePlayClock(clockId, freshGame, !s.winner);
+  // on one device a game with no action yet is new even when its seed was played before (a seed typed again)
+  const playMs = usePlayClock(clockId, freshGame, !s.winner, !!local && freshGame);
   const [netRecord, setNetRecord] = useState<MatchRecord | null>(null);
   useEffect(() => {
     if (net && s.winner) net.requestRecord(setNetRecord);
