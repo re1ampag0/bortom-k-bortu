@@ -100,6 +100,7 @@ img { display: block; max-width: 100%; }
 .chip .art { height: 40px; width: 100%; object-fit: cover; object-position: 50% 35%; flex: 0 0 auto; }
 .chip .cost { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; display: grid; place-items: center; }
 .chip .nm { padding: 4px 3px 0; line-height: 1.1; hyphens: manual; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.chip .nm, .chip .bg-line, .chip .tband, .chip .text { flex: 0 0 auto; } :root[data-size="pc"] .chip .text { -webkit-line-clamp: 2 !important; } :root[data-size="pc"] .chip .art { flex: 0 1 auto; min-height: 56px; }
 .chip .bg-line { padding: 2px 5px 5px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-top: auto; }
 .chip.sel { transform: translateY(-10px); }
 .chip.dim { opacity: .45; }

@@ -8,3 +8,10 @@
   --f-head: 'Alegreya SC', Georgia, serif; --f-body: 'Alegreya', Georgia, serif; --f-num: 'Old Standard TT', Georgia, serif;
   --focus: #ffd98a;
 }
+/* semantic tokens for shared/components.css */
+:root {
+  --c-text: var(--text); --c-text-2: var(--text-2); --c-text-3: #a99f8c; --c-line: rgba(243,234,216,.26); --c-card: rgba(26,31,43,.9); --c-card-solid: #1a1f2b;
+  --c-accent: var(--flame); --c-accent-text: #1a0e02; --c-accent-strong: var(--flame-l); --c-mine: var(--flame); --c-enemy: var(--moon-d); --c-enemy-text: var(--moon-l);
+  --c-sea: #8fd6de; --c-good: #8fd99a; --c-track: var(--flame); --c-memo: #0b0d12; --c-memo-text: var(--text); --c-win: var(--flame-l); --c-star: var(--flame-l);
+  --r: 10px; --r-btn: 22px;
+}
