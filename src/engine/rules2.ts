@@ -1,8 +1,9 @@
 // «Правила 2.0» (docs/rules-2/): team rules of the proposal, for bot games only (scripts/sim-rules2.ts). Each rule works
 // only when GameState.redesign has it; the main game and the site have no `redesign` at all.
-import { useCardPlay } from './turn';
+import { discard, useCardPlay } from './turn';
+import { sinkShip } from './damage';
 import { swapPlaces } from './sea';
-import { ABILITY, RuleError, aliveShips, getShip, hasAbility, otherSide, pushSteps, requirePending, seaKey, shipData, teamShips, type Ctx, type GameState, type ShipState, type Step } from './state';
+import { ABILITY, RuleError, aliveShips, cardByCode, getShip, hasAbility, otherSide, pushSteps, requirePending, seaKey, shipData, teamShips, type Ctx, type GameState, type ShipState, type Step } from './state';
 import type { Side } from './types';
 
 /** «Флаг эскадры»: is the team's flag raised now. */
@@ -333,4 +334,40 @@ export function setStance(ctx: Ctx, side: Side, stance: 'attack' | 'defence' | '
   const r2 = (s.r2 ??= {});
   r2.stance = { ...r2.stance, [side]: stance };
   ctx.events.push({ type: 'stanceSet', side, stance });
+}
+
+/**
+ * B3 «Пробоина», at the start of the team's turn: each ship adrift sinks unless the ally afloat pumps the water out —
+ * once a game per ship, with a Repair card from its hand (a card play of this turn) or 2 Powder; the ship gets Hull 2.
+ * In bot games the choice is made here: always pump when possible, a Repair card first (it saves Powder).
+ */
+export function breachStep(ctx: Ctx, side: Side): void {
+  const { s, data } = ctx;
+  const r2 = (s.r2 ??= {});
+  for (const ship of aliveShips(s, side).filter((x) => x.adrift)) {
+    const ally = aliveShips(s, side).find((x) => x.code !== ship.code && !x.adrift);
+    if (!ally || (r2.pumped ?? []).includes(ship.code)) {
+      sinkShip(ctx, ship.code);
+      continue;
+    }
+    const repair = ally.hand.filter((c) => cardByCode(data, c).type === 'РЕМОНТ').sort((a, b) => cardByCode(data, a).v - cardByCode(data, b).v)[0];
+    let by: 'card' | 'powder';
+    if (repair) {
+      ally.hand.splice(ally.hand.indexOf(repair), 1);
+      discard(ctx, repair);
+      (s.turn.pumpPlayed ??= []).push(ally.code);
+      by = 'card';
+    } else if (s.teams[side].powder >= 2) {
+      s.teams[side].powder -= 2;
+      ctx.events.push({ type: 'powderSpent', side, amount: 2, reason: 'card' });
+      by = 'powder';
+    } else {
+      sinkShip(ctx, ship.code);
+      continue;
+    }
+    ship.adrift = false;
+    ship.tracks.hull = Math.min(2, shipData(data, ship.code).hull);
+    r2.pumped = [...(r2.pumped ?? []), ship.code];
+    ctx.events.push({ type: 'pumped', ship: ship.code, by });
+  }
 }

@@ -211,6 +211,8 @@ export interface TurnState {
   hullLost?: Record<string, number>;
   /** D «Манёвр»: the free change of places used. */
   maneuverUsed?: boolean;
+  /** B3: allies that spent a card play of this turn on pumping out water. */
+  pumpPlayed?: string[];
 }
 
 /** One addend of a Volley's damage, e.g. { what: 'Пушки', n: 3, src: { kind: 'guns' } }. */
@@ -361,6 +363,8 @@ type StepKind =
   | { k: 'fire'; ship: string }
   | { k: 'surface'; side: Side }
   | { k: 'turnReady'; side: Side }
+  /** B3 «Пробоина»: ships adrift sink unless the ally pumps the water out. */
+  | { k: 'breach'; side: Side }
   | { k: 'damage'; ship: string; track: Track; n: number; src: string | null }
   | { k: 'addFire'; ship: string; n: number }
   | { k: 'sink'; ship: string }

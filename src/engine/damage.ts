@@ -71,6 +71,19 @@ export function sinkOrJack(ctx: Ctx, code: string): void {
     ctx.s.pending = { kind: 'jack', ship: code };
     return;
   }
+  sinkOrDrift(ctx, code);
+}
+
+/** B3 «Пробоина» (bot games only): at Hull 0 the ship drifts instead of sinking; otherwise it sinks. */
+export function sinkOrDrift(ctx: Ctx, code: string): void {
+  const ship = getShip(ctx.s, code);
+  if (ctx.s.redesign?.breach && !ship.adrift && !ship.sunk) {
+    ship.adrift = true;
+    ship.tracks.hull = 0;
+    ship.submerged = false;
+    ctx.events.push({ type: 'adrift', ship: code });
+    return;
+  }
   sinkShip(ctx, code);
 }
 
@@ -137,6 +150,7 @@ export function sinkShip(ctx: Ctx, code: string): void {
   const ship = getShip(ctx.s, code);
   if (ship.sunk) return;
   ship.sunk = true;
+  ship.adrift = false;
   ship.tracks.hull = 0;
   ship.fires = 0;
   ship.submerged = false;

@@ -1,6 +1,6 @@
 // The Volley and Charges (RULES.md 10, 18.11), the extra Volley of «Сердце Дейви Джонса» (14.6).
 // Order: declare (pay, Charge) → Reactions «до урона» → damage → the Charge's Fire → Reactions «после Залпа».
-import { addFire, dealDamage, pay } from './damage';
+import { addFire, dealDamage, pay, sinkShip } from './damage';
 import {
   ABILITY,
   RuleError,
@@ -55,6 +55,7 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
   const name = shipName(data, shooter.code);
   if (shooter.sunk) throw new RuleError(`${name} утонул и не стреляет`);
   if (shooter.submerged) throw new RuleError(`${name} под водой и не стреляет`);
+  if (shooter.adrift) throw new RuleError(`${name} дрейфует с пробоиной и не стреляет`);
   if (s.turn.dived.includes(shooter.code)) throw new RuleError(`${name} ушёл под воду вместо Залпа`);
   // «Право на переговоры» forbids every Volley, extra ones too (18.15, Q15).
   if (shooter.parley) throw new RuleError(`${name} не может давать Залпы: «Право на переговоры»`);
@@ -312,6 +313,12 @@ export function volleyStep(ctx: Ctx, step: Step): void {
       if (!v.both && s.turn.firstTarget === null) {
         s.turn.firstTarget = v.target;
         s.turn.firstShooter = v.shooter;
+      }
+      // Runs of December 2026, B3 «Пробоина»: any Volley that hits a ship adrift sinks it.
+      if (getShip(s, v.target).adrift) {
+        ctx.events.push({ type: 'hit', ship: v.shooter, target: v.target, damage: 0, track: v.track, terms: volleyTerms(ctx, v) });
+        sinkShip(ctx, v.target);
+        return;
       }
       // «Зомби-офицеры», «Морская пехота»: no Crew damage, together with what would go to the Hull (11.6).
       const damage = v.crewCancelled && v.track === 'crew' ? 0 : volleyDamage(ctx, v);

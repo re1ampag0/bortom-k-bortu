@@ -37,6 +37,7 @@ export function dive(ctx: Ctx, code: string): void {
   const ship = abilityShip(ctx, code, ABILITY.dive);
   const name = shipName(ctx.data, code);
   if (ship.submerged || s.turn.dived.includes(code)) throw new RuleError(`${name} уже под водой`);
+  if (ship.adrift) throw new RuleError(`${name} дрейфует с пробоиной`);
   if ((s.turn.volleys[code] ?? 0) > 0 || (s.turn.heartUsed && isHeartShip(ctx, ship))) {
     throw new RuleError(`${name} уже дал Залп в этот ход`);
   }

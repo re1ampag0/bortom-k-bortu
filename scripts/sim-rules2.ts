@@ -94,6 +94,9 @@ export const CONFIGS: Record<string, Config> = {
   c: { name: 'C. «Ноль компонентов»: Подставить борт + Матросы + Наводка + Меч режет пары + Казна за 1 + Армада слабее в 1-м раунде', rules: { treasuryCost: 1 }, redesign: ZERO },
   cHold: { name: 'C. «Ноль компонентов» с «Держать залп» вместо Наводки', rules: { treasuryCost: 1 }, redesign: { ...ZERO, spot2: false, holdFire: true } },
   cFair: { name: 'C. «Ноль компонентов» (с Наводкой), Армада как сейчас, Компания начинает с 3 Пороха', rules: { treasuryCost: 1 }, econ: { second_start: 3 }, redesign: { ...ZERO, armadaRound: undefined } },
+  b3: { name: 'B3. Пробоина', redesign: { breach: true } },
+  b3b2: { name: 'B3 Пробоина + B2 Финальный раунд', redesign: { breach: true, finalRound: true } },
+  d: { name: 'D. Стойки (Атака / Оборона / Манёвр) + Подставить борт', redesign: { stances: true, sideCover: { cost: 1, pearlFree: true, lone: 1 } } },
   flagRush: { name: 'А2, но сигнал всегда сразу (флаг не бережём для защиты)', rules: BASE_RULES, off: ['flag:always'], redesign: { ...BASE, flag: { jointExtra: 1, pearlTwice: true } } },
 };
 

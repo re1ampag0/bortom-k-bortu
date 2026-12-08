@@ -1,7 +1,7 @@
 // Legends (RULES.md 15): they lie open next to the board and are played once for their cost.
 // Orders («Корабль в бутылке», «Армада Компании», «Кракен») are cards against the enemy team: the enemy may answer
 // with Reactions «на Залп или карту» before the effect (9.7, 12.2). «Это не Залп»: no Volley modifiers apply.
-import { pay, sinkShip } from './damage';
+import { pay, sinkOrDrift } from './damage';
 import {
   RuleError,
   aliveShips,
@@ -75,7 +75,7 @@ export function jack(ctx: Ctx, play: boolean): void {
   const ship = getShip(s, code);
   s.pending = null;
   if (!play) {
-    sinkShip(ctx, code);
+    sinkOrDrift(ctx, code);
     return;
   }
   pay(ctx, ship.side, cardByCode(data, `${code}-Л`).cost, 'reaction');

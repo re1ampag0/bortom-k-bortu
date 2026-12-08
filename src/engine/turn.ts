@@ -84,7 +84,9 @@ export function startTurn(ctx: Ctx, side: Side): void {
 
   const ships = aliveShips(s, side);
   const key = seaKey(ctx);
-  const steps: Step[] = ships.filter((x) => x.fires > 0).map((x) => ({ k: 'fire', ship: x.code }) as Step);
+  // Runs of December 2026, B3 «Пробоина»: first the ships adrift sink or are pumped out.
+  const steps: Step[] = s.redesign?.breach && ships.some((x) => x.adrift) ? [{ k: 'breach', side }] : [];
+  steps.push(...ships.filter((x) => x.fires > 0).map((x) => ({ k: 'fire', ship: x.code }) as Step));
   steps.push({ k: 'surface', side });
   if (key === 'wave') {
     steps.push({ k: 'seaEffect', key });
@@ -109,8 +111,9 @@ export function turnReady(ctx: Ctx, side: Side): void {
   for (const seat of seatsOf(s, side)) drawUp(ctx, seat.code);
   const fleet = seaKey(ctx) === 'fleet' ? ctx.data.rules.seaFleet : 0;
   for (const ship of aliveShips(s, side)) {
-    s.turn.limit[ship.code] = ship.tracks.crew + fleet;
-    s.turn.played[ship.code] = 0;
+    // B3: a ship adrift plays 1 card; a card spent on pumping counts for the ally.
+    s.turn.limit[ship.code] = ship.adrift ? 1 : ship.tracks.crew + fleet;
+    s.turn.played[ship.code] = s.turn.pumpPlayed?.includes(ship.code) ? 1 : 0;
     s.turn.volleys[ship.code] = 0;
   }
 }

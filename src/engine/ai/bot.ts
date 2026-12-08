@@ -292,7 +292,8 @@ export class TurnBot extends View {
   // ---------- Orders and Repairs
 
   opTarget(s: ShipState, scope: string, track: Track, n: number): [Target, number] {
-    let es = this.enemies();
+    // B3: cards do not hurt a ship adrift, only a Volley sinks it.
+    let es = this.enemies().filter((e) => !e.adrift);
     if (scope === 'opposite') es = es.filter((e) => e.pos === s.pos);
     const best = maxBy(es, (e) => this.dmgValue(e, track, n, s));
     return best ? [best, this.dmgValue(best, track, n, s)] : [null, 0];
@@ -587,7 +588,8 @@ export class TurnBot extends View {
           d += this.data.rules.jointBonus + (mine === 'attack' ? 1 : 0);
         }
         d += storm;
-        let v = this.dmgValue(e, track, d, s);
+        // B3 «Пробоина»: any Volley sinks a ship adrift.
+        let v = e.adrift ? 10 : this.dmgValue(e, track, d, s);
         if (fx.fire && e.fires < this.data.rules.maxFires) v += 1.5;
         if (fx.no_react) v += 0.6;
         if (c) v -= (cost + paid) * this.pv() + (!plan ? 0.5 : 0.9);
@@ -719,7 +721,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
   /** D «Стойки»: placeholder, see stanceChoice. */
   function* stance(): Generator<Action, void, BotFeedback> {
     if (!bot.s.redesign?.stances) return;
-    const choice = stanceChoice(bot, side);
+    const choice = stanceChoice(bot, side, off);
     if (choice) yield* act({ type: 'stance', side, stance: choice });
   }
 
@@ -860,11 +862,28 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     yield* act({ type: 'regroup', side });
   }
 
+  function regroupBlocked(): boolean {
+    const al = bot.alive(side);
+    const sea = bot.sea();
+    return al.length !== 2 || sea === 'calm' || sea === 'reefs' || bot.s.turn.regrouped || al.some((x) => x.blockaded || x.tracks.sails === 0);
+  }
+
   function* regroup(): Generator<Action, void, BotFeedback> {
     const al = bot.alive(side);
     const sea = bot.sea();
     if (bot.s.redesign?.noRegroup || bot.s.redesign?.cover) return;
-    if (bot.s.redesign?.sideCover && bot.sea() !== 'wind' && !(bot.s.r2?.stance?.[side] === 'manoeuvre' && !bot.s.turn.maneuverUsed)) return;
+    const maneuver = bot.s.r2?.stance?.[side] === 'manoeuvre' && !bot.s.turn.maneuverUsed;
+    if (bot.s.redesign?.sideCover && bot.sea() !== 'wind' && !maneuver) return;
+    // D «Манёвр»: the free swap puts the stronger shooter opposite the weakest enemy.
+    if (maneuver) {
+      const shooters = bot.alive(side).filter((x) => x.tracks.guns > 0 && !x.submerged);
+      const es = bot.enemies();
+      if (shooters.length === 2 && es.length > 0 && !regroupBlocked()) {
+        const weakest = minBy(es, (e) => e.tracks.hull)!;
+        if (maxBy(shooters, (x) => x.tracks.guns)!.pos !== weakest.pos) yield* act({ type: 'regroup', side });
+      }
+      return;
+    }
     if (al.length !== 2 || sea === 'calm' || bot.s.turn.regrouped || al.some((x) => x.blockaded)) return;
     if (sea === 'reefs') return;
     const free = bot.alive(side).some((x) => hasAbility(data, x, ABILITY.fasterThanWind)) || sea === 'wind';
@@ -1174,9 +1193,32 @@ function bestSideCover(view: View): string | null {
   return best?.seat ?? null;
 }
 
-/** D «Стойки»: placeholder until the stance heuristic is written. */
-export function stanceChoice(_bot: View, _side: Side): 'attack' | 'defence' | 'manoeuvre' | null {
-  return null;
+/**
+ * Runs of December 2026, D «Стойки»: Атака when the two Volleys may sink the weakest enemy; Оборона when a ship of ours
+ * may sink in the enemy turn; Манёвр when a swap puts the stronger shooter opposite the weakest enemy; else Атака with
+ * two ships that can fire and Powder for both, Оборона otherwise.
+ */
+export function stanceChoice(view: View, side: Side, off: BotOff = NO_OFF): 'attack' | 'defence' | 'manoeuvre' {
+  const { data } = view;
+  const enemy = otherSide(side);
+  const al = view.alive(side).filter((x) => !x.adrift);
+  const shooters = al.filter((x) => x.tracks.guns > 0 && !x.submerged && !x.parley);
+  const es = view.alive(enemy).filter((x) => !x.submerged);
+  const powder = view.powder(side);
+  if (es.length === 0 || shooters.length === 0) return 'defence';
+  const weakest = minBy(es, (e) => e.tracks.hull)!;
+  const two = shooters.length === 2 && powder >= 2;
+  const dmg = shooters.reduce((sum, x) => sum + x.tracks.guns - (x.pos !== weakest.pos ? 1 : 0), 0) + (two ? data.rules.jointBonus + 1 : 0);
+  if (two && dmg >= weakest.tracks.hull) return 'attack';
+  // Оборона only when a ship may sink and «Подставить борт» would cost Powder (the Pirates with the Pearl afloat cover
+  // for free anyway, and Оборона would only take their joint volley away).
+  const threat = view.alive(enemy).reduce((sum, e) => sum + e.tracks.guns, 0) + 1;
+  const paidCover = !!view.s.redesign?.sideCover && al.length === 2 && sideCoverCost(view.ctx, side, false) > 0;
+  // «stance:noDefence:<side>» (diagnostics of scripts/sim-rules2.ts): the side never takes Оборона.
+  if (al.some((x) => x.tracks.hull <= threat) && paidCover && !off.has(`stance:noDefence:${side}`)) return 'defence';
+  const strong = maxBy(shooters, (x) => x.tracks.guns)!;
+  if (shooters.length === 2 && strong.pos !== weakest.pos) return 'manoeuvre';
+  return two ? 'attack' : 'defence';
 }
 
 /** The best Reaction of the defending team now, or null (sim.py Game.react: value minus a threshold). */
