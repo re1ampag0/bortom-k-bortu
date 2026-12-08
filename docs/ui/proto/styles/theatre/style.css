@@ -90,3 +90,84 @@ body { background: var(--cobalt-d); color: var(--ink); font: 500 15px/1.35 var(-
 :root[data-quality="low"] { --cut: none; }
 :root[data-quality="low"] .bg .wave, :root[data-quality="low"] .bg .valance { filter: none; }
 :root[data-quality="low"] .chip, :root[data-quality="low"] .berth .ship, :root[data-quality="low"] .memo, :root[data-quality="low"] .log { box-shadow: 0 3px 0 rgba(20,14,40,.35); }
+
+/* ---------- fixes after the search review ---------- */
+.turn b { font-size: 16px; letter-spacing: .08em; white-space: nowrap; }
+:root[data-size="pc"] .turn b { font-size: 20px; letter-spacing: .16em; }
+:root[data-size="phone"] .berth .sname { font-size: 13px; letter-spacing: .02em; }
+:root[data-size="pc"] .chip .nm { font: 800 16px/1.1 var(--f-body); text-transform: none; }
+.seadeck { color: var(--ink); } .seadeck b { color: var(--ink); }
+.bg .valance { position: absolute; }
+.s-foot .regroup { height: 40px; }
+
+/* ---------- sheets: a playbill rising from below the stage ---------- */
+.sheet { background: var(--card) url(../../assets/tiles/board.webp) 0 0 / 256px; color: var(--ink); border-top: 6px solid var(--red); border-radius: 0; }
+.sheet::before { content: ""; position: absolute; left: 0; right: 0; top: -12px; height: 6px; background: radial-gradient(circle at 50% 0, var(--red) 5px, transparent 6px) 0 0 / 14px 6px repeat-x; }
+.sheet::after { content: ""; position: absolute; left: 12px; right: 12px; top: 6px; height: 2px; background: var(--gold); pointer-events: none; }
+.sheet .grip .handle { background: var(--ink-3); }
+.sheet .grip .title { font: 700 16px/1.1 var(--f-show); letter-spacing: .1em; text-transform: uppercase; color: var(--red); }
+.acts-row button { font: 700 15px/1 var(--f-show); letter-spacing: .06em; text-transform: uppercase; }
+.acts-row button.main { box-shadow: 0 3px 0 var(--red-d), inset 0 0 0 2px var(--gold); }
+.acts-row button.ghost { background: var(--card); box-shadow: 0 3px 0 rgba(31,26,46,.3), inset 0 0 0 1.5px var(--ink-3); }
+:root[data-size="pc"] .sheet { border: 0; box-shadow: none; filter: drop-shadow(0 6px 0 rgba(20,14,40,.35)); border-top: 6px solid var(--red); }
+:root[data-size="pc"] .sheet::before { display: none; }
+:root[data-size="land"] .sheet { border-top: 0; border-left: 6px solid var(--red); }
+.toast { color: #fff; background: var(--ink); box-shadow: 0 0 0 2px var(--gold), 0 4px 0 2px rgba(20,14,40,.5); }
+.toast .ico, .toast .tb b { color: var(--gold); }
+.turnmemo { box-shadow: inset 0 0 0 2px var(--gold); } .turnmemo h3 { color: var(--gold); } .turnmemo li .ico { color: var(--gold); }
+.shot { background: var(--ink); box-shadow: 0 0 0 2px var(--card); }
+[data-aiming="1"] .berth.aimable .ship, .berth.attacker .ship { outline: 4px solid var(--red); outline-offset: 3px; animation: bob 1s ease-in-out infinite alternate; }
+.berth.under-fire .ship { outline: 4px dashed var(--red); outline-offset: 3px; }
+@keyframes bob { to { transform: translateY(-3px) rotate(-.6deg); } }
+[data-aiming="1"] .lines .opp, [data-turn="enemy"] .lines .opp { stroke: var(--red); stroke-width: 3; stroke-dasharray: none; opacity: 1; }
+[data-turn="enemy"] .bg .sky { background: linear-gradient(#cfd8e6, #b4c0d4 40%, #a3b0c6 60%); }
+[data-turn="enemy"] .bg .valance { filter: brightness(.8); }
+.hold .sockets i.new { box-shadow: 0 0 0 3px var(--red), 0 2px 0 rgba(31,26,46,.35); }
+.mid .sea.empty { background: transparent; border: 3px dashed #2a9aa8; filter: none; color: var(--ink); }
+.mid .sea.empty b { color: var(--ink); }
+.steps .step.round-step.now { background: #1d6a76; }
+.berth.sunk .token { opacity: .9; }
+.cw-explain .dt-big { color: var(--red); }
+
+/* ---------- menu & lobby: the proscenium ---------- */
+.page .bg-a { background: var(--card) url(../../assets/tiles/board.webp) 0 0 / 256px; }
+.page .bg .valance { height: 96px; }
+.page .bg .wave { height: 30%; } .page .bg .w1 { top: 58%; } .page .bg .w2 { top: 66%; } .page .bg .w3 { top: 76%; height: 40%; }
+.page .bg .wings { background: repeating-linear-gradient(90deg, #8e1f12 0 10px, #c8321e 10px 22px, #a8281a 22px 30px) left / 7% 100% no-repeat, repeating-linear-gradient(90deg, #8e1f12 0 10px, #c8321e 10px 22px, #a8281a 22px 30px) right / 7% 100% no-repeat; }
+:root[data-size="phone"] .page .bg .wings { background-size: 14px 100%, 14px 100%; }
+.page.menu { padding-top: calc(var(--safe-t) + 70px); }
+.m-title { background: var(--card); padding: 16px 12px 14px; filter: var(--cut); border-top: 6px solid var(--red); }
+.m-k { color: var(--red); font-family: var(--f-show); }
+.m-title h1 { font: 700 40px/1 var(--f-show); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+:root[data-size="phone"] .m-title h1 { font-size: 34px; }
+.m-ships img { mix-blend-mode: multiply; }
+.m-ships { background: var(--card); filter: var(--cut); }
+.mode { background: var(--card); filter: var(--cut); box-shadow: none; }
+.mode:first-child { background: var(--red); color: #fff; box-shadow: inset 0 0 0 2px var(--gold); }
+.mode b { font: 700 20px/1.05 var(--f-show); letter-spacing: .06em; text-transform: uppercase; }
+.mode .m-ico { color: var(--red); background: var(--gold); box-shadow: none; }
+.mode:first-child .m-ico { color: var(--red-d); }
+.ml { background: var(--card); filter: var(--cut); box-shadow: none; }
+.m-foot { color: #fff; }
+.l-head h1 { font: 700 26px/1 var(--f-show); text-transform: uppercase; letter-spacing: .06em; }
+.l-head { background: var(--card); padding: 8px; filter: var(--cut); margin-top: 60px; }
+.team { filter: var(--cut); box-shadow: none; border-top: 6px solid var(--ink); }
+.team.company { border-top-color: var(--red); }
+.team h2 { font-family: var(--f-show); text-transform: uppercase; }
+.seat { background: var(--card); }
+.seat .token { mix-blend-mode: multiply; }
+.vs-k { color: #fff; font-size: 16px; }
+.variant { background: var(--card); padding: 10px; filter: var(--cut); }
+.l-foot .start { box-shadow: inset 0 0 0 2px var(--gold); }
+.l-foot .ready-btn { filter: var(--cut); }
+
+/* round 2: long turn labels and sheet buttons on phone */
+:root[data-size="phone"] .turn:is(.t-enemy,.t-end,.t-sea) b { font-size: 12px; letter-spacing: 0; }
+:root[data-size="phone"] .turn:is(.t-enemy,.t-end,.t-sea) { padding: 0 10px; gap: 4px; }
+:root[data-size="phone"] .acts-row button { font-size: 13px; letter-spacing: .02em; padding: 0 6px; white-space: nowrap; min-width: 0; }
+:root[data-size="land"] .turn:is(.t-enemy,.t-end,.t-sea) b { font-size: 14px; letter-spacing: .02em; }
+.bar .volley-land { border-radius: 3px; font: 700 15px/1 var(--f-show); letter-spacing: .08em; text-transform: uppercase; color: #fff; background: var(--red); box-shadow: 0 3px 0 var(--red-d), inset 0 0 0 2px var(--gold); }
+:root[data-size="land"] .chip .art { height: 26px; }
+:root[data-size="land"] .chip .nm { font-size: 12px; line-height: 1.05; }
+:root[data-size="land"] .berth .who { top: -12px; padding: 2px 6px; font-size: 10px; }
+.berth .who { top: -12px; padding: 2px 6px; line-height: 1; } .berth .who sub, .berth .who small { line-height: 1; }

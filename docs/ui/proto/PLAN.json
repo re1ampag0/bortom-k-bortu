@@ -32,420 +32,420 @@
    "style": "x-print",
    "screen": "03-table-my",
    "size": "phone",
-   "status": "todo",
-   "score": null
+   "status": "done",
+   "score": 4.2
   },
   {
    "style": "x-print",
    "screen": "03-table-my",
    "size": "pc",
-   "status": "todo",
-   "score": null
+   "status": "done",
+   "score": 4.2
   },
   {
    "style": "x-deck",
    "screen": "03-table-my",
    "size": "phone",
-   "status": "todo",
-   "score": null
+   "status": "done",
+   "score": 3.2
   },
   {
    "style": "x-deck",
    "screen": "03-table-my",
    "size": "pc",
-   "status": "todo",
-   "score": null
+   "status": "done",
+   "score": 3.2
   },
   {
    "style": "x-lantern",
    "screen": "03-table-my",
    "size": "phone",
-   "status": "todo",
-   "score": null
+   "status": "done",
+   "score": 4.0
   },
   {
    "style": "x-lantern",
    "screen": "03-table-my",
    "size": "pc",
-   "status": "todo",
-   "score": null
+   "status": "done",
+   "score": 4.0
   },
   {
    "style": "x-chart",
    "screen": "03-table-my",
    "size": "phone",
-   "status": "todo",
-   "score": null
+   "status": "done",
+   "score": 2.8
   },
   {
    "style": "x-chart",
    "screen": "03-table-my",
    "size": "pc",
-   "status": "todo",
-   "score": null
+   "status": "done",
+   "score": 2.8
   },
   {
    "style": "x-chalk",
    "screen": "03-table-my",
    "size": "phone",
-   "status": "todo",
-   "score": null
+   "status": "done",
+   "score": 3.2
   },
   {
    "style": "x-chalk",
    "screen": "03-table-my",
    "size": "pc",
-   "status": "todo",
-   "score": null
+   "status": "done",
+   "score": 3.2
   },
   {
    "style": "x-theatre",
    "screen": "03-table-my",
    "size": "phone",
-   "status": "todo",
-   "score": null
+   "status": "done",
+   "score": 4.2
   },
   {
    "style": "x-theatre",
    "screen": "03-table-my",
    "size": "pc",
-   "status": "todo",
-   "score": null
+   "status": "done",
+   "score": 4.2
   },
   {
    "style": "A",
    "screen": "01-menu",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "01-menu",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "02-lobby",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "02-lobby",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "03-table-my",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "03-table-my",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "03-table-my",
    "size": "land",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "04-table-enemy",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "04-table-enemy",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "04-table-enemy",
    "size": "land",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "05-hand",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "05-hand",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "06-card",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "06-card",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "07-ship",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "07-ship",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "08-rules",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "08-rules",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "09-powder",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "09-powder",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "10-sea",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "10-sea",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "11-end",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "A",
    "screen": "11-end",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "01-menu",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "01-menu",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "02-lobby",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "02-lobby",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "03-table-my",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "03-table-my",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "03-table-my",
    "size": "land",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "04-table-enemy",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "04-table-enemy",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "04-table-enemy",
    "size": "land",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "05-hand",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "05-hand",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "06-card",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "06-card",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "07-ship",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "07-ship",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "08-rules",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "08-rules",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "09-powder",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "09-powder",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "10-sea",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "10-sea",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "11-end",
    "size": "phone",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
    "style": "B",
    "screen": "11-end",
    "size": "pc",
-   "status": "todo",
+   "status": "done",
    "score": null
   },
   {
@@ -624,6 +624,13 @@
   "x-lantern": "lantern",
   "x-chart": "chart",
   "x-chalk": "chalk",
-  "x-theatre": "theatre"
+  "x-theatre": "theatre",
+  "B": "theatre",
+  "C": "lantern"
+ },
+ "chosen": {
+  "A": "Печатные карты (styles/A-print)",
+  "B": "Бумажный театр (styles/theatre)",
+  "C": "Ночь у фонаря (styles/lantern)"
  }
 }

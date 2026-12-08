@@ -55,13 +55,16 @@ img { display: block; max-width: 100%; }
 .s-head, .s-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 26px; }
 .s-head { grid-area: sh; padding-bottom: 6px; } .s-foot { grid-area: sf; padding-top: 6px; }
 .scheme .rib { white-space: nowrap; flex: 0 0 auto; }
+.s-foot .regroup { grid-row: auto; grid-column: auto; translate: none; justify-self: auto; align-self: auto; margin: 0 auto; }
+.s-foot .rib { min-width: 0; }
+:root[data-size="phone"] .s-note { display: none; }
 .s-note { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
 .sname .full { display: none; } :root[data-size="pc"] .sname .full { display: inline; } :root[data-size="pc"] .sname .short { display: none; }
 .turn .long, .hold .long { display: none; } :root[data-size="pc"] .turn .long, :root[data-size="land"] .turn .long, :root[data-size="pc"] .hold .long { display: inline; }
 .berth { position: relative; min-width: 0; display: flex; flex-direction: column; }
 .berth[data-slot="e1"] { grid-area: e1; } .berth[data-slot="e2"] { grid-area: e2; }
 .berth[data-slot="m1"] { grid-area: m1; } .berth[data-slot="m2"] { grid-area: m2; }
-.berth .ship { position: relative; display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto auto auto; column-gap: 8px; row-gap: 3px; text-align: left; width: 100%; padding: 8px; min-height: 88px; }
+.berth .ship { position: relative; display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto auto auto; column-gap: 8px; row-gap: 3px; text-align: left; width: 100%; padding: 12px 8px 8px; min-height: 88px; }
 .berth .token { grid-row: 1 / span 2; width: 52px; height: 40px; object-fit: contain; align-self: center; }
 .berth .sname { grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .berth .hull { grid-column: 2; display: flex; align-items: center; gap: 6px; }
@@ -72,7 +75,6 @@ img { display: block; max-width: 100%; }
 .berth .stat .ico { width: 18px; height: 18px; }
 .berth .who { position: absolute; top: -9px; right: 8px; white-space: nowrap; z-index: 1; }
 .berth[data-slot="m1"] .who, .berth[data-slot="e1"] .who { right: auto; left: 8px; }
-.berth[data-slot^="m"] .ship { padding-top: 14px; }
 @media (min-width: 1000px) and (min-height: 600px) { .top .turn { flex: 0 1 560px; margin: 0 auto; } }
 .berth .acts { display: flex; gap: 6px; margin-top: 6px; }
 .berth .acts button { flex: 1 1 0; height: var(--tap); display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
@@ -80,7 +82,7 @@ img { display: block; max-width: 100%; }
 .mid .lines { position: absolute; inset: -14px 18% ; width: 64%; height: calc(100% + 28px); pointer-events: none; overflow: visible; }
 .mid .rose { grid-column: 2; width: 64px; height: 64px; position: relative; z-index: 1; }
 .mid .sea { grid-column: 1; justify-self: start; display: grid; grid-template-columns: 46px auto; align-items: center; gap: 8px; text-align: left; padding: 4px 8px 4px 4px; max-width: 100%; position: relative; z-index: 1; }
-.mid .sea .sea-art { width: 46px; height: 64px; object-fit: cover; }
+.mid .sea .sea-art { width: 54px; height: 76px; object-fit: cover; }
 .mid .regroup { grid-column: 3; justify-self: end; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 10px; position: relative; z-index: 1; text-align: center; }
 
 /* Hold (Трюм): 8 sockets + number; both teams' holds live here on the phone, mine large */
@@ -174,7 +176,13 @@ img { display: block; max-width: 100%; }
   .sheet { left: auto; width: min(420px, 50vw); max-height: 100dvh; top: 0; transform: translateX(105%); padding: var(--safe-t) 0 var(--safe-b); }
   .sheet.open { transform: none; }
   .game[data-sheet]:not([data-sheet="none"]) { grid-template-rows: calc(var(--safe-t) + var(--head-h)) minmax(0, 1fr) 92px var(--safe-b); grid-template-columns: var(--safe-l) 0 minmax(0, 1fr) 392px 0; }
+  .game[data-sheet]:not([data-sheet="none"]) { grid-template-areas: ". side head . ." ". side scheme right ." ". side hand right ." ". . . . ."; }
   .game[data-sheet]:not([data-sheet="none"]) .steps { visibility: hidden; }
+  .holds .hold { flex: 0 0 auto; }
+  .berth .ship { padding-top: 14px; }
+  .chip .art { height: 28px; }
+  .game[data-sheet]:not([data-sheet="none"]) .berth .ship { padding: 14px 6px 5px; }
+  .mid .sea .sea-art { width: 40px; height: 56px; }
   .game[data-sheet]:not([data-sheet="none"]) .sheet { height: 100dvh; width: 380px; }
 }
 

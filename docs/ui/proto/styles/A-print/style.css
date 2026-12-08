@@ -456,3 +456,4 @@ b, strong { font-weight: 700; }
 .steps .step.round-step.todo { color: var(--ink-2); }
 :root[data-size="phone"] .steps .step.round-step { flex-grow: 1; padding: 0 6px 0 3px; font-size: 12px; }
 .steps .step.round-step.now { background: var(--sea-d); }
+:root[data-size="land"] .chip .art { height: 24px; }

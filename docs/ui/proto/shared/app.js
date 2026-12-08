@@ -202,8 +202,7 @@
         <div class="mid">${linesSvg()}${seaChip()}<div class="rose-wrap">${roseSvg()}</div>
           <div class="seadeck" aria-label="Колода моря: 11 карт"><span class="pile"></span><span class="sd-t"><b>11</b><small>Колода моря</small></span></div></div>
         ${berth('m1')}${berth('m2')}
-        ${btn('class="regroup" data-act="regroup" aria-label="Перестроение: поменять местами «Жемчужину» и «Месть», бесплатно"', `${icon('swap', 20)}<span>Перестроение<small>бесплатно</small></span>`)}
-        <div class="s-foot"><span class="rib mine">${icon('flag', 14)}Пираты</span><span class="s-note">${icon('legend', 14)}Легенды не сыграны</span></div>
+        <div class="s-foot"><span class="rib mine">${icon('flag', 14)}Пираты</span>${btn('class="regroup" data-act="regroup" aria-label="Перестроение: поменять местами «Жемчужину» и «Месть», бесплатно"', `${icon('swap', 20)}<span>Перестроение<small>бесплатно</small></span>`)}<span class="s-note">${icon('legend', 14)}Легенды не сыграны</span></div>
       </section>
       <aside class="side-right" aria-label="Памятка шага и журнал">${memoHtml()}${logHtml(true)}</aside>
       <div class="holds">${holdHtml('mine')}</div>
