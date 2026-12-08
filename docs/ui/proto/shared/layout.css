@@ -34,7 +34,7 @@ img { display: block; max-width: 100%; }
 /* ---------- game screen: phone portrait (default) ---------- */
 .game {
   position: absolute; inset: 0; display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: calc(var(--safe-t) + var(--head-h)) var(--steps-h) minmax(0, 1fr) var(--hold-h) var(--hand-h) calc(var(--bar-h) + var(--safe-b));
   grid-template-areas: "head" "steps" "scheme" "hold" "hand" "bar";
   contain: strict;
@@ -51,7 +51,7 @@ img { display: block; max-width: 100%; }
 
 /* Battle scheme: enemy row, middle band (sea card, rose, lines), my row */
 .scheme { grid-area: scheme; position: relative; display: grid; min-height: 0; padding: 6px var(--safe-r) 6px var(--safe-l);
-  grid-template-columns: 1fr 1fr; grid-template-rows: auto auto minmax(64px, 1fr) auto auto; grid-template-areas: "sh sh" "e1 e2" "mid mid" "m1 m2" "sf sf"; column-gap: 10px; row-gap: 0; contain: layout paint; }
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(64px, 1fr) auto auto; grid-template-areas: "sh sh" "e1 e2" "mid mid" "m1 m2" "sf sf"; column-gap: 10px; row-gap: 0; contain: layout paint; }
 .s-head, .s-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 26px; }
 .s-head { grid-area: sh; padding-bottom: 6px; } .s-foot { grid-area: sf; padding-top: 6px; }
 .scheme .rib { white-space: nowrap; flex: 0 0 auto; }
@@ -72,6 +72,8 @@ img { display: block; max-width: 100%; }
 .berth .stat .ico { width: 18px; height: 18px; }
 .berth .who { position: absolute; top: -9px; right: 8px; white-space: nowrap; z-index: 1; }
 .berth[data-slot="m1"] .who, .berth[data-slot="e1"] .who { right: auto; left: 8px; }
+.berth[data-slot^="m"] .ship { padding-top: 14px; }
+@media (min-width: 1000px) and (min-height: 600px) { .top .turn { flex: 0 1 560px; margin: 0 auto; } }
 .berth .acts { display: flex; gap: 6px; margin-top: 6px; }
 .berth .acts button { flex: 1 1 0; height: var(--tap); display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
 .mid { grid-area: mid; position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 0; }

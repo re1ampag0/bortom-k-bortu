@@ -1,0 +1,10 @@
+/* «Ночь у фонаря»: a dark scene lit by one lantern; warm flame (Pirates, you) against cold moon (Company). Readability first. */
+:root {
+  --night: #07080c; --night-2: #10131b; --night-3: #1a1f2b;
+  --flame: #ffb347; --flame-l: #ffd98a; --flame-d: #c46a14; --ember: #ff7a2e;
+  --moon: #9cc7ff; --moon-l: #d7e8ff; --moon-d: #3c6ea8;
+  --text: #f3ead8; --text-2: #c9bda6; --text-3: #8f8676;
+  --sea: #4fb3bf; --t-charge: #e0773f; --t-order: #a68ad0; --t-repair: #6fbf7c; --t-reaction: #5ea8d6;
+  --f-head: 'Alegreya SC', Georgia, serif; --f-body: 'Alegreya', Georgia, serif; --f-num: 'Old Standard TT', Georgia, serif;
+  --focus: #ffd98a;
+}
