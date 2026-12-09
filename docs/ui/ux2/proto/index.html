@@ -121,7 +121,8 @@ button{font:inherit;color:inherit}
 .t-focus{outline:3px solid var(--ink);outline-offset:4px}
 #inc{position:fixed;z-index:30;display:none;transform:translate(-50%,-50%);padding:6px 12px;border-radius:16px;background:#fff;border:2.5px solid var(--ink);font-weight:800;font-size:14px;white-space:nowrap;min-height:44px;align-items:center}
 #inc.on{display:flex}
-#inc.t-ok::after,#inc.t-no::after{top:auto;bottom:-32px;white-space:nowrap}
+#inc.t-ok::after,#inc.t-no::after{display:none}
+#inc.t-hot{background:var(--ink);color:#fff}
 /* overlays */
 #arrows{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:25}
 #arrows path{fill:none;stroke-linecap:round}
@@ -449,10 +450,10 @@ function renderStrips() {
   const hc = S.hold.c;
   el('estrip').innerHTML = '<span>Компания</span><span class="hold" data-drop="hold:c" data-info="holdc">Трюм <b>' + hc + '</b>' + pips(hc) + '</span>' +
     '<span class="chip" style="margin-left:auto" data-info="cards"><svg class="ic"><use href="#i-card"/></svg>' + (S.ships.dutch.hand + S.ships.endeavour.hand) + '</span>';
-  let o = '<span>Пираты</span><span class="hold" data-drop="hold:p" data-info="holdp">Трюм <b>' + S.hold.p + '</b>' + pips(S.hold.p) + '</span>';
-  const g = S.regroupDone ? 'Перестроение было' : (R2 && S.firstShooter && !S.maneuverDone && !S.ships[ME].salvo) ? 'Манёвр: можно' : '';
+  let o = (R2 ? '' : '<span>Пираты</span>') + '<span class="hold" data-drop="hold:p" data-info="holdp">Трюм <b>' + S.hold.p + '</b>' + pips(S.hold.p) + '</span>';
+  const g = S.regroupDone ? 'Перестроение было' : (R2 && S.firstShooter && !S.maneuverDone && !S.ships[ME].salvo) ? 'манёвр можно' : '';
   if (g) o += '<span class="chip dash">' + g + '</span>';
-  if (R2) { const n = S.legend2; o += '<span class="chip leg" style="margin-left:auto" data-src="legend2" data-info="leg2" data-drop-none><svg class="ic"><use href="#i-star"/></svg>Легенда <span class="dots">' + '●'.repeat(n) + '○'.repeat(5 - n) + '</span></span>'; }
+  if (R2) { const n = S.legend2; o += '<span class="chip leg" style="margin-left:auto" data-src="legend2" data-info="leg2" data-drop-none><svg class="ic"><use href="#i-star"/></svg><span class="dots">' + '●'.repeat(n) + '○'.repeat(5 - n) + '</span></span>'; }
   el('ostrip').innerHTML = o;
 }
 function tileHTML(id) {
@@ -466,7 +467,7 @@ function tileHTML(id) {
   if (s.souls) b += '<span class="b" data-info="souls"><svg class="ic"><use href="#i-soul"/></svg>' + s.souls + '</span>';
   b += '<span class="b" data-legend="' + id + '"><svg class="ic"><use href="#i-star"/></svg></span>';
   if (!mine) b += '<span class="b" data-info="cards"><svg class="ic"><use href="#i-card"/></svg>' + s.hand + '</span>';
-  if (s.team === 'p' && !s.sunk) b += '<span class="b">карт ' + s.played + '/' + s.crew + '</span>';
+  if (mine) b += '<span class="b" data-info="crew">карт ' + s.played + '/' + s.crew + '</span>';
   if (s.salvo) b += '<span class="salvoMark" data-info="salvo">Залп дан</span>';
   return '<div class="hd"><svg class="sil"><use href="#sil"/></svg><b>' + s.name + '</b>' + (role ? '<span class="role">' + role + '</span>' : '') + '</div>' +
     '<div class="hullrow" data-info="hull"><span class="n">' + s.hull + '</span><span class="of">/' + s.start.hull + '</span><span class="bar"><i style="width:' + (100 * s.hull / s.start.hull) + '%"></i></span></div>' +
@@ -568,8 +569,8 @@ function renderArrows() {
   const inc = el('inc');
   if (S.incoming && !S.incoming.done) {
     const a = tileEl(S.incoming.from), b = tileEl(S.incoming.to); const p = add(edge(a, b), edge(b, a), 'enemy');
-    inc.style.left = p.mid.x + 'px'; inc.style.top = p.mid.y + 'px'; inc.classList.add('on');
-    inc.textContent = S.incoming.answered ? (S.incoming.cancelled ? 'Залп отменён' : '−' + S.incoming.dmg + ' Корпус') : nm(S.incoming.from) + ' → вы: −' + S.incoming.dmg + ' Корпус';
+    inc.textContent = S.incoming.answered ? (S.incoming.cancelled ? 'Залп отменён' : '−' + S.incoming.dmg + ' Корпус') : '−' + S.incoming.dmg + ' Корпус · ответить?';
+    inc.classList.add('on'); const w = inc.offsetWidth / 2 + 10; inc.style.left = Math.max(w, Math.min(innerWidth - w, p.mid.x)) + 'px'; inc.style.top = p.mid.y + 'px';
   } else inc.classList.remove('on');
   if (liveArrow) add(liveArrow.from, liveArrow.to, liveArrow.cls || 'mine');
   svg.innerHTML = h;
