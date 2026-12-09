@@ -22,11 +22,11 @@
       { t: 's', d: 'M5.4 27H42.6M8.2 34H39.8', hue: 'wood', role: 'det', w: 1.6 },
       { t: 'c', c: [15, 30.5, 1.7], hue: 'ink', role: 'ink' }, { t: 'c', c: [22, 30.5, 1.7], hue: 'ink', role: 'ink' }, { t: 'c', c: [29, 30.5, 1.7], hue: 'ink', role: 'ink' }, { t: 'c', c: [36, 30.5, 1.7], hue: 'ink', role: 'ink' },
       { t: 's', d: 'M30 21V8M30 8L38 11L30 14', hue: 'side', role: 'det', w: 2 } ] },
-    sails: { n: 'Паруса', L: [
-      { t: 's', d: 'M24 4V45M10.5 9.5H37.5M8.5 24.5H39.5', hue: 'wood', role: 'det', w: 2.4 },
-      { t: 'f', d: 'M12 10.5C17 9.6 31 9.6 36 10.5C34.4 15 34.4 18 36 22C31 21 17 21 12 22C13.6 18 13.6 15 12 10.5Z', hue: 'cloth', role: 'body' },
-      { t: 'f', d: 'M10 25.5C17 24.6 31 24.6 38 25.5C36 31 36 35 38 41C31 39.6 17 39.6 10 41C12 35 12 31 10 25.5Z', hue: 'cloth', role: 'body' },
-      { t: 'f', d: 'M24 3L34.5 5.6L24 8.2Z', hue: 'side', role: 'acc' } ] },
+    sails: { n: 'Паруса', L: [ // one square sail on a yard: reads at 20 px
+      { t: 's', d: 'M24 3.5V45.5M7.5 10.5H40.5', hue: 'wood', role: 'det', w: 2.6 },
+      { t: 'f', d: 'M9.5 12C17 11 31 11 38.5 12C36.4 21 36.6 30 40 39.5C31 42 17 42 8 39.5C11.4 30 11.6 21 9.5 12Z', hue: 'cloth', role: 'body' },
+      { t: 's', d: 'M11.6 26C19 24.6 29 24.6 36.4 26', hue: 'cloth', role: 'det', w: 1.3 },
+      { t: 'f', d: 'M24 2.5L35 5.2L24 7.9Z', hue: 'side', role: 'acc' } ] },
     guns: { n: 'Пушки', L: [
       { t: 'f', d: 'M9.5 25.5H31.5L29.4 33.4H11.6Z', hue: 'wood', role: 'acc' },
       { t: 'f', d: 'M5 19.6L33 14.6C35 14.2 36 14.7 36.4 15.6L38.6 15.1C40.6 14.7 42.6 16.1 42.9 18.1C43.2 20.3 41.8 22.1 39.8 22.4L37.7 22.8C37.5 23.8 36.7 24.5 35.5 24.6L5.6 27.6C3.6 27.8 2.6 26.3 2.6 23.7C2.6 21.3 3.4 19.9 5 19.6Z', hue: 'iron', role: 'body' },
@@ -111,8 +111,10 @@
       let defs = '', out = '';
       G.L.forEach((l, i) => {
         const c = P.hues[l.hue] || '#c9a24a';
-        if (l.t === 's') { out += shape(l, `transform="translate(0 .9)" fill="none" stroke="${lt(c, .55)}" stroke-opacity=".55" stroke-width="${(l.w || 2) * .8}" stroke-linecap="round"`) + shape(l, `fill="none" stroke="${l.role === 'mark' ? lt(c, .2) : dark}" stroke-width="${(l.w || 2)}" stroke-linecap="round" stroke-linejoin="round"`); return; }
+        if (l.t === 's') { out += shape(l, `transform="translate(0 .9)" fill="none" stroke="${lt(c, .55)}" stroke-opacity=".55" stroke-width="${(l.w || 2) * .8}" stroke-linecap="round"`) + shape(l, `fill="none" stroke="${l.role === 'mark' ? (P.mark || lt(c, .2)) : dark}" stroke-width="${(l.w || 2)}" stroke-linecap="round" stroke-linejoin="round"`); return; }
         if (l.role === 'ink') { out += shape(l, `fill="${dark}"`); return; }
+        if (P.enamel && P.enamel.includes(l.hue)) { // a flat enamel inlay in the brass
+          out += shape(l, `fill="${c}" stroke="${dark}" stroke-width="1.3" stroke-linejoin="round"`); return; }
         const g = `${id}g${i}`;
         defs += `<linearGradient id="${g}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="${lt(c, .55)}"/><stop offset=".42" stop-color="${c}"/><stop offset=".7" stop-color="${dk(c, .28)}"/><stop offset="1" stop-color="${lt(c, .12)}"/></linearGradient>`;
         out += shape(l, `transform="translate(.6 1.4)" fill="${dark}" fill-opacity=".55"`) + shape(l, `fill="url(#${g})" stroke="${dk(c, .62)}" stroke-width="1.3" stroke-linejoin="round"`);
@@ -182,6 +184,8 @@
         const c = P.hues[l.hue] || '#c9a24a';
         if (l.t === 's') { out += shape(l, `transform="translate(0 .8)" fill="none" stroke="${lt(c, .6)}" stroke-opacity=".5" stroke-width="${(l.w || 2) * .7}" stroke-linecap="round"`) + shape(l, `fill="none" stroke="${l.role === 'mark' ? lt(c, .35) : dark}" stroke-width="${l.w || 2}" stroke-linecap="round" stroke-linejoin="round"`); return; }
         if (l.role === 'ink') { out += shape(l, `fill="${dark}"`); return; }
+        if (P.enamel && P.enamel.includes(l.hue)) { // a flat enamel inlay in the brass
+          out += shape(l, `fill="${c}" stroke="${dark}" stroke-width="1.3" stroke-linejoin="round"`); return; }
         const g = `${id}g${i}`;
         defs += `<linearGradient id="${g}" x1=".1" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="${lt(c, .62)}"/><stop offset=".3" stop-color="${lt(c, .18)}"/><stop offset=".55" stop-color="${c}"/><stop offset=".8" stop-color="${dk(c, .4)}"/><stop offset="1" stop-color="${dk(c, .15)}"/></linearGradient>`;
         out += shape(l, `transform="translate(.8 1.6)" fill="${dark}" fill-opacity=".6"`) + shape(l, `fill="url(#${g})" stroke="${dk(c, .6)}" stroke-width="1.1" stroke-linejoin="round"`);

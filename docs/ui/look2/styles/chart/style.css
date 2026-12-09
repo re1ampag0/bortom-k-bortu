@@ -200,3 +200,31 @@
 .look-chart .fx-banner b { font-family: 'Old Standard TT'; color: #8a2214; font-size: 30px; }
 .look-chart .fx-banner span { color: #3a2a0c; font-family: 'Fira Sans Condensed'; }
 .look-chart .fx-dim { background: radial-gradient(70% 50% at 50% 40%, #04100fa0, #04100fe0); }
+
+/* ——— round 2 of the art director ——— */
+/* «Жемчужина» is a Pirate: charcoal sails with a warm cast instead of night blue (blue belongs to the Company) */
+.look-chart .ship--pearl .ship-img, .look-chart .rd-to img, .look-chart .menu-ship--b, .look-chart .win-ship--b { filter: saturate(.18) sepia(.32) brightness(1.3) contrast(1.08) drop-shadow(0 0 .7px #ffe2b0) drop-shadow(0 0 .7px #ffe2b090) drop-shadow(0 0 12px #ffc06a40); }
+/* «can be played»: the warm light of the lamp, breathing slowly; «picked»: lifted and rimmed in brass */
+.look-chart .card.is-playable { box-shadow: 0 0 0 1px #5a3f12, 0 0 0 3px #f0c870, 0 0 18px #ffb84a; }
+.look-chart .card.is-playable::after { content: ''; position: absolute; inset: -2px; z-index: 4; pointer-events: none; border-radius: 4px; box-shadow: 0 0 0 2px #fff0b8, 0 0 22px 4px #ffc86a; animation: ch-breathe 1.8s ease-in-out infinite alternate; }
+@keyframes ch-breathe { from { opacity: .15; } to { opacity: 1; } }
+.look-chart .card.is-picked { transform: translateY(-6px); }
+/* pressed: 2–3 px lower, no top light, an inner shadow, the enamel/brass darker */
+.look-chart .btn--quiet:active, .look-chart .btn--quiet.is-pressed { filter: brightness(.84); box-shadow: 0 0 0 1px #5a3f12, inset 0 4px 8px #3a2a0cd0, 0 1px 0 #3a2a0c; }
+.look-chart .btn--accent:active, .look-chart .btn--accent.is-pressed { filter: brightness(.82); box-shadow: 0 0 0 2px #5a3f12, 0 0 0 4px #b89a5a, 0 0 0 5px #5a3f12, inset 0 4px 10px #3a0a04; }
+/* the cost tag on the phone action buttons: a brass tag with a keg */
+.look-chart .actions .btn .cost { background: var(--dome); color: var(--ink); box-shadow: 0 0 0 1px #5a3f12, 0 2px 3px #0008; font-weight: 700; }
+.look-chart .actions .btn .cost .ic { filter: brightness(.6) contrast(1.4); }
+.look-chart .actions .btn[disabled] .cost { filter: grayscale(1); }
+/* hand on a phone: condensed names so a word never breaks */
+@media (max-width: 700px) {
+  .look-chart .card-name { font-family: 'Fira Sans Condensed', sans-serif; font-size: 12.5px; letter-spacing: 0; line-height: 1.05; }
+  .look-chart .card-big { font-size: 11px; line-height: 1.12; color: #6a2a12; font-weight: 700; }
+  .look-chart .hull-max { font-size: 10px; color: #e2c486; }
+  .look-chart .sea-deck-s { display: block; font-size: 8.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #e2c486; margin-top: 1px; }
+}
+/* the Reaction timer: bigger, a brass dial */
+.look-chart .react-timer { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #1b3336, #0a1618 72%); box-shadow: 0 0 0 2px #f6e2a4, 0 0 0 3.5px #8a6220; }
+.look-chart .react-timer b { color: var(--ivory); font-size: 19px; } .look-chart .rt-bg { stroke: #ffffff22; } .look-chart .rt-fg { stroke: #f0c870; stroke-width: 3.5; }
+/* a sunk ship: «На дне» engraved in red enamel on ivory */
+.look-chart .sunk-stamp { font-family: 'Old Standard TT', serif; color: #a82a18; background: #f3e6c6e8; box-shadow: 0 2px 6px #000a; }

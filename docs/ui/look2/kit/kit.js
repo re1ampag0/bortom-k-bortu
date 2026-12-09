@@ -73,7 +73,7 @@
     const s = G.sea;
     return `<section class="sea">
       <div class="sea-card"><div class="sea-frame"><img class="sea-art" src="${cardArt('tuman')}" alt=""></div><div class="sea-text"><span class="sea-k">Море · весь раунд</span><b class="sea-name">${s.name}</b><span class="sea-rule">Залпы только по кораблю напротив</span></div></div>
-      <div class="sea-deck"><span class="sea-deck-n">11</span><span class="sea-deck-l">карт моря</span></div>
+      <div class="sea-deck"><span class="sea-deck-n">11</span><span class="sea-deck-l">карт моря</span><span class="sea-deck-s">колода</span></div>
     </section>`;
   }
 
@@ -122,7 +122,7 @@
     <section class="fleet fleet--mine ${enemy ? '' : 'is-active'}" data-side="pirates">
       <div class="ships">${shipEl('pearl', true, { cls: enemy ? 'is-target' : 'is-selected' })}${shipEl('revenge', true)}</div>
       <div class="fleet-head"><span class="side-name"><i class="side-flag"></i>Пираты</span>${holdEl(5, 'pirates')}</div>
-      <div class="actions"><button class="btn btn--quiet act-swap" ${enemy ? 'disabled' : ''}>${ic('swap')}<span>Перестроение</span><small>1 Порох</small></button><button class="btn btn--quiet act-volley" ${enemy ? 'disabled' : ''}>${ic('volley')}<span>Залп</span><small>1 Порох</small></button></div>
+      <div class="actions"><button class="btn btn--quiet act-swap" ${enemy ? 'disabled' : ''}>${ic('swap')}<span>Перестроение</span><small class="cost">${ic('powder')}<b>1</b><span>Порох</span></small></button><button class="btn btn--quiet act-volley" ${enemy ? 'disabled' : ''}>${ic('volley')}<span>Залп</span><small class="cost">${ic('powder')}<b>1</b><span>Порох</span></small></button></div>
     </section>
     <section class="hand" aria-label="Рука">${hand}</section>
     <footer class="bar"><button class="btn-icon bar-log">${ic('log')}<span>Журнал</span></button><button class="btn-icon bar-rules">${ic('rules')}<span>Правила</span></button>

@@ -26,7 +26,7 @@
     palette: [{ c: '#0d2427', n: 'Ночная карта' }, { c: '#8fc4bb', n: 'Изобаты' }, { c: '#c9a24a', n: 'Латунь' }, { c: '#f3e6c6', n: 'Слоновая кость' }, { c: '#c8452c', n: 'Пираты — киноварь' }, { c: '#3f8fb8', n: 'Компания — эмаль' }],
     fonts: 'Fira Sans Condensed 500/700 — числа и надписи; Old Standard TT — названия на карте.',
     materials: 'Карта ночью (бумага в тени, бирюзовые линии), латунь (градиент, блик, винты), эмаль (красная и синяя), слоновая кость шкал, тёплый свет лампы.',
-    icon: { manner: 'brass', ink: '#20170a', hues: { wood: '#c9a24a', cloth: '#e8d6a8', cloth2: '#c9a24a', iron: '#9aa3a6', skin: '#d8b48a', hat: '#5b4a2c', side: '#c8452c', side2: '#3f8fb8', fire: '#d8552c', fire2: '#f0b84a', ghost: '#7fc7b5', gold: '#d8b25a', gold2: '#f5e2a8', red: '#b8392a', good: '#3f9a6a', paper: '#e8d6a8', brass: '#c9a24a', ink: '#20170a' } },
+    icon: { manner: 'brass', ink: '#20170a', hues: { wood: '#c9a24a', cloth: '#e8d6a8', cloth2: '#c9a24a', iron: '#9aa3a6', skin: '#d8b48a', hat: '#5b4a2c', side: '#c8452c', side2: '#3f8fb8', fire: '#d8b25a', fire2: '#c8452c', ghost: '#d8b25a', gold: '#d8b25a', gold2: '#f5e2a8', red: '#b8392a', good: '#c9a24a', paper: '#e8d6a8', brass: '#c9a24a', ink: '#20170a' }, enamel: ['fire2', 'side', 'side2', 'red'], mark: '#1f5c3c' },
     ships: { light: 'night' },
     decorBack: `<div class="ch-paper"></div>${chart}<div class="ch-lamp"></div><div class="ch-edge"></div>`,
     decorFront: ''
@@ -41,9 +41,10 @@
       o += `<path d="M0 0L${(-y * w).toFixed(1)} ${(x * w).toFixed(1)}L${(x * L).toFixed(1)} ${(y * L).toFixed(1)}Z" fill="#f6e2a4" opacity=".9"/><path d="M0 0L${(y * w).toFixed(1)} ${(-x * w).toFixed(1)}L${(x * L).toFixed(1)} ${(y * L).toFixed(1)}Z" fill="#8a6220" opacity=".9"/>`; }
     return o + '<circle r="4" fill="#c8452c" stroke="#f6e2a4" stroke-width="1"/>'; })();
   window.LOOK.anim = {
-    course: (a, c) => `<path d="M${a.x} ${a.y}L${c.x} ${c.y}" stroke="#e05a3a" stroke-width="2.4" stroke-dasharray="7 6" stroke-linecap="round"/><circle cx="${a.x}" cy="${a.y}" r="5" fill="none" stroke="#e05a3a" stroke-width="2"/>`,
+    course: (a, c, m) => `<path d="M${a.x} ${a.y}Q${m.x} ${m.y} ${c.x} ${c.y}" fill="none" stroke="#e05a3a" stroke-width="2.4" stroke-dasharray="7 6" stroke-linecap="round"/><circle cx="${a.x}" cy="${a.y}" r="5" fill="none" stroke="#e05a3a" stroke-width="2"/>`,
     reticle: '<circle r="46" fill="none" stroke="#f0c870" stroke-width="1.6"/><circle r="40" fill="none" stroke="#f0c870" stroke-width=".7" stroke-dasharray="2 3"/>' + [0, 90, 180, 270].map(a => `<path d="M0 -46V-34" stroke="#f0c870" stroke-width="2.4" transform="rotate(${a})"/>`).join('') + '<path d="M-6 0H6M0 -6V6" stroke="#e05a3a" stroke-width="1.6"/>',
     smokeDark: '<defs><radialGradient id="cSD" cx=".4" cy=".35" r=".62"><stop offset="0" stop-color="#c8c0b0"/><stop offset=".5" stop-color="#8a8a80" stop-opacity=".8"/><stop offset="1" stop-color="#4a5450" stop-opacity="0"/></radialGradient></defs><circle r="48" fill="url(#cSD)"/>',
+    ball: '<circle r="30" fill="#f0c870" opacity=".28"/><circle r="19" fill="#17130e" stroke="#f6e2a4" stroke-width="3.5"/><circle cx="-6" cy="-7" r="5.5" fill="#b8ad98"/>',
     rays: rose,
     seal: '<defs><radialGradient id="cSe" cx=".38" cy=".32"><stop offset="0" stop-color="#f6e2a4"/><stop offset=".5" stop-color="#c9a24a"/><stop offset="1" stop-color="#6a4a14"/></radialGradient><radialGradient id="cEn" cx=".4" cy=".35"><stop offset="0" stop-color="#6fb4d8"/><stop offset="1" stop-color="#1e4a62"/></radialGradient></defs><circle r="46" fill="url(#cSe)" stroke="#3a2a0c" stroke-width="2"/><circle r="34" fill="url(#cEn)" stroke="#3a2a0c" stroke-width="2"/>' + Array.from({ length: 24 }, (_, i) => `<path d="M0 -44V-38" stroke="#5a3f12" stroke-width="1.4" transform="rotate(${i * 15})"/>`).join('') + '<path d="M0 -22L5 -5L22 0L5 5L0 22L-5 5L-22 0L-5 -5Z" fill="#f6e2a4" stroke="#3a2a0c" stroke-width="1"/>'
   };
