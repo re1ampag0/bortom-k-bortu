@@ -28,5 +28,22 @@ export const BF_CONFIGS: Record<string, BfConfig> = {
   // ---- А and Б as reference points (the card texts of the concepts are not modelled).
   anyA: { name: 'А (близко): раз за ход бесплатная смена мест в любой момент', off: ['trick:regroup'], redesign: { ...FULL, maneuver: 'anytime' } },
   openB: { name: 'Б (близко): без мест — все бьют всех в полную силу, смены мест нет, Меч никого не двигает', off: ['trick:regroup'], redesign: { ...FULL, field: { kind: 'open' } } },
+  // ---- В «Дистанция»: one marker on the strip «Далеко» — «Пушечный выстрел» — «Борт к борту» (critic's fixes: the shift
+  // and the Sword only before the first Volley, the Sword instead of the shift; the Pearl two cells only away).
+  rangeV: { name: 'В «Дистанция»: Далеко −1 / Пушечный 0 / Борт к борту +1, встречный залп', off: ['trick:regroup'], redesign: { ...FULL, field: { kind: 'range', close: 1, counter: true, pearlBack: true, beforeVolley: true } } },
+  rangeV0: { name: 'В «Дистанция» без +1 у борта (клетка даёт только абордаж)', off: ['trick:regroup'], redesign: { ...FULL, field: { kind: 'range', close: 0, counter: true, pearlBack: true, beforeVolley: true } } },
+  rangeM: { name: 'В «Дистанция», шкала −2 / −1 / 0 (у борта — полная сила и абордаж)', off: ['trick:regroup'], redesign: { ...FULL, field: { kind: 'range', close: 0, mid: -1, farExtra: -1, counter: true, pearlBack: true, beforeVolley: true } } },
+  rangeM1: { name: 'В «Дистанция», шкала −1 / −1 / 0', off: ['trick:regroup'], redesign: { ...FULL, field: { kind: 'range', close: 0, mid: -1, counter: true, pearlBack: true, beforeVolley: true } } },
+  rangeMn: { name: 'В «Дистанция», шкала −2 / −1 / 0, без встречного залпа', off: ['trick:regroup'], redesign: { ...FULL, field: { kind: 'range', close: 0, mid: -1, farExtra: -1, pearlBack: true, beforeVolley: true } } },
+  rangeVn: { name: 'В «Дистанция», шкала −1 / 0 / +1, без встречного залпа', off: ['trick:regroup'], redesign: { ...FULL, field: { kind: 'range', close: 1, pearlBack: true, beforeVolley: true } } },
+  rangeV1: { name: 'В «Дистанция» −1 / 0 / +1, старт «Пушечный выстрел», встречный залп', off: ['trick:regroup'], redesign: { ...FULL, field: { kind: 'range', start: 1, close: 1, counter: true, pearlBack: true, beforeVolley: true } } },
+  rangeM1s: { name: 'В «Дистанция» −2 / −1 / 0, старт «Пушечный выстрел», встречный залп', off: ['trick:regroup'], redesign: { ...FULL, field: { kind: 'range', start: 1, close: 0, mid: -1, farExtra: -1, counter: true, pearlBack: true, beforeVolley: true } } },
+  hookE: { name: 'Е2 «Сцепка»: без мест, крюк раз за ход, рубить концы вместо Залпа', off: ['trick:regroup'], redesign: { ...FULL, field: { kind: 'hook', cut: 'volley' } } },
+  hookEp: { name: 'Е2 «Сцепка»: рубить концы за 1 Порох', off: ['trick:regroup'], redesign: { ...FULL, field: { kind: 'hook', cut: 'powder' } } },
+  hookE1: { name: 'Е2 «Сцепка»: крюк за 1 Порох, рубить концы вместо Залпа', off: ['trick:regroup'], redesign: { ...FULL, field: { kind: 'hook', cut: 'volley', hookCost: 1 } } },
+  hookE2: { name: 'Е2 «Сцепка»: абордаж только по сцепленному с прошлого хода', off: ['trick:regroup'], redesign: { ...FULL, field: { kind: 'hook', cut: 'volley', boardLater: true } } },
+  hookOnly: { name: 'Е2 «Сцепка» поверх основной игры', redesign: { field: { kind: 'hook', cut: 'volley' } } },
+  openOnly: { name: 'Б «без мест» поверх основной игры', redesign: { field: { kind: 'open' } } },
+  rangeOnly: { name: 'В «Дистанция» поверх основной игры', redesign: { field: { kind: 'range', close: 1, counter: true, pearlBack: true, beforeVolley: true } } },
   gridOnly: { name: 'Д (как gridB) поверх основной игры, без набора 09.12', redesign: { field: { kind: 'grid3', pearl: 'long', oars: 1, beforeVolley: true } } },
 };

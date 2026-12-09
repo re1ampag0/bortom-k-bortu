@@ -14,7 +14,7 @@ import { l3Kind, l3n } from '../legend3';
 import { charges } from '../rules2';
 import { createRng, type Rng } from '../rng';
 import { RuleError, aliveShips, otherSide, startValue, type Action, type Ctx, type GameState } from '../state';
-import { inReach, moveRefusal } from '../field';
+import { hookLock, inReach, moveRefusal, rangeRefusal } from '../field';
 import type { GameData, Side } from '../types';
 import { botAnswer, botTurn, newBotMemory, TurnBot, type BotFeedback, type BotMemory, type BotOff } from './bot';
 
@@ -211,7 +211,7 @@ export function plans(state: GameState, data: GameData, baseOff: BotOff, rng: Rn
     for (const x of shooters) {
       for (const e of enemies) {
         if (bot.sea() === 'fog' && e.pos !== x.pos) continue;
-        if (!inReach(state, x, e)) continue;
+        if (!inReach(state, x, e) || !hookLock(state, x, e)) continue;
         volleys.push({ label: `залп ${SHORT[x.code]}→${SHORT[e.code]}${e.pos === x.pos ? '' : ' (диаг.)'}`, action: { type: 'volley', ship: x.code, target: e.code } });
       }
     }
@@ -224,7 +224,13 @@ export function plans(state: GameState, data: GameData, baseOff: BotOff, rng: Rn
     }
   }
   // Window «Поле боя»: every single Manoeuvre on the field (then the base bot plays on, moving no more unless it may).
-  if (state.redesign?.field) {
+  if (state.redesign?.field?.kind === 'range') {
+    const ctx = { s: state, data, events: [] } as unknown as Ctx;
+    const ship = aliveShips(state, side)[0];
+    for (const to of [0, 1, 2]) {
+      if (ship && !rangeRefusal(ctx, side, to)) out.push({ label: `дистанция→${to}`, prefix: [{ type: 'bfMove', side, ship: ship.code, to }], off: baseOff });
+    }
+  } else if (state.redesign?.field) {
     for (const x of aliveShips(state, side)) {
       for (const to of [x.pos - 1, x.pos + 1, x.pos - 2, x.pos + 2]) {
         if (to < 0 || to > 2) continue;

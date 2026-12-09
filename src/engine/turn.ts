@@ -1,4 +1,5 @@
 // Round and turn order, drawing, card limits and free actions (RULES.md 4, 5, 7, 8).
+import { hookTurn } from './field';
 import { addPowder, dealDamage, pay, sinkShip } from './damage';
 import { survEndTurn } from './survival';
 import { l3EndTurn, l3SwapRefusal } from './legend3';
@@ -80,6 +81,7 @@ export function startTurn(ctx: Ctx, side: Side): void {
   ctx.events.push({ type: 'turnStarted', side });
   // «Правила 2.0» (bot games only): the flag is raised, «Сомкнуть строй» ends.
   if (s.redesign) startTurn2(ctx, side);
+  if (s.redesign?.field?.kind === 'hook') hookTurn(ctx, side);
 
   const firstTurn = s.round === 1 && side === firstSide(s);
   addPowder(ctx, side, firstTurn ? data.econ.first_income : data.econ.income, 'hold');

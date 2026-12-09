@@ -14,7 +14,7 @@ import { RuleError, otherSide, type Action, type Ctx, type GameEvent, type GameS
 import { endTurn, extinguish, passCard, regroup, sell } from './turn';
 import type { GameData, Side } from './types';
 import { volley } from './volley';
-import { move } from './field';
+import { hookAct, isRange, move, rangeMove } from './field';
 
 export { createGame, type GameOptions } from './setup';
 
@@ -90,8 +90,12 @@ export function applyAction(
     case 'sword':
       sword(ctx, action.ship, action.target, action.to);
       break;
+    case 'bfHook':
+      hookAct(ctx, action.side, action.ship, action.target);
+      break;
     case 'bfMove':
-      move(ctx, action.side, action.ship, action.to, action.pearl);
+      if (isRange(ctx.s)) rangeMove(ctx, action.side, action.to);
+      else move(ctx, action.side, action.ship, action.to, action.pearl);
       break;
     case 'treasury':
       treasury(ctx, action.ship);

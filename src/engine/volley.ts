@@ -26,7 +26,7 @@ import { gainGlory, swordBlockCheck } from './rules2';
 import { l3AfterVolley, l3Aim, l3Declare, l3Fire, l3Hit, l3TargetRefusal } from './legend3';
 import { burningDamage, jointAllowed, payGuard, survAimed, survPrize, untargetable, survTerms, volleysAllowed } from './survival';
 import type { Fx } from './types';
-import { inReach } from './field';
+import { hookLock, inReach, isHook, isRange, partner, rangeOf } from './field';
 
 export interface VolleyOrder {
   ship: string;
@@ -182,6 +182,9 @@ function volleyTargets(ctx: Ctx, shooter: ShipState, target: string, fx: Fx): st
   if (t.burning && untargetable(ctx.s, t)) throw new RuleError('Этот корабль уже горит и тонет: по нему не стреляют');
   const fog = seaKey(ctx) === 'fog';
   if (fog && t.pos !== shooter.pos) throw new RuleError('Туман: Залпы по диагонали невозможны');
+  if (fog && isRange(ctx.s) && rangeOf(ctx.s) === 0) throw new RuleError('Туман: с «Далеко» не стрелять');
+  if (fog && isHook(ctx.s) && !partner(ctx.s, t)) throw new RuleError('Туман: стрелять только по сцепленному кораблю');
+  if (!fx.both && !hookLock(ctx.s, shooter, t)) throw new RuleError('Сцепленный корабль стреляет только по тому, с кем сцеплен');
   // Window «Поле боя» (bot games only): a ship two columns away is out of reach.
   if (!inReach(ctx.s, shooter, t)) throw new RuleError('Корабль вне выстрела');
   // Runs 3, item A: «Линия баталии» in full (bot games only).
@@ -201,13 +204,14 @@ export function aim(ctx: Ctx, v: VolleyState, code: string): void {
   const target = getShip(s, code);
   const key = seaKey(ctx);
   v.target = code;
-  v.diagonal = shooter.pos !== target.pos;
+  // «Дистанция»: «Далеко» works as the old diagonal (−1, removed by the same cards).
+  v.diagonal = isRange(s) ? rangeOf(s) === 0 : shooter.pos !== target.pos;
   v.seaNoDiag = key === 'maelstrom';
   v.lineNoDiag = s.turn.noDiag;
   v.bonus = s.turn.volleyBonus;
   v.mark = s.turn.marks[code] ?? 0;
   v.storm = key === 'storm' ? data.rules.seaStorm : 0;
-  v.clear = key === 'clear' && !v.diagonal ? data.rules.seaClear : 0;
+  v.clear = key === 'clear' && !v.diagonal && !(isHook(s) && partner(s, target)) ? data.rules.seaClear : 0;
   v.ifFire = target.fires > 0;
   v.ifDamaged = s.turn.damaged.includes(code);
   v.reduceAll = [...s.turn.reduceAll];
@@ -289,6 +293,15 @@ export function volleyTerms(ctx: Ctx, v: VolleyState): Term[] {
   if (v.diagonal && !v.both && !fx.no_diag && !v.seaNoDiag && !v.lineNoDiag) {
     const n = 'fixed' in params.diagDamage ? params.diagDamage.fixed - v.guns : params.diagDamage.offset;
     terms.push({ what: 'диагональ', n, src: { kind: 'diag' } });
+  }
+  if (isHook(ctx.s) && ctx.s.redesign!.field!.hookBonus && partner(ctx.s, getShip(ctx.s, v.shooter))?.code === v.target) {
+    terms.push({ what: 'сцепка', n: ctx.s.redesign!.field!.hookBonus!, src: { kind: 'field' } });
+  }
+  if (isRange(ctx.s)) {
+    const f = ctx.s.redesign!.field!;
+    const r = rangeOf(ctx.s);
+    const n = r === 2 ? (f.close ?? 1) : r === 1 ? (f.mid ?? 0) : v.diagonal && !fx.no_diag && !v.seaNoDiag && !v.lineNoDiag ? (f.farExtra ?? 0) : 0;
+    if (n) terms.push({ what: ['далеко', 'пушечный выстрел', 'борт к борту'][r], n, src: { kind: 'field' } });
   }
   if (fx.dmg) terms.push({ what: name, n: fx.dmg, src: charge });
   if (fx.paid && v.paid) terms.push({ what: 'доплата Порохом', n: v.paid, src: { kind: 'paid' } });

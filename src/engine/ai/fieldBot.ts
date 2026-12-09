@@ -3,8 +3,8 @@
 // deal this turn» minus «the worst focused damage the enemy may deal next turn after one move of its own», keep the
 // best; the same for «Меч Тритона» (moves an enemy). Kills weigh more than damage.
 import { untargetable } from '../survival';
-import { ABILITY, hasAbility, seaKey, type Action, type Ctx, type GameState, type ShipState } from '../state';
-import { fieldOf, COLS } from '../field';
+import { ABILITY, cardByCode, hasAbility, seaKey, type Action, type Ctx, type GameState, type ShipState } from '../state';
+import { fieldOf, COLS, hookRefusal, partner, rangeOf, rangeRefusal } from '../field';
 import type { GameData, Side } from '../types';
 
 type Cols = Record<string, number>;
@@ -117,6 +117,8 @@ function colsOf(s: GameState): Cols {
 export function fieldMoves(s: GameState, data: GameData, side: Side, enemy: Side, powder: number, mid: boolean): Action[] {
   DATA = data;
   const f = fieldOf(s);
+  if (f?.kind === 'range') return rangeMoves(s, data, side, enemy, powder, mid);
+  if (f?.kind === 'hook') return mid ? [] : hookMoves(s, data, side, enemy, powder);
   if (!f || f.kind !== 'grid3' || sea(s) === 'calm') return [];
   if (mid && f.beforeVolley) return [];
   const used = s.turn.bfMoves ?? 0;
@@ -174,4 +176,141 @@ export function fieldSword(s: GameState, data: GameData, side: Side, enemy: Side
     }
   }
   return best?.a ?? null;
+}
+
+// ---------------------------------------------------------------- «Дистанция» (concept В)
+
+/** Damage of `x` at the distance `r` (the far −1, the close bonus, the sea). */
+function rangeHit(s: GameState, data: GameData, x: ShipState, r: number, noFar: boolean): number {
+  const key = sea(s);
+  if (key === 'fog' && r === 0) return 0;
+  let d = x.tracks.guns;
+  const f = s.redesign?.field;
+  if (r === 0 && !noFar && key !== 'maelstrom') d -= 1 - (f?.farExtra ?? 0);
+  if (r === 1) d += f?.mid ?? 0;
+  if (r === 2) d += f?.close ?? 1;
+  if (r > 0 && key === 'clear') d += data.rules.seaClear;
+  if (key === 'storm') d -= data.rules.seaStorm;
+  return Math.max(0, d);
+}
+
+function rangeFocus(s: GameState, data: GameData, by: ShipState[], at: ShipState[], r: number, noFar: boolean, joint: string | null): number {
+  let best = 0;
+  for (const e of at) {
+    const ds = by.map((x) => rangeHit(s, data, x, r, noFar)).filter((d) => d > 0);
+    let total = ds.reduce((a, b) => a + b, 0);
+    if (ds.length >= 2 || (ds.length === 1 && joint === e.code)) total += data.rules.jointBonus;
+    best = Math.max(best, total + (total >= e.tracks.hull ? KILL : 0));
+  }
+  return best;
+}
+
+/** The team holds a boarding: a card «по кораблю напротив» in a hand, or the Legend 4 boarding. */
+function canBoard(s: GameState, data: GameData, side: Side): boolean {
+  if (s.redesign?.legend3?.p === 'boarding' && side === 'ПИРАТЫ') return true;
+  return alive(s, side).some((x) => x.hand.some((c) => (cardByCode(data, c).fx?.ops ?? []).some((op) => op[0] === 'dmg' && op[1] === 'opposite')));
+}
+
+/**
+ * The marker: score every distance the team may go to (stay, a shift, the Sword) by our focus now, minus the enemy's best
+ * focus next turn after its own shift, minus the counter-fire, plus a boarding at «Борт к борту».
+ */
+function rangeMoves(s: GameState, data: GameData, side: Side, enemy: Side, powder: number, mid: boolean): Action[] {
+  const f = fieldOf(s)!;
+  if (mid && f.beforeVolley) return [];
+  const ctx = { s, data, events: [] } as unknown as Ctx;
+  const r0 = rangeOf(s);
+  const fresh = shooters(s, side, true);
+  const joint = s.turn.firstTarget && !s.turn.jointUsed ? s.turn.firstTarget : null;
+  const theirs = shooters(s, enemy, false);
+  const mine = targets(s, side);
+  const board = canBoard(s, data, side) ? 2 : 0;
+  const counterGuns = s.teams[enemy].powder >= 1 && f.counter ? Math.max(0, ...theirs.map((x) => x.tracks.guns)) : 0;
+  const score = (r: number, counter: boolean, price: number) => {
+    let danger = 0;
+    for (const r2 of [r - 1, r, r + 1]) if (r2 >= 0 && r2 <= 2) danger = Math.max(danger, rangeFocus(s, data, theirs, mine, r2, false, null));
+    return (
+      rangeFocus(s, data, fresh, targets(s, enemy), r, s.turn.noDiag, joint) -
+      DEFENCE * danger -
+      (counter ? counterGuns : 0) +
+      (r === 2 ? board : 0) -
+      0.5 * price
+    );
+  };
+  let best: { v: number; a: Action | null } = { v: score(r0, false, 0) + 0.3, a: null };
+  const sword = alive(s, side).find((x) => hasAbility(data, x, ABILITY.sword) && !x.submerged);
+  for (const to of [0, 1, 2]) {
+    if (to === r0) continue;
+    if (!rangeRefusal(ctx, side, to)) {
+      const v = score(to, to === 2 && r0 < 2, 0);
+      if (v > best.v) best = { v, a: { type: 'bfMove', side, ship: alive(s, side)[0].code, to } };
+    }
+    if (sword && !s.turn.swordUsed && powder >= data.rules.swordCost && !rangeRefusal(ctx, side, to, true)) {
+      const v = score(to, false, data.rules.swordCost);
+      if (v > best.v) best = { v, a: { type: 'sword', ship: sword.code, to } };
+    }
+  }
+  return best.a ? [best.a] : [];
+}
+
+// ---------------------------------------------------------------- «Сцепка» (concept Е2)
+
+/**
+ * At the start of the turn: cut the ropes when a free Volley elsewhere sinks an enemy (the Pearl — whenever another
+ * enemy is weaker than its holder, it cuts for free); then throw the hook — at the boarding target when the team holds a
+ * boarding, or at the enemy with the most Guns when the enemy's two Volleys next turn sink our wounded ship.
+ */
+function hookMoves(s: GameState, data: GameData, side: Side, enemy: Side, powder: number): Action[] {
+  const f = fieldOf(s)!;
+  if (sea(s) === 'calm') return [];
+  const ctx = { s, data, events: [] } as unknown as Ctx;
+  const out: Action[] = [];
+  const mine = alive(s, side).filter((x) => !x.submerged && !x.burning);
+  const theirs = targets(s, enemy);
+  const byPowder = (f.cut ?? 'volley') === 'powder';
+  let spare = powder;
+  for (const x of mine) {
+    const p = partner(s, x);
+    if (!p) continue;
+    const others = theirs.filter((e) => e.code !== p.code);
+    const pearl = hasAbility(data, x, ABILITY.fasterThanWind);
+    const kill = others.some((e) => e.tracks.hull <= x.tracks.guns) && p.tracks.hull > x.tracks.guns;
+    const better = pearl && others.some((e) => e.tracks.hull < p.tracks.hull);
+    if ((kill || better) && (!byPowder || spare >= 1) && !hookRefusal(ctx, side, x.code)) {
+      out.push({ type: 'bfHook', side, ship: x.code });
+      if (byPowder) spare -= 1;
+    }
+  }
+  const free = (x: ShipState) => !partner(s, x) || out.some((a) => a.type === 'bfHook' && a.ship === x.code);
+  const can = (x: ShipState, e: ShipState) => spare >= (f.hookCost ?? 0) && !hookRefusal(ctx, side, x.code, e.code) && free(x) && free(e);
+  const board = canBoard(s, data, side);
+  if (board) {
+    const e = [...theirs].filter((t) => !partner(s, t) && !t.hookBan).sort((a, b) => a.tracks.hull - b.tracks.hull)[0];
+    const x = [...mine].filter((y) => free(y)).sort((a, b) => b.tracks.crew - a.tracks.crew)[0];
+    if (e && x && can(x, e)) return [...out, { type: 'bfHook', side, ship: x.code, target: e.code }];
+  }
+  if (mine.length === 2 && theirs.length === 2) {
+    const guns = theirs.reduce((n, e) => n + e.tracks.guns, 0) + data.rules.jointBonus;
+    const wounded = mine.find((x) => x.tracks.hull <= guns);
+    const healthy = mine.find((x) => x !== wounded);
+    const big = [...theirs].sort((a, b) => b.tracks.guns - a.tracks.guns)[0];
+    const rest = theirs.find((e) => e !== big)!;
+    if (wounded && healthy && big && rest.tracks.guns < wounded.tracks.hull && can(healthy, big)) {
+      return [...out, { type: 'bfHook', side, ship: healthy.code, target: big.code }];
+    }
+  }
+  return out;
+}
+
+/** «Меч Тритона» in «Сцепка»: tear the hook of a Pirate ship held by a stronger enemy, or hook the boarding target. */
+export function hookSwordMove(s: GameState, data: GameData, side: Side, enemy: Side): Action | null {
+  DATA = data;
+  if (fieldOf(s)?.kind !== 'hook') return null;
+  const m = alive(s, side).find((x) => hasAbility(data, x, ABILITY.sword) && !x.submerged);
+  if (!m || s.turn.swordUsed) return null;
+  for (const x of alive(s, side)) {
+    const p = partner(s, x);
+    if (p && targets(s, enemy).some((e) => e.code !== p.code && e.tracks.hull <= x.tracks.guns)) return { type: 'sword', ship: m.code, target: p.code };
+  }
+  return null;
 }

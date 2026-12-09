@@ -170,6 +170,9 @@ export interface R2State {
   sinkRound?: number;
   /** The ship that used «Меч режет пары»: one Reaction less in the next enemy turn. */
   swordTired?: string | null;
+  /** Window «Поле боя», «Дистанция»: counter-fires at the team that came «Борт к борту». */
+  bfCounter?: number;
+  bfCut?: number;
   stance?: Partial<Record<Side, Stance>>;
   /** Ships keeping «Держать залп». */
   holding?: string[];
@@ -213,6 +216,9 @@ export interface ShipState {
   code: string;
   side: Side;
   pos: Pos;
+  /** Window «Поле боя», «Сцепка» (bot games only): the enemy ship this one is grappled with; no hook back after a cut. */
+  hook?: string;
+  hookBan?: boolean;
   tracks: Record<Track, number>;
   souls: number;
   fires: number;
@@ -314,6 +320,8 @@ export interface TurnState {
   /** «Поле боя»: the team's moves made this turn, the Pearl's own step made. */
   bfMoves?: number;
   bfPearl?: boolean;
+  /** «Сцепка»: ships grappled this turn. */
+  bfHooked?: string[];
 }
 
 /** One addend of a Volley's damage, e.g. { what: 'Пушки', n: 3, src: { kind: 'guns' } }. */
@@ -506,6 +514,8 @@ export interface GameState {
   sea: SeaState | null;
   /** Rules of the redesign proposal; absent in the main game. */
   redesign?: Redesign;
+  /** Window «Поле боя», «Дистанция»: the marker of the battle (0 «Далеко» … 2 «Борт к борту»). */
+  bfRange?: 0 | 1 | 2;
   r2?: R2State;
   /** «Живучесть» (bot games only): who was taken in tow (a side or a ship code, by the rule). */
   surv?: { towed?: string[] };
@@ -570,6 +580,7 @@ export type Action =
   | { type: 'sword'; ship: string; target?: string; to?: number }
   /** Window «Поле боя» (bot games only): the Manoeuvre on the field — the ship goes to the cell `to`. */
   | { type: 'bfMove'; side: Side; ship: string; to: number; pearl?: boolean }
+  | { type: 'bfHook'; side: Side; ship: string; target?: string }
   | { type: 'treasury'; ship: string }
   | { type: 'souls'; ship: string; track: Track }
   /** At the end of the turn the Black Pearl may put cards from her hand into Plans (RULES.md 14.1). */

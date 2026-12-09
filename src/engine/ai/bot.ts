@@ -31,8 +31,8 @@ import {
 } from '../state';
 import type { CardInstance, Fx, GameData, Op, Side, Track } from '../types';
 import { volleyTerms } from '../volley';
-import { inReach } from '../field';
-import { fieldMoves, fieldSword } from './fieldBot';
+import { boardable, hookLock, inReach, isHook, isRange, partner, rangeOf } from '../field';
+import { fieldMoves, fieldSword, hookSwordMove } from './fieldBot';
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 const TRACK_W: Record<Track, number> = { hull: 1.0, guns: 1.3, crew: 0.9, sails: 0.5 };
@@ -302,7 +302,7 @@ export class TurnBot extends View {
   opTarget(s: ShipState, scope: string, track: Track, n: number): [Target, number] {
     // B3: cards do not hurt a ship adrift, only a Volley sinks it.
     let es = this.enemies().filter((e) => !e.adrift && (scope === 'all' || inReach(this.s, s, e)));
-    if (scope === 'opposite') es = es.filter((e) => e.pos === s.pos);
+    if (scope === 'opposite') es = es.filter((e) => e.pos === s.pos && (!isRange(this.s) || rangeOf(this.s) === 2) && (!isHook(this.s) || boardable(this.s, s, e)));
     const best = maxBy(es, (e) => this.dmgValue(e, track, n, s));
     return best ? [best, this.dmgValue(best, track, n, s)] : [null, 0];
   }
@@ -550,8 +550,8 @@ export class TurnBot extends View {
     extra = 0,
   ): { target: Target; card: string | null; plan: boolean; holder: ShipState | null; paid: number } {
     const sea = this.sea();
-    let es = this.enemies().filter((e) => inReach(this.s, s, e));
-    if (sea === 'fog') es = es.filter((e) => e.pos === s.pos);
+    let es = this.enemies().filter((e) => inReach(this.s, s, e) && hookLock(this.s, s, e));
+    if (sea === 'fog') es = es.filter((e) => e.pos === s.pos && (!isHook(this.s) || !!partner(this.s, e)));
     const none = { target: null, card: null, plan: false, holder: null, paid: 0 };
     if (es.length === 0) return none;
     let best = { v: -99, ...none } as { v: number; target: Target; card: string | null; plan: boolean; holder: ShipState | null; paid: number };
@@ -1020,7 +1020,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
   function* sword(): Generator<Action, void, BotFeedback> {
     if (bot.s.redesign?.field) {
       if (off.has('sword') || bot.powder(side) < data.rules.swordCost + bot.pendingVolleys() + bot.reactReserve()) return;
-      const a = fieldSword(bot.s, data, side, bot.enemy);
+      const a = fieldSword(bot.s, data, side, bot.enemy) ?? hookSwordMove(bot.s, data, side, bot.enemy);
       if (a) yield* act(a);
       return;
     }

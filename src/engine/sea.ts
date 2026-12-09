@@ -55,6 +55,11 @@ export function seaAtOnce(ctx: Ctx): void {
     case 'current':
       for (const side of SIDES) steps.push({ k: 'swap', side, reason: 'current' });
       break;
+    case 'maelstrom':
+      // Window «Поле боя», «Дистанция» (bot games only): everybody to «Борт к борту».
+      if (s.redesign?.field?.kind !== 'range') return;
+      steps.push({ k: 'swap', side: SIDES[0], reason: 'maelstrom' });
+      break;
     case 'tortuga':
       steps.push({ k: 'tortuga' });
       break;

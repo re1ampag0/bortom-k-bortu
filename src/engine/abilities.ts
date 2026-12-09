@@ -20,7 +20,7 @@ import {
 } from './state';
 import { requireSeat } from './turn';
 import { l3SwapRefusal } from './legend3';
-import { isGrid, swordMove, swordRefusal } from './field';
+import { hookSword, isGrid, isHook, isRange, rangeMove, swordMove, swordRefusal } from './field';
 import type { Track } from './types';
 
 /** The ship of the active team that has the ability and is afloat; the action is made in its own turn. */
@@ -80,6 +80,21 @@ export function sword(ctx: Ctx, code: string, target?: string, to?: number): voi
   if (s.turn.swordUsed) throw new RuleError('Меч Тритона — раз в ход');
   // Window «Поле боя» (bot games only): the Sword moves one enemy ship a cell (or swaps two adjacent enemies).
   if (s.redesign?.field?.kind === 'open') throw new RuleError('Без мест Меч Тритона никого не двигает');
+  if (isHook(s)) {
+    if (target === undefined) throw new RuleError('Меч Тритона: выберите вражеский корабль');
+    pay(ctx, ship.side, data.rules.swordCost, 'ability');
+    s.turn.swordUsed = true;
+    ctx.events.push({ type: 'sword', ship: code });
+    hookSword(ctx, ship, target);
+    return;
+  }
+  if (isRange(s)) {
+    if (to === undefined) throw new RuleError('Меч Тритона: выберите клетку');
+    s.turn.swordUsed = true;
+    ctx.events.push({ type: 'sword', ship: code });
+    rangeMove(ctx, ship.side, to, true);
+    return;
+  }
   if (isGrid(s)) {
     const refusal = swordRefusal(s, ship.side, target, to);
     if (refusal) throw new RuleError(refusal);
