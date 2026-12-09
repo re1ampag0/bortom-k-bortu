@@ -35,7 +35,7 @@ module c_body() {
 }
 difference() {
   c_body();
-  translate([-win / 2, cell_near + (cell - win) / 2, -1]) cube([win, win, top_t + 2]);           // the window
+  translate([-win / 2, cell_near + (cell - win) / 2, -1]) cube([win, win + frame + 2, top_t + 2]);  // the window, open at the far end: the number over the cell stays visible
 }
 // the track icon on the top arm, between the edge and the window
 translate([0, cell_near / 2 - 0.2, top_t - 0.01]) linear_extrude(icon_h + 0.01) scale(0.95) track_icon(kind);

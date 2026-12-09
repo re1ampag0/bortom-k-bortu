@@ -7,7 +7,8 @@
 //                   screw stay together, so the dial keeps its number when you lift it off to flip the board.
 //   openscad -D 'part="base"' -o dial-base.stl dial.scad
 //   openscad -D 'part="disc"' -D top_n=9 -o dial-disc-9.stl dial.scad      (top_n: the ship's Hull — 9, 11, 12)
-// Print both flat, PETG (the tongue must spring). Numbers: a second colour from the layer at disc_t (multicolour printer)
+// Print both flat, PETG (the tongue must spring). The BASE needs a support under the tongue only (paint it in the
+// slicer): the tongue is an 11 mm cantilever over a 2 mm gap. Numbers: a second colour from the layer at disc_t (multicolour printer)
 // or paint the raised tops with a white paint marker.
 include <icons.scad>
 
@@ -19,11 +20,13 @@ start  = -1;        // the start number (−1: = top_n)
 base_d = 70;   base_t = 3.0;
 disc_d = 60;   disc_t = 3.0;
 axle_d = 5.3;       // the Chicago screw's barrel is 5 mm
-head_d = 10.4; head_t = 1.0;   // the screw head's recess under the base
-top_recess = 0.3;   // the other head's recess on the disc. Between the heads: base_t + 0.3 + disc_t − head_t − top_recess
-                    // = 5.0 mm — a Chicago screw with a 5 mm post (a 6 mm one: add a 1 mm washer)
+head_d = 10.9; head_t = 1.1;   // the screw head's recess under the base: MEASURE the bought screw (heads are 9.5–10.4 mm,
+                               // 1.5–2 mm thick) and set head_d = head + 0.5
+top_recess = 0.4;   // the other head's recess on the disc. Between the heads: base_t + 0.3 + disc_t − head_t − top_recess
+                    // = 4.8 mm: a Chicago screw with a 5 mm post leaves 0.2 mm axial play (the bump still sinks 0.4 mm). Print with 0.1 mm layers.
 r_click = 21;       // the radius of the click bump and dimples
-bump_h  = 0.6;      // how far the bump stands above the base (= the dimple depth)
+bump_h  = 0.6;      // how far the bump stands above the base (= the dimple depth); try 0.4 and 0.6
+                    // the click ≈ 1.1 N at 0.6 (PETG, the bump 9.5 mm from the tongue's root)
 tongue_w = 3.2; tongue_l = 11; tongue_t = 1.0;   // the spring tongue (PETG 1.0 mm springs ≈ 0.6 mm without cracking)
 mag_d = 6.3; mag_h = 2.1; mag_r = 27; n_mag = 3;  // magnet pockets under the base (removable dial)
 magnets = true;
@@ -41,7 +44,7 @@ module base() {
     union() {
       cylinder(d = base_d, h = base_t);
       // the pointer: a raised triangle on the base ring at 12 o'clock, its tip at the disc's rim
-      translate([0, disc_d / 2 + 0.3, base_t - 0.01]) linear_extrude(1.2)
+      translate([0, disc_d / 2 + 0.9, base_t - 0.01]) linear_extrude(1.2)   // clear of the disc's knurls
         polygon([[0, -0.6], [-3.4, 4.2], [3.4, 4.2]]);
       // the track icon at 6 o'clock on the ring
       translate([0, -(disc_d / 2 + 2.6), base_t - 0.01]) linear_extrude(0.8) scale(0.55) track_icon(kind);
@@ -85,17 +88,19 @@ module disc() {
     // knurls round the rim
     for (i = [0:47]) rotate(i * 7.5) translate([disc_d / 2 + 0.35, 0, -1]) cylinder(d = 1.6, h = disc_t + 2, $fn = 8);
     // the screw head's recess on top
-    translate([0, 0, disc_t - top_recess]) cylinder(d = head_d - 0.4, h = 1);
+    translate([0, 0, disc_t - top_recess]) cylinder(d = head_d, h = 1);
   }
 }
 
-// a printed axle instead of the screw: a split pin with a barb that snaps over the disc's top
+// a printed axle instead of the screw: a split pin with a barb that snaps over the floor of the disc's top recess.
+// No axial play: with play the bump lifts the disc instead of bending the tongue, and the dial stops clicking.
+pin_catch = base_t + 0.3 + disc_t - top_recess + 0.05;
 module pin() {
   difference() {
     union() {
-      cylinder(d = head_d - 0.6, h = head_t - 0.2);
-      cylinder(d = axle_d - 0.3, h = base_t + disc_t + 0.6);
-      translate([0, 0, base_t + disc_t + 0.3]) cylinder(d1 = axle_d + 0.7, d2 = axle_d - 0.6, h = 1.4);
+      cylinder(d = head_d - 0.6, h = head_t - 0.05);
+      cylinder(d = axle_d - 0.3, h = pin_catch + 1.4);
+      translate([0, 0, pin_catch]) cylinder(d1 = axle_d + 0.7, d2 = axle_d - 0.6, h = 1.4);
     }
     translate([-0.7, -5, head_t + 1.0]) cube([1.4, 10, 10]);   // the split, so the barb squeezes through
   }

@@ -13,8 +13,9 @@ chamfer = 0.5;   // top edge chamfer
 icon_scale = 1.0; // the icons are drawn to fit an 8.4 mm square
 magnet = false;  // true: a pocket underneath for a 6 x 2 mm round magnet (glue it in)
 part = "all";    // "all" | "icon": the icon alone — the second colour for a multicolour printer
-magnet_d = 6.3;
-magnet_h = 2.1;
+magnet_d = 6.4;   // +0.4 over the magnet: the first layer squeezes the entry
+magnet_h = 2.3;   // +0.3: the pocket's roof is a bridge and sags 0.1–0.3 mm
+magnet_chamfer = 0.3;
 
 $fn = 40;
 module rsquare(s, r) { offset(r = r) square(s - 2 * r, center = true); }
@@ -29,5 +30,8 @@ else difference() {
     translate([0, 0, base_h - 0.01]) linear_extrude(icon_h + 0.01)
       scale(icon_scale) track_icon(kind);
   }
-  if (magnet) translate([0, 0, -0.01]) cylinder(d = magnet_d, h = magnet_h + 0.01);
+  if (magnet) translate([0, 0, -0.01]) {
+    cylinder(d = magnet_d, h = magnet_h + 0.01);
+    cylinder(d1 = magnet_d + 2 * magnet_chamfer, d2 = magnet_d, h = magnet_chamfer + 0.01);
+  }
 }
