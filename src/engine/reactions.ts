@@ -160,7 +160,8 @@ function applies(ctx: Ctx, fx: Fx, ship: ShipState, window: ReactionWindow, subj
     case 'cancel_crew':
       return v.track === 'crew' && !v.crewCancelled;
     case 'redirect':
-      return v.target !== ship.code;
+      // The window «Живучесть», «Последний бой»: a burning ship cannot take a Volley for the ally (bot games only).
+      return v.target !== ship.code && !ship.burning;
     default:
       return false;
   }

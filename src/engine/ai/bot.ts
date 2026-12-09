@@ -7,6 +7,7 @@
 // estimates, not rule numbers: those come from GameData.
 import { legend3Bot } from './legend3Bot';
 import { l3VolleyMod } from '../legend3';
+import { jointAllowed, legendRefusal, survTerms, untargetable, volleysAllowed } from '../survival';
 import { coverCost, coverRefusal, legalReactions } from '../reactions';
 import { captainCan, charges, holdDamage, holdRefusal, hullRoom, sideCoverCost, sideCoverRefusal } from '../rules2';
 import { regroupPrice, regroupRefusal } from '../turn';
@@ -163,6 +164,8 @@ export class View {
   /** Value of n damage to a track of the target (sim.py AI.dmg_value). */
   dmgValue(tgt: ShipState, track: Track, n: number, src: ShipState | null): number {
     if (n <= 0 || tgt.sunk) return 0;
+    // The window «Живучесть», «Последний бой»: a burning ship can only lose its Guns (with `gunsOnly`) before its last turn.
+    if (tgt.burning) return untargetable(this.s, tgt) || tgt.side === this.s.active ? 0 : Math.min(n, tgt.tracks.guns) * 1.0;
     if (track === 'crew' && this.sea() === 'moon') n -= this.data.rules.seaMoon;
     // Runs of December 2026: B1 the Hull a ship may still lose this turn; a sinking wins (B1) or leads (B2) the game.
     const cap = hullRoom(this.s, tgt);
@@ -249,7 +252,7 @@ export class TurnBot extends View {
 
   volleyed(ship: ShipState): boolean {
     const t = this.s.turn;
-    return (t.volleys[ship.code] ?? 0) >= shipData(this.data, ship.code).volleysPerTurn || t.dived.includes(ship.code);
+    return (t.volleys[ship.code] ?? 0) >= volleysAllowed(this.s, this.data, ship.code) || t.dived.includes(ship.code);
   }
 
   pendingVolleys(): number {
@@ -273,7 +276,7 @@ export class TurnBot extends View {
   }
 
   enemies(): ShipState[] {
-    return this.alive(this.enemy).filter((x) => !x.submerged);
+    return this.alive(this.enemy).filter((x) => !x.submerged && !(x.burning && untargetable(this.s, x)));
   }
 
   allyOf(ship: ShipState): ShipState | null {
@@ -590,7 +593,9 @@ export class TurnBot extends View {
         if (fx.if_fire && e.fires) d += fx.if_fire;
         if (fx.if_damaged && turn.damaged.includes(e.code)) d += fx.if_damaged;
         if (s.surfaced) d += this.data.rules.surfaceBonus;
-        if (turn.firstTarget === e.code && turn.firstShooter !== s.code && !turn.jointUsed && mine !== 'defence') {
+        // The window «Живучесть»: its addends as the engine counts them (survival.ts survTerms).
+        if (this.s.redesign?.survival) d += survTerms(this.s, s, e).reduce((sum, t) => sum + t.n, 0);
+        if (turn.firstTarget === e.code && turn.firstShooter !== s.code && !turn.jointUsed && mine !== 'defence' && jointAllowed(this.s)) {
           d += this.data.rules.jointBonus + (mine === 'attack' ? 1 : 0);
         }
         d += storm;
@@ -669,6 +674,17 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     yield* doVolley(code, false);
     yield* midRegroup();
     yield* midSword();
+  }
+  // The window «Живучесть», «Две команды у пушек»: a lone ship fires once more.
+  if (bot.s.redesign?.survival?.twoCrews) {
+    for (const code of ships) {
+      const x = bot.ship(code);
+      for (let k = 0; k < 3 && !bot.winner && !x.sunk && !bot.volleyed(bot.ship(code)); k++) {
+        const before = bot.s.turn.volleys[code] ?? 0;
+        yield* doVolley(code, false);
+        if ((bot.s.turn.volleys[code] ?? 0) === before) break;
+      }
+    }
   }
   // Runs 3, item A, «Свистать всех наверх»: a ship given the ally's Volley fires once more.
   if (bot.s.redesign?.legend3) {
@@ -1012,6 +1028,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
       if (bot.s.redesign?.teamLegend && !bot.alive(side).some((x) => x.code !== code && bot.playsLeft(x) > 0)) continue;
       const L = bot.card(`${code}-Л`);
       if (L.type !== 'ПРИКАЗ') continue;
+      if (legendRefusal(bot.s)) continue;
       if (L.soul && s.souls < L.soul) continue;
       if (bot.powder(side) < L.cost) continue;
       const [sc] = bot.cardScore(s, L, 'main');

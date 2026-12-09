@@ -24,7 +24,8 @@
     "sim:rules2": "vite-node scripts/sim-rules2.ts --",
     "sim:smart": "vite-node scripts/smart-bots.ts --",
     "sim:smart2": "vite-node scripts/smart-bots-2.ts --",
-    "sim:impact": "vite-node scripts/legend-impact.ts --"
+    "sim:impact": "vite-node scripts/legend-impact.ts --",
+    "sim:survival": "vite-node scripts/sim-survival.ts --"
   },
   "dependencies": {
     "@fontsource/alegreya": "^5.3.0",
