@@ -182,7 +182,7 @@ export interface FuzzResult {
 }
 
 /** One random game; stops at the first broken invariant or exception. */
-export function fuzzGame(seed: number, variant: Variant, log?: (a: Action) => void): FuzzResult {
+export function fuzzGame(seed: number, variant: Variant, log?: (a: Action, state: GameState, events: GameEvent[]) => void): FuzzResult {
   const rng = createRng(seed ^ 0x2f6b1a3d);
   let s = createGame(data, { seed, variant, pauseEmptyWindows: rng.next() < 0.2 }).state;
   const counts: Record<string, number> = {};
@@ -208,7 +208,7 @@ export function fuzzGame(seed: number, variant: Variant, log?: (a: Action) => vo
       }
       return { seed, actions: applied, rounds: s.round, winner: null, failure: `исключение: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`, at: applied, action, counts };
     }
-    log?.(action);
+    log?.(action, r.state, r.events);
     const broken = invariants(s, r.state, action, r.events);
     count(action.type);
     for (const e of r.events) {
