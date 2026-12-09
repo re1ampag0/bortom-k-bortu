@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Стол: жесты</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="ux.css">
+</head><body>
+<!-- UX prototype: layout R2 "battlefield on top, control deck under the thumb".
+     ?model=A (drag only) | B (drag + tap-tap, default); ?case=sunk|two; ?at=actions|enemy|reaction (jump for shots). -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-hull" viewBox="0 0 20 20"><path d="M2 7h16l-2.5 8h-11z M5 7V4h10v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sails" viewBox="0 0 20 20"><path d="M9 2v16 M9 3l7 12H9z M8 6L3 14h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-guns" viewBox="0 0 20 20"><circle cx="6" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11l9-6" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-crew" viewBox="0 0 20 20"><circle cx="10" cy="6" r="3.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 18c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 20 20"><path d="M10 2c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 3 2 0-3-1-5 0-7z" fill="currentColor"/></symbol>
+  <symbol id="i-soul" viewBox="0 0 20 20"><path d="M8 2h4v4l4 6a5 5 0 0 1-12 0l4-6z" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-star" viewBox="0 0 20 20"><path d="M10 2l2.4 5.3 5.6.6-4.2 3.8 1.2 5.6L10 14.5l-5 2.8 1.2-5.6L2 7.9l5.6-.6z" fill="currentColor"/></symbol>
+  <symbol id="i-star0" viewBox="0 0 20 20"><path d="M10 2l2.4 5.3 5.6.6-4.2 3.8 1.2 5.6L10 14.5l-5 2.8 1.2-5.6L2 7.9l5.6-.6z" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-card" viewBox="0 0 20 20"><rect x="4" y="2" width="12" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-burst" viewBox="0 0 20 20"><path d="M10 1l2 6 6-2-4 5 5 4-6 0 0 5-3-5-4 4 1-6-6-1 6-3-3-5 5 3z" fill="currentColor"/></symbol>
+  <symbol id="i-swap" viewBox="0 0 20 20"><path d="M3 7h13l-3-3 M17 13H4l3 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-target" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="10" cy="10" r="2.5" fill="currentColor"/></symbol>
+</defs></svg>
+<div id="app" class="app">
+  <header class="top" id="top"></header>
+  <section class="field" id="field">
+    <div class="teambar enemy" id="enemyBar" data-target="enemyHold"></div>
+    <div class="rows">
+      <svg class="lines" id="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="row enemy" id="rowEnemy"></div>
+      <div class="sea" id="seaTile"></div>
+      <div class="row ours" id="rowOurs"></div>
+      <svg class="aim" id="aim" aria-hidden="true"></svg>
+    </div>
+    <div class="teambar ours" id="ourBar"></div>
+  </section>
+  <div class="coach" id="coach" aria-live="polite"></div>
+  <section class="handwrap" id="handWrap">
+    <div class="handhead" id="handHead"></div>
+    <div class="hand" id="hand"></div>
+  </section>
+  <footer class="bar" id="bar">
+    <button class="salvo" id="salvoBtn" type="button"></button>
+    <button class="ready" id="readyBtn" type="button"></button>
+    <div class="zones" id="zones">
+      <div class="zone" id="zSell" data-zone="sell"></div>
+      <div class="zone" id="zPlan" data-zone="plan"></div>
+    </div>
+  </footer>
+  <section class="sheet" id="sheet">
+    <div class="grip" id="grip"><span></span></div>
+    <div class="sheethead" id="sheetHead"></div>
+    <div class="sheetbody" id="sheetBody"></div>
+  </section>
+  <div class="ghost" id="ghost"></div>
+  <div class="peek" id="peek"></div>
+  <div class="toast" id="toast"></div>
+  <div class="overlay sea-over" id="seaOver"></div>
+  <div class="overlay react" id="react"></div>
+  <div class="fx" id="fx"></div>
+</div>
+<script src="mock-state.js"></script>
+<script src="app.js"></script>
+</body></html>
