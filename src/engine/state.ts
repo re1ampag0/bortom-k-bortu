@@ -1,6 +1,7 @@
 // Game state, actions and events. The state is plain JSON: cards are stored by their codes ("Ж-07", "С-03").
 import { deckCards, legendCards, seaCards } from './data';
 import type { Rng } from './rng';
+import type { SurvivalRules } from './survival';
 import type { CardInstance, Fx, GameData, SeaCardInstance, Ship, Side, Track } from './types';
 
 /** "first" — «Первая партия», "quick" — «Быстрый бой» (RULES.md 20). */
@@ -103,6 +104,8 @@ export interface Redesign {
    * effect is `p` for the Pirates and `c` for the Company. `n` overrides the numbers of L3_NUMBERS (src/engine/legend3.ts).
    */
   legend3?: { p: L3Pirates; c: L3Company; n?: Record<string, number> };
+  // ---- The window «Живучесть» (docs/rules-2/survival.md, src/engine/survival.ts): bot games only.
+  survival?: SurvivalRules;
 }
 /** Runs 3, item A: the Pirates' team Legends of the variants (docs/rules-2/legend-ideas.md). */
 export type L3Pirates = 'barrel' | 'wager' | 'hook' | 'fireship' | 'byShip' | 'ambush' | 'relay' | 'boarding';
@@ -215,6 +218,8 @@ export interface ShipState {
   voodoo: string | null;
   /** B3 «Пробоина» (bot games only): Hull 0, the ship drifts. */
   adrift?: boolean;
+  /** «Живучесть», «Последний бой» (bot games only): Hull 0, the ship fights until the end of its team's turn. */
+  burning?: boolean;
 }
 
 export interface TeamState {
@@ -284,6 +289,8 @@ export interface TurnState {
   swapBlocked?: boolean;
   /** Runs 3, item A: the variants of the team Legend, this turn. */
   l3?: L3Turn;
+  /** «Живучесть»: the crossfire used, the enemy ships that gave «Добыча» this turn. */
+  surv?: { crossUsed?: boolean; prized?: string[] };
 }
 
 /** One addend of a Volley's damage, e.g. { what: 'Пушки', n: 3, src: { kind: 'guns' } }. */
@@ -475,6 +482,8 @@ export interface GameState {
   /** Rules of the redesign proposal; absent in the main game. */
   redesign?: Redesign;
   r2?: R2State;
+  /** «Живучесть» (bot games only): who was taken in tow (a side or a ship code, by the rule). */
+  surv?: { towed?: string[] };
   turn: TurnState;
   winner: Winner | null;
   /** Work left to do, see queue.ts. */
@@ -633,7 +642,12 @@ export type GameEvent =
   | { type: 'turnFlag'; side: Side; flag: 'volleyBonus' | 'noDiag' | 'noReactTeam'; n: number }
   | { type: 'limitRaised'; ship: string; n: number }
   | { type: 'conceded'; side: Side }
-  | { type: 'gameOver'; winner: Winner; reason: 'sunk' | 'rounds' | 'concede' };
+  | { type: 'gameOver'; winner: Winner; reason: 'sunk' | 'rounds' | 'concede' }
+  | { type: 'burning'; ship: string }
+  | { type: 'towed'; ship: string; by: string }
+  | { type: 'struck'; side: Side }
+  | { type: 'prize'; side: Side; target: string }
+  | { type: 'guarded'; ship: string; target: string };
 
 /** A move the rules forbid. The message is shown to the player. */
 export class RuleError extends Error {

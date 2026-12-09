@@ -1,5 +1,6 @@
 // Round and turn order, drawing, card limits and free actions (RULES.md 4, 5, 7, 8).
-import { addPowder, dealDamage, pay } from './damage';
+import { addPowder, dealDamage, pay, sinkShip } from './damage';
+import { survEndTurn } from './survival';
 import { l3EndTurn, l3SwapRefusal } from './legend3';
 import { captainCan, cardLimit, finalRoundOver, gainGlory, revengeShot, spendFlag, startTurn2 } from './rules2';
 import { seaAtOnce, swapPlaces } from './sea';
@@ -170,6 +171,8 @@ export function endTurn(ctx: Ctx, side: Side, plans: string[] = []): void {
   }
   // Runs 3, item A: «Всё или ничего» is settled (bot games only).
   if (s.redesign?.legend3) l3EndTurn(ctx, side);
+  // The window «Живучесть» (bot games only): burning ships sink, «Спустить флаг».
+  if (s.redesign?.survival) survEndTurn(ctx, side, (code) => sinkShip(ctx, code));
   ctx.events.push({ type: 'turnEnded', side });
   pushSteps(s, side === firstSide(s) ? { k: 'startTurn', side: otherSide(side) } : { k: 'startRound' });
 }
