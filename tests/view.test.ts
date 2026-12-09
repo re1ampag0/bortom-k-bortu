@@ -8,6 +8,7 @@ import { HIDDEN, eventFor, eventsFor, viewFor, type Viewer, type ViewOptions } f
 import { playGame } from '../src/engine/sim/sim';
 import { LocalGame } from '../src/net/local';
 import { act, cardIn, data, passTo, POSITIONS, turnOf } from './helpers';
+import { fuzzGame } from '../scripts/fuzz';
 
 const play = (s: GameState, seat: string, name: string, extra: Partial<Extract<Action, { type: 'playCard' }>> = {}) =>
   act(s, { type: 'playCard', seat, card: cardIn(s, seat, name), ...extra });
@@ -352,4 +353,30 @@ describe('secret placement: the enemy client receives no left ship',()=>{
   expect(room.info('company')).toEqual(enemy);expect(room.info('spectator')).toEqual(spectator);
   expect(room.placement.ПИРАТЫ).toEqual(['Ж','М']);
  });
+});
+
+describe('bug hunt: random legal play, one player each, the allies’ hands hidden', () => {
+  it('in 40 random games no single seat sees another seat’s hand, a deck or a card drawn by another seat', () => {
+    const problems: string[] = [];
+    for (let g = 1; g <= 40 && problems.length === 0; g++) {
+      fuzzGame(g * 104729, g % 3 === 0 ? 'quick' : 'standard', (action, s, events) => {
+        for (const viewer of [...PIRATES, ...COMPANY]) {
+          const v = viewFor(s, [viewer], { allyHands: false });
+          const where = `игра ${g * 104729}, ${viewer}, ${JSON.stringify(action)}`;
+          for (const ship of Object.values(v.ships)) {
+            if (!allHidden(ship.deck)) problems.push(`${where}: колода ${ship.code}`);
+            if (ship.code !== viewer && !allHidden(ship.hand)) problems.push(`${where}: рука ${ship.code}`);
+            if (ship.side !== s.ships[viewer].side && !allHidden(ship.plans)) problems.push(`${where}: Планы ${ship.code}`);
+          }
+          const p = v.pending;
+          if (p?.kind === 'choice' && p.seat !== viewer && !allHidden(p.options)) problems.push(`${where}: выбор`);
+          for (const e of eventsFor(s, [viewer], events, { allyHands: false })) {
+            if (e.type === 'drew' && e.seat !== viewer && e.cards) problems.push(`${where}: добор ${e.seat}`);
+            if (e.type === 'passed' && e.to !== viewer && e.seat !== viewer && e.card !== HIDDEN) problems.push(`${where}: передача`);
+          }
+        }
+      });
+    }
+    expect(problems.slice(0, 5)).toEqual([]);
+  }, 60_000);
 });
