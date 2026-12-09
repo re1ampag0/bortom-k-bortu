@@ -53,7 +53,7 @@ module slider() {
     union() {
       translate([-s_len / 2, 0, 0]) rotate([90, 0, 90]) linear_extrude(s_len) slider_profile();
       // the arm from the roof over the cell, with the window frame
-      translate([-s_len / 2, -(head_w / 2 + clear + wall), top - 1.4]) cube([s_len, head_w / 2 + clear + wall + cell_y0 + cell + frame, 1.4]);
+      translate([-s_len / 2, -(head_w / 2 + clear + wall) + 0.3, top - 1.4]) cube([s_len, head_w / 2 + clear + wall - 0.3 + cell_y0 + cell + frame, 1.45]);
     }
     translate([-win / 2, cell_y0 + (cell - win) / 2, -1]) cube([win, win, top + 2]);
   }

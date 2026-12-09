@@ -19,7 +19,9 @@ start  = -1;        // the start number (−1: = top_n)
 base_d = 70;   base_t = 3.0;
 disc_d = 60;   disc_t = 3.0;
 axle_d = 5.3;       // the Chicago screw's barrel is 5 mm
-head_d = 10.4; head_t = 1.6;   // the screw head's recess under the base
+head_d = 10.4; head_t = 1.0;   // the screw head's recess under the base
+top_recess = 0.3;   // the other head's recess on the disc. Between the heads: base_t + 0.3 + disc_t − head_t − top_recess
+                    // = 5.0 mm — a Chicago screw with a 5 mm post (a 6 mm one: add a 1 mm washer)
 r_click = 21;       // the radius of the click bump and dimples
 bump_h  = 0.6;      // how far the bump stands above the base (= the dimple depth)
 tongue_w = 3.2; tongue_l = 11; tongue_t = 1.0;   // the spring tongue (PETG 1.0 mm springs ≈ 0.6 mm without cracking)
@@ -83,7 +85,7 @@ module disc() {
     // knurls round the rim
     for (i = [0:47]) rotate(i * 7.5) translate([disc_d / 2 + 0.35, 0, -1]) cylinder(d = 1.6, h = disc_t + 2, $fn = 8);
     // the screw head's recess on top
-    translate([0, 0, disc_t - 0.6]) cylinder(d = head_d - 0.4, h = 1);
+    translate([0, 0, disc_t - top_recess]) cylinder(d = head_d - 0.4, h = 1);
   }
 }
 
