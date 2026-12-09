@@ -84,7 +84,8 @@ export function survTerms(s: GameState, shooter: ShipState, target: ShipState, b
 /** «Раненый зверь»: the ally that covers the target now (afloat, not burning, not under water; with `cost` — can pay). */
 export function guardAlly(s: GameState, target: ShipState): ShipState | undefined {
   const w = rules(s)?.wounded;
-  if (!w) return undefined;
+  // A burning ship is not covered: otherwise the ally would keep its Guns safe Volley after Volley.
+  if (!w || target.burning) return undefined;
   const ally = aliveShips(s, target.side).find((x) => x.code !== target.code && !x.burning && !x.submerged);
   if (!ally || !w.cost) return ally;
   if (s.teams[target.side].powder < w.cost) return undefined;
