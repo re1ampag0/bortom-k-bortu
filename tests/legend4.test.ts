@@ -88,6 +88,31 @@ describe('window «Легенда 4»: the variants of the team Legend', () => {
     else expect(l3VolleyMod(s, s.ships.М, s.ships[t.code]).noReact).toBe(true);
   });
 
+  it('«Удар из глубины», final: the Powder is paid at the dive; the ship surfaces at a declared Volley and a sunk shooter does not fire', () => {
+    const n = { ...V4, depthPayNow: 1, depthBefore: 1, depthWeak: 1, depthFull: 3 };
+    let s = game('ambush', 'depth', 'КОМПАНИЯ', n);
+    s = act(s, { type: 'legend3', seat: 'И', full: true });
+    expect(s.teams.КОМПАНИЯ.powder).toBe(5);
+    s = structuredClone(s);
+    s.active = 'ПИРАТЫ';
+    s.turn.volleys = {};
+    s.ships.М.tracks.hull = 4;
+    const before = s.ships.Г.tracks.hull;
+    s = act(s, { type: 'volley', ship: 'М', target: 'Г' });
+    expect(s.ships.И.submerged).toBe(false);
+    expect(s.ships.М.sunk).toBe(true);
+    expect(s.ships.Г.tracks.hull).toBe(before);
+    expect(s.teams.КОМПАНИЯ.powder).toBe(5);
+  });
+
+  it('«На абордаж», final: the cards of the fists are drawn back one turn later', () => {
+    let s = game('boarding', 'flagfire', 'ПИРАТЫ', { ...V4, boardFixed: 1, boardCap: 3, boardCapFull: 4, boardFull: 2, boardDrawCost: 1 });
+    const t = opposite(s, 'М');
+    const cards = [...s.ships.М.hand.slice(0, 2), ...s.ships.Ж.hand.slice(0, 1)];
+    s = act(s, { type: 'legend3', seat: 'М', full: true, target: t.code, cards });
+    expect(s.r2!.l3!.drawLess).toMatchObject({ М: 2, Ж: 1 });
+  });
+
   it('bots play the new pairs to the end, and the Legends do something', () => {
     const pairs: [L3Pirates, L3Company][] = [['boarding', 'deal'], ['ambush', 'depth'], ['hook', 'smoke'], ['ransom', 'flagfire']];
     for (const [p, c] of pairs) {

@@ -142,4 +142,7 @@ for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as Side[]) {
   );
 }
 fs.mkdirSync('report/legend4', { recursive: true });
-fs.writeFileSync(`report/legend4/impact-${cfgName}${arg('l3', '') ? '-' + arg('l3', '').replace(/[,=]/g, '_') : ''}-s${seed}-p${part}of${parts}.json`, JSON.stringify({ config: cfgName, l3: arg('l3', ''), games: n, pirates, rounds, rows }, null, 1));
+// Long sets of numbers are cut to a short hash so that the file name fits the file system.
+const l3Tag = arg('l3', '').replace(/[,=]/g, '_');
+const tag = l3Tag.length > 120 ? l3Tag.slice(0, 60) + '_' + [...l3Tag].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7).toString(36) : l3Tag;
+fs.writeFileSync(`report/legend4/impact-${cfgName}${tag ? '-' + tag : ''}-s${seed}-p${part}of${parts}.json`, JSON.stringify({ config: cfgName, l3: arg('l3', ''), games: n, pirates, rounds, rows }, null, 1));

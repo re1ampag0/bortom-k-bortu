@@ -77,14 +77,22 @@ export const L3_NUMBERS: Record<string, number> = {
   ambushFirstOnly: 1, // the flag opens only at the first Company Volley at its ship (or burns)
   dealWeak: 1, // «Деловое предложение»: the most Powder of the bribe, weak / full
   dealFull: 2,
-  dealPlus: 1, // full: the refusal Volley +n
+  dealPlus: 1,
+  dealMinus: 0, // the refusal strike is the Legend ship's Guns − dealMinus (−1 more at the diagonal, +dealPlus in full)
+  dealInstead: 0, // 1: the deal is played instead of the Legend ship's Volley (the refusal strike is its Volley's place)
+  dealAnswer: 0, // 1: in bot games the Pirates answer the deal weighing a lost Volley with an average Charge // full: the refusal Volley +n
   depthWeak: 0, // «Удар из глубины»: the surfacing Volley +n, weak / full
   depthFull: 2,
+  depthPayNow: 0, // 1: the 1 Powder of the strike is paid when the ship dives (the strike itself is free)
+  depthBefore: 0, // 1: the ship surfaces when a Pirate Volley is declared, before its damage; a shooter it sinks does not fire
   boardV2: 0, // «На абордаж» 2: only the boarding ship gives up its Volley; a Reaction counts boardReaction; three outcomes, a card taken
   boardReaction: 2,
   boardAlly: 1, // the target's ally puts 0..boardAlly cards (both versions)
   boardCap: 6, // the Hull lost at most, weak / full
   boardCapFull: 7,
+  boardDefend: 0, // 1: in bot games the Company defends sensibly — the target puts its full fist (Reactions first when it is low), the ally its full fist of the cheapest cards
+  boardWinCrew: 1, // a won boarding: the target also loses this much Crew
+  boardDrawCost: 0, // 1: every card put in a fist — one card fewer at its holder's next Draw
   boardFixed: 0, // 1: a won boarding costs the target exactly boardCap Hull (full boardCapFull), whatever the difference
   wagerV2: 0, // «Всё или ничего» 2: a stake of wagerStake Powder; +bonus to the first declared Volley only; a lost wager — no charge next turn
   wagerStake: 2,
@@ -197,6 +205,7 @@ export function legend3(ctx: Ctx, seat: string, full: boolean, target?: string, 
     case 'deal': {
       const t = enemy(target);
       if (ship.submerged || ship.tracks.guns <= 0 || ship.parley) throw new RuleError('Корабль Легенды должен мочь стрелять');
+      if (l3n(s, 'dealInstead') && volleyed(s, data, ship)) throw new RuleError('Предложение — вместо Залпа этого корабля');
       if (seaKey(ctx) === 'fog' && t.pos !== ship.pos) throw new RuleError('Туман: по диагонали не выстрелить');
       if (n < 1 || n > max('dealWeak', 'dealFull') || s.teams[side].powder < n) throw new RuleError('Такую взятку не дать');
       break;
@@ -206,6 +215,8 @@ export function legend3(ctx: Ctx, seat: string, full: boolean, target?: string, 
       if (!ally || ally.submerged) throw new RuleError('Нужен союзник на плаву');
       if (ship.lastDive === s.round - 1) throw new RuleError('Не два хода подряд');
       if (s.turn.dived.length > 0) throw new RuleError('Союзник уже под водой');
+      if (ship.parley || ship.tracks.guns <= 0) throw new RuleError('Корабль Легенды должен мочь стрелять');
+      if (l3n(s, 'depthPayNow') && s.teams[side].powder < 1) throw new RuleError('Нужен 1 Порох');
       break;
     case 'ambush':
       if (l3n(s, 'ambushTokens')) {
@@ -315,6 +326,7 @@ export function legend3(ctx: Ctx, seat: string, full: boolean, target?: string, 
       ship.lastDive = s.round;
       s.turn.dived.push(seat);
       st.depth = { ship: seat, n: max('depthWeak', 'depthFull'), round: s.round };
+      if (l3n(s, 'depthPayNow')) s.teams[side].powder -= 1;
       break;
     case 'smoke':
       st.smoke = { full };
@@ -388,9 +400,22 @@ function boarding2(ctx: Ctx, ship: ShipState, target: ShipState, full: boolean, 
   s.turn.volleys[ship.code] = shipData(data, ship.code).volleysPerTurn;
   const value = (c: string) => (cardByCode(data, c).type === 'РЕАКЦИЯ' ? l3n(s, 'boardReaction') : 1);
   const cheapest = (x: ShipState, k: number) => [...x.hand].sort((a, b) => cardByCode(data, a).v - cardByCode(data, b).v).slice(0, Math.min(k, x.hand.length));
-  const theirs: string[] = cheapest(target, ctx.rng.int(l3n(s, 'boardWeak') + 1));
+  const defend = l3n(s, 'boardDefend') > 0;
+  const cap = l3n(s, full ? 'boardCapFull' : 'boardCap');
+  // A sensible defence: the target puts its whole fist; when the boarding can sink it or bring it low, Reactions go first.
+  const strongest = (x: ShipState, k: number) => [...x.hand].sort((a, b) => value(b) - value(a) || cardByCode(data, a).v - cardByCode(data, b).v).slice(0, Math.min(k, x.hand.length));
+  const theirs: string[] = defend
+    ? (target.tracks.hull <= cap + 3 ? strongest : cheapest)(target, l3n(s, 'boardWeak'))
+    : cheapest(target, ctx.rng.int(l3n(s, 'boardWeak') + 1));
   const ally = Object.values(s.ships).find((y) => y.side === target.side && y.code !== target.code && !y.sunk);
-  if (ally) theirs.push(...cheapest(ally, ctx.rng.int(l3n(s, 'boardAlly') + 1)));
+  if (ally) theirs.push(...cheapest(ally, defend ? l3n(s, 'boardAlly') : ctx.rng.int(l3n(s, 'boardAlly') + 1)));
+  if (l3n(s, 'boardDrawCost')) {
+    const less = (s.r2!.l3!.drawLess ??= {});
+    for (const c of [...cards, ...theirs]) {
+      const holder = Object.values(s.ships).find((x) => x.hand.includes(c));
+      if (holder) less[holder.code] = (less[holder.code] ?? 0) + 1;
+    }
+  }
   const p = ship.tracks.crew + cards.reduce((n, c) => n + value(c), 0);
   const c = target.tracks.crew + theirs.reduce((n, x) => n + value(x), 0);
   // The winner takes the best opened card of the loser (a Reaction first); the rest go to the discard.
@@ -409,12 +434,11 @@ function boarding2(ctx: Ctx, ship: ShipState, target: ShipState, full: boolean, 
   const given = giveCards(ctx, ship.side, mine);
   giveCards(ctx, target.side, other);
   ctx.events.push({ type: 'legend3fx', side: ship.side, what: p > c ? 'boardWon' : p === c ? 'boardDraw' : 'boardLost', n: p - c });
-  const cap = l3n(s, full ? 'boardCapFull' : 'boardCap');
   const steps: Step[] =
     p > c
       ? [
           { k: 'damage', ship: target.code, track: 'hull', n: l3n(s, 'boardFixed') ? cap : Math.min(cap, Math.max(l3n(s, 'boardMin'), p - c)), src: ship.code },
-          { k: 'damage', ship: target.code, track: 'crew', n: 1, src: ship.code },
+          { k: 'damage', ship: target.code, track: 'crew', n: l3n(s, 'boardWinCrew'), src: ship.code },
         ]
       : p === c
         ? [
@@ -465,7 +489,9 @@ export function l3StartTurn(s: GameState, side: Side): void {
     st.smoke = undefined;
     // «Удар из глубины»: not surfaced in the Pirates' turn — the ship surfaces now (the round stays: no dive twice in a row).
     if (st.depth) {
-      st.depth.n = 0;
+      // The Powder laid on the board for the strike goes back to the Hold when the ship did not strike.
+      if (!st.depth.used && l3n(s, 'depthPayNow')) s.teams[COMPANY].powder = Math.min(8, s.teams[COMPANY].powder + 1);
+      st.depth.used = true;
       const d = getShip(s, st.depth.ship);
       if (d.submerged && !d.sunk) d.submerged = false;
     }
@@ -562,6 +588,8 @@ export function l3SwapRefusal(s: GameState, side: Side): string | null {
 export function l3Declare(ctx: Ctx, v: VolleyState, damage: number): Step[] {
   const { s, data } = ctx;
   smokeScreen(ctx, v);
+  depthBefore(ctx, v, damage);
+  if (v.cancelled) return [];
   const trap = s.r2?.l3?.trap;
   const target = getShip(s, v.target);
   if (!trap || trap.side !== target.side || trap.side === s.active) return [];
@@ -644,9 +672,14 @@ function ransom(ctx: Ctx, target: ShipState, full: boolean): void {
  */
 function deal(ctx: Ctx, ship: ShipState, target: ShipState, bribe: number, full: boolean): void {
   const { s, data } = ctx;
-  const refuse = Math.max(0, ship.tracks.guns - (ship.pos !== target.pos ? 1 : 0));
-  const take = refuse >= target.tracks.hull || target.tracks.guns + data.rules.jointBonus - bribe < refuse;
+  const refuse = Math.max(0, ship.tracks.guns - (ship.pos !== target.pos ? 1 : 0) - l3n(s, 'dealMinus'));
+  // dealAnswer: the Pirates weigh the whole refusal (with the full +1) against a lost Volley with an average Charge.
+  const hit = refuse + (l3n(s, 'dealAnswer') && full ? l3n(s, 'dealPlus') : 0);
+  const take = l3n(s, 'dealAnswer')
+    ? hit >= target.tracks.hull || target.tracks.guns + 2 - bribe < hit
+    : refuse >= target.tracks.hull || target.tracks.guns + data.rules.jointBonus - bribe < refuse;
   ctx.events.push({ type: 'legend3fx', side: ship.side, what: take ? 'dealTaken' : 'dealRefused', n: bribe });
+  if (l3n(s, 'dealInstead')) s.turn.volleys[ship.code] = shipData(data, ship.code).volleysPerTurn;
   if (take) {
     s.teams[ship.side].powder -= bribe;
     addPowder(ctx, target.side, bribe, 'card');
@@ -666,19 +699,46 @@ function deal(ctx: Ctx, ship: ShipState, target: ShipState, bribe: number, full:
 export function l3AfterVolley(ctx: Ctx, v: VolleyState): void {
   const { s, data } = ctx;
   const d = s.r2?.l3?.depth;
-  if (!d || d.n === 0 || s.active !== PIRATES) return;
+  if (!d || d.used || s.active !== PIRATES || l3n(s, 'depthBefore')) return;
   const ship = getShip(s, d.ship);
   const shooter = getShip(s, v.shooter);
-  if (!ship.submerged || ship.sunk || shooter.sunk || ship.tracks.guns <= 0 || s.teams[COMPANY].powder < 1) return;
+  const pay = l3n(s, 'depthPayNow') ? 0 : 1;
+  if (!ship.submerged || ship.sunk || shooter.sunk || ship.tracks.guns <= 0 || s.teams[COMPANY].powder < pay) return;
   if (seaKey(ctx) === 'fog' && ship.pos !== shooter.pos) return;
   const dmg = ship.tracks.guns + d.n;
   const more = aliveShips(s, PIRATES).some((x) => x.code !== shooter.code && x.tracks.guns > 0 && !x.parley && (s.turn.volleys[x.code] ?? 0) < shipData(data, x.code).volleysPerTurn);
   if (dmg < shooter.tracks.hull && more) return;
-  d.n = 0;
+  d.used = true;
   ship.submerged = false;
-  s.teams[COMPANY].powder -= 1;
+  s.teams[COMPANY].powder -= pay;
   ctx.events.push({ type: 'legend3fx', side: COMPANY, what: 'depth', n: dmg });
   dealDamage(ctx, shooter.code, 'hull', dmg, ship.code);
+}
+
+/**
+ * «Удар из глубины», surfacing before the damage: a Pirate Volley is declared; the Company ship under water surfaces and
+ * fires at the shooter first (Guns +n, 1 Powder). A shooter it sinks does not fire. In bot games: when the strike sinks
+ * the shooter, when the Volley would sink its target, or when no other Pirate Volley can come this turn.
+ */
+function depthBefore(ctx: Ctx, v: VolleyState, damage: number): void {
+  const { s, data } = ctx;
+  const d = s.r2?.l3?.depth;
+  if (!d || d.used || s.active !== PIRATES || !l3n(s, 'depthBefore')) return;
+  const ship = getShip(s, d.ship);
+  const shooter = getShip(s, v.shooter);
+  const target = getShip(s, v.target);
+  const pay = l3n(s, 'depthPayNow') ? 0 : 1;
+  if (!ship.submerged || ship.sunk || shooter.sunk || ship.tracks.guns <= 0 || s.teams[COMPANY].powder < pay) return;
+  if (seaKey(ctx) === 'fog' && ship.pos !== shooter.pos) return;
+  const dmg = ship.tracks.guns + d.n;
+  const more = aliveShips(s, PIRATES).some((x) => x.code !== shooter.code && x.tracks.guns > 0 && !x.parley && (s.turn.volleys[x.code] ?? 0) < shipData(data, x.code).volleysPerTurn);
+  if (dmg < shooter.tracks.hull && damage < target.tracks.hull && more) return;
+  d.used = true;
+  ship.submerged = false;
+  s.teams[COMPANY].powder -= pay;
+  ctx.events.push({ type: 'legend3fx', side: COMPANY, what: 'depth', n: dmg });
+  dealDamage(ctx, shooter.code, 'hull', dmg, ship.code);
+  if (shooter.sunk) v.cancelled = true;
 }
 
 /**

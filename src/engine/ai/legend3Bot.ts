@@ -248,6 +248,8 @@ export function* legend3Bot(bot: TurnBot, act: Act, when: 'before' | 'end'): Gen
         const es2 = targets.filter((e) => !fog || e.pos === x.pos);
         const kill = es2.find((e) => dmg(s, x, e) >= e.tracks.hull);
         const e = kill ?? maxBy(es2, (y) => y.tracks.guns * 10 - y.tracks.hull);
+        // With dealInstead the offer costs the ship its Volley: only for a kill or in full.
+        if (e && l3n(s, 'dealInstead') && !kill && !full) continue;
         if (e) {
           yield* act({ type: 'legend3', seat: x.code, full, target: e.code, n: bribe });
           return;

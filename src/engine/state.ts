@@ -127,11 +127,13 @@ export interface L3State {
   /** Tuning: the barrel's Volley allows Reactions (the boost alone). */
   barrelReact?: string;
   /** «Удар из глубины»: the ship under water may surface once in the Pirates' turn and fire at the shooter (+n). */
-  depth?: { ship: string; n: number; round: number };
+  depth?: { ship: string; n: number; round: number; used?: boolean };
   /** «Дымовая завеса»: the Pirates' Volleys at the Company go to a hidden place (weak: the first one only). */
   smoke?: { full: boolean; used?: boolean };
   /** «Абордажный крюк» 2: the hooking ship plays no Reactions until the Pirates' next turn. */
   hookRisk?: string;
+  /** «На абордаж» with boardDrawCost: cards each seat put in a fist — it draws that many fewer at its next Draw. */
+  drawLess?: Record<string, number>;
   /** «Всё или ничего» 2: the side gets no charge at the start of its next turn (the lost wager). */
   skipCharge?: Side;
   /** «Флагман принимает огонь» 2: the round of the last flagship (not two Company turns in a row). */

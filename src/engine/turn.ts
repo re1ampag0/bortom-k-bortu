@@ -122,7 +122,10 @@ export function turnReady(ctx: Ctx, side: Side): void {
 /** Draw up to the hand size; Plans count as cards in hand (RULES.md 5.5). */
 export function drawUp(ctx: Ctx, seat: string): void {
   const ship = getShip(ctx.s, seat);
-  drawCards(ctx, seat, ctx.data.rules.hand - ship.hand.length - ship.plans.length);
+  // Window «Легенда 4»: cards put in a boarding fist are not drawn back at once (bot games only).
+  const less = ctx.s.r2?.l3?.drawLess?.[seat] ?? 0;
+  if (less) delete ctx.s.r2!.l3!.drawLess![seat];
+  drawCards(ctx, seat, Math.max(0, ctx.data.rules.hand - ship.hand.length - ship.plans.length - less));
 }
 
 /** Draws n cards; an empty deck is made from the discard, both empty — no card (RULES.md 9.3). */
