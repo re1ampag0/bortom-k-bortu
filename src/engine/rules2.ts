@@ -3,7 +3,7 @@
 import { discard, regroupPrice, regroupRefusal, useCardPlay } from './turn';
 import { pay, sinkShip } from './damage';
 import { swapPlaces } from './sea';
-import { ABILITY, RuleError, aliveShips, cardByCode, getShip, hasAbility, otherSide, pushSteps, requirePending, seaKey, shipData, teamShips, type Ctx, type GameState, type ShipState, type Step } from './state';
+import { ABILITY, RuleError, aliveShips, cardByCode, getShip, hasAbility, otherSide, pushSteps, requirePending, seaKey, shipData, teamShips, type Ctx, type GameState, type Redesign, type ShipState, type Step } from './state';
 import type { Side } from './types';
 
 /** «Флаг эскадры»: is the team's flag raised now. */
@@ -141,6 +141,19 @@ export function noteHullLost(s: GameState, ship: ShipState, n: number): void {
 }
 
 // ---------- Runs 2 of December 2026 (docs/rules-2/runs-2026-12-2.md): bot games only.
+
+/**
+ * Runs 3 (docs/rules-2/runs-2026-12-3.md): «набор 09.12» — the author's answers of 09.12 together. «Командная Легенда»
+ * version 2 (the Pirates: weak — no Reactions, full — +1 and no Reactions; the Company: −1 / −2; 3 and 5 charges), the
+ * manoeuvre between the Volleys free for both teams once a turn, «Месть» answers an enemy change of places with a shot.
+ * Bot games only; the ship Legends stay as they are.
+ */
+export const SET_0912: Redesign = {
+  legend2: { weak: 3, full: 5, boost: [0, 1], shield: [1, 2] },
+  maneuver: 'free',
+  revengeShot: true,
+};
+
 
 /** «Командная Легенда»: +1 charge, not above the full version. */
 function addCharge(s: GameState, side: Side): void {

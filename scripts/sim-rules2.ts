@@ -9,6 +9,7 @@ import raw from '../data/game-data.json';
 import { botAnswer, botTurn, newBotMemory } from '../src/engine/ai/bot';
 import { loadGameData } from '../src/engine/data';
 import { applyAction, createGame } from '../src/engine/engine';
+import { SET_0912 } from '../src/engine/rules2';
 import { labData, labSeeds } from '../src/engine/sim/lab';
 import { playGame, SIDES, type GameResult, type PlayOptions } from '../src/engine/sim/sim';
 import { RuleError, cardByCode, type Action, type GameEvent, type GameState, type Redesign, type Variant } from '../src/engine/state';
@@ -116,6 +117,8 @@ export const CONFIGS: Record<string, Config> = {
   packAH: { name: 'Отладка: Легенда v2 + манёвр 2а + Корпус всем +2', hull: 2, off: ['trick:regroup'], redesign: { maneuver: 'free', legend2: { ...LEGEND2!, boost: [0, 1] } } },
   packH: { name: 'Отладка: Легенда v2 + манёвр 2б + Корпус всем +2', hull: 2, off: ['trick:regroup'], redesign: { maneuver: 'asNow', legend2: { ...LEGEND2!, boost: [0, 1] } } },
   h2mb: { name: '4. Корпус всем +2 + манёвр 2б (как сейчас, обе стороны знают)', hull: 2, off: ['trick:regroup'], redesign: { maneuver: 'asNow' } },
+  // ---- Runs 3 (docs/rules-2/runs-2026-12-3.md): «набор 09.12» — the author's answers together; small tunings inside it.
+  set: { name: 'Набор 09.12: Легенда команды (Пираты — нельзя ответить / +1 и нельзя ответить; Компания −1 / −2) + манёвр между Залпами бесплатно обеим + «Месть» отвечает выстрелом', off: ['trick:regroup'], redesign: SET_0912 },
   flagRush: { name: 'А2, но сигнал всегда сразу (флаг не бережём для защиты)', rules: BASE_RULES, off: ['flag:always'], redesign: { ...BASE, flag: { jointExtra: 1, pearlTwice: true } } },
 };
 
@@ -141,6 +144,8 @@ export interface Row {
   rounds90: number;
   /** Runs of December 2026: the mean round of the first ship sunk (games without a sinking are left out). */
   firstSink: number;
+  /** Runs 3: share of games whose first ship sank in round 2 or earlier (of games with a sinking). */
+  firstSinkEarly: number;
   /** Share of team turns that started with one ship in line (afloat and not adrift), overall and by side. */
   lone: number;
   loneBy: Record<string, number>;
@@ -162,6 +167,7 @@ function run(base: GameData, c: Config, games: number, seed: number): Row {
   const add = (k: string, n: number) => (per[k] = (per[k] ?? 0) + n / games);
   let sinkSum = 0;
   let sinkGames = 0;
+  let sinkEarly = 0;
   const turnsBy: Record<string, number> = { ПИРАТЫ: 0, КОМПАНИЯ: 0 };
   const loneTurns: Record<string, number> = { ПИРАТЫ: 0, КОМПАНИЯ: 0 };
   for (const s of labSeeds(seed, games)) {
@@ -180,6 +186,7 @@ function run(base: GameData, c: Config, games: number, seed: number): Row {
     if (sinkRound) {
       sinkSum += sinkRound;
       sinkGames++;
+      if (sinkRound <= 2) sinkEarly++;
     }
     wins[g.winner]++;
     rounds.push(g.rounds);
@@ -211,6 +218,7 @@ function run(base: GameData, c: Config, games: number, seed: number): Row {
     rounds10: sorted[Math.floor(games / 10)],
     rounds90: sorted[Math.floor((games * 9) / 10)],
     firstSink: sinkGames ? sinkSum / sinkGames : 0,
+    firstSinkEarly: sinkGames ? (sinkEarly / sinkGames) * 100 : 0,
     lone: ((loneTurns.ПИРАТЫ + loneTurns.КОМПАНИЯ) / Math.max(1, turnsBy.ПИРАТЫ + turnsBy.КОМПАНИЯ)) * 100,
     loneBy: { ПИРАТЫ: (loneTurns.ПИРАТЫ / Math.max(1, turnsBy.ПИРАТЫ)) * 100, КОМПАНИЯ: (loneTurns.КОМПАНИЯ / Math.max(1, turnsBy.КОМПАНИЯ)) * 100 },
     per,
@@ -352,7 +360,13 @@ if (process.argv.includes('--audit')) {
   const lg = arg('legend', '');
   if (c && lg) {
     const [b1, b2, s1, s2] = lg.split(',').map(Number);
-    c = { ...c, name: `${c.name} [Легенда ${lg}]`, redesign: { ...c.redesign, legend2: { ...LEGEND2!, boost: [b1, b2], shield: [s1, s2] } } };
+    c = { ...c, name: `${c.name} [Легенда ${lg}]`, redesign: { ...c.redesign, legend2: { ...(c.redesign?.legend2 ?? LEGEND2!), boost: [b1, b2], shield: [s1, s2] } } };
+  }
+  // Runs 3, tuning: --charges "weak,full" overrides the charges of the weak and the full version.
+  const ch = arg('charges', '');
+  if (c && ch) {
+    const [weak, full] = ch.split(',').map(Number);
+    c = { ...c, name: `${c.name} [заряды ${ch}]`, redesign: { ...c.redesign, legend2: { ...(c.redesign?.legend2 ?? LEGEND2!), weak, full } } };
   }
   if (!c) {
     console.error(`Нет конфигурации ${key}: ${Object.keys(CONFIGS).join(', ')}`);
@@ -364,7 +378,7 @@ if (process.argv.includes('--audit')) {
   console.log(`== ${r.name}: ${games} партий, seed ${seed} (${((Date.now() - started) / 1000).toFixed(1)} с)`);
   console.log(`Победы Пиратов ${f(r.pirates)} %, Компании ${f(r.company)} %, ничьи ${f(r.draws)} %`);
   console.log(`Раундов: среднее ${f(r.rounds)}, 10 % — ${r.rounds10}, 90 % — ${r.rounds90}`);
-  console.log(`Первое потопление: раунд ${f(r.firstSink)}; ходов с одним кораблём ${f(r.lone)} % (Пираты ${f(r.loneBy.ПИРАТЫ)} %, Компания ${f(r.loneBy.КОМПАНИЯ)} %)`);
+  console.log(`Первое потопление: раунд ${f(r.firstSink)} (во 2-м раунде или раньше — ${f(r.firstSinkEarly, 0)} %); ходов с одним кораблём ${f(r.lone)} % (Пираты ${f(r.loneBy.ПИРАТЫ)} %, Компания ${f(r.loneBy.КОМПАНИЯ)} %)`);
   for (const side of ['ПИРАТЫ', 'КОМПАНИЯ']) {
     const n = r.per[`${side}.team:legend2`] ?? 0;
     if (!n) continue;
@@ -374,5 +388,6 @@ if (process.argv.includes('--audit')) {
   console.log('За партию (Пираты / Компания):');
   const keys = [...new Set(Object.keys(r.per).map((k) => k.split('.').slice(1).join('.')))].sort();
   for (const k of keys) console.log(`  ${k.padEnd(48)} ${f(r.per[`ПИРАТЫ.${k}`] ?? 0, 2).padStart(6)} / ${f(r.per[`КОМПАНИЯ.${k}`] ?? 0, 2)}`);
-  fs.writeFileSync(`report/rules-2/${key}.json`, JSON.stringify(r, null, 1));
+  const tag = [key, lg && `legend${lg}`, ch && `charges${ch}`, `seed${seed}`].filter(Boolean).join('-').replace(/,/g, '_');
+  fs.writeFileSync(`report/rules-2/${tag}.json`, JSON.stringify(r, null, 1));
 }

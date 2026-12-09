@@ -5,7 +5,7 @@ import { loadGameData } from '../src/engine/data';
 import { applyAction, createGame } from '../src/engine/engine';
 import { labSeeds } from '../src/engine/sim/lab';
 import { playGame } from '../src/engine/sim/sim';
-import { charges, noteHullLost } from '../src/engine/rules2';
+import { SET_0912, charges, noteHullLost } from '../src/engine/rules2';
 import { RuleError, shipData, type GameState, type Redesign } from '../src/engine/state';
 
 const data = loadGameData(raw);
@@ -194,5 +194,75 @@ describe('runs 2 of December 2026', () => {
   it('bots play the new rules to the end and use them', () => {
     const c = counts({ ...LEGEND, maneuver: 'free', swordBlock: true }, 30);
     expect(c['team:legend2']).toBeGreaterThan(0);
+  });
+});
+
+// Runs 3 (docs/rules-2/runs-2026-12-3.md): «набор 09.12» — the author's answers together, behind the flag only.
+describe('runs 3: the set of 09.12', () => {
+  const company = (s: GameState) => Object.values(s.ships).filter((x) => x.side === 'КОМПАНИЯ');
+
+  /** The first Volley of the side in its turn (Reactions closed), so the next change of places is «between the Volleys». */
+  function afterFirstVolley(s0: GameState, side: 'ПИРАТЫ' | 'КОМПАНИЯ'): GameState {
+    let s = structuredClone(s0);
+    s.active = side;
+    s.teams.ПИРАТЫ.powder = 5;
+    s.teams.КОМПАНИЯ.powder = 5;
+    const a = Object.values(s.ships).find((x) => x.side === side)!;
+    const t = Object.values(s.ships).find((x) => x.side !== side && x.pos === a.pos)!;
+    s = applyAction(s, { type: 'volley', ship: a.code, target: t.code }, data).state;
+    while (s.pending?.kind === 'reactions') s = applyAction(s, { type: 'closeWindow' }, data).state;
+    return s;
+  }
+
+  it('is the author’s choice: Legend version 2, the manoeuvre free for both, the shot of «Месть»', () => {
+    expect(SET_0912).toEqual({ legend2: { weak: 3, full: 5, boost: [0, 1], shield: [1, 2] }, maneuver: 'free', revengeShot: true });
+  });
+
+  it('the team Legend: the Company plays its shield, −1 weak and −2 full, on one ship', () => {
+    const { state } = createGame(data, { seed: 1, redesign: SET_0912 });
+    for (const [full, n] of [[false, 1], [true, 2]] as const) {
+      const s = structuredClone(state);
+      s.active = 'КОМПАНИЯ';
+      s.r2!.charges = { КОМПАНИЯ: 5 };
+      const g = company(s)[0];
+      const r = applyAction(s, { type: 'legend2', seat: g.code, full }, data).state;
+      expect(r.r2?.shield).toEqual({ side: 'КОМПАНИЯ', ship: g.code, n });
+      expect(charges(r, 'КОМПАНИЯ')).toBe(0);
+    }
+  });
+
+  it('the manoeuvre between the Volleys is free for both teams, once a turn', () => {
+    for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as const) {
+      const s = afterFirstVolley(createGame(data, { seed: 1, redesign: SET_0912 }).state, side);
+      const r = applyAction(s, { type: 'regroup', side }, data).state;
+      expect(r.teams[side].powder).toBe(s.teams[side].powder);
+      expect(() => applyAction(r, { type: 'regroup', side }, data)).toThrow(/один раз/);
+    }
+  });
+
+  it('«Месть» answers the Company’s change of places with a shot', () => {
+    const s = afterFirstVolley(createGame(data, { seed: 1, redesign: SET_0912 }).state, 'КОМПАНИЯ');
+    const r = applyAction(s, { type: 'regroup', side: 'КОМПАНИЯ' }, data);
+    expect(r.events.some((e) => e.type === 'revengeShot' && e.ship === 'М')).toBe(true);
+  });
+
+  it('without the flag everything is as before: the Company pays 1 Powder between the Volleys, no shot, no charges', () => {
+    const s = afterFirstVolley(createGame(data, { seed: 1 }).state, 'КОМПАНИЯ');
+    expect(s.r2).toBeUndefined();
+    const r = applyAction(s, { type: 'regroup', side: 'КОМПАНИЯ' }, data);
+    expect(s.teams.КОМПАНИЯ.powder - r.state.teams.КОМПАНИЯ.powder).toBe(data.rules.regroupCost);
+    expect(r.events.some((e) => e.type === 'revengeShot')).toBe(false);
+    expect(() => applyAction(r.state, { type: 'legend2', seat: company(r.state)[0].code, full: false }, data)).toThrow(RuleError);
+  });
+
+  it('bots play the set to the end and use the Legend and the manoeuvre', () => {
+    const out: Record<string, number> = {};
+    for (const seed of labSeeds(1, 40)) {
+      const g = playGame(data, seed, 'standard', undefined, { redesign: SET_0912, off: new Set(['trick:regroup']) });
+      expect(g.winner).not.toBeNull();
+      for (const st of Object.values(g.stats)) for (const [k, n] of Object.entries(st.counts)) out[k] = (out[k] ?? 0) + n;
+    }
+    expect(out['team:legend2:full']).toBeGreaterThan(0);
+    expect(out['team:regroupBetween']).toBeGreaterThan(0);
   });
 });
