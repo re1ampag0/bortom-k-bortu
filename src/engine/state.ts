@@ -50,6 +50,131 @@ export interface Redesign {
   glory?: { need: number; max: number; ult: Partial<Record<Side, TeamUlt>>; blackFlagStrong?: number; blackFlagNoReact?: boolean };
   /** «Армада Компании» 2.0: its Hull damage is the number of the round, at most this (2 as printed now). */
   armadaRound?: number;
+  // ---- Runs of December 2026 (docs/rules-2/runs-2026-12.md): bot games only.
+  /** A: «Перестроение — только до первого Залпа команды в этот ход». */
+  regroupBeforeVolley?: boolean;
+  /** B1 «Бой до первого потопления»: the team that sinks the first ship wins. */
+  firstSink?: boolean;
+  /** B1: a ship loses at most this much Hull in one enemy turn. */
+  hullCap?: number;
+  /** B2 «Финальный раунд»: after the first sinking the game ends with the next round; fewer losses wins, then Hull %. */
+  finalRound?: boolean;
+  /** B3 «Пробоина»: at Hull 0 a ship drifts and sinks at the start of its team's turn unless the ally pumps the water. */
+  breach?: boolean;
+  /** B4 «Двойной экипаж»: the captain on the ally's board plays one more card and one more Reaction. */
+  doubleCrew?: boolean;
+  /**
+   * C «Подставить борт»: no Regroup in the own turn; after a Volley at your ship is declared the team swaps places and the
+   * ship now in the target's place takes it, for `cost` Powder (0 for the Pirates with the Pearl afloat if `pearlFree`)
+   * and a Reaction of that ship; a lone ship moves to the empty place for `lone` Powder, the Volley deals 1 less.
+   */
+  sideCover?: { cost: number; pearlFree: boolean; lone: number };
+  /** C «Перебросить матросов» instead of «Передать карту»; extra card plays do not stack above the starting Crew + 1. */
+  crewMove?: boolean;
+  /** C «Наводка» 2: the ship opposite the target does not fire; one ally Volley at it — no diagonal penalty, +1. */
+  spot2?: boolean;
+  /** C «Держать залп»: a ship with Sails 2+ keeps 1 Powder and fires back in the enemy turn as a Reaction. */
+  holdFire?: boolean;
+  /** C «Меч режет пары»: after the team's first Volley, swap the enemies for 1 Powder; one Reaction less next enemy turn. */
+  swordPairs?: boolean;
+  /** D «Стойки» of the team after the draw: attack, defence, manoeuvre. */
+  stances?: boolean;
+  // ---- Runs 2 of December 2026 (docs/rules-2/runs-2026-12-2.md): bot games only.
+  /**
+   * 1 «Командная Легенда» (the author's decision of 09.12): +1 charge at the start of each turn of the team and +1 for
+   * every 3 Hull a ship of the team loses; at `weak` charges the weak version, at `full` the full one (no more charges
+   * than `full`). One ship of the team plays it (a card play of that ship), the charges go back to 0. The Pirates: this
+   * turn the ship's Volleys +boost and no Reactions to them; the Company: until its next turn Volleys at the ship −shield.
+   * The pairs are [weak, full].
+   */
+  legend2?: { weak: number; full: number; boost: [number, number]; shield: [number, number] };
+  /**
+   * 2 the manoeuvre «перестроиться между Залпами» (the Regroup after the team's first Volley, once a turn as any Regroup):
+   * 'free' — free for both; 'asNow' — 1 Powder, the Pirates free with the Pearl afloat; 'always' — 1 Powder for both.
+   */
+  maneuver?: 'free' | 'asNow' | 'always' | 'anytime';
+  /** 3a «Меч Тритона» in the enemy turn: for 1 Powder the enemy may not change places until the end of its turn. */
+  swordBlock?: boolean;
+  /** 3b after an enemy Regroup «Месть» fires one shot at once: its Guns at the enemy on the diagonal, no penalty, 1 Powder. */
+  revengeShot?: boolean;
+  // ---- Runs 3, the window «Прогоны правил 3», item A (docs/rules-2/legend-ideas.md): bot games only.
+  /**
+   * New effects of the team Legend: the charges and their thresholds stay those of `legend2` (which must be set); the
+   * effect is `p` for the Pirates and `c` for the Company. `n` overrides the numbers of L3_NUMBERS (src/engine/legend3.ts).
+   */
+  legend3?: { p: L3Pirates; c: L3Company; n?: Record<string, number> };
+}
+/** Runs 3, item A: the Pirates' team Legends of the variants (docs/rules-2/legend-ideas.md). */
+export type L3Pirates = 'barrel' | 'wager' | 'hook' | 'fireship' | 'byShip' | 'ambush' | 'relay' | 'boarding' | 'ransom';
+/** Runs 3, item A: the Company's team Legends of the variants. */
+export type L3Company = 'reserve' | 'ranks' | 'line' | 'frigate' | 'byShip' | 'crossfire' | 'flagship' | 'flagfire' | 'deal' | 'depth' | 'smoke';
+/** Runs 3, item A: what the team Legends of the variants leave on the table beyond the turn. */
+export interface L3State {
+  /** «Резерв флота»: cards under the Legend, −1 each to a Volley at the Company, until its next turn. */
+  reserve?: number;
+  /** «Сомкнуть строй»: the Company splits the Hull damage of Volleys between its ships until its next turn. */
+  ranks?: { full: boolean };
+  /** «Линия баталии»: the Pirates do not change places; diagonal −2 (full: no diagonal Volleys) until the Company's turn. */
+  line?: { full: boolean };
+  /** «Фрегат Компании»: a third ship next to `ship` takes the Volleys at it until its Hull is gone. */
+  frigate?: { ship: string; hull: number };
+  /** «Засада» / «Встречный огонь»: armed until the team's next turn. */
+  trap?: { side: Side; full: boolean; flag?: string; uses?: number };
+  /** «Абордажный крюк»: the hooked enemy hits back +1 at the hooking ship until the Pirates' next turn. */
+  hookBack?: { from: string; to: string };
+  /** «Флагман принимает огонь»: until the Company's next turn the Pirates' Volleys may target only this ship, −n. */
+  flag?: { ship: string; n: number };
+  /** Tuning: the barrel's Volley allows Reactions (the boost alone). */
+  barrelReact?: string;
+  /** «Удар из глубины»: the ship under water may surface once in the Pirates' turn and fire at the shooter (+n). */
+  depth?: { ship: string; n: number; round: number; used?: boolean };
+  /** «Дымовая завеса»: the Pirates' Volleys at the Company go to a hidden place (weak: the first one only). */
+  smoke?: { full: boolean; used?: boolean };
+  /** «Абордажный крюк» 2: the hooking ship plays no Reactions until the Pirates' next turn. */
+  hookRisk?: string;
+  /** «На абордаж» with boardDrawCost: cards each seat put in a fist — it draws that many fewer at its next Draw. */
+  drawLess?: Record<string, number>;
+  /** «Всё или ничего» 2: the side gets no charge at the start of its next turn (the lost wager). */
+  skipCharge?: Side;
+  /** «Флагман принимает огонь» 2: the round of the last flagship (not two Company turns in a row). */
+  flagRound?: number;
+  /** Window «Легенда 4»: how many times each side played its team Legend (scripts/legend-impact.ts). */
+  played?: Record<string, number>;
+}
+/** Runs 3, item A: the team Legends of the variants that last this turn only. */
+export interface L3Turn {
+  /** «Всё или ничего»: the named enemy and the version. */
+  wager?: { target: string; full: boolean; used?: boolean; stake?: number };
+  /** «Выкуп по Кодексу»: the named Company ship paid (no Pirate Volleys at it) or chose the fight (no Reactions). */
+  ransom?: { target: string; paid: boolean; full: boolean };
+  /** «Абордажный крюк»: the hooked enemy, the hooking ship (empty: any) and the bonus of the other Volleys at it. */
+  hook?: { target: string; ship: string; n: number; first?: boolean; used?: boolean; plusUsed?: boolean };
+  /** «Флагман ведёт»: the next Volley of `ship` gets +n, no diagonal penalty (and no Reactions in full). */
+  relay?: { ship: string; n: number; noReact: boolean; used?: boolean };
+  /** «Греческий огонь»: every Volley of the team sets 1 Fire. */
+  fireAll?: boolean;
+  /** «Лихой манёвр» in full: the joint volley +n more. */
+  jointPlus?: number;
+}
+/** D «Стойки». */
+export type Stance = 'attack' | 'defence' | 'manoeuvre';
+/** State of the December 2026 run rules (bot games only). */
+export interface R2State {
+  /** Round of the first ship sunk (B2). */
+  sinkRound?: number;
+  /** The ship that used «Меч режет пары»: one Reaction less in the next enemy turn. */
+  swordTired?: string | null;
+  stance?: Partial<Record<Side, Stance>>;
+  /** Ships keeping «Держать залп». */
+  holding?: string[];
+  /** Ships that were pumped once (B3). */
+  pumped?: string[];
+  /** Runs 2, «Командная Легенда»: charges of the teams; Hull lost by each ship since its last charge; the Company's shield. */
+  charges?: Partial<Record<Side, number>>;
+  hullAcc?: Record<string, number>;
+  shield?: { side: Side; ship: string; n: number } | null;
+  /** Runs 3, item A: the variants of the team Legend. */
+  l3?: L3State;
 }
 /** Team Legends of «Слава эскадры»: «Чёрный флаг» (Volleys +1; at max also no Reactions), «Сомкнуть строй» (shield). */
 export type TeamUlt = 'blackFlag' | 'closeRanks';
@@ -104,6 +229,8 @@ export interface ShipState {
   parley: boolean;
   /** «Кукла вуду»: the ship that played it; in its next turn the ship loses 1 Crew for each card played (Q44). */
   voodoo: string | null;
+  /** B3 «Пробоина» (bot games only): Hull 0, the ship drifts. */
+  adrift?: boolean;
 }
 
 export interface TeamState {
@@ -159,6 +286,20 @@ export interface TurnState {
   signal?: boolean;
   spot?: string | null;
   spotter?: string | null;
+  /** Runs of December 2026: «Наводка» 2 used, «Подставить борт» used, «Перебросить матросов» done, Hull lost by ship (B1). */
+  spotUsed?: boolean;
+  sideCovered?: boolean;
+  crewMoved?: boolean;
+  hullLost?: Record<string, number>;
+  /** D «Манёвр»: the free change of places used. */
+  maneuverUsed?: boolean;
+  /** B3: allies that spent a card play of this turn on pumping out water. */
+  pumpPlayed?: string[];
+  /** Runs 2: the Pirates' «Командная Легенда» of this turn; «Меч Тритона» forbade the change of places this turn. */
+  boost?: { ship: string; n: number };
+  swapBlocked?: boolean;
+  /** Runs 3, item A: the variants of the team Legend, this turn. */
+  l3?: L3Turn;
 }
 
 /** One addend of a Volley's damage, e.g. { what: 'Пушки', n: 3, src: { kind: 'guns' } }. */
@@ -309,6 +450,8 @@ type StepKind =
   | { k: 'fire'; ship: string }
   | { k: 'surface'; side: Side }
   | { k: 'turnReady'; side: Side }
+  /** B3 «Пробоина»: ships adrift sink unless the ally pumps the water out. */
+  | { k: 'breach'; side: Side }
   | { k: 'damage'; ship: string; track: Track; n: number; src: string | null }
   | { k: 'addFire'; ship: string; n: number }
   | { k: 'sink'; ship: string }
@@ -347,6 +490,7 @@ export interface GameState {
   sea: SeaState | null;
   /** Rules of the redesign proposal; absent in the main game. */
   redesign?: Redesign;
+  r2?: R2State;
   turn: TurnState;
   winner: Winner | null;
   /** Work left to do, see queue.ts. */
@@ -391,6 +535,18 @@ export type Action =
   | { type: 'signal'; side: Side }
   | { type: 'spot'; ship: string; target: string }
   | { type: 'teamUlt'; side: Side }
+  /** Runs of December 2026 (bot games only): «Перебросить матросов», «Держать залп» and its shot, the team's stance. */
+  | { type: 'crewMove'; from: string; to: string }
+  | { type: 'hold'; ship: string }
+  | { type: 'holdShot'; seat: string }
+  | { type: 'stance'; side: Side; stance: Stance }
+  /** Runs 2 (bot games only): «Командная Легенда» played by the seat's ship. */
+  | { type: 'legend2'; seat: string; full: boolean }
+  /**
+   * Runs 3, item A (bot games only): a variant of the team Legend played by the seat's ship; `target` — the enemy or own
+   * ship it names, `cards` — the cards the team gives for it (from the hands of its ships).
+   */
+  | { type: 'legend3'; seat: string; full: boolean; target?: string; cards?: string[]; n?: number }
   | { type: 'extinguish'; seat: string; card: string }
   | { type: 'dive'; ship: string }
   | { type: 'sword'; ship: string }
@@ -449,6 +605,18 @@ export type GameEvent =
   | { type: 'spotted'; ship: string; target: string }
   | { type: 'teamUlt'; side: Side; ult: TeamUlt; strong: boolean }
   | { type: 'glory'; side: Side; glory: number }
+  | { type: 'sideCovered'; seat: string; target: string; lone: boolean }
+  | { type: 'crewMoved'; from: string; to: string }
+  | { type: 'held'; ship: string }
+  | { type: 'holdFired'; ship: string; target: string; damage: number }
+  | { type: 'stanceSet'; side: Side; stance: Stance }
+  | { type: 'adrift'; ship: string }
+  | { type: 'pumped'; ship: string; by: 'card' | 'powder' }
+  | { type: 'legend2'; side: Side; ship: string; full: boolean; round: number }
+  | { type: 'legend3'; side: Side; ship: string; kind: string; full: boolean; round: number; cards: number; target: string | null }
+  | { type: 'legend3fx'; side: Side; what: string; n: number }
+  | { type: 'swordBlock'; ship: string }
+  | { type: 'revengeShot'; ship: string; target: string; damage: number }
   | { type: 'swapped'; side: Side; reason: SwapReason; ships: string[] }
   | { type: 'hit'; ship: string; target: string; damage: number; track: Track; terms: Term[] }
   | { type: 'volleyCancelled'; ship: string; target: string }

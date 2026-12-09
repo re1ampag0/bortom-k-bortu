@@ -241,6 +241,8 @@ function record(data: GameData, stats: Record<Side, SideStats>, before: GameStat
         break;
       case 'regrouped':
         count(e.side, 'regroups');
+        // Runs of December 2026, A: the Regroup between the team's Volleys.
+        if (before.turn.firstTarget !== null) count(e.side, 'team:regroupBetween');
         break;
       // Counters of the redesign study (scripts/sim-redesign.ts); they change no number of the main report.
       case 'covered':
@@ -274,6 +276,54 @@ function record(data: GameData, stats: Record<Side, SideStats>, before: GameStat
         break;
       case 'swapped':
         count(e.side, `swap:${e.reason}`);
+        break;
+      // Runs of December 2026 (docs/rules-2/runs-2026-12.md).
+      case 'sideCovered':
+        count(sideOf(e.seat), e.lone ? 'team:sideCoverLone' : 'team:sideCover');
+        break;
+      case 'crewMoved':
+        count(sideOf(e.from), 'team:crewMove');
+        break;
+      case 'held':
+        count(sideOf(e.ship), 'team:hold');
+        break;
+      case 'holdFired':
+        count(sideOf(e.ship), 'team:holdShot');
+        break;
+      case 'stanceSet':
+        count(e.side, `team:stance:${e.stance}`);
+        break;
+      case 'adrift':
+        count(sideOf(e.ship), 'team:adrift');
+        break;
+      // Runs 2 of December 2026 (docs/rules-2/runs-2026-12-2.md).
+      case 'legend2':
+        count(e.side, 'team:legend2');
+        count(e.side, e.full ? 'team:legend2:full' : 'team:legend2:weak');
+        count(e.side, `team:legend2:by:${e.ship}`);
+        count(e.side, 'team:legend2:roundSum', e.round);
+        break;
+      // Runs 3, item A: the variants of the team Legend.
+      case 'legend3':
+        count(e.side, 'team:legend2');
+        count(e.side, e.full ? 'team:legend2:full' : 'team:legend2:weak');
+        count(e.side, `team:legend2:by:${e.ship}`);
+        count(e.side, 'team:legend2:roundSum', e.round);
+        count(e.side, 'team:legend3:cards', e.cards);
+        break;
+      case 'legend3fx':
+        count(e.side, `team:fx:${e.what}`);
+        count(e.side, `team:fx:${e.what}:n`, e.n);
+        break;
+      case 'swordBlock':
+        count(sideOf(e.ship), 'team:swordBlock');
+        break;
+      case 'revengeShot':
+        count(sideOf(e.ship), 'team:revengeShot');
+        count(sideOf(e.ship), 'team:revengeDmg', e.damage);
+        break;
+      case 'pumped':
+        count(sideOf(e.ship), `team:pump:${e.by}`);
         break;
       case 'fireOut':
         count(sideOf(e.seat), 'firesOut');

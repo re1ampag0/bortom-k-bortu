@@ -1,6 +1,7 @@
 // Round and turn order, drawing, card limits and free actions (RULES.md 4, 5, 7, 8).
 import { addPowder, dealDamage, pay } from './damage';
-import { gainGlory, spendFlag, startTurn2 } from './rules2';
+import { l3EndTurn, l3SwapRefusal } from './legend3';
+import { captainCan, cardLimit, finalRoundOver, gainGlory, revengeShot, spendFlag, startTurn2 } from './rules2';
 import { seaAtOnce, swapPlaces } from './sea';
 import {
   ABILITY,
@@ -33,6 +34,8 @@ import type { Side } from './types';
 /** A new round: open the next sea card, then the turn of the first team, the Pirates (RULES.md 4.1–4.4). */
 export function startRound(ctx: Ctx): void {
   const { s, data } = ctx;
+  // Runs of December 2026, B2 «Финальный раунд» (bot games only).
+  if (finalRoundOver(ctx)) return;
   if (s.round >= data.rules.maxRounds) {
     s.winner = 'НИЧЬЯ';
     ctx.events.push({ type: 'gameOver', winner: 'НИЧЬЯ', reason: 'rounds' });
@@ -82,7 +85,9 @@ export function startTurn(ctx: Ctx, side: Side): void {
 
   const ships = aliveShips(s, side);
   const key = seaKey(ctx);
-  const steps: Step[] = ships.filter((x) => x.fires > 0).map((x) => ({ k: 'fire', ship: x.code }) as Step);
+  // Runs of December 2026, B3 «Пробоина»: first the ships adrift sink or are pumped out.
+  const steps: Step[] = s.redesign?.breach && ships.some((x) => x.adrift) ? [{ k: 'breach', side }] : [];
+  steps.push(...ships.filter((x) => x.fires > 0).map((x) => ({ k: 'fire', ship: x.code }) as Step));
   steps.push({ k: 'surface', side });
   if (key === 'wave') {
     steps.push({ k: 'seaEffect', key });
@@ -107,8 +112,9 @@ export function turnReady(ctx: Ctx, side: Side): void {
   for (const seat of seatsOf(s, side)) drawUp(ctx, seat.code);
   const fleet = seaKey(ctx) === 'fleet' ? ctx.data.rules.seaFleet : 0;
   for (const ship of aliveShips(s, side)) {
-    s.turn.limit[ship.code] = ship.tracks.crew + fleet;
-    s.turn.played[ship.code] = 0;
+    // B3: a ship adrift plays 1 card; a card spent on pumping counts for the ally.
+    s.turn.limit[ship.code] = ship.adrift ? 1 : ship.tracks.crew + fleet;
+    s.turn.played[ship.code] = s.turn.pumpPlayed?.includes(ship.code) ? 1 : 0;
     s.turn.volleys[ship.code] = 0;
   }
 }
@@ -116,7 +122,10 @@ export function turnReady(ctx: Ctx, side: Side): void {
 /** Draw up to the hand size; Plans count as cards in hand (RULES.md 5.5). */
 export function drawUp(ctx: Ctx, seat: string): void {
   const ship = getShip(ctx.s, seat);
-  drawCards(ctx, seat, ctx.data.rules.hand - ship.hand.length - ship.plans.length);
+  // Window «Легенда 4»: cards put in a boarding fist are not drawn back at once (bot games only).
+  const less = ctx.s.r2?.l3?.drawLess?.[seat] ?? 0;
+  if (less) delete ctx.s.r2!.l3!.drawLess![seat];
+  drawCards(ctx, seat, Math.max(0, ctx.data.rules.hand - ship.hand.length - ship.plans.length - less));
 }
 
 /** Draws n cards; an empty deck is made from the discard, both empty — no card (RULES.md 9.3). */
@@ -162,6 +171,8 @@ export function endTurn(ctx: Ctx, side: Side, plans: string[] = []): void {
     ship.parley = false;
     ship.voodoo = null;
   }
+  // Runs 3, item A: «Всё или ничего» is settled (bot games only).
+  if (s.redesign?.legend3) l3EndTurn(ctx, side);
   ctx.events.push({ type: 'turnEnded', side });
   pushSteps(s, side === firstSide(s) ? { k: 'startTurn', side: otherSide(side) } : { k: 'startRound' });
 }
@@ -191,7 +202,7 @@ export function discard(ctx: Ctx, card: string): void {
 export function useCardPlay(ctx: Ctx, seat: string, forShip: string): Step[] {
   const { turn } = ctx.s;
   if (seat === forShip) {
-    if (turn.played[forShip] >= turn.limit[forShip]) {
+    if (turn.played[forShip] >= cardLimit(ctx, forShip)) {
       throw new RuleError(`${shipName(ctx.data, forShip)} уже разыграл ${turn.limit[forShip]} карт(ы) — это лимит Команды`);
     }
     turn.played[forShip]++;
@@ -209,7 +220,7 @@ export function useCardPlay(ctx: Ctx, seat: string, forShip: string): Step[] {
     if (!isCaptain(ctx.s, seat) || allyOf(ctx.s, seat).code !== forShip) {
       throw new RuleError('Играть карты за чужой корабль может только капитан утонувшего корабля');
     }
-    if (turn.captainPlayed.includes(seat)) throw new RuleError('Капитан уже разыграл свою карту в этот ход');
+    if (!captainCan(ctx.s, turn.captainPlayed, seat)) throw new RuleError('Капитан уже разыграл свою карту в этот ход');
     turn.captainPlayed.push(seat);
   }
   const ship = getShip(ctx.s, forShip);
@@ -261,6 +272,7 @@ export function sell(ctx: Ctx, seat: string, card: string): void {
 export function passCard(ctx: Ctx, seat: string, card: string): void {
   const holder = requireSeat(ctx, seat);
   if (ctx.s.redesign?.allyCards) throw new RuleError('В этом варианте карту не передают, а играют на союзника');
+  if (ctx.s.redesign?.crewMove) throw new RuleError('В этом варианте вместо «Передать карту» — «Перебросить матросов»');
   if (ctx.s.turn.passed.includes(seat)) throw new RuleError('Передать карту можно один раз за ход');
   takeCard(holder.hand, card, 'Этой карты нет на руке');
   const ally = allyOf(ctx.s, seat);
@@ -276,23 +288,53 @@ export function passCard(ctx: Ctx, seat: string, card: string): void {
  */
 export function regroup(ctx: Ctx, side: Side): void {
   requireActive(ctx, side);
-  const { s, data } = ctx;
+  const { s } = ctx;
   const refusal = regroupRefusal(ctx, side);
   if (refusal) throw new RuleError(refusal);
   const ships = aliveShips(s, side);
-  const free =
-    seaKey(ctx) === 'wind' || teamShips(s, side).some((x) => hasAbility(data, x, ABILITY.fasterThanWind));
-  if (!free) pay(ctx, side, data.rules.regroupCost, 'regroup');
+  const price = regroupPrice(ctx, side);
+  if (s.r2?.stance?.[side] === 'manoeuvre' && !s.turn.maneuverUsed) s.turn.maneuverUsed = true;
+  if (price > 0) pay(ctx, side, price, 'regroup');
   s.turn.regrouped = true;
   ctx.events.push({ type: 'regrouped', side, ships: ships.map((x) => x.code) });
   swapPlaces(ctx, side, 'regroup');
+  // Runs 2, 3b: «Месть» answers the enemy change of places with a shot.
+  if (s.redesign?.revengeShot) revengeShot(ctx, side);
+}
+
+/**
+ * Powder for the team's Regroup now: free with «Быстрее ветра», in «Попутный ветер» and in D «Манёвр», else
+ * `regroupCost`. Runs 2: the manoeuvre between the team's Volleys may be priced otherwise (Redesign.maneuver).
+ */
+export function regroupPrice(ctx: Ctx, side: Side): number {
+  const { s, data } = ctx;
+  if ((s.r2?.stance?.[side] === 'manoeuvre' && !s.turn.maneuverUsed) || seaKey(ctx) === 'wind') return 0;
+  const m = s.redesign?.maneuver;
+  // Runs 3, item C: one change of places a turn, free at any moment («Перестроение» and the manoeuvre are one rule).
+  if (m === 'anytime') return 0;
+  const between = s.turn.firstTarget !== null || s.turn.heartUsed || Object.values(s.turn.volleys).some((n) => n > 0);
+  if (m && between && m !== 'asNow') return m === 'free' ? 0 : data.rules.regroupCost;
+  return teamShips(s, side).some((x) => hasAbility(data, x, ABILITY.fasterThanWind)) ? 0 : data.rules.regroupCost;
 }
 
 /** Why the team cannot regroup now, or null (RULES.md 8.3, 16, 18.10, 18.16). */
 export function regroupRefusal(ctx: Ctx, side: Side): string | null {
   const { s } = ctx;
   if (s.redesign?.noRegroup || s.redesign?.cover) return 'В этом варианте нет Перестроения';
+  // Runs of December 2026, C: «Подставить борт» replaces the Regroup in the own turn (except «Попутный ветер»);
+  // D «Манёвр»: one free change of places.
+  const maneuver = s.r2?.stance?.[side] === 'manoeuvre' && !s.turn.maneuverUsed;
+  if (s.redesign?.sideCover && seaKey(ctx) !== 'wind' && !maneuver) return 'В этом варианте Перестроения в свой ход нет';
   if (s.turn.regrouped) return 'Перестроение — один раз за ход';
+  // Runs 2, 3a: «Меч Тритона» in this turn forbade the change of places.
+  if (s.turn.swapBlocked) return 'Меч Тритона: корабли не меняются местами до конца хода';
+  // Runs 3, item A: «Линия баталии» of the Company (bot games only).
+  const line = l3SwapRefusal(s, side);
+  if (line) return line;
+  // Runs of December 2026, A: no Regroup between the team's Volleys (the trick «перестроиться между Залпами»).
+  if (s.redesign?.regroupBeforeVolley && (s.turn.firstTarget !== null || s.turn.heartUsed || Object.values(s.turn.volleys).some((n) => n > 0))) {
+    return 'Перестроение — только до первого Залпа команды в этот ход';
+  }
   const ships = aliveShips(s, side);
   if (ships.some((x) => x.tracks.sails === 0)) return 'Перестроение невозможно: у корабля Паруса 0';
   if (seaKey(ctx) === 'calm') return 'Штиль: корабли не меняются местами';

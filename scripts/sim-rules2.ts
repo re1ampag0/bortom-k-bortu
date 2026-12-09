@@ -9,6 +9,7 @@ import raw from '../data/game-data.json';
 import { botAnswer, botTurn, newBotMemory } from '../src/engine/ai/bot';
 import { loadGameData } from '../src/engine/data';
 import { applyAction, createGame } from '../src/engine/engine';
+import { SET_0912 } from '../src/engine/rules2';
 import { labData, labSeeds } from '../src/engine/sim/lab';
 import { playGame, SIDES, type GameResult, type PlayOptions } from '../src/engine/sim/sim';
 import { RuleError, cardByCode, type Action, type GameEvent, type GameState, type Redesign, type Variant } from '../src/engine/state';
@@ -25,6 +26,8 @@ interface Config {
   rules?: Record<string, number>;
   econ?: Record<string, number>;
   redesign?: Redesign;
+  /** Runs 2: Hull added to every ship (data only). */
+  hull?: number;
 }
 
 const NO_REGROUP = { regroupCost: 99 };
@@ -63,6 +66,12 @@ const BASE: Redesign = { sword2: true, pearlCover: 2, cover: { cost: 1, reduce: 
 const BASE_RULES = { treasuryCost: 1 };
 const GLORY: Redesign['glory'] = { need: 3, max: 5, ult: { ПИРАТЫ: 'blackFlag', КОМПАНИЯ: 'closeRanks' } };
 
+/** Runs of December 2026, C: the bundle «Ноль компонентов» (docs/rules-2/team-variants.md, section 4). */
+const ZERO: Redesign = { sideCover: { cost: 1, pearlFree: true, lone: 1 }, crewMove: true, spot2: true, swordPairs: true, armadaRound: 2 };
+
+/** Runs 2, «Командная Легенда» (the author's decision of 09.12): [weak, full] of the Pirates' bonus and the Company's shield. */
+const LEGEND2: Redesign['legend2'] = { weak: 3, full: 5, boost: [1, 2], shield: [1, 2] };
+
 /** Variants of «Правила 2.0» (docs/rules-2/variants.md). */
 export const CONFIGS: Record<string, Config> = {
   main: { name: 'Основная игра (как на сайте)' },
@@ -79,6 +88,49 @@ export const CONFIGS: Record<string, Config> = {
   // Run 7: «Слава эскадры» with the Pearl's cover free (as «Быстрее ветра» of docs/ideas/redesign.md).
   glory3: { name: 'В3. Слава (В2) + Пиратам прикрыть бесплатно, пока «Жемчужина» на плаву', rules: BASE_RULES, redesign: { ...BASE, cover: { cost: 1, reduce: 1, pearlFree: true }, glory: { ...GLORY!, blackFlagStrong: 2, blackFlagNoReact: true } } },
   // Run 8: the timing test of «Флаг эскадры» — the bots raise the signal at once and never keep the flag for the cover.
+  // ---- Runs of December 2026 (docs/rules-2/runs-2026-12.md). «trick:regroup»: the bots know the trick between the Volleys.
+  a0: { name: 'A0. Правила как сейчас, боты знают приём «перестроиться между Залпами»', off: ['trick:regroup'] },
+  a: { name: 'A. Строка «Перестроение — только до первого Залпа команды», боты пробуют приём', off: ['trick:regroup'], redesign: { regroupBeforeVolley: true } },
+  b1: { name: 'B1. Бой до первого потопления + предел урона 4 за ход противника', redesign: { firstSink: true, hullCap: 4 } },
+  b1c5: { name: 'B1. Бой до первого потопления + предел урона 5 за ход противника', redesign: { firstSink: true, hullCap: 5 } },
+  b2: { name: 'B2. Финальный раунд после первого потопления', redesign: { finalRound: true } },
+  b4: { name: 'B4. Двойной экипаж', redesign: { doubleCrew: true } },
+  b1b4: { name: 'B1 (предел 4) + B4 Двойной экипаж', redesign: { firstSink: true, hullCap: 4, doubleCrew: true } },
+  b2b4: { name: 'B2 Финальный раунд + B4 Двойной экипаж', redesign: { finalRound: true, doubleCrew: true } },
+  c: { name: 'C. «Ноль компонентов»: Подставить борт + Матросы + Наводка + Меч режет пары + Казна за 1 + Армада слабее в 1-м раунде', rules: { treasuryCost: 1 }, redesign: ZERO },
+  cHold: { name: 'C. «Ноль компонентов» с «Держать залп» вместо Наводки', rules: { treasuryCost: 1 }, redesign: { ...ZERO, spot2: false, holdFire: true } },
+  cFair: { name: 'C. «Ноль компонентов» (с Наводкой), Армада как сейчас, Компания начинает с 3 Пороха', rules: { treasuryCost: 1 }, econ: { second_start: 3 }, redesign: { ...ZERO, armadaRound: undefined } },
+  b3: { name: 'B3. Пробоина', redesign: { breach: true } },
+  b3b2: { name: 'B3 Пробоина + B2 Финальный раунд', redesign: { breach: true, finalRound: true } },
+  d: { name: 'D. Стойки (Атака / Оборона / Манёвр) + Подставить борт', redesign: { stances: true, sideCover: { cost: 1, pearlFree: true, lone: 1 } } },
+  // ---- Runs 2 of December 2026 (docs/rules-2/runs-2026-12-2.md). «trick:regroup»: both sides know the manoeuvre.
+  l1: { name: '1. Командная Легенда: 3 заряда — слабая (+1 / −1), 5 — полная (+2 / −2)', redesign: { legend2: LEGEND2 } },
+  l2: { name: '1. Командная Легенда, версия 2: Пираты — слабая «нельзя ответить», полная +1 и нельзя ответить; Компания −1 / −2', redesign: { legend2: { ...LEGEND2!, boost: [0, 1] } } },
+  ma: { name: '2а. Манёвр между Залпами бесплатно обеим сторонам, раз за ход', off: ['trick:regroup'], redesign: { maneuver: 'free' } },
+  mb: { name: '2б. Манёвр: 1 Порох, Пиратам бесплатно с «Жемчужиной» (как сейчас)', off: ['trick:regroup'], redesign: { maneuver: 'asNow' } },
+  mc: { name: '2в. Манёвр: 1 Порох обеим сторонам всегда', off: ['trick:regroup'], redesign: { maneuver: 'always' } },
+  sa: { name: '3а. Манёвр 2а + Меч Тритона в ход врага запрещает перестановку (1 Порох)', off: ['trick:regroup'], redesign: { maneuver: 'free', swordBlock: true } },
+  sb: { name: '3б. Манёвр 2а + «Месть» стреляет по диагонали без штрафа после вражеской перестановки', off: ['trick:regroup'], redesign: { maneuver: 'free', revengeShot: true } },
+  h2: { name: '4. Корпус всем +2', hull: 2 },
+  pack: { name: 'Отладка: Легенда v2 + манёвр 2б', off: ['trick:regroup'], redesign: { maneuver: 'asNow', legend2: { ...LEGEND2!, boost: [0, 1] } } },
+  packA: { name: 'Отладка: Легенда v2 + манёвр 2а (бесплатно обеим)', off: ['trick:regroup'], redesign: { maneuver: 'free', legend2: { ...LEGEND2!, boost: [0, 1] } } },
+  packAH: { name: 'Отладка: Легенда v2 + манёвр 2а + Корпус всем +2', hull: 2, off: ['trick:regroup'], redesign: { maneuver: 'free', legend2: { ...LEGEND2!, boost: [0, 1] } } },
+  packH: { name: 'Отладка: Легенда v2 + манёвр 2б + Корпус всем +2', hull: 2, off: ['trick:regroup'], redesign: { maneuver: 'asNow', legend2: { ...LEGEND2!, boost: [0, 1] } } },
+  h2mb: { name: '4. Корпус всем +2 + манёвр 2б (как сейчас, обе стороны знают)', hull: 2, off: ['trick:regroup'], redesign: { maneuver: 'asNow' } },
+  // ---- Runs 3 (docs/rules-2/runs-2026-12-3.md): «набор 09.12» — the author's answers together; small tunings inside it.
+  set: { name: 'Набор 09.12: Легенда команды (Пираты — нельзя ответить / +1 и нельзя ответить; Компания −1 / −2) + манёвр между Залпами бесплатно обеим + «Месть» отвечает выстрелом', off: ['trick:regroup'], redesign: SET_0912 },
+  // ---- Runs 3, item A (docs/rules-2/legend-ideas.md): the set of 09.12 with another effect of the team Legend.
+  L1: { name: 'Легенда 1. «Пороховая бочка» / «Резерв флота» (оба вкладывают карты)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'barrel', c: 'reserve' } } },
+  L2: { name: 'Легенда 2. «Всё или ничего» / «Сомкнуть строй» (ставка / делёж урона)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'wager', c: 'ranks' } } },
+  L3: { name: 'Легенда 3. «Абордажный крюк» / «Линия баталии» (один цепляет — другой бьёт / строй)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'hook', c: 'line' } } },
+  L4: { name: 'Легенда 4. «Брандер» / «Фрегат Компании» (третий корабль)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'fireship', c: 'frigate' } } },
+  L5: { name: 'Легенда 5. Кто играет — тот и решает («Лихой манёвр» / «Греческий огонь»; «Казна флота» / «Призрачная команда»)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'byShip', c: 'byShip' } } },
+  L6: { name: 'Легенда 6. Ловушка в ход противника («Ложный флаг» / «Встречный огонь»)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'ambush', c: 'crossfire' } } },
+  L7: { name: 'Легенда 7. Эстафета («Свистать всех наверх» / «Флагман ведёт»)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'relay', c: 'flagship' } } },
+  L8: { name: 'Легенда 8. «На абордаж всей командой» / «Флагман принимает огонь» (идеи геймдизайнера)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'boarding', c: 'flagfire' } } },
+  // ---- Runs 3, item C (docs/rules-2/ideas-2026-12.md): simpler old rules over the set of 09.12.
+  c1: { name: 'C1. Перестроение — раз за ход, бесплатно, в любой момент (одно правило вместо Перестроения и манёвра)', off: ['trick:regroup'], redesign: { ...SET_0912, maneuver: 'anytime' } },
+  c2: { name: 'C2. Перестроения в свой ход нет вовсе (и манёвра нет)', off: ['trick:regroup'], redesign: { ...SET_0912, noRegroup: true } },
   flagRush: { name: 'А2, но сигнал всегда сразу (флаг не бережём для защиты)', rules: BASE_RULES, off: ['flag:always'], redesign: { ...BASE, flag: { jointExtra: 1, pearlTwice: true } } },
 };
 
@@ -86,6 +138,7 @@ function dataOf(base: GameData, c: Config): GameData {
   const d = labData(base, (c.off ?? []).filter((x) => x === 'souls' || x === 'free_regroup'));
   return {
     ...d,
+    ships: c.hull ? d.ships.map((x) => ({ ...x, hull: x.hull + c.hull! })) : d.ships,
     rules: c.rules ? { ...d.rules, ...c.rules } : d.rules,
     econ: c.econ ? { ...d.econ, ...c.econ } : d.econ,
   };
@@ -101,6 +154,13 @@ export interface Row {
   rounds: number;
   rounds10: number;
   rounds90: number;
+  /** Runs of December 2026: the mean round of the first ship sunk (games without a sinking are left out). */
+  firstSink: number;
+  /** Runs 3: share of games whose first ship sank in round 2 or earlier (of games with a sinking). */
+  firstSinkEarly: number;
+  /** Share of team turns that started with one ship in line (afloat and not adrift), overall and by side. */
+  lone: number;
+  loneBy: Record<string, number>;
   /** Per game, by side: «ПИРАТЫ.covers» … */
   per: Record<string, number>;
 }
@@ -117,8 +177,29 @@ function run(base: GameData, c: Config, games: number, seed: number): Row {
   const rounds: number[] = [];
   const per: Record<string, number> = {};
   const add = (k: string, n: number) => (per[k] = (per[k] ?? 0) + n / games);
+  let sinkSum = 0;
+  let sinkGames = 0;
+  let sinkEarly = 0;
+  const turnsBy: Record<string, number> = { ПИРАТЫ: 0, КОМПАНИЯ: 0 };
+  const loneTurns: Record<string, number> = { ПИРАТЫ: 0, КОМПАНИЯ: 0 };
   for (const s of labSeeds(seed, games)) {
-    const g: GameResult = playGame(data, s, c.variant ?? 'standard', undefined, opts);
+    let turnKey = '';
+    let sinkRound = 0;
+    const onState = (st: GameState) => {
+      if (!sinkRound && Object.values(st.ships).some((x) => x.sunk)) sinkRound = st.round;
+      const key = `${st.round}:${st.active}`;
+      if (key !== turnKey && !st.winner) {
+        turnKey = key;
+        turnsBy[st.active]++;
+        if (Object.values(st.ships).filter((x) => x.side === st.active && !x.sunk && !x.adrift).length === 1) loneTurns[st.active]++;
+      }
+    };
+    const g: GameResult = playGame(data, s, c.variant ?? 'standard', onState, opts);
+    if (sinkRound) {
+      sinkSum += sinkRound;
+      sinkGames++;
+      if (sinkRound <= 2) sinkEarly++;
+    }
     wins[g.winner]++;
     rounds.push(g.rounds);
     for (const side of SIDES) {
@@ -148,6 +229,10 @@ function run(base: GameData, c: Config, games: number, seed: number): Row {
     rounds: rounds.reduce((a, b) => a + b, 0) / games,
     rounds10: sorted[Math.floor(games / 10)],
     rounds90: sorted[Math.floor((games * 9) / 10)],
+    firstSink: sinkGames ? sinkSum / sinkGames : 0,
+    firstSinkEarly: sinkGames ? (sinkEarly / sinkGames) * 100 : 0,
+    lone: ((loneTurns.ПИРАТЫ + loneTurns.КОМПАНИЯ) / Math.max(1, turnsBy.ПИРАТЫ + turnsBy.КОМПАНИЯ)) * 100,
+    loneBy: { ПИРАТЫ: (loneTurns.ПИРАТЫ / Math.max(1, turnsBy.ПИРАТЫ)) * 100, КОМПАНИЯ: (loneTurns.КОМПАНИЯ / Math.max(1, turnsBy.КОМПАНИЯ)) * 100 },
     per,
   };
 }
@@ -282,7 +367,31 @@ if (process.argv.includes('--audit')) {
   fs.writeFileSync(`report/rules-2/timing-${key}.json`, JSON.stringify({ cards, legendRound }, null, 1));
 } else {
   const key = arg('config', 'main');
-  const c = CONFIGS[key];
+  let c = CONFIGS[key];
+  // Runs 2, tuning: --legend "boostWeak,boostFull,shieldWeak,shieldFull" overrides the strength of «Командная Легенда».
+  const lg = arg('legend', '');
+  if (c && lg) {
+    const [b1, b2, s1, s2] = lg.split(',').map(Number);
+    c = { ...c, name: `${c.name} [Легенда ${lg}]`, redesign: { ...c.redesign, legend2: { ...(c.redesign?.legend2 ?? LEGEND2!), boost: [b1, b2], shield: [s1, s2] } } };
+  }
+  // Runs 3, tuning: --charges "weak,full" overrides the charges of the weak and the full version.
+  const ch = arg('charges', '');
+  if (c && ch) {
+    const [weak, full] = ch.split(',').map(Number);
+    c = { ...c, name: `${c.name} [заряды ${ch}]`, redesign: { ...c.redesign, legend2: { ...(c.redesign?.legend2 ?? LEGEND2!), weak, full } } };
+  }
+  // Runs 3, item A: --l3 "key=value,…" overrides the numbers of L3_NUMBERS; --l3p / --l3c swap one side's variant.
+  const l3 = arg('l3', '');
+  if (c && l3 && c.redesign?.legend3) {
+    const n = Object.fromEntries(l3.split(',').map((x) => x.split('=')).map(([k, v]) => [k, Number(v)]));
+    c = { ...c, name: `${c.name} [${l3}]`, redesign: { ...c.redesign, legend3: { ...c.redesign.legend3, n } } };
+  }
+  const l3p = arg('l3p', '');
+  const l3c = arg('l3c', '');
+  if (c && (l3p || l3c) && c.redesign?.legend3) {
+    const L = c.redesign.legend3;
+    c = { ...c, name: `${c.name} [П ${l3p || L.p}, К ${l3c || L.c}]`, redesign: { ...c.redesign, legend3: { ...L, p: (l3p || L.p) as typeof L.p, c: (l3c || L.c) as typeof L.c } } };
+  }
   if (!c) {
     console.error(`Нет конфигурации ${key}: ${Object.keys(CONFIGS).join(', ')}`);
     process.exit(1);
@@ -293,8 +402,18 @@ if (process.argv.includes('--audit')) {
   console.log(`== ${r.name}: ${games} партий, seed ${seed} (${((Date.now() - started) / 1000).toFixed(1)} с)`);
   console.log(`Победы Пиратов ${f(r.pirates)} %, Компании ${f(r.company)} %, ничьи ${f(r.draws)} %`);
   console.log(`Раундов: среднее ${f(r.rounds)}, 10 % — ${r.rounds10}, 90 % — ${r.rounds90}`);
+  console.log(`Первое потопление: раунд ${f(r.firstSink)} (во 2-м раунде или раньше — ${f(r.firstSinkEarly, 0)} %); ходов с одним кораблём ${f(r.lone)} % (Пираты ${f(r.loneBy.ПИРАТЫ)} %, Компания ${f(r.loneBy.КОМПАНИЯ)} %)`);
+  for (const side of ['ПИРАТЫ', 'КОМПАНИЯ']) {
+    const n = r.per[`${side}.team:legend2`] ?? 0;
+    if (!n) continue;
+    const by = Object.keys(r.per).filter((k) => k.startsWith(`${side}.team:legend2:by:`)).map((k) => `${k.split(':').pop()} ${f(((r.per[k] ?? 0) / n) * 100, 0)} %`);
+    const fx = Object.keys(r.per).filter((k) => k.startsWith(`${side}.team:fx:`) && !k.endsWith(':n')).map((k) => `${k.split(':').pop()} ${f(r.per[k], 2)} (${f(r.per[`${k}:n`] ?? 0, 2)})`);
+    if (fx.length) console.log(`  эффекты ${side}: ${fx.join(', ')}; карт отдано ${f(r.per[`${side}.team:legend3:cards`] ?? 0, 2)}`);
+    console.log(`Командная Легенда, ${side}: ${f(n, 2)} за партию, раунд ${f((r.per[`${side}.team:legend2:roundSum`] ?? 0) / n)}, полная ${f(((r.per[`${side}.team:legend2:full`] ?? 0) / n) * 100, 0)} %, играл: ${by.join(', ')}`);
+  }
   console.log('За партию (Пираты / Компания):');
   const keys = [...new Set(Object.keys(r.per).map((k) => k.split('.').slice(1).join('.')))].sort();
   for (const k of keys) console.log(`  ${k.padEnd(48)} ${f(r.per[`ПИРАТЫ.${k}`] ?? 0, 2).padStart(6)} / ${f(r.per[`КОМПАНИЯ.${k}`] ?? 0, 2)}`);
-  fs.writeFileSync(`report/rules-2/${key}.json`, JSON.stringify(r, null, 1));
+  const tag = [key, lg && `legend${lg}`, ch && `charges${ch}`, l3 && `l3${l3}`, l3p && `p${l3p}`, l3c && `c${l3c}`, `seed${seed}`].filter(Boolean).join('-').replace(/,/g, '_');
+  fs.writeFileSync(`report/rules-2/${tag}.json`, JSON.stringify(r, null, 1));
 }
