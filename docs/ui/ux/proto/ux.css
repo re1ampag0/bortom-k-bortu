@@ -307,3 +307,71 @@ button{font:inherit;color:inherit}
 .teambar .left{display:flex;align-items:center;gap:6px}
 .swapbtn{position:static;width:auto;height:38px;margin:0;flex-direction:row;gap:4px;padding:0 10px;font-size:12px;border-radius:10px}
 .swapbtn .ic{width:20px;height:20px}
+
+/* ===== round 3 ===== */
+.sea{width:96px;height:40px;margin:-20px 0 0 -48px;font-size:10.5px;padding:3px;border-radius:20px}
+.sea b{font-size:12px}
+.top .st.now.pulse{animation:pulse .6s ease 2}
+@keyframes pulse{50%{transform:scale(1.15)}}
+.coach.ann{background:#fff7dc;border-color:#d9b25c}
+.coach .mini{font:inherit;font-size:11px;padding:2px 8px;min-height:28px;border-radius:8px;border:1.5px solid var(--ink);background:#fff;cursor:pointer}
+/* target grid: no scrolling, at most 3 targets + one cell of free actions */
+.coach .tbs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;overflow:visible;width:100%}
+.coach .tbs.n1{grid-template-columns:1fr}.coach .tbs.n2{grid-template-columns:1fr 1fr}.coach .tbs.n3{grid-template-columns:1fr 1fr 1fr}
+.coach .tb{min-width:0;max-width:none;width:100%;padding:2px 5px}
+.coach .tb b{font-size:11.5px;line-height:1.1;white-space:normal}
+.coach .tb small{font-size:9.5px;white-space:normal;max-height:22px;overflow:hidden}
+.coach .frees{display:grid;grid-template-rows:repeat(3,1fr);gap:2px;height:52px}
+.coach .fa{font:inherit;font-size:10.5px;font-weight:700;border-radius:6px;border:1.5px solid var(--ok);background:#fff;color:var(--ok);cursor:pointer;padding:0;min-height:0}
+.coach .fa.no{border:1px dashed #aaa;color:#999}
+/* plans stack: a visible target at the end of the hand */
+.stack{position:relative;flex:0 0 52px;height:142px;border:2px dashed #888;border-radius:9px;background:#f4f4f4;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:6px;font-size:11px;contain:layout paint}
+.stack span{display:flex;flex-direction:column;gap:3px}
+.stack .plan{width:26px;height:18px;border:1.5px solid #555;border-radius:3px;background:repeating-linear-gradient(45deg,#777 0 3px,#999 3px 6px)}
+.stack .plan.empty{background:#fff;border-style:dashed;border-color:#aaa}
+.stack .plan.pending{background:repeating-linear-gradient(45deg,#bbb 0 3px,#ddd 3px 6px);border-style:dashed}
+.stack.cand{border-color:var(--ok);background:var(--okbg)}
+.stack.cand.hot{border-style:solid}
+.stack .tgt{display:none}
+.card{flex-basis:76px}
+/* compact reaction window: half as tall, own ships stay visible */
+.react .panel{padding:10px var(--gutter) 12px}
+.react h3{font-size:17px}
+.react .sub{font-size:13px;margin:2px 0 4px}
+.react .timer{margin:2px 0 8px}
+.react .cards{min-height:0;gap:8px;justify-content:flex-start}
+.react .rc{width:118px;height:118px;padding:6px 8px}
+.react .rc .ty{font-size:10px;color:#666}
+.react .rc .cn{font-size:13px}
+.react .rc .why{font-size:10.5px}
+.react .rinfo{flex:1;font-size:11.5px;color:#444;display:flex;flex-direction:column;gap:3px;align-self:center}
+.react .rinfo .sw{color:#888;font-size:11px}
+.react .btns{margin-top:8px}
+.react .ally{font-size:11px}
+
+/* PC 1440x900: journal and memo on the left, big board in the middle, strip and reaction on the right, hand along the bottom */
+@media (min-width:900px){
+  .app{grid-template-columns:320px 1fr 340px;grid-template-rows:44px 1fr 186px 72px;
+    grid-template-areas:"side top top" "side field coach" "side hand hand" "side bar bar"}
+  .sheet{grid-area:side;border-left:0;border-right:1.5px solid #999}
+  .coach{grid-area:coach;width:auto;max-width:none;margin:8px 8px 0;height:auto;min-height:0;align-items:flex-start;flex-direction:column;font-size:14px}
+  .coach .tbs,.coach .tbs.n2,.coach .tbs.n3,.coach .tbs.n4{grid-template-columns:1fr}
+  .coach .tb{height:auto;min-height:56px;padding:6px 10px}
+  .coach .tb b{font-size:14px}.coach .tb small{font-size:12px;max-height:none}
+  .coach .frees{grid-template-rows:none;grid-template-columns:1fr 1fr 1fr;height:44px}
+  .coach .fa{font-size:12.5px}
+  .field{max-width:880px}
+  .row.enemy{height:150px}.row.ours{height:172px}
+  .rows{min-height:420px}
+  .ship .hd{font-size:16px}.ship .hullrow .hv{font-size:28px}.ship .mi b{font-size:18px}.ship .mi small{font-size:11px}.ship .sil{width:48px;height:30px}
+  .sea{width:130px;height:48px;margin:-24px 0 0 -65px;font-size:12px}
+  .handwrap{max-width:none;padding:6px 16px 0}
+  .hand{height:170px}.card{flex:0 1 128px;height:160px}.stack{height:160px;flex-basis:70px}
+  .bar{max-width:640px}
+  .toast{left:auto;right:16px;width:340px;margin:0}
+  .react{background:transparent;pointer-events:none}
+  .react .panel{pointer-events:auto;left:auto;right:0;top:44px;bottom:auto;width:340px;border-radius:0 0 0 14px;border:2px solid #333;border-top:0;transform:translateX(100%)}
+  .react.on .panel{transform:none}
+  .peek{left:auto;right:360px;margin:0;top:70px}
+}

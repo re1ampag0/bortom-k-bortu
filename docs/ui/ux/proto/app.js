@@ -114,7 +114,7 @@
     const fromPlan = src.from === 'plan';
     const pending = src.from === 'pending';
     if (pending) {
-      if (key === 'plan') return { ok: true, lab: 'Вернуть в руку', banner: `${inQ(card.name)} — обратно в руку`, irrev: 'Планы кладут в конце хода: до этого можно передумать', run: () => unplan(card) };
+      if (key === 'plan' || key === 'planStack') return { ok: true, lab: 'Вернуть в руку', banner: `${inQ(card.name)} — обратно в руку`, irrev: 'Планы кладут в конце хода: до этого можно передумать', run: () => unplan(card) };
       return no('карта лежит в Планах до конца хода');
     }
     if (!myTurn()) return no('сейчас не ваш шаг «Действия»');
@@ -157,7 +157,7 @@
       const to = Math.min(S.cap, S.hold.pirates + 1);
       return { ok: true, lab: 'Продать +1', banner: `Продать ${inQ(card.name)}: Трюм ${S.hold.pirates}→${to}${S.hold.pirates >= S.cap ? ' (Трюм полон, Порох сгорит)' : ''}`, irrev: 'Необратимо: карта уйдёт в сброс', run: () => doSell(card) };
     }
-    if (key === 'plan') {
+    if (key === 'plan' || key === 'planStack') {
       if (S.me !== 'pearl') return no('Планы — только у «Жемчужины»');
       if (fromPlan) return no('уже в Плане');
       if (S.plans.length >= 2) return no('Планов уже 2');
@@ -204,6 +204,7 @@
     log(`Перестроение: «Жемчужина» ↔ «Месть»${cost ? ' (Порох −1)' : ' (бесплатно)'}. Союзник видит это событием.`);
     S.allyFlash = '«Жемчужина» перестроилась: теперь вы напротив ' + inQ(ENEMY.map(sh).find((e) => e.col === b.col).name);
     render();
+    announce('Перестроение', `«Жемчужина» теперь напротив ${inQ(ENEMY.map(sh).find((e) => e.col === a.col).name)}. Вернуть можно, пока никто не стрелял.`, 2400);
   }
   function undoRegroup() {
     if (!S.regroupUndo) return;
@@ -245,6 +246,7 @@
   }
   async function startPirates() {
     S.phase = 'pirates'; S.step = 0; render();
+    announce('Ваш ход · шаг 1: Порох', 'Порох — общие деньги команды: Залп стоит 1, карты с монетой — сколько на ней. +3 каждый ход, Трюм до 8.', 2600);
     await sleep(350);
     const before = S.hold.pirates; const after = Math.min(S.cap, before + S.income);
     await flyCoins('top', 'ourBar', S.income);
@@ -254,6 +256,7 @@
     await sleep(600);
     log('Добор: рука 4 + План 1 = 5, добирать нечего.');
     S.step = 2; render();
+    announce('Ваш ход · шаг 3: Действия', 'Карты (не больше Команды) и один Залп. Союзник ходит одновременно с вами.', 1800);
     if (!S.twoShips && !ally().sunk) allyBot();
   }
   async function allyBot() {
@@ -301,6 +304,7 @@
     OURS.forEach((id) => { sh(id).salvo = false; sh(id).played = 0; }); S.allyFlash = null;
     S.phase = 'company'; S.step = 0; S.allyStatus = 'ход врага';
     log('Ход окончен. Ход Компании.'); render();
+    announce('Ход Компании', 'Смотрите, что делает враг. Если он выстрелит в вас — появится вопрос «Ответить?».', 2000);
     await enemyBot();
   }
   async function enemyBot() {
@@ -417,16 +421,16 @@
         continue;
       }
       const pct = Math.round(100 * s.hull / s.start.hull);
-      const mini = (k) => `<span class="mi${s[k] < s.start[k] ? ' low' : ''}">${ico(k)}<b>${s[k]}</b><small>${STAT[k]}</small></span>`;
+      const mini = (k) => `<span class="mi${s[k] < s.start[k] ? ' low' : ''}" data-explain="${k}">${ico(k)}<b>${s[k]}</b><small>${STAT[k]}</small></span>`;
       const badges = [];
-      if (s.salvo) badges.push(`<span class="bd on">${ico('burst')}Залп дан</span>`);
-      else if (s.team === 'pirates') badges.push(`<span class="bd">${ico('burst')}Залп</span>`);
-      if (s.fires) badges.push(`<span class="bd fire" title="Пожары">${ico('fire')}${s.fires}/3</span>`);
-      if (id === 'dutch') { badges.push(`<span class="bd" title="Души">${ico('soul')}${s.souls}/5</span>`); if (s.under) badges.push('<span class="bd on">Под водой</span>'); }
-      badges.push(`<span class="bd" title="${s.legend.played ? 'Легенда сыграна' : 'Легенда не сыграна'}">${ico(s.legend.played ? 'star0' : 'star')}</span>`);
-      if (s.team === 'company') badges.push(`<span class="bd" title="карт в руке">${ico('card')}${s.hand}</span>`);
-      if (s.team === 'pirates') badges.push(`<span class="bd" title="сыграно карт из Команды">${ico('card')}${s.played}/${s.crew}</span>`);
-      if (id === 'pearl') badges.push(`<span class="bd plans" title="Планы">${[0, 1].map((i) => `<i class="plan${S.plans[i] ? (S.plans[i].committed ? '' : ' pending') : ' empty'}"></i>`).join('')}</span>`);
+      if (s.salvo) badges.push(`<span class="bd on" data-explain="burst">${ico('burst')}Залп дан</span>`);
+      else if (s.team === 'pirates') badges.push(`<span class="bd" data-explain="burst">${ico('burst')}Залп</span>`);
+      if (s.fires) badges.push(`<span class="bd fire" data-explain="fire">${ico('fire')}${s.fires}/3</span>`);
+      if (id === 'dutch') { badges.push(`<span class="bd" data-explain="soul">${ico('soul')}${s.souls}/5</span>`); if (s.under) badges.push('<span class="bd on">Под водой</span>'); }
+      badges.push(`<span class="bd" data-explain="star">${ico(s.legend.played ? 'star0' : 'star')}</span>`);
+      if (s.team === 'company') badges.push(`<span class="bd" data-explain="card">${ico('card')}${s.hand}</span>`);
+      if (s.team === 'pirates') badges.push(`<span class="bd" data-explain="card">${ico('card')}${s.played}/${s.crew}</span>`);
+      if (id === 'pearl') badges.push(`<span class="bd plans" data-explain="plans">${[0, 1].map((i) => `<i class="plan${S.plans[i] ? (S.plans[i].committed ? '' : ' pending') : ' empty'}"></i>`).join('')}</span>`);
       let status = '';
       if (mine && S.phase === 'pirates' && S.step === 2 && !S.ready.me && !s.salvo) status = 'тяните на врага — Залп';
       if (!mine && s.team === 'pirates') {
@@ -435,7 +439,7 @@
       }
       if (s.team === 'company' && s.status) status = 'сейчас: ' + s.status;
       setHtml(el, `${head}
-        <div class="hullrow">${ico('hull')}<b class="hv">${s.hull}</b><small>/${s.start.hull} Корпус</small><span class="hbar"><i style="transform:scaleX(${pct / 100})"></i></span></div>
+        <div class="hullrow" data-explain="hull">${ico('hull')}<b class="hv">${s.hull}</b><small>/${s.start.hull} Корпус</small><span class="hbar"><i style="transform:scaleX(${pct / 100})"></i></span></div>
         <div class="minis">${mini('guns')}${mini('sails')}${mini('crew')}</div>
         <div class="badges">${badges.join('')}</div>
         <div class="status${!mine && (s.team === 'pirates' || s.status) ? ' live' : ''}">${status}</div>
@@ -446,10 +450,10 @@
     if (!w) { w = document.createElement('button'); w.id = 'swap'; w.className = 'swapbtn'; w.type = 'button'; }
     const ob = $('ourBar').querySelector('.right'); if (ob && w.parentNode !== ob) ob.appendChild(w);
     const rc = regroupCheck(me(), ally());
-    const showSwap = !S.twoShips;
+    const showSwap = true;
     w.style.display = showSwap ? '' : 'none';
     w.classList.toggle('done', !!S.regroupDone); w.classList.toggle('can', !!rc.ok);
-    setHtml(w, S.regroupUndo && !S.ready.me ? `${ico('swap')}<span>Вернуть места</span>` : S.regroupDone ? `${ico('swap')}<span>Перестроение было</span>` : `${ico('swap')}<span>Перестроение · ${rc.ok ? (rc.cost ? '1 Порох' : 'бесплатно') : 'нельзя'}</span>`);
+    setHtml(w, S.regroupUndo && !S.ready.me ? `${ico('swap')}<span>Вернуть места</span>` : S.regroupDone ? `${ico('swap')}<span>Перестроение было</span>` : `${ico('swap')}<span>Перестроение · ${rc.ok ? (rc.cost ? '1 Порох' : 'бесплатно') : S.phase === 'pirates' && S.step === 2 && !S.busy ? 'нельзя' : 'в ваш ход'}</span>`);
     w.setAttribute('aria-label', 'Перестроение: поменять свои корабли местами');
   }
   function renderLines() {
@@ -463,7 +467,7 @@
     const t = $('seaTile');
     if (!S.sea.open) { t.className = 'sea closed'; t.innerHTML = '<b>Карта моря</b>закрыта'; return; }
     t.className = 'sea'; t.dataset.peek = 'sea';
-    t.innerHTML = `<b>${S.sea.name}</b>${S.sea.big}<br><span style="color:#666">${S.sea.when.toLowerCase()}</span>`;
+    t.innerHTML = `<b>${S.sea.name}</b>${S.sea.big}`;
   }
   function coins(n) { return `<span class="coins">${Array.from({ length: S.cap }, (_, i) => `<i class="coin${i < n ? ' on' : ''}"></i>`).join('')}</span>`; }
   function renderBars() {
@@ -471,6 +475,7 @@
     $('enemyBar').innerHTML = `<b>Компания</b> Трюм ${coins(S.hold.company)}<span class="n">${S.hold.company}/8</span><span class="right"><span class="chip">в руках ${eh}</span>${S.phase === 'company' ? '<span class="chip on">ходит</span>' : ''}</span>`;
     const ob = $('ourBar');
     if (!ob.querySelector('.left')) ob.innerHTML = '<span class="left"></span><span class="right"></span>';
+    ob.querySelector('.left').dataset.explain = 'hold';
     setHtml(ob.querySelector('.left'), `<b>Пираты</b> Трюм ${coins(S.hold.pirates)}<span class="n">${S.hold.pirates}/8</span>`);
   }
   function renderTop() {
@@ -484,16 +489,28 @@
     const c = $('coach'); let t = ''; let wait = false; let cls = '';
     const m = me();
     const src = S.dragSrc || S.selected;
+    if (S.ann && !S.dragSrc && !S.selected) {
+      setHtml(c, `<span><b>${S.ann.title}.</b> ${S.ann.text}</span>`); c.className = 'coach ann'; return;
+    }
+    if (S.planList && !S.dragSrc && !S.selected) {
+      setHtml(c, `<span><b>Планы ${S.plans.length}/2:</b> ${S.plans.map((p) => p.committed ? `${inQ(p.name)} (${p.type.toLowerCase()}, рубашкой)` : `${inQ(p.name)} <button type="button" class="mini" data-unplan="${p.id}">вернуть в руку</button>`).join(' · ') || 'пусто'}</span>`); c.className = 'coach'; return;
+    }
     if (S.dragSrc) {
       const a = S.hot ? actionFor(S.dragSrc, S.hot) : null;
       if (a && a.ok) { t = `${a.banner}<span class="irrev">${a.irrev}</span>`; cls = 'calc'; }
       else if (a && a.why) { t = `Нельзя: ${a.why}`; cls = 'calc bad'; }
       else t = S.dragSrc.kind === 'ship' ? 'Ведите к цели: враг — Залп, союзник — Перестроение. Отпустите мимо — ничего не будет.' : 'Ведите к подсвеченной цели. Отпустите мимо — карта вернётся.';
     } else if (S.selected && (MODEL === 'B' || isMouse.v)) {
-      const keys = TARGET_KEYS().filter((k) => k !== 'ourHold' && !(src.kind === 'ship' && k === S.me));
-      const acts = keys.map((k) => ({ k, a: actionFor(src, k) })).filter((x) => x.a.ok || (x.a.why && (ENEMY.includes(x.k))));
-      acts.sort((x, y) => (y.a.ok ? 1 : 0) - (x.a.ok ? 1 : 0));
-      t = `<div class="tbs">${acts.map(({ k, a }) => `<button type="button" class="tb ${a.ok ? 'ok' : 'no'}" data-t="${k}"><b>${a.ok ? stripLabel(k, a) : esc(tname(k))}</b><small>${a.ok ? (a.calc || a.irrev) : esc(a.why)}</small></button>`).join('') || '<span>Для этой карты сейчас нет целей.</span>'}</div>`;
+      const main = [...ENEMY, ...OURS, 'enemyHold'].filter((k) => !(src.kind === 'ship' && k === S.me) && !(src.kind === 'card' && OURS.includes(k) && k !== S.me))
+        .map((k) => ({ k, a: actionFor(src, k) })).filter((x) => x.a.ok || (x.a.why && ENEMY.includes(x.k)));
+      main.sort((x, y) => (y.a.ok ? 1 : 0) - (x.a.ok ? 1 : 0));
+      const cells = main.slice(0, 3).map(({ k, a }) => `<button type="button" class="tb ${a.ok ? 'ok' : 'no'}" data-t="${k}"><b>${a.ok ? stripLabel(k, a) : esc(tname(k))}</b><small>${a.ok ? (a.calc || a.irrev) : esc(a.why)}</small></button>`);
+      // last cell: free actions as small buttons
+      if (src.kind === 'card') {
+        const fr = [['sell', 'Продать +1'], ['plan', 'В План'], [OURS.find((k) => k !== S.me), 'Передать']].map(([k, l]) => { const a = actionFor(src, k); return `<button type="button" class="fa ${a.ok ? 'ok' : 'no'}" data-t="${k}" ${a.ok ? '' : 'aria-disabled="true"'}>${l}</button>`; }).join('');
+        cells.push(`<div class="frees">${fr}</div>`);
+      }
+      t = `<div class="tbs n${cells.length}">${cells.join('') || '<span>Для этой карты сейчас нет целей.</span>'}</div>`;
       cls = 'targets';
     } else if (S.selected) t = `<b>Тяните</b> ${S.selected.kind === 'card' ? inQ(S.selected.card.name) : 'корабль'} на подсвеченную цель.`;
     else if (S.waitFoe) { t = S.waitFoe; wait = true; }
@@ -501,9 +518,9 @@
     else if (S.phase === 'pirates' && S.step < 2) t = S.step === 0 ? '<b>Порох</b> приходит сам: +3 в Трюм.' : '<b>Добор</b> до 5 карт.';
     else if (S.phase === 'pirates' && S.ready.me) { t = 'Вы готовы. <b>Ждём «Месть»</b>… Коснитесь «Готов», чтобы снять.'; wait = true; }
     else if (S.phase === 'pirates') {
-      if (!m.salvo) t = MODEL === 'A' ? '<b>Тяните карту</b> на цель, <b>свой корабль</b> — на врага. Мимо — вернётся.' : '<b>Коснитесь карты</b> — внизу появятся цели. Или тяните её на цель.';
-      else if (!S.regroupDone) t = `Залп дан. <b>${ico('swap')} Перестроение</b> — между вашими кораблями. Или «Готов».`;
-      else t = 'Можно положить карту <b>в План</b>. Потом — <b>«Готов»</b>.';
+      if (!m.salvo) t = MODEL === 'A' ? '<span><b>Тяните карту</b> на цель, <b>свой корабль</b> — на врага. Продать — карту на Трюм.</span>' : '<span><b>Коснитесь карты</b> — здесь появятся цели. Или тяните её на цель.</span>';
+      else if (!S.regroupDone) t = `<span>Залп дан. Можно <b>Перестроение</b> (кнопка под кораблями) или <b>«Готов»</b>.</span>`;
+      else t = '<span>Можно положить карту <b>в План</b> (стопка справа в руке). Потом — <b>«Готов»</b>.</span>';
     } else if (S.phase === 'company') { t = '<b>Ход Компании.</b> Смотрите, что делает враг.'; wait = true; }
     else t = 'Сценарий пройден.';
     setHtml(c, t); c.className = 'coach ' + cls + (wait ? ' wait' : '');
@@ -519,7 +536,7 @@
   }
   function handItems() {
     const items = S.hand.map((c) => ({ c, from: 'hand' }));
-    if (S.me === 'pearl') S.plans.forEach((c) => items.push({ c, from: c.committed ? 'plan' : 'pending' }));
+    if (S.me === 'pearl' && S.showPlans) S.plans.forEach((c) => items.push({ c, from: c.committed ? 'plan' : 'pending' }));
     return items;
   }
   function renderHand() {
@@ -527,7 +544,8 @@
     const tabs = S.twoShips ? `<span class="handtabs">${OURS.map((id) => `<button type="button" data-tab="${id}" class="${S.me === id ? 'on' : ''}">Рука ${sh(id).name}</button>`).join('')}</span>` : '';
     $('handHead').innerHTML = `${tabs || `<span>Рука <b>${S.hand.length}</b>${S.me === 'pearl' ? ` · Планы <b>${S.plans.length}/2</b>` : ''}</span>`}<span>сыграно <b>${m.played} из ${m.crew}</b> (Команда)</span>`;
     const h = $('hand');
-    setHtml(h, handItems().map(({ c, from }, i) => `<div class="card${from !== 'hand' ? ' plan' : ''}${S.selected && S.selected.kind === 'card' && S.selected.card.id === c.id ? ' sel' : ''}" tabindex="0" data-drag="card" data-id="${c.id}" data-from="${from}" data-peek="card:${c.id}" data-key="${i + 1}">${cardHtml(c, from)}</div>`).join(''));
+    const stack = S.me !== 'pearl' ? '' : `<div class="stack" id="planStack" data-target="planStack" data-peek="plans"><b>План</b><span>${[0, 1].map((i) => `<i class="plan${S.plans[i] ? (S.plans[i].committed ? '' : ' pending') : ' empty'}"></i>`).join('')}</span><small>${S.plans.length}/2</small><div class="tgt"><span class="lab"></span></div></div>`;
+    setHtml(h, handItems().map(({ c, from }, i) => `<div class="card${from !== 'hand' ? ' plan' : ''}${S.selected && S.selected.kind === 'card' && S.selected.card.id === c.id ? ' sel' : ''}" tabindex="0" data-drag="card" data-id="${c.id}" data-from="${from}" data-peek="card:${c.id}" data-key="${i + 1}">${cardHtml(c, from)}</div>`).join('') + stack);
     h.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { S.me = b.dataset.tab; S.hand = S.hands[S.me]; render(); }));
     $('handHead').querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => { S.me = b.dataset.tab; S.hand = S.hands[S.me]; render(); }));
   }
@@ -569,15 +587,14 @@
     const p = me(); const ps = S.pendingSalvo;
     const o = r.opts[r.i];
     $('react').innerHTML = `<div class="panel">
-      <h3>«Индевор» стреляет в «Жемчужину»: −${ps.dmg} Корпус</h3>
-      <div class="lim"><span class="chip">Реакций: ${S.reactUsed} из ${p.sails} (Паруса)</span><span class="chip">План — сверх Парусов</span><span class="chip">Порох в Трюме: ${S.hold.pirates} · продавать нельзя</span></div>
-      <div class="timer"><i></i></div><div style="font-size:11px;color:#666;margin-top:-6px">на ответ <span id="rsec">25</span> с</div>
-      <div class="cards">${r.opts.map((x, i) => `<div class="rc ${x.ok ? 'yes' : 'no'}" ${x.ok ? 'data-drag="react"' : ''} data-i="${i}" style="${i === r.i ? '' : 'transform:scale(.9)'}">
-        <div style="font-size:10px;color:#666">${x.card.type} · ${x.from === 'plan' ? 'ПЛАН' : 'рука'}</div><div class="cn">${esc(x.card.name)}</div><div>${esc(x.card.big)}</div><div class="why">${x.why}</div></div>`).join('')}</div>
-      <div class="swipehint">${o && o.ok ? 'Смахните карту вверх — сыграть, вниз — пропустить' : ''}</div>
-      <div class="btns"><button type="button" class="skip" id="rSkip">Пропустить</button><button type="button" class="play" id="rPlay">Сыграть ${o ? inQ(o.card.name) : ''}</button></div>
-      <div class="ally">Союзник «Месть»: ${S.allyReact || 'думает…'}</div>
-      <div class="foe">Компания сейчас видит: «ждём ответа Пиратов»</div></div>`;
+      <h3>Враг стреляет — ответить?</h3>
+      <div class="sub">«${sh(ps.from).name}» → «${p.name}»: −${ps.dmg} Корпус · <span id="rsec">25</span> с</div>
+      <div class="timer"><i></i></div>
+      <div class="cards">${r.opts.map((x, i) => `<div class="rc ${x.ok ? 'yes' : 'no'}" ${x.ok ? 'data-drag="react"' : ''} data-i="${i}" data-peek="card:${x.card.id}">
+        <div class="ty">${x.card.type} · ${x.from === 'plan' ? 'из Плана' : 'из руки'}</div><div class="cn">${esc(x.card.name)}</div><div class="why">${x.why}</div></div>`).join('')}
+        <div class="rinfo"><div>Реакций: ${S.reactUsed} из ${p.sails} (Паруса)</div><div>План — сверх Парусов</div><div>Порох: ${S.hold.pirates}, продавать нельзя</div><div class="sw">${o && o.ok ? 'карту вверх — сыграть, вниз — пропустить' : ''}</div></div></div>
+      <div class="btns"><button type="button" class="skip" id="rSkip">Пропустить</button><button type="button" class="play" id="rPlay">Сыграть</button></div>
+      <div class="ally">Союзник «Месть»: ${S.allyReact || 'думает…'} · Компания видит: «ждём ответа Пиратов»</div></div>`;
     $('rSkip').addEventListener('click', () => closeReaction(false));
     $('rPlay').addEventListener('click', () => closeReaction(true));
   }
@@ -587,8 +604,8 @@
   }
 
   // ---------- targets highlight ----------
-  const TARGET_KEYS = () => [...ENEMY, ...OURS, 'enemyHold', 'ourHold', 'sell', 'plan'];
-  function targetEl(key) { return key === 'enemyHold' ? $('enemyBar') : key === 'ourHold' ? $('ourBar') : key === 'sell' ? $('zSell') : key === 'plan' ? $('zPlan') : document.getElementById('ship-' + key); }
+  const TARGET_KEYS = () => [...ENEMY, ...OURS, 'enemyHold', 'ourHold', 'sell', 'plan', 'planStack'];
+  function targetEl(key) { return key === 'planStack' ? $('planStack') : key === 'enemyHold' ? $('enemyBar') : key === 'ourHold' ? $('ourBar') : key === 'sell' ? $('zSell') : key === 'plan' ? $('zPlan') : document.getElementById('ship-' + key); }
   function renderTargets() {
     const src = S.dragSrc || S.selected;
     app.classList.toggle('dragmode', !!S.dragSrc);
@@ -656,6 +673,7 @@
         <div>Корпус ${s.hull}/${s.start.hull} · Паруса ${s.sails}/${s.start.sails} · Пушки ${s.guns}/${s.start.guns} · Команда ${s.crew}/${s.start.crew}</div>
         <p>${s.abilities.map(esc).join('<br>')}</p><p>Легенда «${s.legend.name}»: ${s.legend.played ? 'сыграна' : 'не сыграна'}.</p>`;
     }
+    if (k === 'plans') return `<div class="t">ПЛАНЫ «ЖЕМЧУЖИНЫ» · ${S.plans.length}/2</div><h3>Планы</h3>${S.plans.map((c) => `<p><b>${esc(c.name)}</b> (${c.type.toLowerCase()}${c.committed ? '' : ', ляжет в конце хода'}): ${esc(c.text)}</p>`).join('') || '<p>Пусто</p>'}`;
     if (k === 'sea') return `<div class="t">КАРТА МОРЯ · ${S.sea.when.toUpperCase()}</div><h3>${S.sea.name}</h3><p>${S.sea.text}</p>`;
     const c = [...S.hand, ...S.plans].find((x) => x.id === id) || (S.react && S.react.opts.map((o) => o.card).find((x) => x.id === id));
     if (!c) return '';
@@ -692,7 +710,7 @@
     hideHover();
     if (!el) { P = { none: true, x0: e.clientX, y0: e.clientY, target: e.target }; return; }
     const box = app.getBoundingClientRect();
-    P = { el, id: e.pointerId, x0: e.clientX, y0: e.clientY, dragging: false, peeked: false,
+    P = { el, id: e.pointerId, x0: e.clientX, y0: e.clientY, dragging: false, peeked: false, down: e.target,
       edge: e.clientX - box.left < EDGE || box.right - e.clientX < EDGE };
     if (el.dataset.peek) P.holdT = setTimeout(() => { if (P && !P.dragging) { P.peeked = true; showPeek(el.dataset.peek); } }, HOLD_MS);
     if (el.dataset.drag) { try { el.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ } }
@@ -711,9 +729,11 @@
     if (!P) return;
     clearTimeout(P.holdT);
     const g = P; P = null;
-    if (g.none) { tapEmpty(e, g); return; }
+    if (g.none) { const ex = g.target.closest('[data-explain]'); if (ex && !S.selected && !g.target.closest('#ourBar .right') && explain(ex.dataset.explain)) return; tapEmpty(e, g); return; }
     if (g.peeked) { hidePeek(); return; }
     if (g.dragging) { endDrag(e, g); return; }
+    const ex = g.down && g.down.closest('[data-explain]');
+    if (ex && !S.selected && explain(ex.dataset.explain)) return;
     tap(g.el, e);
   });
   app.addEventListener('pointercancel', () => { if (P) { clearTimeout(P.holdT); if (P.dragging) cancelDrag(); hidePeek(); P = null; } });
@@ -786,6 +806,7 @@
   function tap(el, e) {
     const kind = el.dataset.drag;
     if (kind === 'sea') { if (MODEL === 'B' || isMouse.v) openSea(); else { el.classList.remove('wiggle'); void el.offsetWidth; el.classList.add('wiggle'); } return; }
+    if (el.id === 'planStack') { if (S.selected) { tapTarget('planStack'); return; } S.planList = !S.planList; renderCoach(); return; }
     if (kind === 'react') { const i = Number(el.dataset.i); if (S.react && S.react.opts[i].ok) { S.react.i = i; renderReact(); } return; }
     const commitByTap = MODEL === 'B' || isMouse.v;
     // tapping a target while something is selected
@@ -810,11 +831,13 @@
   }
   function tapEmpty(e, g) {
     const t = g.target;
+    const fa = t.closest('.fa'); if (fa) { if (S.selected && fa.classList.contains('ok')) tapTarget(fa.dataset.t); else flashToast('Нельзя: ' + (actionFor(S.selected, fa.dataset.t).why || '')); return; }
     const tb = t.closest('.tb'); if (tb) { if (S.selected && tb.classList.contains('ok')) tapTarget(tb.dataset.t); else if (tb.classList.contains('no')) flashToast('Нельзя: ' + tb.querySelector('small').textContent); return; }
     if (t.closest('#swap')) { tapSwap(); return; }
     if (t.closest('#salvoBtn')) { if (myTurn()) { S.selected = S.selected && S.selected.kind === 'ship' ? null : { kind: 'ship', id: S.me }; render(); } return; }
     if (t.closest('#ourBar')) { if (S.selected) tapTarget('ourHold'); return; }
     if (t.closest('#zSell')) { if (S.selected) tapTarget('sell'); return; }
+    const pb = t.closest('[data-unplan]'); if (pb) { const c = S.plans.find((x) => x.id === pb.dataset.unplan); if (c) { unplan(c); S.planList = false; renderCoach(); } return; }
     if (t.closest('#zPlan')) { if (S.selected) tapTarget('plan'); return; }
     if (t.closest('#enemyBar')) { if (S.selected) tapTarget('enemyHold'); return; }
     if (t.closest('#readyBtn')) { toggleReady(); return; }
@@ -829,9 +852,28 @@
     if (S.regroupUndo && !S.ready.me) { undoRegroup(); return; }
     const c = regroupCheck(me(), ally());
     if (!c.ok) { flashToast('Перестроение: ' + c.why); return; }
-    if (MODEL === 'A' && !isMouse.v) { flashToast('Перестроение: тяните свой корабль на союзника'); return; }
     S.selected = null; doRegroup(c.cost);
   }
+  let annT = null;
+  function announce(title, text, ms) {
+    S.ann = { title, text }; renderCoach();
+    const dot = document.querySelector('.top .st.now'); if (dot) { dot.classList.remove('pulse'); void dot.offsetWidth; dot.classList.add('pulse'); }
+    clearTimeout(annT); annT = setTimeout(() => { S.ann = null; renderCoach(); }, ms * Math.max(SPEED, 0.01));
+  }
+  const EXPLAIN = {
+    hull: 'Корпус — прочность. 0 — корабль тонет. Ремонт не выше старта.',
+    guns: 'Пушки — урон Залпа. По диагонали −1, вместе с союзником по той же цели +1.',
+    sails: 'Паруса — сколько Реакций корабль может сыграть в ход врага.',
+    crew: 'Команда — сколько карт корабль может сыграть в свой ход.',
+    fire: 'Пожар — в начале хода своей команды 1 урон по Корпусу за каждый. Тушат сбросом карты. Не больше 3.',
+    soul: 'Души «Голландца» — за урон по Команде врага, до 5. Тратятся на ремонт и Кракена.',
+    star: 'Легенда корабля — можно сыграть один раз за игру. Пустая звезда — уже сыграна.',
+    card: 'Карты: у врага — сколько в руке; у вас — сыграно из лимита Команды.',
+    burst: 'Залп — раз в ход на корабль, стоит 1 Порох.',
+    plans: 'Планы «Жемчужины» — до 2 карт рубашкой вверх. Реакцию из Плана можно сыграть сверх Парусов.',
+    hold: 'Трюм — общий Порох команды (0–8). Сюда же можно бросить карту: Продать +1 Порох, раз в ход.',
+  };
+  function explain(key) { if (!EXPLAIN[key]) return false; announce('Подсказка', EXPLAIN[key], 2600); return true; }
   let toastT = null;
   function flashToast(t) {
     const el = $('toast'); el.className = 'toast on bad'; el.innerHTML = t;
@@ -888,6 +930,7 @@
     S.ready.ally = true; S.ready.me = true;
     await endTurn();
     SPEED = keep; render();
+    setTimeout(() => { if (S.pendingSalvo) drawAim(S.pendingSalvo.from, S.pendingSalvo.to, 'foe'); }, 400);
   }
   render(); renderSheet();
   if (matchMedia('(min-width:900px)').matches) $('sheet').classList.add('open');
