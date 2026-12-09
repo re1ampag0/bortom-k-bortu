@@ -60,7 +60,7 @@ export function pendingSide(s: GameState): Side {
  * shuffled (the own deck order is hidden too); the sea deck is shuffled below the cards the side has peeked at; the
  * flag of «Ложный флаг» lies at a random ship of the enemy team; the engine's generator is reseeded.
  */
-export function determinizeFor(state: GameState, side: Side, rng: Rng): GameState {
+export function determinizeFor(state: GameState, side: Side, rng: Rng, data: GameData): GameState {
   const s = clone(state);
   const shuffle = <T>(a: T[], from = 0) => {
     for (let i = a.length - 1; i > from; i--) {
@@ -72,17 +72,41 @@ export function determinizeFor(state: GameState, side: Side, rng: Rng): GameStat
   // The unseen cards are sorted before they are shuffled: the guess depends only on what the side sees, not on where
   // the hidden cards really lie (tests/ahead.test.ts checks it).
   const sorted = (a: string[]) => [...a].sort();
-  for (const ship of Object.values(s.ships)) {
-    if (ship.side === side) {
-      ship.deck = shuffle(sorted(ship.deck));
-      continue;
+  // Every enemy card not in sight is dealt anew from the unseen cards of its owner ship (the ship whose deck it comes
+  // from). Who holds how many cards of which owner is open (a card given to the ally or stolen is seen to move, not
+  // which card it is), so the guess keeps those counts and nothing else.
+  const owner = (c: string) => cardByCode(data, c).deck;
+  const enemyOwned = (c: string) => s.ships[owner(c)]?.side !== undefined && s.ships[owner(c)].side !== side;
+  const unseen: Record<string, string[]> = {};
+  const ships = Object.values(s.ships);
+  for (const ship of ships) {
+    if (ship.side === side) ship.deck = shuffle(sorted(ship.deck));
+    else (unseen[ship.code] ??= []).push(...ship.deck);
+  }
+  for (const ship of ships) {
+    if (ship.side === side) continue;
+    for (const c of [...ship.hand, ...ship.plans]) if (enemyOwned(c)) (unseen[owner(c)] ??= []).push(c);
+  }
+  for (const o of Object.keys(unseen)) unseen[o] = shuffle(sorted(unseen[o]));
+  // Slots in a stable order: by holder, hand then Plans, by owner — not by where the real cards lie.
+  for (const ship of ships) {
+    if (ship.side === side) continue;
+    const deal = (cards: string[]) => {
+      const keep = cards.filter((c) => !enemyOwned(c));
+      const owners = cards.filter(enemyOwned).map(owner).sort();
+      return [...keep, ...owners.map((o) => unseen[o].pop()!)];
+    };
+    ship.hand = deal(ship.hand);
+    ship.plans = deal(ship.plans);
+  }
+  for (const ship of ships) if (ship.side !== side) ship.deck = unseen[ship.code] ?? [];
+  // «Игра в кости лжеца»: the enemy's secret pick — a random card of its guessed hand.
+  const pend = s.pending;
+  if (pend?.kind === 'choice') {
+    for (const seat of Object.keys(pend.picks)) {
+      const h = s.ships[seat];
+      if (h.side !== side && h.hand.length > 0) pend.picks[seat] = h.hand[rng.int(h.hand.length)];
     }
-    const pool = shuffle(sorted([...ship.hand, ...ship.plans, ...ship.deck]));
-    const h = ship.hand.length;
-    const p = ship.plans.length;
-    ship.hand = pool.slice(0, h);
-    ship.plans = pool.slice(h, h + p);
-    ship.deck = pool.slice(h + p);
   }
   if (s.sea) {
     const peek = s.sea.peek;
@@ -437,7 +461,7 @@ export interface AheadStats {
 export const newStats = (): AheadStats => ({ decisions: 0, rollouts: 0, differs: {}, picks: {}, legend: [] });
 
 /** Defaults: 2 turns ahead and the weighted position beat playing to the end (stronger and faster, quick runs of 09.12). */
-export const AHEAD_DEFAULT: Omit<AheadOptions, 'off'> = { budget: 48, horizon: 2, weights: BASE_WEIGHTS, scale: 4, maxCandidates: 24, answers: true };
+export const AHEAD_DEFAULT: Omit<AheadOptions, 'off'> = { budget: 48, horizon: 2, weights: BASE_WEIGHTS, scale: 4, maxCandidates: 16, answers: true };
 
 const same = (a: Action, b: Action) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -449,7 +473,7 @@ export function choose(state: GameState, data: GameData, side: Side, cands: Cand
   if (cands.length <= 1) return 0;
   const worlds: { s: GameState; seed: number }[] = [];
   const world = (i: number) => {
-    while (worlds.length <= i) worlds.push({ s: determinizeFor(state, side, rng), seed: rng.int(0x7fffffff) });
+    while (worlds.length <= i) worlds.push({ s: determinizeFor(state, side, rng, data), seed: rng.int(0x7fffffff) });
     return worlds[i];
   };
   const sum = new Array(cands.length).fill(0);
@@ -457,7 +481,8 @@ export function choose(state: GameState, data: GameData, side: Side, cands: Cand
   let alive = cands.map((_, i) => i);
   const rounds = Math.max(1, Math.ceil(Math.log2(cands.length)));
   for (let r = 0; r < rounds && alive.length > 1; r++) {
-    const per = Math.max(1, Math.floor(o.budget / (alive.length * rounds)));
+    // At least 2 worlds a candidate a round: one world decides too much by luck (the critic's review).
+    const per = Math.max(2, Math.floor(o.budget / (alive.length * rounds)));
     for (const i of alive) {
       for (let k = 0; k < per; k++) {
         const w = world(n[i]);
@@ -510,10 +535,11 @@ function note(o: AheadOptions, state: GameState, side: Side, picked: Cand, base:
 export function turnDecision(s: GameState, data: GameData, o: AheadOptions, rng: Rng, deadline?: number): Cand | null {
   const side = s.active;
   // The candidates come from a guess, not the real state: the base bot reads the enemy hands for some targets.
-  const guess = determinizeFor(s, side, rng);
+  const guess = determinizeFor(s, side, rng, data);
   const base = baseNext(guess, data, o.off[side]);
   const all = [...(base ? [{ label: 'база', action: base }] : []), ...turnCandidates(guess, data, o.off[side])];
-  const cands = prune(s, data, all, o.maxCandidates, rng);
+  // Checked on the guess, not the real state: what is allowed must not tell anything hidden.
+  const cands = prune(guess, data, all, o.maxCandidates, rng);
   if (cands.length === 0) return null;
   const out = deadline !== undefined && Date.now() > deadline ? 0 : choose(s, data, side, cands, o, rng, deadline);
   note(o, s, side, cands[out], base ? cands[0] : undefined);
@@ -533,8 +559,10 @@ export function aheadAgent(o: AheadOptions, seed: number, name = 'ahead'): Agent
       const deadline = o.msPerTurn ? Date.now() + o.msPerTurn : undefined;
       for (let step = 0; step < 60 && !s.winner && `${s.round}:${s.active}` === turnOf; step++) {
         const pick = turnDecision(s, data, o, rng, deadline);
-        if (!pick) break;
-        s = settleWith(apply(s, pick.action, data)!, data, answer);
+        const after = pick && apply(s, pick.action, data);
+        // Nothing allowed, or refused in the real game (should not happen): the base bot finishes the turn below.
+        if (!after) break;
+        s = settleWith(after, data, answer);
       }
       // A turn that did not end within the step guard: the base bot finishes it.
       if (!s.winner && `${s.round}:${s.active}` === turnOf) s = planTurn(s, data, { label: 'база', prefix: [], off: o.off[side] }, mem, answer);
@@ -543,7 +571,8 @@ export function aheadAgent(o: AheadOptions, seed: number, name = 'ahead'): Agent
     answer(s, data) {
       if (!o.answers) return botAnswer(s, data, mem);
       const side = pendingSide(s);
-      const cands = prune(s, data, answerCandidates(determinizeFor(s, side, rng), data, mem), o.maxCandidates, rng);
+      const guess = determinizeFor(s, side, rng, data);
+      const cands = prune(guess, data, answerCandidates(guess, data, mem), o.maxCandidates, rng);
       if (cands.length === 0) return botAnswer(s, data, mem);
       const out = choose(s, data, side, cands, o, rng);
       note(o, s, side, cands[out], cands[0]);

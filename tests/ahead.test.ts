@@ -39,7 +39,7 @@ function swapHidden(s: GameState, viewer: 'ПИРАТЫ' | 'КОМПАНИЯ'): 
 describe('smart bots 2: «Наперёд»', () => {
   it('determinizeFor: own hand and Plans stay; enemy cards keep their counts; the guess ignores where hidden cards really lie', () => {
     const s = start();
-    const g = determinizeFor(s, 'ПИРАТЫ', createRng(5));
+    const g = determinizeFor(s, 'ПИРАТЫ', createRng(5), data);
     for (const ship of Object.values(s.ships)) {
       const x = g.ships[ship.code];
       if (ship.side === 'ПИРАТЫ') {
@@ -52,7 +52,7 @@ describe('smart bots 2: «Наперёд»', () => {
       expect(sorted([...x.hand, ...x.plans, ...x.deck])).toEqual(sorted([...ship.hand, ...ship.plans, ...ship.deck]));
     }
     // No peeking: the same guess when the enemy's hidden cards lie elsewhere.
-    const h = determinizeFor(swapHidden(s, 'ПИРАТЫ'), 'ПИРАТЫ', createRng(5));
+    const h = determinizeFor(swapHidden(s, 'ПИРАТЫ'), 'ПИРАТЫ', createRng(5), data);
     expect(h.ships).toEqual(g.ships);
     expect(h.sea).toEqual(g.sea);
   });
@@ -65,6 +65,32 @@ describe('smart bots 2: «Наперёд»', () => {
       const b = turnDecision(swapHidden(s, s.active), data, o, createRng(9));
       expect(b).toEqual(a);
     }
+  });
+
+  it('no peeking: which card the enemy gave to its ally stays unknown (the critic\'s case)', () => {
+    const s = start(3);
+    const pass = (i: number) => {
+      const t = structuredClone(s);
+      t.active = 'КОМПАНИЯ';
+      const card = t.ships.И.hand[i];
+      t.active = s.active;
+      t.ships.И.hand.splice(i, 1);
+      t.ships.Г.hand.push(card);
+      return t;
+    };
+    const a = pass(0);
+    const b = pass(1);
+    expect(determinizeFor(b, 'ПИРАТЫ', createRng(5), data).ships).toEqual(determinizeFor(a, 'ПИРАТЫ', createRng(5), data).ships);
+    const o = { ...AHEAD_DEFAULT, budget: 12, horizon: 1, off };
+    expect(turnDecision(b, data, o, createRng(9))).toEqual(turnDecision(a, data, o, createRng(9)));
+  });
+
+  it('no peeking: the enemy\'s secret pick of «Игра в кости лжеца» is guessed', () => {
+    const s = structuredClone(start(3));
+    s.pending = { kind: 'choice', what: 'dice', seat: 'И', waiting: ['Ж'], options: [], picks: { И: s.ships.И.hand[0] } };
+    const t = structuredClone(s);
+    t.pending = { ...s.pending, picks: { И: s.ships.И.hand[1] } };
+    expect(determinizeFor(t, 'ПИРАТЫ', createRng(5), data)).toEqual(determinizeFor(s, 'ПИРАТЫ', createRng(5), data));
   });
 
   it('turn candidates: Volleys at each enemy, sales, cards to the ally, the end of the turn', () => {

@@ -37,8 +37,9 @@ export function config(name: string, l3spec = ''): { redesign?: Redesign; off: B
   const lastStand = extra.length > 0 || name.endsWith('+lb');
   const withLb = (r: Redesign | undefined): Redesign | undefined => {
     if (!lastStand) return r;
-    // «Последний бой» (branch claude/rules-survival): a redesign flag, present only when that branch is merged in.
-    return { ...(r ?? {}), lastStand: true } as Redesign;
+    // «Последний бой» (window «Живучесть», branch claude/rules-survival, docs/rules-2/survival.md).
+    // As «lastG» of scripts/survival-configs.ts: the burning ship's Volleys +1, it may be hit only by Volleys at Guns.
+    return { ...(r ?? {}), survival: { lastStand: { volley: 1, gunsOnly: true } } };
   };
   if (base === 'main') return { redesign: withLb(undefined), off: new Set() };
   const off = new Set(['trick:regroup']);
@@ -73,7 +74,9 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
     const file = spec === 'ahead' ? {} : (weightsFile(spec.slice(6)) as Record<string, unknown>);
     // A file may hold one set for both sides or one per side.
     const w = (file[side] ?? file) as { weights?: number[]; scale?: number; horizon?: number };
-    return aheadAgent({ ...AHEAD_DEFAULT, budget, horizon, answers, ...w, ...(arg('budget', '') ? { budget } : {}), off, stats }, seed, spec);
+    // The file's numbers, then the command line's (what is given on the command line wins).
+    const cli = { ...(arg('budget', '') ? { budget } : {}), ...(arg('horizon', '') ? { horizon } : {}), ...(arg('answers', '') ? { answers } : {}) };
+    return aheadAgent({ ...AHEAD_DEFAULT, ...w, ...cli, off, stats }, seed, spec);
   }
   throw new Error(`Нет бота ${spec}`);
 }
