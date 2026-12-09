@@ -1,0 +1,231 @@
+/* Neutral layout shared by every look (the same places and sizes, so only the look differs).
+   Phone ≤ 700 px: one column. PC: table in the middle, sea and log on the right, hand along the bottom.
+   Styles only paint: colours, materials, light, type, ship pictures, decor. */
+@font-face { font-family: 'Alegreya'; font-weight: 500; src: url(../../proto/assets/fonts/alegreya-cyrillic-500-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Alegreya'; font-weight: 500; src: url(../../proto/assets/fonts/alegreya-latin-500-normal.woff2) format('woff2'); unicode-range: U+0000-03FF, U+2000-206F; }
+@font-face { font-family: 'Alegreya'; font-weight: 500; font-style: italic; src: url(../../proto/assets/fonts/alegreya-cyrillic-500-italic.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Alegreya'; font-weight: 500; font-style: italic; src: url(../../proto/assets/fonts/alegreya-latin-500-italic.woff2) format('woff2'); unicode-range: U+0000-03FF, U+2000-206F; }
+@font-face { font-family: 'Alegreya'; font-weight: 700; src: url(../../proto/assets/fonts/alegreya-cyrillic-700-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Alegreya'; font-weight: 700; src: url(../../proto/assets/fonts/alegreya-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-03FF, U+2000-206F; }
+@font-face { font-family: 'Alegreya'; font-weight: 800; src: url(../../proto/assets/fonts/alegreya-cyrillic-800-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Alegreya'; font-weight: 800; src: url(../../proto/assets/fonts/alegreya-latin-800-normal.woff2) format('woff2'); unicode-range: U+0000-03FF, U+2000-206F; }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 500; src: url(../../proto/assets/fonts/alegreya-sans-cyrillic-500-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 500; src: url(../../proto/assets/fonts/alegreya-sans-latin-500-normal.woff2) format('woff2'); unicode-range: U+0000-03FF, U+2000-206F; }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 700; src: url(../../proto/assets/fonts/alegreya-sans-cyrillic-700-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 700; src: url(../../proto/assets/fonts/alegreya-sans-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-03FF, U+2000-206F; }
+@font-face { font-family: 'Alegreya SC'; font-weight: 700; src: url(../../proto/assets/fonts/alegreya-sc-cyrillic-700-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Alegreya SC'; font-weight: 700; src: url(../../proto/assets/fonts/alegreya-sc-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-03FF, U+2000-206F; }
+@font-face { font-family: 'Alegreya SC'; font-weight: 800; src: url(../../proto/assets/fonts/alegreya-sc-cyrillic-800-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Alegreya SC'; font-weight: 800; src: url(../../proto/assets/fonts/alegreya-sc-latin-800-normal.woff2) format('woff2'); unicode-range: U+0000-03FF, U+2000-206F; }
+@font-face { font-family: 'Old Standard TT'; font-weight: 400; src: url(../../proto/assets/fonts/old-standard-tt-cyrillic-400-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Old Standard TT'; font-weight: 400; src: url(../../proto/assets/fonts/old-standard-tt-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-03FF, U+2000-206F; }
+@font-face { font-family: 'Old Standard TT'; font-weight: 700; src: url(../../proto/assets/fonts/old-standard-tt-cyrillic-700-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Old Standard TT'; font-weight: 700; src: url(../../proto/assets/fonts/old-standard-tt-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-03FF, U+2000-206F; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { overflow: hidden; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+h1, h2, p { margin: 0; }
+.ic { width: 1em; height: 1em; flex: none; display: inline-block; vertical-align: middle; object-fit: contain; }
+
+.game { position: relative; width: 100vw; height: 100vh; overflow: hidden; isolation: isolate; }
+.decor { position: absolute; inset: 0; pointer-events: none; }
+.decor--back { z-index: 0; }
+.decor--front { z-index: 20; }
+.game > :not(.decor) { position: relative; z-index: 2; }
+
+/* ——— phone: one column ——— */
+.game:not(.screen-menu) {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 54px auto minmax(0, 1fr) auto auto 70px;
+  grid-template-areas: "top" "enemy" "sea" "mine" "hand" "bar";
+  padding: 0 12px;
+}
+.top { grid-area: top; display: grid; grid-template-columns: 64px 1fr 48px; align-items: center; gap: 8px; }
+.round { display: flex; flex-direction: column; line-height: 1; }
+.round-l { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.round-n { font-size: 22px; }
+.turn { justify-self: center; display: flex; flex-direction: column; align-items: center; line-height: 1.05; }
+.turn-who { font-size: 20px; }
+.turn-sub { font-size: 12px; }
+.btn-icon { min-width: 44px; min-height: 44px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; }
+.btn-icon .ic { width: 24px; height: 24px; }
+.menu-btn { justify-self: end; }
+
+.fleet { display: grid; }
+.fleet--enemy { grid-area: enemy; grid-template-areas: "head" "ships"; }
+.fleet--mine { grid-area: mine; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "ships ships" "head actions"; align-items: center; column-gap: 6px; }
+.fleet-head { grid-area: head; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 30px; }
+.side-name { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 6px; }
+.side-flag { width: 10px; height: 14px; display: inline-block; }
+.ships { grid-area: ships; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; }
+.actions { grid-area: actions; display: flex; gap: 6px; }
+.fleet--mine .fleet-head { justify-content: flex-start; }
+.fleet--mine .fleet-head .side-name { display: none; }
+
+.ship { position: relative; display: grid; grid-template-rows: auto auto; min-width: 0; }
+.ship-who { position: absolute; top: 2px; left: 2px; z-index: 3; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.ship-stage { position: relative; aspect-ratio: 600 / 372; }
+.ship-img { position: absolute; left: 0; width: 100%; bottom: 0; height: auto; display: block; }
+.ship-shadow { position: absolute; inset: auto 6% 4% 6%; height: 14%; }
+.ship-fire { position: absolute; right: 6px; top: 22px; display: inline-flex; align-items: center; gap: 2px; font-size: 14px; }
+.ship-fire .ic { width: 16px; height: 16px; }
+.ship-info { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; padding: 2px 4px 0; }
+.hull { display: flex; align-items: baseline; line-height: .9; }
+.hull-n { font-size: 34px; }
+.hull-max { font-size: 14px; }
+.ship-meta { min-width: 0; display: grid; gap: 3px; }
+.ship-name { font-size: 14px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hull-track { display: flex; gap: 2px; height: 5px; }
+.hull-track i { flex: 1; }
+.stats { display: flex; gap: 10px; }
+.st { display: inline-flex; align-items: center; gap: 3px; font-size: 15px; line-height: 1; }
+.st .ic { width: 16px; height: 16px; }
+
+.hold { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; min-width: 0; }
+.hold-l { display: inline-flex; align-items: center; gap: 4px; letter-spacing: .06em; text-transform: uppercase; }
+.hold-ic { width: 16px; height: 16px; }
+.hold-slots { display: inline-flex; gap: 2px; }
+.pw { width: 12px; height: 12px; display: inline-block; }
+.hold-n { font-size: 13px; }
+.hold-n b { font-size: 18px; }
+
+.sea { grid-area: sea; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; }
+.sea-card { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sea-art { width: 44px; height: 62px; object-fit: cover; flex: none; }
+.sea-text { display: grid; line-height: 1.1; }
+.sea-k { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.sea-name { font-size: 22px; }
+.sea-rule { font-size: 13px; }
+.sea-deck { display: grid; justify-items: center; line-height: 1; flex: none; }
+.sea-deck-n { font-size: 20px; }
+.sea-deck-l { font-size: 10px; max-width: 64px; text-align: center; }
+
+.prompt { grid-area: sea; align-self: center; display: grid; gap: 2px; padding: 10px 14px; z-index: 5; }
+.prompt-k { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; }
+.prompt b { font-size: 17px; }
+.prompt span:last-child { font-size: 13px; }
+
+.btn { min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; white-space: nowrap; }
+.btn .ic { width: 18px; height: 18px; }
+.btn small { font-size: 11px; opacity: .85; }
+.actions .btn { min-height: 40px; padding: 0 10px; flex-direction: row; }
+.actions .btn small { display: none; }
+.actions .act-swap span { font-size: 0; } .actions .act-swap span::before { content: 'Перестр.'; font-size: 14px; }
+.fleet--mine .hold-l { font-size: 0; gap: 0; } .fleet--mine .hold-l .ic { font-size: 12px; }
+.btn[disabled] { opacity: .4; }
+
+.hand { grid-area: hand; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; padding: 6px 0 4px; }
+.card { position: relative; display: grid; grid-template-rows: 46px auto; min-width: 0; height: 122px; overflow: hidden; }
+.card-art { width: 100%; height: 46px; object-fit: cover; display: block; }
+.card-body { display: grid; align-content: start; gap: 2px; padding: 4px 5px; min-width: 0; }
+.card-type { font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; }
+.card-name { font-size: 12.5px; line-height: 1.05; hyphens: auto; overflow-wrap: anywhere; }
+.card-big { font-size: 11px; line-height: 1.1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-cost { position: absolute; top: 3px; right: 3px; display: inline-flex; align-items: center; gap: 1px; font-size: 13px; }
+.card-cost .ic { width: 13px; height: 13px; }
+.card.is-picked { transform: translateY(-10px); }
+.card.is-off { opacity: .45; }
+
+.bar { grid-area: bar; display: flex; align-items: center; gap: 4px; padding-bottom: env(safe-area-inset-bottom); }
+.bar-main { margin-left: auto; min-width: 0; flex: 1 1 auto; max-width: 220px; min-height: 52px; font-size: 18px; }
+.bar-skip { margin-left: auto; }
+.bar-skip + .bar-main { margin-left: 0; min-width: 130px; }
+
+/* the card sheet */
+.scrim { position: absolute; inset: 0; z-index: 30; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 31; display: grid; gap: 12px; padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); max-height: 78%; }
+.sheet-grip { justify-self: center; width: 44px; height: 5px; border-radius: 3px; }
+.sheet-card { justify-self: center; width: min(300px, 80vw); }
+.card-face { width: 100%; display: block; }
+.sheet-hint { font-size: 15px; line-height: 1.35; text-align: center; }
+.sheet-btns { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 10px; }
+.sheet-btns .btn { min-height: 52px; font-size: 17px; }
+.bigcard { display: grid; overflow: hidden; }
+.bigcard-art { width: 100%; aspect-ratio: 5 / 3; object-fit: cover; display: block; }
+.bigcard-body { display: grid; gap: 6px; padding: 12px 16px 16px; position: relative; }
+.bigcard-name { font-size: 26px; line-height: 1; }
+.bigcard-big { font-size: 18px; }
+.bigcard-text { font-size: 15px; line-height: 1.35; }
+.bigcard-flavor { font-size: 13px; font-style: italic; }
+.bigcard-cost { position: absolute; top: -18px; right: 12px; display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; font-size: 13px; }
+.bigcard-cost b { font-size: 20px; }
+
+/* the menu */
+.screen-menu { display: grid; grid-template-rows: 1fr auto auto auto; padding: 0 20px 28px; }
+.menu { display: contents; }
+.menu-scene { position: relative; }
+.menu-ship { position: absolute; height: auto; }
+.menu-ship--a { width: 78%; right: -12%; top: 16%; }
+.menu-ship--b { width: 96%; left: -14%; bottom: 0; }
+.menu-title { text-align: center; padding: 8px 0 22px; }
+.menu-k { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; }
+.menu-title h1 { font-size: 46px; line-height: .95; margin-top: 6px; }
+.menu-nav { display: grid; gap: 10px; }
+.menu-nav .btn { min-height: 54px; font-size: 18px; }
+.menu-foot { text-align: center; font-size: 12px; margin-top: 16px; letter-spacing: .08em; }
+
+/* ——— PC ——— */
+@media (min-width: 701px) {
+  .game:not(.screen-menu) {
+    grid-template-columns: 1fr 330px; grid-template-rows: 68px 1fr 1fr 212px;
+    grid-template-areas: "top top" "enemy sea" "mine sea" "hand bar";
+    padding: 0 28px; column-gap: 28px;
+  }
+  .top { grid-template-columns: 140px 1fr 140px; }
+  .round { flex-direction: row; align-items: baseline; gap: 8px; }
+  .round-l { font-size: 13px; } .round-n { font-size: 26px; }
+  .turn-who { font-size: 28px; } .turn-sub { font-size: 14px; }
+  .fleet { grid-template-columns: 210px 1fr; column-gap: 20px; align-items: center; }
+  .fleet--enemy { grid-template-areas: "head ships"; }
+  .fleet--mine { grid-template-columns: 210px 1fr; grid-template-areas: "head ships" "actions ships"; align-content: center; }
+  .fleet-head { flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; }
+  .fleet--mine .fleet-head { align-self: end; }
+  .fleet--mine .fleet-head .side-name { display: inline-flex; }
+  .actions { flex-direction: column; align-self: start; margin-top: 14px; }
+  .actions .btn { justify-content: flex-start; min-height: 44px; }
+  .actions .btn small { display: inline; margin-left: auto; }
+  .actions .act-swap span { font-size: inherit; } .actions .act-swap span::before { content: none; }
+  .fleet--mine .hold-l { font-size: 12px; gap: 4px; }
+  .ship-stage { aspect-ratio: 600 / 340; }
+  .side-name { font-size: 15px; }
+  .hold { flex-wrap: wrap; } .pw { width: 16px; height: 16px; }
+  .ships { gap: 28px; max-width: 860px; }
+  .ship-stage { max-height: 230px; }
+  .hull-n { font-size: 46px; } .hull-max { font-size: 18px; }
+  .ship-name { font-size: 18px; } .st { font-size: 17px; } .st .ic { width: 19px; height: 19px; }
+  .hull-track { height: 7px; }
+  .ship-who { font-size: 12px; }
+  .sea { grid-area: sea; flex-direction: column; align-items: stretch; justify-content: center; gap: 18px; padding: 24px 0; }
+  .sea-card { flex-direction: column; align-items: stretch; gap: 14px; }
+  .sea-art { width: 100%; height: 300px; }
+  .sea-name { font-size: 34px; } .sea-rule { font-size: 16px; } .sea-k { font-size: 12px; }
+  .sea-deck { flex-direction: row; gap: 8px; justify-content: flex-start; }
+  .sea-deck-l { max-width: none; font-size: 13px; }
+  .prompt { grid-area: enemy / enemy / mine / enemy; align-self: center; justify-self: center; padding: 14px 22px; }
+  .prompt b { font-size: 22px; }
+  .hand { grid-template-columns: repeat(5, 150px); gap: 14px; padding: 10px 0 18px; align-content: end; }
+  .card { height: 190px; grid-template-rows: 90px auto; }
+  .card-art { height: 90px; }
+  .card-type { font-size: 11px; } .card-name { font-size: 17px; } .card-big { font-size: 14px; }
+  .card-body { padding: 8px 10px; gap: 4px; }
+  .card-cost { font-size: 16px; top: 6px; right: 6px; } .card-cost .ic { width: 16px; height: 16px; }
+  .card.is-picked { transform: translateY(-16px); }
+  .bar { flex-wrap: wrap; justify-content: flex-end; align-content: end; padding-bottom: 22px; gap: 8px; }
+  .bar-main { width: 100%; min-height: 64px; font-size: 22px; order: -1; }
+  .bar-skip { margin-left: 0; order: -1; width: 100%; }
+  .bar-skip + .bar-main { order: -2; }
+  .sheet { left: auto; right: 28px; top: 84px; bottom: 28px; width: 760px; max-height: none; grid-template-columns: 340px 1fr; align-items: center; column-gap: 28px; padding: 28px; }
+  .sheet-grip { display: none; }
+  .sheet-card { width: 340px; }
+  .sheet-hint { text-align: left; font-size: 17px; }
+  .screen-menu { grid-template-columns: 1fr 460px; grid-template-rows: 1fr auto auto 1fr; grid-template-areas: "scene ." "scene title" "scene nav" "scene foot"; padding: 0 80px 0 0; column-gap: 40px; }
+  .menu-scene { grid-area: scene; }
+  .menu-title { grid-area: title; text-align: left; }
+  .menu-title h1 { font-size: 76px; }
+  .menu-nav { grid-area: nav; }
+  .menu-foot { grid-area: foot; text-align: left; align-self: start; }
+  .menu-ship--a { width: 56%; right: 2%; top: 14%; }
+  .menu-ship--b { width: 72%; left: 4%; bottom: 6%; }
+}

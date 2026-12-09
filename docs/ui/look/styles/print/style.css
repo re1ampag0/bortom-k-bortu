@@ -1,0 +1,105 @@
+/* 1 · Печатный набор — the box's Caribbean chart is the table */
+.look-print { --paper: #efe2c2; --ink: #2a1c0c; --ink2: #5a4128; --brass: #b8893a; --pir: #8e2420; --com: #24497a;
+  font-family: 'Alegreya', serif; color: var(--ink); background: #d9c8a2 url(../../../proto/assets/art/map.webp) center / cover; }
+.look-print .decor--back { background:
+  radial-gradient(120% 90% at 50% 45%, transparent 55%, #5a3a1440 80%, #3a220ea0 100%),
+  linear-gradient(180deg, #efe2c2d0 0, #efe2c200 9%, #efe2c200 72%, #e9dbb8f2 80%); }
+.look-print .decor--back::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 28%; background: url(../../../proto/assets/tiles/parchment.webp) repeat; background-size: 256px; opacity: .8; mask-image: linear-gradient(transparent, #000 18%); -webkit-mask-image: linear-gradient(transparent, #000 18%); }
+
+.look-print .round-l, .look-print .side-name, .look-print .sea-k, .look-print .ship-who, .look-print .hold-l, .look-print .prompt-k { font-family: 'Alegreya SC', serif; font-weight: 700; color: var(--ink2); }
+.look-print .round-n { font-family: 'Alegreya SC'; font-weight: 800; }
+.look-print .turn-who { font-family: 'Alegreya'; font-weight: 800; font-style: normal; color: var(--pir); }
+.look-print .turn--enemy .turn-who { color: var(--com); }
+.look-print .turn-sub { font-style: italic; color: var(--ink2); }
+.look-print .turn::after { content: ''; width: 120px; height: 7px; margin-top: 3px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 7'%3E%3Cpath d='M0 3.5h50M70 3.5h50' stroke='%232a1c0c' stroke-width='.8'/%3E%3Cpath d='M60 0l4 3.5-4 3.5-4-3.5z' fill='%23b8893a'/%3E%3C/svg%3E"); }
+.look-print .btn-icon { color: var(--ink); }
+
+.look-print .side-flag { background: url(../../../proto/assets/svg/ribbon-company-flag.svg) center / contain no-repeat; width: 18px; height: 18px; }
+.look-print .fleet--mine .side-flag { background-image: url(../../../proto/assets/svg/ribbon-pirates-flag.svg); }
+.look-print .fleet--enemy .side-name { color: var(--com); }
+.look-print .fleet--mine .side-name { color: var(--pir); }
+
+/* ships stand on the chart: a sea wash under each, a hatched shadow */
+.look-print .ship-stage::before { content: ''; position: absolute; left: 4%; right: 4%; bottom: 2%; height: 34%; border-radius: 50%;
+  background: radial-gradient(closest-side, #6f8f8c55, #6f8f8c22 60%, transparent); }
+.look-print .ship-shadow { background: repeating-linear-gradient(115deg, #2a1c0c66 0 1px, transparent 1px 4px); border-radius: 50%; mask-image: radial-gradient(closest-side, #000 40%, transparent); -webkit-mask-image: radial-gradient(closest-side, #000 40%, transparent); }
+.look-print .ship-img { filter: sepia(.18) saturate(.9) contrast(1.04); }
+.look-print .ship-who { color: var(--ink2); }
+.look-print .is-mine .ship-who { color: var(--pir); }
+.look-print .hull-n { font-family: 'Alegreya SC'; font-weight: 800; color: var(--ink); }
+.look-print .hull-max { color: var(--ink2); font-weight: 700; }
+.look-print .ship-name { font-family: 'Alegreya SC'; font-weight: 800; }
+.look-print .hull-track i { border: 1px solid #2a1c0c99; background: transparent; }
+.look-print .ship--pearl .hull-track i.on { background: #26262a; }
+.look-print .ship--revenge .hull-track i.on { background: #8e2420; }
+.look-print .ship--endeavour .hull-track i.on { background: #24497a; }
+.look-print .ship--dutch .hull-track i.on { background: #2f6b4a; }
+.look-print .st b { font-weight: 800; }
+.look-print .ic--engr { width: 22px; height: 22px; }
+.look-print .ship-fire { color: #b5401c; font-weight: 800; }
+.look-print .ship.is-selected .ship-stage::after { content: ''; position: absolute; inset: 14% 6% -4%; border: 2px dashed var(--pir); border-radius: 50%; opacity: .7; }
+.look-print .ship.is-acting .ship-stage::after { content: ''; position: absolute; inset: 14% 6% -4%; border: 2px solid var(--com); border-radius: 50%; }
+.look-print .ship.is-target .hull-n { color: var(--pir); }
+
+/* Hold: the box's powder coins */
+.look-print .pw { width: 17px; height: 17px; border-radius: 50%; border: 1.3px dashed #2a1c0c80; }
+.look-print .pw.on { border: 0; background: url(../../../proto/assets/icons/coin.webp) center / contain; }
+.look-print .hold-n b { font-family: 'Alegreya SC'; font-weight: 800; }
+.look-print .hold-ic { width: 20px; height: 20px; }
+
+/* sea: the sea card printed on the chart */
+.look-print .sea-art { border: 3px solid #16404e; border-radius: 4px; box-shadow: 0 2px 0 #2a1c0c55, 0 6px 14px #2a1c0c40; }
+.look-print .sea-k { color: #17525c; }
+.look-print .sea-name { font-family: 'Alegreya SC'; font-weight: 800; color: #17525c; }
+.look-print .sea-rule { font-style: italic; }
+.look-print .sea-deck-n { font-family: 'Alegreya SC'; font-weight: 800; width: 40px; height: 54px; display: grid; place-items: center; color: #e8f3f2;
+  background: url(../../../proto/assets/cards/back-sea.webp) center / cover; border-radius: 3px; box-shadow: 2px 2px 0 #16404e, 4px 4px 0 #0e2a32; text-shadow: 0 1px 2px #000; }
+.look-print .sea-deck-l { font-style: italic; margin-top: 4px; }
+
+/* buttons: text printed on the chart; one ribbon accent */
+.look-print .btn--quiet { font-family: 'Alegreya SC'; font-weight: 800; color: var(--ink); border-bottom: 1.5px solid var(--ink); border-radius: 0; padding: 0 6px; }
+.look-print .btn--quiet .ic--engr, .look-print .btn--quiet .ic { width: 20px; height: 20px; }
+.look-print .btn--accent { font-family: 'Alegreya SC'; font-weight: 800; color: #fbefd6; letter-spacing: .02em; padding: 0 26px;
+  background: var(--pir); clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%, 12px 50%);
+  box-shadow: inset 0 0 0 3px #8e2420, inset 0 0 0 4px #f0c9a0; }
+.look-print .act-swap .ic, .look-print .act-volley .ic { color: var(--pir); }
+
+/* hand: the printed cards themselves, as mini faces */
+.look-print .card { background: #26262a; border-radius: 6px; padding: 3px; grid-template-rows: 44px auto; box-shadow: 0 3px 8px #2a1c0c60; color: #fff; }
+.look-print .card-art { border-radius: 3px 3px 0 0; height: 44px; }
+.look-print .card-body { background: linear-gradient(#3a1a10, #24100a); border-radius: 0 0 3px 3px; box-shadow: inset 0 0 0 1px #c4602f80; height: 100%; }
+.look-print .card--order .card-body { background: linear-gradient(#2e1d44, #1c1030); box-shadow: inset 0 0 0 1px #b9a0d880; }
+.look-print .card--reaction .card-body { background: linear-gradient(#12324c, #0a1e30); box-shadow: inset 0 0 0 1px #88c0e680; }
+.look-print .card-type { font-family: 'Alegreya Sans'; font-weight: 700; color: #f0a070; }
+.look-print .card--order .card-type { color: #cdb6ea; } .look-print .card--reaction .card-type { color: #9fd0f0; }
+.look-print .card-name { font-weight: 700; color: #ffe9b8; }
+.look-print .card-big { color: #fff; font-weight: 500; }
+.look-print .card-cost { background: url(../../../proto/assets/icons/coin.webp) center / contain; width: 24px; height: 24px; justify-content: center; color: #fff; font-family: 'Alegreya SC'; font-weight: 800; }
+.look-print .card-cost .ic { display: none; }
+.look-print .card.is-picked { box-shadow: 0 0 0 2px #e2b75c, 0 8px 18px #2a1c0c80; }
+
+.look-print .bar { border-top: 1px solid #2a1c0c40; }
+.look-print .prompt { background: #f6ecd4f2; border: 1px solid #2a1c0c; box-shadow: 0 0 0 3px #f6ecd4, 0 0 0 4px #2a1c0c80, 0 10px 24px #2a1c0c50; text-align: center; }
+.look-print .prompt b { font-family: 'Alegreya SC'; font-weight: 800; color: var(--com); }
+
+/* card sheet */
+.look-print .scrim { background: #2a1c0c99; }
+.look-print .sheet { background: #efe2c2 url(../../../proto/assets/tiles/parchment.webp); border-top: 2px solid var(--brass); box-shadow: 0 -12px 30px #0006; }
+.look-print .sheet-grip { background: #2a1c0c50; }
+.look-print .card-face { border-radius: 12px; box-shadow: 0 12px 30px #2a1c0c80; }
+@media (max-width: 700px) { .look-print .sheet-card { width: 236px; } }
+
+/* menu */
+.look-print.screen-menu { background-position: 30% center; }
+.look-print .menu-title h1 { font-family: 'Alegreya SC'; font-weight: 800; color: var(--ink); }
+.look-print .menu-k { font-family: 'Alegreya'; font-style: italic; color: var(--ink2); text-transform: none; letter-spacing: 0; font-size: 16px; }
+.look-print .menu-nav .btn--quiet { border-bottom: 1px solid #2a1c0c66; }
+.look-print .menu-ship { filter: sepia(.18); }
+.look-print .menu-foot { font-family: 'Alegreya SC'; font-weight: 700; color: var(--ink2); }
+@media (min-width: 701px) {
+  .look-print .sea-art { height: 300px; }
+  .look-print .card { grid-template-rows: 88px auto; padding: 5px; }
+  .look-print .card-art { height: 88px; }
+  .look-print .card-cost { width: 32px; height: 32px; }
+  .look-print .ic--engr { width: 26px; height: 26px; }
+}
