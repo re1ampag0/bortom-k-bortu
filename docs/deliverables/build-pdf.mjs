@@ -76,7 +76,7 @@ li.sub { margin-left: 12pt; }
 table { border-collapse: collapse; width: 100%; margin: 3pt 0 4pt; }
 th, td { border: 1px solid #cdbd9c; padding: 1.2pt 4pt; vertical-align: top; text-align: left; }
 th { background: #f1e7d2; }
-td:empty { height: 17pt; min-width: 22mm; } /* blank cells of fill-in forms */
+.form td:empty { height: 17pt; min-width: 22mm; } /* blank cells of fill-in forms (protokol-*) */
 code { font-family: 'DejaVu Sans Mono', monospace; font-size: 8.6pt; }
 pre { background: #f6f0e3; padding: 4pt 6pt; font-size: 8.6pt; }
 .todo { background: #fff0a8; }
@@ -95,7 +95,7 @@ const page = await browser.newPage();
 for (const name of names) {
   const md = readFileSync(join(here, `${name}.md`), 'utf8');
   const title = (md.match(/^# (.+)$/m) ?? [null, name])[1];
-  await page.setContent(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body>${toHtml(md)}</body></html>`);
+  await page.setContent(`<!doctype html><html lang="ru"><head><meta charset="utf-8"><title>${esc(title)}</title><style>${css}</style></head><body${name.startsWith('protokol') ? ' class="form"' : ''}>${toHtml(md)}</body></html>`);
   const pdf = await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true });
   writeFileSync(join(here, `${name}.pdf`), pdf);
   console.log(`${name}.pdf: ${pdf.length} bytes`);
