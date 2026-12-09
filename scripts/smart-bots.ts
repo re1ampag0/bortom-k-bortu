@@ -37,7 +37,10 @@ function config(name: string): { redesign?: Redesign; off: BotOff } {
   // «L2+L3c»: the Pirates of L2 with the Company of L3 (a hybrid).
   const m = /\+L(\d)c$/.exec(name);
   const company = m ? PAIRS[`L${m[1]}`][1] : c;
-  return { redesign: { ...SET_0912, legend3: { p, c: company } }, off };
+  // --l3 "flagWeak=0,flagFull=1": numbers of the variants (as scripts/sim-rules2.ts).
+  const spec = arg('l3', '');
+  const n = spec ? Object.fromEntries(spec.split(',').map((kv) => kv.split('=')).map(([k, v]) => [k, Number(v)])) : undefined;
+  return { redesign: { ...SET_0912, legend3: { p, c: company, ...(n ? { n } : {}) } }, off };
 }
 
 function arg(name: string, fallback: string): string {
@@ -97,8 +100,8 @@ if (mode === 'match') {
   }
   const p = pirates / n;
   const out = { config: cfgName, pirates: pSpec, company: cSpec, games: n, pirateWins: pirates, rounds: rounds / n, seconds: (Date.now() - started) / 1000, choices, legendRounds };
-  console.log(`== ${cfgName}: Пираты ${pSpec} против Компании ${cSpec}, ${n} партий, seed ${seed}, часть ${part}/${parts}: Пираты ${f(p * 100)} % ±${f(ci(p, n))}, раундов ${f(rounds / n)}, ${f(out.seconds, 0)} с`);
-  fs.writeFileSync(`report/smart/match-${cfgName}-${pSpec.replace(/[/:.]/g, '_')}-${cSpec.replace(/[/:.]/g, '_')}-s${seed}-p${part}of${parts}.json`, JSON.stringify(out, null, 1));
+  console.log(`== ${cfgName}${arg('l3', '') ? ` [${arg('l3', '')}]` : ''}: Пираты ${pSpec} против Компании ${cSpec}, ${n} партий, seed ${seed}, часть ${part}/${parts}: Пираты ${f(p * 100)} % ±${f(ci(p, n))}, раундов ${f(rounds / n)}, ${f(out.seconds, 0)} с`);
+  fs.writeFileSync(`report/smart/match-${cfgName}${arg('l3', '') ? '-t' : ''}-${pSpec.replace(/[/:.]/g, '_')}-${cSpec.replace(/[/:.]/g, '_')}-s${seed}-p${part}of${parts}.json`, JSON.stringify(out, null, 1));
 } else if (mode === 'evolve') {
   // Each genome (weights) plays `games` games as the Pirates and as the Company against the base bot, on the same seeds;
   // the best quarter survives, the rest are their mutations and crossings.
