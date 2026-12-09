@@ -1,0 +1,145 @@
+{
+ "glb": "/tmp/claude-0/s/748175828802/scratchpad/assets/webxr/package/dist/profiles/generic-hand/left.glb",
+ "out": "tmp/3d/pk/officer",
+ "size": [
+  1800,
+  1800
+ ],
+ "ortho": 0.26,
+ "center": [
+  0.06,
+  -0.03
+ ],
+ "samples": 24,
+ "view": [
+  20,
+  35,
+  -96
+ ],
+ "key": [
+  95,
+  35
+ ],
+ "rim": [
+  -20,
+  -5,
+  0.8
+ ],
+ "line_px": 14,
+ "pose": {
+  "index-finger": {
+   "flex": [
+    45,
+    55,
+    20
+   ]
+  },
+  "middle-finger": {
+   "flex": [
+    38,
+    50,
+    20
+   ],
+   "spread": -1
+  },
+  "ring-finger": {
+   "flex": [
+    42,
+    58,
+    25
+   ],
+   "spread": -6
+  },
+  "pinky-finger": {
+   "flex": [
+    18,
+    22,
+    10
+   ],
+   "spread": -16
+  },
+  "thumb": {
+   "cmc": [
+    30,
+    -10,
+    0
+   ],
+   "flex": [
+    15,
+    20
+   ]
+  }
+ },
+ "ik": {
+  "goals": [
+   [
+    "thumb-tip",
+    "index-finger-tip",
+    0.015
+   ]
+  ],
+  "params": [
+   [
+    "thumb",
+    "cmc",
+    0,
+    0,
+    70
+   ],
+   [
+    "thumb",
+    "cmc",
+    1,
+    -60,
+    40
+   ],
+   [
+    "thumb",
+    "cmc",
+    2,
+    -40,
+    40
+   ],
+   [
+    "thumb",
+    "flex",
+    0,
+    0,
+    50
+   ],
+   [
+    "thumb",
+    "flex",
+    1,
+    0,
+    60
+   ],
+   [
+    "index-finger",
+    "flex",
+    0,
+    20,
+    75
+   ]
+  ]
+ },
+ "points": {
+  "wrist": [
+   "wrist",
+   "head"
+  ],
+  "ttip": [
+   "thumb-tip",
+   "head"
+  ],
+  "itip": [
+   "index-finger-tip",
+   "head"
+  ],
+  "mknuck": [
+   "middle-finger-phalanx-proximal",
+   "head"
+  ]
+ },
+ "ambient": 0.05
+}

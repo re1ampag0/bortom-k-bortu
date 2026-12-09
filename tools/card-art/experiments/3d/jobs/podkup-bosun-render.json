@@ -1,0 +1,132 @@
+{
+ "glb": "/tmp/claude-0/s/748175828802/scratchpad/assets/webxr/package/dist/profiles/generic-hand/right.glb",
+ "out": "tmp/3d/bo/bosun",
+ "size": [
+  1800,
+  1800
+ ],
+ "ortho": 0.26,
+ "center": [
+  -0.08,
+  0.0
+ ],
+ "samples": 16,
+ "view": [
+  -35,
+  180,
+  90
+ ],
+ "order": "YZX",
+ "key": [
+  95,
+  35
+ ],
+ "rim": [
+  -20,
+  -5,
+  0.8
+ ],
+ "ambient": 0.05,
+ "pose": {
+  "index-finger": {
+   "flex": [
+    30,
+    40,
+    20
+   ],
+   "spread": 3
+  },
+  "middle-finger": {
+   "flex": [
+    35,
+    45,
+    22
+   ]
+  },
+  "ring-finger": {
+   "flex": [
+    40,
+    50,
+    25
+   ],
+   "spread": -3
+  },
+  "pinky-finger": {
+   "flex": [
+    45,
+    55,
+    28
+   ],
+   "spread": -7
+  },
+  "thumb": {
+   "cmc": [
+    35,
+    -15,
+    0
+   ],
+   "flex": [
+    15,
+    20
+   ]
+  }
+ },
+ "props": [
+  {
+   "type": "sphere",
+   "r": 0.042,
+   "scl": [
+    1.05,
+    0.95,
+    1.0
+   ],
+   "anchor": [
+    "wrist",
+    "middle-finger-phalanx-proximal",
+    0.62,
+    0.03
+   ],
+   "holdout": true
+  },
+  {
+   "type": "sphere",
+   "r": 0.03,
+   "scl": [
+    0.95,
+    1.6,
+    0.95
+   ],
+   "rel": [
+    0,
+    [
+     -0.008,
+     0.055,
+     0.0
+    ]
+   ],
+   "holdout": true
+  }
+ ],
+ "points": {
+  "wrist": [
+   "wrist",
+   "head"
+  ],
+  "ttip": [
+   "thumb-tip",
+   "head"
+  ],
+  "itip": [
+   "index-finger-tip",
+   "head"
+  ],
+  "mknuck": [
+   "middle-finger-phalanx-proximal",
+   "head"
+  ],
+  "palm": [
+   "middle-finger-metacarpal",
+   0.62
+  ]
+ }
+}
