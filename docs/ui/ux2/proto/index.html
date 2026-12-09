@@ -82,7 +82,7 @@ button{font:inherit;color:inherit}
 #hand{display:flex;gap:6px;padding:8px 12px 4px;height:var(--handH,136px);align-items:flex-end}
 .card{position:relative;flex:1 1 0;max-width:96px;height:100%;border-radius:10px;background:var(--card);border:1.5px solid var(--ink2);padding:6px 6px;display:flex;flex-direction:column;gap:3px;transition:transform .18s,opacity .2s}
 .card .ty{font-size:10px;letter-spacing:.06em;color:var(--ink3);font-weight:700}
-.card .nm{font-size:13px;font-weight:700;line-height:1.1}
+.card .nm{font-size:12.5px;font-weight:700;line-height:1.08;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}
 .card .bg{margin-top:auto;font-size:13px;font-weight:800;line-height:1.1}
 .card .cost{position:absolute;right:5px;top:4px;width:18px;height:18px;border-radius:50%;border:1.3px solid var(--ink2);font-size:11px;display:grid;place-items:center;font-weight:700}
 .card.sel{transform:translateY(-14px);border:2.5px solid var(--ink);box-shadow:0 6px 0 -2px var(--dim)}
@@ -102,6 +102,7 @@ button{font:inherit;color:inherit}
 .card .why{position:absolute;left:4px;right:4px;bottom:4px;font-size:10px;color:var(--ink2);background:var(--tile);border-radius:5px;padding:1px 3px;display:none}
 .card.off .why{display:block}
 .plans{position:relative;flex:0 0 70px;height:100%;border-radius:10px;border:1.5px dashed var(--ink2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--ink2);text-align:center;padding:4px;transition:transform .18s}
+.plans.face{flex-basis:96px;border-style:solid;border-width:2.5px;border-color:var(--ink);background:var(--card);color:var(--ink);justify-content:flex-start;gap:2px}.plans .fty{font-size:10px;font-weight:700;color:var(--ink3);letter-spacing:.04em}.plans .fnm{font-size:12.5px;line-height:1.1;hyphens:auto;-webkit-hyphens:auto}.plans .fbg{margin-top:auto;font-size:12px;font-weight:800}
 .plans .back{width:38px;height:50px;border-radius:6px;border:1.5px solid var(--ink2);background:repeating-linear-gradient(45deg,var(--dim) 0 4px,var(--tile) 4px 8px)}
 .plans.ready{transform:translateY(-10px);border:2.5px solid var(--ink);color:var(--ink)}
 .plans.sel{transform:translateY(-14px);border:2.5px solid var(--ink)}
@@ -122,6 +123,7 @@ button{font:inherit;color:inherit}
 .t-ok::after,.t-no::after{content:attr(data-lbl);position:absolute;left:50%;bottom:5px;transform:translateX(-50%);width:max-content;max-width:94%;text-align:center;
   background:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:3px 7px;font-weight:700;font-size:13px;line-height:1.15;z-index:6;color:var(--ink);pointer-events:none}
 .hold.t-ok::after,.hold.t-no::after,.chip.t-ok::after,.chip.t-no::after{bottom:auto;top:-30px;white-space:nowrap;max-width:none}
+#ostrip .hold.t-ok::after,#ostrip .hold.t-no::after,#ostrip .hold.pre::after{left:0;transform:none}
 .plans.t-ok::after,.plans.t-no::after{bottom:auto;top:-30px;white-space:nowrap;left:auto;right:0;transform:none;max-width:none}
 .t-no{opacity:.5}
 .t-no::after{border-style:dashed;font-weight:500;color:var(--ink2)}
@@ -422,7 +424,7 @@ function targetsFor(sel) {
       const left = S.captPlayed < 1;
       if (card.type === 'ЗАРЯД') T.push({ drop: 'ship:pearl', ok: left && !S.capCharge, lbl: left ? 'Заряд к Залпу «Жемчужины»' : 'уже сыграли карту', long: 'Капитан «Мести»: «' + card.name + '» ляжет к следующему Залпу «Жемчужины», если у неё не будет своего Заряда. Это ваша 1 карта за неё в этот ход.', act: { t: 'capcharge', card: card.id } });
       else if (card.powder) T.push({ drop: 'field', ok: left, lbl: left ? 'Сыграть за «Жемчужину»: +' + card.powder + ' Пороха' : 'уже сыграли карту', long: 'Капитан «Мести» играет «' + card.name + '» за «Жемчужину» (1 карта в ход, не в её лимит Команды).', act: { t: 'order', card: card.id, sh: owner } });
-      for (const e of ENEMIES) { const x = T.find(t => t.drop === 'ship:' + e); if (x) { x.ok = false; x.lbl = 'ваш корабль утонул'; x.quiet = false; } }
+      for (const e of ENEMIES) { const x = T.find(t => t.drop === 'ship:' + e); if (x) { x.ok = false; x.lbl = 'Залп даёт «Жемчужина» — Заряд на неё'; x.quiet = false; } }
     }
     if (!TWO && !CAPT && !alS.sunk) {
       const ok = !S.passed[owner];
@@ -468,7 +470,7 @@ function renderTop() {
 function pips(n) { let h = '<span class="pips">'; for (let i = 0; i < 8; i++) h += '<i class="' + (i < n ? 'on' : '') + '"></i>'; return h + '</span>'; }
 function renderStrips() {
   const hc = S.hold.c;
-  el('estrip').innerHTML = (PC ? '<span>Компания</span>' : '<span>Враг:</span>') + '<span class="hold" data-drop="hold:c" data-info="holdc">Порох <b>' + hc + '</b>' + pips(hc) + '</span>' +
+  el('estrip').innerHTML = '<span>Компания</span>' + '<span class="hold" data-drop="hold:c" data-info="holdc">Порох <b>' + hc + '</b>' + pips(hc) + '</span>' +
     '<span class="chip" style="margin-left:auto" data-info="cards"><svg class="ic"><use href="#i-card"/></svg>' + (S.ships.dutch.hand + S.ships.endeavour.hand) + '</span>';
   let o = (PC ? '<span>Пираты</span>' : '') + '<span class="hold" data-drop="hold:p" data-info="holdp">Порох <b>' + S.hold.p + '</b>' + (R2 && !PC ? '' : pips(S.hold.p)) + (S.phase === 'actions' ? '<span class="tray">продать</span>' : '') + '</span>';
   const g = S.regroupDone ? 'перестроились' : (R2 && S.firstShooter && !S.maneuverDone && !S.ships[ME].salvo) ? 'манёвр можно' : '';
@@ -478,7 +480,7 @@ function renderStrips() {
 }
 function tileHTML(id) {
   const s = S.ships[id], mine = isMine(id), ally = !mine && s.team === 'p';
-  const role = mine ? 'Вы' : ally ? 'Союзник' : '';
+  const role = CAPT ? (id === 'pearl' ? 'Вы' : (s.team === 'p' ? 'утонул' : '')) : mine ? 'Вы' : ally ? 'Союзник' : '';
   const st = S.status[id] || '';
   if (s.sunk) return '<div class="hd"><svg class="sil"><use href="#sil"/></svg><b>' + s.name + '</b><span class="role">' + role + '</span></div>' +
     (CAPT ? '<div class="status" style="white-space:normal">Утонула. Вы на борту «Жемчужины»: 1 карта за неё в ход (сыграно ' + S.captPlayed + ' из 1), 1 Реакция сверх её Парусов. Ваш Заряд — к её Залпу.</div>'
@@ -531,7 +533,7 @@ function renderHand() {
   if (owner === 'pearl') {
     const n = S.plans.length, canReact = react && S.incoming && S.incoming.to === 'pearl' && !S.incoming.answered;
     const cls = canReact ? (S.sel && S.sel.kind === 'plans' ? 'sel' : 'ready') : '';
-    h += '<div class="plans ' + cls + '" data-drop="plans" ' + (canReact ? 'data-src="plans"' : '') + ' data-peek="plans" data-idx="5"><span class="back"></span>Планы ' + n + ' из 2' + (canReact ? '<b>ответить</b>' : '') + '</div>';
+    h += '<div class="plans ' + cls + (canReact ? ' face' : '') + '" data-drop="plans" ' + (canReact ? 'data-src="plans"' : '') + ' data-peek="plans" data-idx="5">' + (canReact ? '<span class="fty">из Плана</span><b class="fnm">Чёрные паруса в ночи</b><span class="fbg">Залп отменён</span>' : '<span class="back"></span>Планы ' + n + ' из 2') + '</div>';
   }
   const key = h; if (el('hand')._h !== key) { el('hand').innerHTML = h; el('hand')._h = key; }
   if (TWO) el('handTabs').innerHTML = S.mine.map(s => '<span data-tab="' + s + '" class="' + (S.active === s ? 'on' : '') + '">Рука ' + S.ships[s].name + ' · ' + handOf(s).length + '</span>').join('');
@@ -556,13 +558,15 @@ function renderEnd() {
   else if (S.phase === 'endwait') { t = 'Ждём «Месть»…'; cls = 'wait'; dis = true; }
   else if (S.phase !== 'actions') { t = 'Ход окончен'; cls = 'wait'; dis = true; }
   else if (S.busy) { t = 'Ждём ответа Компании…'; cls = 'wait'; dis = true; }
-  else { t = 'Ход окончен'; if (nothingLeft()) cls = 'glow'; }
+  else { t = 'Ход окончен'; if (nothingLeft()) cls = 'glow'; else if (salvoLeft()) cls = 'warnsub'; }
   b.className = cls; b.disabled = dis;
-  b.innerHTML = t + (S.endPlate ? '<span class="prog" id="prog"></span>' : '') + (cls === 'glow' ? '<span class="sub">больше нечего делать</span>' : '') + (S.phase === 'endwait' ? '<span class="sub">ход кончится, когда нажмут оба</span>' : '');
+  b.innerHTML = t + (S.endPlate ? '<span class="prog" id="prog"></span>' : '') + (cls === 'glow' ? '<span class="sub">' + (canRegroupStill() ? 'главное сделано' : 'больше нечего делать') + '</span>' : '') + (cls === 'warnsub' ? '<span class="sub">Залп ещё не дан · Порох ' + S.hold.p + '</span>' : '') + (S.phase === 'endwait' ? '<span class="sub">ход кончится, когда нажмут оба</span>' : '');
   if (S.endPlate) { const p = el('prog'); p.style.transition = 'none'; const left = Math.max(0, S.endPlate.until - performance.now()); p.style.transform = 'scaleX(' + (left / ms(3000)) + ')'; requestAnimationFrame(() => { p.style.transition = 'transform ' + left + 'ms linear'; p.style.transform = 'scaleX(0)'; }); }
   const sk = el('skipBtn'), react = S.phase === 'react' && S.incoming && !S.incoming.answered; sk.style.display = react ? 'inline-flex' : 'none'; el('logBtn').style.display = react ? 'none' : '';
   const u = el('undoBtn'); u.style.display = LOCAL ? '' : 'none'; u.disabled = !undoStack.length;
 }
+function salvoLeft() { return !CAPT && S.hold.p >= 1 && S.mine.some(m => !S.ships[m].sunk && !S.ships[m].salvo); }
+function canRegroupStill() { return !TWO && !CAPT && !S.regroupDone && S.mine.some(m => !S.ships[m].sunk) && !S.ships[allyOf(ME)].sunk; }
 function nothingLeft() { return S.mine.every(m => S.ships[m].sunk || S.ships[m].salvo) && (S.sold[S.active] || S.hold.p < 1) && !S.busy; }
 function render() { renderTop(); renderStrips(); renderTiles(); renderHand(); renderEnd(); renderArrows(); renderRight(); applyTargets(); }
 function renderRight() {
@@ -638,7 +642,7 @@ function defaultCoach() {
     if (reach) return '«Месть» бьёт ' + nm(S.firstTarget) + ' — <b>стреляйте туда же: +1</b>. Тяните свой корабль к врагу или карту-Заряд на врага.';
     return '«Месть» бьёт ' + nm(S.firstTarget) + ', но он <b>по диагонали — под Туманом не достать</b>. ' + (S.regroupDone ? 'Перестроение уже было: бейте того, кто напротив, — ' + nm(ENEMIES.find(e => colOf(e) === colOf(ME))) + '.' : 'Перестроение поставит вас напротив него (тяните свой корабль на союзника).');
   }
-  if (nothingLeft()) return 'Больше нечего делать — нажмите <b>«Ход окончен»</b>.';
+  if (nothingLeft()) return canRegroupStill() ? 'Главное сделано. Ещё можно <b>Перестроение</b> (бесплатно, свой корабль на союзника) — или <b>«Ход окончен»</b>.' : 'Больше нечего делать — нажмите <b>«Ход окончен»</b>.';
   return 'Залп дан. Можно: <b>продать карту</b> (на Трюм), <b>Перестроение</b> (свой корабль на союзника), карты. Потом «Ход окончен».';
 }
 function refreshCoach() { if (!S.sel && !drag && !S.coachHold) setCoach(defaultCoach()); }
@@ -663,6 +667,7 @@ function stopGhost() { if (!S.ghostOn) return; S.ghostOn = false; el('gfinger').
 
 // ---------- selection ----------
 function setSel(sel) {
+  if (sel) S.sellPick = false;
   S.sel = sel; S.armed = null; S.preview = null; focusIdx = -1; hotDrop = null; ev('select', sel ? sel.kind + ':' + (sel.id || '') + (sel.charge ? '+' + sel.charge : '') : 'none');
   renderHand(); applyTargets();
   if (!sel) { liveArrow = null; renderArrows(); setCalc(''); refreshCoach(); return; }
@@ -772,6 +777,9 @@ function onTap(x, y, target) {
     ev('cancel', 'empty'); setSel(null); return;
   }
   const info = target.closest('[data-info]'); const srcN = target.closest('[data-src]');
+  if (S.sellPick && srcN) { const s = parseSrc(srcN.dataset.src); S.sellPick = false; S.coachHold = false; clearTimeout(S.coachT); if (s && s.kind === 'card' && canStart(s)) { setSel(s); const t = curTargets.find(t => t.drop === 'hold:p'); if (t && t.ok) { S.armed = 'hold:p'; ev('arm', 'hold:p'); applyTargets(); setCoach(t.long + ' <b>Коснитесь «продать» ещё раз — продать.</b> Другое место — отмена.'); } return; } }
+  if (target.closest('[data-drop="hold:p"]') && S.phase === 'actions' && !S.busy && !CAPT) { if (S.sold[S.active]) { setCoach('Продавать можно раз в ход — уже продавали.', 'flash'); ev('tap-blocked', 'hold:p sold'); return; } S.sellPick = true; ev('sell-pick', ''); setCoach('<b>Какую карту продать?</b> Коснитесь её (или тяните её на «продать»). +1 Порох, раз в ход.'); S.coachHold = true; clearTimeout(S.coachT); S.coachT = setTimeout(() => { S.coachHold = false; S.sellPick = false; refreshCoach(); }, ms(6000)); return; }
+  S.sellPick = false;
   const leg = target.closest('[data-legend]');
   if (leg) { showLegend(leg.dataset.legend); return; }
   if (info && (!srcN || target.closest('.badges,.stats,.hullrow,.hold,.chip'))) {
