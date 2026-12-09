@@ -1,0 +1,115 @@
+/* 5 · Плакат — flat inks, offset shadows, halftone, paper */
+.look-poster { --hz: 30%; --paper: #f3e2b8; --ink: #1b2a41; --pir: #d9472b; --com: #3a6ea5; --ochre: #e0a040; --teal: #2f6f73;
+  --hard: 3px 3px 0 var(--ink); --dots: radial-gradient(circle, #1b2a4166 1.1px, transparent 1.4px) 0 0 / 5px 5px;
+  font-family: 'Oswald', sans-serif; font-weight: 500; color: var(--ink); background: var(--paper); }
+@media (min-width: 701px) { .look-poster { --hz: 40%; } }
+.look-poster .decor--back > * { position: absolute; left: 0; right: 0; }
+.look-poster .ps-sky { top: 0; height: var(--hz); width: 100%; }
+.look-poster .ps-sea { top: var(--hz); bottom: 0; width: 100%; height: calc(100% - var(--hz)); }
+.look-poster .ps-tone { bottom: 0; height: 30%; background: radial-gradient(circle, #0c1626 1.2px, transparent 1.6px) 0 0 / 6px 6px; -webkit-mask-image: linear-gradient(transparent, #000); mask-image: linear-gradient(transparent, #000); opacity: .8; }
+.look-poster .ps-paper { inset: 0; background: repeating-radial-gradient(circle at 20% 30%, #0000 0 2px, #7a5a2a08 2px 3px); }
+.look-poster .ps-grain { position: absolute; inset: 0; box-shadow: inset 0 0 0 7px var(--paper), inset 0 0 0 9px var(--ink); }
+.look-poster .turn-who, .look-poster .sea-name, .look-poster .bigcard-name, .look-poster .menu-title h1, .look-poster .win-title h1 { font-family: 'Yeseva One', serif; font-weight: 400; }
+.look-poster .round-l, .look-poster .side-name, .look-poster .sea-k, .look-poster .hold-l, .look-poster .react-k, .look-poster .card-type, .look-poster .ro-k, .look-poster .menu-k, .look-poster .win-k, .look-poster .log-head, .look-poster .ship-name, .look-poster .btn {
+  font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.look-poster .hull-n, .look-poster .round-n, .look-poster .rd-dmg b, .look-poster .hold-n b, .look-poster .st b, .look-poster .win-stats b { font-weight: 700; }
+
+/* flat printed panels with a hard offset shadow */
+.look-poster .plaque, .look-poster .ship-info, .look-poster .sea, .look-poster .react, .look-poster .log, .look-poster .win-stats li, .look-poster .win-best, .look-poster .term, .look-poster .badge, .look-poster .hold, .look-poster .round {
+  background: var(--paper); box-shadow: 0 0 0 2px var(--ink), 4px 4px 0 2px var(--ink); border-radius: 0; }
+.look-poster .top { padding-top: 10px; }
+.look-poster .round { padding: 3px 8px; } .look-poster .round-l { font-size: 10px; } .look-poster .round-n { font-size: 24px; }
+.look-poster .round-pips i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ink); } .look-poster .round-pips i.on { background: var(--ink); } .look-poster .round-pips i.now { background: var(--pir); }
+.look-poster .turn { background: var(--pir); color: var(--paper); padding: 2px 16px 5px; box-shadow: 0 0 0 2px var(--ink), 4px 4px 0 2px var(--ink); transform: rotate(-2deg); }
+.look-poster .turn--enemy { background: var(--com); }
+.look-poster .turn-who { font-size: 24px; text-shadow: 2px 2px 0 var(--ink); } .look-poster .turn-sub { color: var(--paper); font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+.look-poster .btn-icon .ic { width: 32px; height: 32px; }
+
+.look-poster .side-name { background: var(--ink); color: var(--paper); padding: 2px 8px; }
+.look-poster .side-flag { width: 14px; height: 14px; border-radius: 50%; }
+.look-poster .fleet--enemy .side-flag { background: var(--com); } .look-poster .fleet--mine .side-flag { background: var(--pir); }
+.look-poster .plaque { padding: 2px 9px 2px 2px; }
+.look-poster .pl-ava { color: var(--paper); font-weight: 700; }
+.look-poster .is-mine .pl-ava { background: var(--pir); } .look-poster .is-enemy .pl-ava { background: var(--com); }
+.look-poster .pl-name { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; } .look-poster .pl-seat { color: #4a5a6a; }
+.look-poster .is-selected .plaque { background: var(--ochre); }
+.look-poster .ship-img { filter: drop-shadow(3px 3px 0 #1b2a41aa); }
+.look-poster .ship-shadow { inset: auto 4% 1% 4%; height: 11%; border-radius: 50%; background: var(--dots); opacity: .9; }
+.look-poster .is-selected .ship-shadow { background: var(--ochre); box-shadow: 0 0 0 2px var(--ink); }
+.look-poster .is-target .ship-shadow { background: var(--pir); box-shadow: 0 0 0 2px var(--ink); }
+.look-poster .is-acting .ship-shadow { background: #7fb0e0; box-shadow: 0 0 0 2px var(--ink); }
+.look-poster .ship-info { padding: 3px 8px 4px 0; margin: 4px 4px 0 0; gap: 6px; }
+.look-poster .hull { background: var(--ink); color: var(--paper); padding: 2px 6px 3px; margin: -3px 0 -4px; align-self: stretch; align-items: center; }
+.look-poster .is-mine .hull { background: var(--pir); } .look-poster .is-enemy .hull { background: var(--com); }
+.look-poster .hull-n { font-size: 32px; text-shadow: 2px 2px 0 var(--ink); } .look-poster .hull-max { font-size: 13px; font-weight: 700; }
+.look-poster .ship-name { font-size: 12px; }
+.look-poster .hull-track { height: 8px; gap: 2px; }
+.look-poster .hull-track i { box-shadow: inset 0 0 0 1.5px var(--ink); }
+.look-poster .is-mine .hull-track i.on { background: var(--pir); } .look-poster .is-enemy .hull-track i.on { background: var(--com); }
+.look-poster .hull-track i.on { box-shadow: inset 0 0 0 1.5px var(--ink), inset -2px -2px 0 #0003; }
+.look-poster .st { font-weight: 700; }
+.look-poster .badge { padding: 2px 8px 2px 3px; font-weight: 700; } .look-poster .badge--legend { padding: 2px; background: var(--ochre); border-radius: 50%; }
+
+.look-poster .hold { padding: 3px 8px 3px 4px; }
+.look-poster .pw { box-shadow: inset 0 0 0 1.5px var(--ink); border-radius: 3px 3px 3px 3px / 5px 5px 5px 5px; }
+.look-poster .pw.on { background: linear-gradient(var(--ink) 0 2px, var(--ochre) 2px calc(100% - 2px), var(--ink) calc(100% - 2px)); }
+
+.look-poster .sea { padding: 6px 12px 6px 6px; }
+.look-poster .sea-frame { box-shadow: 0 0 0 2px var(--ink); }
+.look-poster .sea-art { filter: sepia(.4) contrast(1.15) saturate(.8); }
+.look-poster .sea-k { color: var(--teal); } .look-poster .sea-name { font-size: 24px; } .look-poster .sea-rule { font-family: 'Alegreya Sans'; font-weight: 500; }
+.look-poster .sea-deck { background: var(--teal); color: var(--paper); padding: 4px 8px; }
+
+.look-poster .btn { border-radius: 0; font-size: 15px; }
+.look-poster .btn--quiet { background: var(--paper); color: var(--ink); box-shadow: 0 0 0 2px var(--ink), 4px 4px 0 2px var(--ink); }
+.look-poster .btn--accent { background: var(--pir); color: var(--paper); text-shadow: 2px 2px 0 var(--ink); box-shadow: 0 0 0 2px var(--ink), 5px 5px 0 2px var(--ink); }
+.look-poster .btn--accent::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, #1b2a4140 1px, transparent 1.4px) 0 0 / 4px 4px; -webkit-mask-image: linear-gradient(transparent 50%, #000); mask-image: linear-gradient(transparent 50%, #000); pointer-events: none; }
+.look-poster .btn:active, .look-poster .btn.is-pressed { transform: translate(4px, 4px); box-shadow: 0 0 0 2px var(--ink); }
+.look-poster .btn[disabled] { opacity: 1; color: #8a8270; background: #e2d2aa; box-shadow: 0 0 0 2px #8a8270; }
+.look-poster .btn[disabled] .ic { filter: grayscale(1) opacity(.5); }
+.look-poster .btn small { color: var(--teal); text-transform: none; letter-spacing: 0; }
+
+.look-poster .card { background: var(--paper); box-shadow: 0 0 0 2px var(--ink), 3px 3px 0 2px var(--ink); }
+.look-poster .card-frame { border-bottom: 4px solid var(--ty); }
+.look-poster .card-art { filter: sepia(.35) contrast(1.1) saturate(.85); height: 42px; }
+.look-poster .card--order { --ty: #e0a040; } .look-poster .card--charge { --ty: #d9472b; } .look-poster .card--reaction { --ty: #3a6ea5; } .look-poster .card--repair { --ty: #2f6f73; }
+.look-poster .card-type { color: var(--ty); filter: brightness(.8); font-size: 9.5px; }
+.look-poster .card-name { font-weight: 700; font-size: 12.5px; text-transform: uppercase; letter-spacing: .02em; line-height: 1.05; }
+.look-poster .card-big { font-family: 'Alegreya Sans'; color: #3a4a5a; }
+.look-poster .card-cost { background: var(--ochre); box-shadow: 0 0 0 2px var(--ink); padding: 0 5px 0 2px; font-weight: 700; }
+.look-poster .card.is-picked { background: #fbe9a8; box-shadow: 0 0 0 2px var(--ink), 5px 5px 0 2px var(--pir); }
+.look-poster .card.is-playable { box-shadow: 0 0 0 2px var(--ink), 5px 5px 0 2px var(--com); }
+.look-poster .card.is-off { opacity: .5; filter: grayscale(.8); }
+
+.look-poster .react { padding: 10px 12px 12px; }
+.look-poster .react-k { color: var(--pir); } .look-poster .rt-bg { stroke: #1b2a4130; } .look-poster .rt-fg { stroke: var(--pir); }
+.look-poster .react-duel { background: var(--teal); box-shadow: 0 0 0 2px var(--ink); padding: 4px; }
+.look-poster .rd-ship span { color: var(--paper); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.look-poster .rd-dmg { background: var(--pir); color: var(--paper); padding: 2px 12px 4px; box-shadow: 0 0 0 2px var(--ink), 3px 3px 0 2px var(--ink); clip-path: polygon(0 10%, 12% 0, 30% 8%, 50% 0, 70% 8%, 88% 0, 100% 10%, 96% 50%, 100% 90%, 88% 100%, 70% 92%, 50% 100%, 30% 92%, 12% 100%, 0 90%, 4% 50%); }
+.look-poster .rd-dmg b { font-size: 36px; text-shadow: 2px 2px 0 var(--ink); }
+.look-poster .term { font-weight: 700; } .look-poster .term--plus { background: var(--pir); color: var(--paper); } .look-poster .term--res { background: var(--ochre); }
+.look-poster .ro-k { color: var(--teal); } .look-poster .ro-from { background: var(--com); color: var(--paper); font-weight: 700; }
+.look-poster .ro-text { font-family: 'Alegreya Sans'; }
+
+.look-poster .log-head { border-bottom: 2px solid var(--ink); } .look-poster .log-row { border-bottom: 1.5px dashed #1b2a4155; font-family: 'Alegreya Sans'; } .look-poster .log-row small { color: #4a5a6a; }
+.look-poster .scrim { background: #1b2a41cc; }
+.look-poster .sheet { background: var(--paper); box-shadow: 0 -2px 0 var(--ink); border-radius: 0; }
+.look-poster .sheet-grip { background: var(--ink); border-radius: 0; }
+.look-poster .sheet-hint { font-family: 'Alegreya Sans'; }
+.look-poster .bigcard { background: var(--paper); box-shadow: 0 0 0 3px var(--ink), 8px 8px 0 3px var(--ink); }
+.look-poster .bigcard-frame { border-bottom: 6px solid var(--ty, var(--ochre)); }
+.look-poster .bigcard-art { filter: sepia(.35) contrast(1.1); }
+.look-poster .bigcard-big { color: var(--pir); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.look-poster .bigcard-text, .look-poster .bigcard-flavor { font-family: 'Alegreya Sans'; } .look-poster .bigcard-flavor { color: #4a5a6a; font-family: 'Alegreya'; }
+.look-poster .bigcard-cost { background: var(--ochre); box-shadow: 0 0 0 2px var(--ink), 3px 3px 0 2px var(--ink); font-weight: 700; }
+
+.look-poster.screen-menu, .look-poster.screen-win { --hz: 52%; }
+.look-poster .menu-title h1, .look-poster .win-title h1 { color: var(--pir); text-shadow: 3px 3px 0 var(--ink); line-height: .9; }
+.look-poster .menu-title h1 { font-size: 54px; }
+.look-poster .menu-k, .look-poster .win-k { background: var(--ink); color: var(--paper); padding: 3px 10px; }
+.look-poster .menu-foot { color: var(--paper); letter-spacing: .2em; text-transform: uppercase; }
+.look-poster .menu-title { background: var(--paper); padding: 14px 10px 18px; box-shadow: 0 0 0 2px var(--ink), 6px 6px 0 2px var(--ink); margin-bottom: 18px; }
+.look-poster .win-title { background: var(--paper); padding: 12px 10px; box-shadow: 0 0 0 2px var(--ink), 6px 6px 0 2px var(--ink); }
+.look-poster .win-side { background: var(--pir); color: var(--paper); padding: 2px 12px; } .look-poster .win-side .side-flag { background: var(--paper); }
+.look-poster .win-best .pl-ava { display: grid; place-items: center; background: var(--pir); color: var(--paper); font-weight: 700; }
+.look-poster .win-stats li span, .look-poster .win-best small { color: #4a5a6a; }

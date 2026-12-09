@@ -1,0 +1,93 @@
+/* 7 · Печатный набор — the box map as the table; parchment sheets, brass tokens, wax seals, engravings */
+.look-print { --parch: url(../../../proto/assets/tiles/parchment.webp) 0 0 / 180px, linear-gradient(#f4e8cc, #e6d4aa);
+  --ink: #2a1c12; --pir: #a8321e; --com: #2c4f7a; --brass: linear-gradient(160deg, #f6e0a0, #c89a3e 40%, #8a6420 70%, #d8b060);
+  --sheet: inset 0 0 0 1px #8a6a3a80, inset 0 0 18px #a07a3a50, 0 2px 0 #00000030, 0 6px 12px #3a240e60;
+  --wax: radial-gradient(circle at 38% 32%, #e0604a, #a8281c 55%, #5a0e08);
+  font-family: 'Alegreya', serif; color: var(--ink); background: #d8c49a; }
+.look-print .pr-map { position: absolute; inset: 0; background-size: cover; background-position: 50% 50%; }
+.look-print .pr-tint { position: absolute; inset: 0; background: radial-gradient(130% 90% at 50% 45%, #f4e8cc30, #c8a87040 60%, #5a3a1890); }
+.look-print .round-l, .look-print .side-name, .look-print .sea-k, .look-print .hold-l, .look-print .react-k, .look-print .card-type, .look-print .ro-k, .look-print .menu-k, .look-print .win-k, .look-print .log-head, .look-print .btn {
+  font-family: 'Alegreya SC', serif; font-weight: 700; letter-spacing: .08em; }
+.look-print .hull-n, .look-print .round-n, .look-print .rd-dmg b, .look-print .hold-n b, .look-print .st b, .look-print .win-stats b, .look-print .sea-deck-n, .look-print .badge b { font-family: 'Old Standard TT', serif; font-weight: 700; }
+.look-print .turn-who, .look-print .sea-name, .look-print .bigcard-name, .look-print .menu-title h1, .look-print .win-title h1, .look-print .ship-name { font-family: 'Old Standard TT', serif; font-weight: 700; }
+
+/* parchment sheets */
+.look-print .plaque, .look-print .ship-info, .look-print .sea, .look-print .react, .look-print .log, .look-print .win-stats li, .look-print .win-best, .look-print .term, .look-print .badge, .look-print .hold, .look-print .round {
+  background: var(--parch); box-shadow: var(--sheet); border-radius: 2px; }
+.look-print .top { padding-top: 6px; }
+.look-print .round { padding: 3px 8px; transform: rotate(-1.5deg); } .look-print .round-n { font-size: 24px; }
+.look-print .round-pips i { border-radius: 50%; box-shadow: inset 0 0 0 1px var(--ink); } .look-print .round-pips i.on { background: var(--ink); } .look-print .round-pips i.now { background: var(--wax); box-shadow: none; }
+.look-print .turn { position: relative; padding: 3px 26px 6px; color: #f6ead0; background: linear-gradient(#b8402a, #8e2a1e); box-shadow: 0 3px 6px #3a240e80;
+  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%); }
+.look-print .turn--enemy { background: linear-gradient(#3c6494, #24426a); }
+.look-print .turn-who { font-size: 21px; } .look-print .turn-sub { color: #f6ead0; font-size: 11.5px; font-style: italic; }
+.look-print .btn-icon .ic { width: 32px; height: 32px; }
+.look-print .side-name { background: var(--parch); box-shadow: var(--sheet); padding: 2px 8px; }
+.look-print .side-flag { width: 14px; height: 14px; border-radius: 50%; background: var(--wax); }
+.look-print .fleet--enemy .side-flag { background: radial-gradient(circle at 38% 32%, #6a90c0, var(--com) 55%, #14284a); }
+.look-print .plaque { padding: 2px 9px 2px 2px; border-radius: 13px 2px 2px 13px; }
+.look-print .pl-ava { border-radius: 50%; color: #f6ead0; font-family: 'Old Standard TT'; font-weight: 700; background: var(--wax); box-shadow: 0 1px 2px #0006; }
+.look-print .is-enemy .pl-ava { background: radial-gradient(circle at 38% 32%, #6a90c0, var(--com) 55%, #14284a); }
+.look-print .pl-name { font-weight: 700; } .look-print .pl-seat { color: #6a4a2a; }
+.look-print .is-selected .plaque { box-shadow: var(--sheet), 0 0 0 2px #c89a3e; }
+.look-print .ship-img { filter: drop-shadow(0 3px 2px #3a240e60); }
+.look-print .ship-shadow { inset: auto 6% 2% 6%; height: 10%; border-radius: 50%; background: repeating-linear-gradient(-45deg, #2a1c1240 0 1px, transparent 1px 3px); }
+.look-print .is-selected .ship-shadow { background: none; border: 2px solid #c89a3e; box-shadow: 0 0 0 1px var(--ink); }
+.look-print .is-target .ship-shadow { background: none; border: 2px solid var(--pir); }
+.look-print .is-acting .ship-shadow { background: none; border: 2px solid var(--com); }
+.look-print .ship-info { padding: 3px 8px 4px 4px; margin-top: 3px; }
+.look-print .hull { width: 46px; height: 46px; border-radius: 50%; justify-content: center; align-items: center; flex-direction: column; background: var(--brass); box-shadow: 0 0 0 1px #5a3a10, inset 0 0 0 3px #f6e0a080, inset 0 0 0 4px #8a6420, 0 2px 4px #0006; }
+.look-print .hull-n { font-size: 24px; line-height: .9; } .look-print .hull-max { font-size: 10px; line-height: 1; font-family: 'Old Standard TT'; }
+.look-print .ship-name { font-size: 13px; }
+.look-print .hull-track { height: 8px; gap: 1px; }
+.look-print .hull-track i { box-shadow: inset 0 0 0 1px var(--ink); border-radius: 50%; }
+.look-print .is-mine .hull-track i.on { background: var(--pir); } .look-print .is-enemy .hull-track i.on { background: var(--com); }
+.look-print .badge { padding: 2px 8px 2px 3px; border-radius: 12px; } .look-print .badge--legend { border-radius: 50%; padding: 2px; background: var(--brass); }
+.look-print .hold { padding: 3px 8px 3px 4px; }
+.look-print .pw { border-radius: 50%; box-shadow: inset 0 0 0 1px var(--ink); }
+.look-print .pw.on { background: radial-gradient(circle at 38% 32%, #f6e0a0, #c89a3e 50%, #6a4a14); box-shadow: 0 0 0 1px #5a3a10; }
+.look-print .sea { padding: 6px 12px 6px 6px; transform: rotate(.6deg); }
+.look-print .sea-frame { box-shadow: 0 0 0 1px var(--ink), 0 0 0 3px #f4e8cc, 0 0 0 4px #8a6a3a; }
+.look-print .sea-art { filter: sepia(.5); } .look-print .sea-k { color: #6a4a2a; } .look-print .sea-rule { font-style: italic; }
+.look-print .sea-deck { width: 44px; height: 44px; border-radius: 50%; align-content: center; background: var(--wax); color: #f6ead0; box-shadow: 0 2px 3px #0006; }
+.look-print .sea-deck-l { display: none; }
+.look-print .btn { border-radius: 2px; font-size: 16px; }
+.look-print .btn--quiet { background: var(--parch); box-shadow: var(--sheet), 0 0 0 1px var(--ink); color: var(--ink); }
+.look-print .btn--accent { background: linear-gradient(#b8402a, #8e2a1e); color: #f6ead0; box-shadow: inset 0 0 0 2px #e0806a60, 0 0 0 1px #3a0c06, 0 3px 0 #5a1408, 0 6px 10px #3a240e80; }
+.look-print .btn:active, .look-print .btn.is-pressed { transform: translateY(2px); box-shadow: inset 0 2px 4px #0006, 0 0 0 1px var(--ink); }
+.look-print .btn[disabled] { opacity: 1; color: #8a7a5a; background: #d8c8a0; box-shadow: 0 0 0 1px #8a7a5a; }
+.look-print .btn[disabled] .ic { filter: grayscale(1) opacity(.5); }
+.look-print .btn small { color: #6a4a2a; font-family: 'Alegreya'; letter-spacing: 0; }
+.look-print .card { background: var(--parch); box-shadow: var(--sheet), 0 0 0 1px var(--ink); border-radius: 3px; }
+.look-print .card-frame { margin: 3px 3px 0; box-shadow: 0 0 0 1px var(--ink); }
+.look-print .card-art { height: 43px; filter: sepia(.4) contrast(1.05); }
+.look-print .card-type { color: var(--ty); font-size: 9.5px; } .look-print .card--order { --ty: #7a5a18; } .look-print .card--charge { --ty: #a8321e; } .look-print .card--reaction { --ty: #2c4f7a; } .look-print .card--repair { --ty: #3a6a2a; }
+.look-print .card-name { font-family: 'Old Standard TT'; font-weight: 700; font-size: 12px; } .look-print .card-big { color: #5a3a1a; font-style: italic; }
+.look-print .card-cost { background: var(--brass); border-radius: 50%; padding: 2px 4px 2px 1px; box-shadow: 0 0 0 1px #5a3a10; font-family: 'Old Standard TT'; font-weight: 700; }
+.look-print .card.is-picked { box-shadow: var(--sheet), 0 0 0 2px #c89a3e, 0 8px 14px #3a240e90; }
+.look-print .card.is-playable { box-shadow: var(--sheet), 0 0 0 2px var(--com); }
+.look-print .card.is-off { opacity: .55; filter: grayscale(.5); }
+.look-print .react { padding: 12px 14px 14px; }
+.look-print .react-k { color: var(--pir); } .look-print .rt-bg { stroke: #2a1c1230; } .look-print .rt-fg { stroke: var(--pir); }
+.look-print .react-duel { background: repeating-linear-gradient(-45deg, #2a1c120c 0 1px, transparent 1px 4px); box-shadow: inset 0 0 0 1px #8a6a3a; padding: 4px; }
+.look-print .rd-ship span { font-family: 'Old Standard TT'; font-weight: 700; }
+.look-print .rd-dmg { width: 60px; height: 60px; border-radius: 50%; align-content: center; background: var(--wax); color: #f6ead0; box-shadow: 0 2px 4px #0008, inset 0 0 0 4px #00000020; }
+.look-print .rd-dmg b { font-size: 32px; } .look-print .rd-dmg small { font-size: 9px; }
+.look-print .term--plus { color: var(--pir); } .look-print .term--res { background: var(--brass); }
+.look-print .ro-from { background: var(--com); color: #f6ead0; font-family: 'Alegreya SC'; }
+.look-print .log-head { border-bottom: 1px solid var(--ink); } .look-print .log-row { border-bottom: 1px dotted #6a4a2a; } .look-print .log-row small { color: #6a4a2a; font-style: italic; }
+.look-print .scrim { background: #2a1c12b0; }
+.look-print .sheet { background: var(--parch); box-shadow: 0 -2px 0 #8a6a3a, 0 -10px 30px #0008; border-radius: 0; }
+.look-print .sheet-grip { background: #8a6a3a; }
+.look-print .bigcard { background: var(--parch); box-shadow: var(--sheet), 0 0 0 1.5px var(--ink), 0 16px 30px #3a240e90; border-radius: 6px; }
+.look-print .bigcard-frame { margin: 8px 8px 0; box-shadow: 0 0 0 1px var(--ink); }
+.look-print .bigcard-art { filter: sepia(.35); }
+.look-print .bigcard-big { color: var(--pir); font-family: 'Alegreya SC'; } .look-print .bigcard-flavor { color: #6a4a2a; }
+.look-print .bigcard-cost { background: var(--brass); border-radius: 20px; box-shadow: 0 0 0 1px #5a3a10, 0 3px 6px #0006; font-family: 'Old Standard TT'; }
+.look-print .menu-title, .look-print .win-title { background: var(--parch); box-shadow: var(--sheet); padding: 14px 10px 18px; margin-bottom: 16px; transform: rotate(-1deg); }
+.look-print .menu-title h1, .look-print .win-title h1 { color: var(--ink); }
+.look-print .menu-k, .look-print .win-k { color: var(--pir); }
+.look-print .menu-foot { color: #f6ead0; text-shadow: 0 1px 3px #000; font-style: italic; }
+.look-print .win-side { color: var(--pir); font-family: 'Alegreya SC'; font-weight: 700; } .look-print .win-side .side-flag { background: var(--wax); border-radius: 50%; width: 16px; height: 16px; }
+.look-print .win-stats li span, .look-print .win-best small { color: #6a4a2a; }
+.look-print .win-best .pl-ava { border-radius: 50%; display: grid; place-items: center; color: #f6ead0; background: var(--wax); font-family: 'Old Standard TT'; font-weight: 700; }

@@ -330,3 +330,11 @@ h1, h2, p, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: none; }
 .game > .scrim { position: absolute; z-index: 30; }
 .game > .sheet { position: absolute; z-index: 31; }
 .menu > *, .win > * { position: relative; z-index: 2; }
+@media (max-width: 700px) {
+  .sea { align-self: center; }
+  .sheet-card { width: min(270px, 70vw); }
+  .sheet .bigcard-art { aspect-ratio: 2 / 1; }
+  .sheet .bigcard-body { padding: 10px 14px 12px; gap: 4px; }
+  .sheet .bigcard-name { font-size: 23px; } .sheet .bigcard-text { font-size: 14px; } .sheet .bigcard-flavor { font-size: 12px; }
+}
+.side > * { position: relative; z-index: 2; }

@@ -1,0 +1,156 @@
+/* 2 · Лоция и латунь — a night chart under a lamp; brass plates with screws, enamel, ivory scales */
+.look-chart { --pir: #c8452c; --com: #3f8fb8; --ivory: #f3e6c6; --ink: #1d1407; --line: #8fc4bb;
+  --brass: linear-gradient(170deg, #f6e2a4 0, #d8b25a 18%, #a77c2c 46%, #c9a24a 62%, #8a6220 86%, #d7b763 100%);
+  --brass-flat: linear-gradient(180deg, #e7cd84, #b88e3c 55%, #9a7128);
+  --screw: radial-gradient(circle at 40% 35%, #fff3c4 0 1px, #c9a24a 1.6px, #5a3f12 3px, transparent 3.6px);
+  --plate-shadow: 0 1px 0 #fff4c890 inset, 0 -1px 0 #5a3f1290 inset, 0 3px 0 #2a1d08, 0 6px 14px #000a;
+  font-family: 'Fira Sans Condensed', sans-serif; color: var(--ivory); background: #0b1d20; }
+.look-chart .ch-paper { position: absolute; inset: 0; background: radial-gradient(120% 80% at 50% 45%, #17383a, #0f2a2d 45%, #091a1d 100%); }
+.look-chart .ch-map { position: absolute; inset: 0; width: 100%; height: 100%; }
+.look-chart .ch-lamp { position: absolute; inset: 0; background: radial-gradient(60% 45% at 50% 46%, #ffd49a2a, transparent 70%); }
+.look-chart .ch-edge { position: absolute; inset: 0; box-shadow: inset 0 0 0 6px #08161899, inset 0 0 90px #000c; }
+
+/* engraved type */
+.look-chart .round-l, .look-chart .side-name, .look-chart .sea-k, .look-chart .hold-l, .look-chart .react-k, .look-chart .card-type, .look-chart .ro-k, .look-chart .menu-k, .look-chart .win-k, .look-chart .log-head, .look-chart .ship-name, .look-chart .pl-seat {
+  font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.look-chart .hull-n, .look-chart .round-n, .look-chart .rd-dmg b, .look-chart .hold-n b, .look-chart .win-stats b, .look-chart .sea-deck-n { font-weight: 700; font-variant-numeric: tabular-nums; }
+.look-chart .turn-who, .look-chart .sea-name, .look-chart .bigcard-name, .look-chart .menu-title h1, .look-chart .win-title h1 { font-family: 'Old Standard TT', serif; font-weight: 700; }
+.look-chart .turn-sub, .look-chart .sea-rule, .look-chart .bigcard-flavor, .look-chart .menu-foot { font-family: 'Old Standard TT', serif; font-style: italic; }
+
+/* brass plate: the one material of everything you read or press */
+.look-chart .plaque, .look-chart .ship-info, .look-chart .hold, .look-chart .sea, .look-chart .react, .look-chart .log, .look-chart .win-stats li, .look-chart .win-best, .look-chart .term {
+  background: var(--brass); color: var(--ink); box-shadow: var(--plate-shadow); border-radius: 4px; }
+.look-chart .ship-info, .look-chart .sea, .look-chart .react, .look-chart .log, .look-chart .win-best { position: relative; }
+.look-chart .ship-info::before, .look-chart .sea::before, .look-chart .react::before, .look-chart .log::before, .look-chart .win-best::before {
+  content: ''; position: absolute; inset: 3px; pointer-events: none; border-radius: 2px; box-shadow: inset 0 0 0 1px #5a3f1266;
+  background: var(--screw) 0 0 / 8px 8px no-repeat, var(--screw) 100% 0 / 8px 8px no-repeat, var(--screw) 0 100% / 8px 8px no-repeat, var(--screw) 100% 100% / 8px 8px no-repeat; }
+
+/* top: a brass rail */
+.look-chart .top { margin: 0 -12px; padding: 0 12px; background: linear-gradient(#0a1719, #0d2225); box-shadow: inset 0 -2px 0 #c9a24a, inset 0 -3px 0 #5a3f12, 0 4px 12px #000a; }
+.look-chart .round-l { color: #c9a96a; } .look-chart .round-n { color: var(--ivory); font-family: 'Old Standard TT'; font-size: 26px; }
+.look-chart .round-pips i { border-radius: 50%; background: #c9a96a40; box-shadow: inset 0 0 0 1px #c9a96a; }
+.look-chart .round-pips i.on { background: #c9a96a; } .look-chart .round-pips i.now { background: var(--pir); box-shadow: 0 0 0 1.5px #f0c870, 0 0 8px #c8452c; }
+.look-chart .turn-who { color: var(--ivory); font-size: 22px; letter-spacing: .02em; }
+.look-chart .turn-sub { color: #c9a96a; }
+.look-chart .btn-icon { color: var(--ivory); }
+.look-chart .btn-icon .ic { width: 30px; height: 30px; }
+@media (min-width: 701px) { .look-chart .top { margin: 0 -28px; padding: 0 28px; } }
+
+/* fleets */
+.look-chart .side-name { color: #e2c486; font-family: 'Old Standard TT'; letter-spacing: .2em; }
+.look-chart .side-flag { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 2px #c9a24a, 0 0 0 3px #5a3f12; }
+.look-chart .fleet--enemy .side-flag { background: radial-gradient(circle at 35% 30%, #a9dcf5, var(--com) 60%, #1e4a62); }
+.look-chart .fleet--mine .side-flag { background: radial-gradient(circle at 35% 30%, #ffb59e, var(--pir) 60%, #6a1e10); }
+.look-chart .plaque { padding: 2px 9px 2px 2px; border-radius: 13px 4px 4px 13px; }
+.look-chart .pl-ava { border-radius: 50%; color: #fff; font-weight: 700; box-shadow: 0 0 0 1.5px #5a3f12, inset 0 1px 0 #ffffff60; }
+.look-chart .is-mine .pl-ava { background: radial-gradient(circle at 35% 30%, #e7826a, var(--pir) 55%, #6a1e10); }
+.look-chart .is-enemy .pl-ava { background: radial-gradient(circle at 35% 30%, #8cc6e6, var(--com) 55%, #1e4a62); }
+.look-chart .pl-name { color: var(--ink); font-weight: 700; } .look-chart .pl-seat { color: #4a3510; font-size: 9px; }
+.look-chart .is-selected .plaque { box-shadow: var(--plate-shadow), 0 0 0 2px #fff0b8, 0 0 18px #ffd27a90; }
+.look-chart .ship-img { filter: drop-shadow(0 6px 8px #000c); }
+.look-chart .is-mine .ship-img { filter: brightness(1.35) saturate(1.1) drop-shadow(0 0 14px #ffc06a50) drop-shadow(0 6px 8px #000c); }
+.look-chart .ship-water { background: radial-gradient(48% 40% at 50% 82%, #8fc4bb30, transparent 70%); }
+.look-chart .ship-shadow { inset: auto 8% 2% 8%; height: 10%; border-radius: 50%; border: 1.5px dashed #8fc4bb70; }
+.look-chart .is-selected .ship-shadow { border: 2px solid #f0c870; box-shadow: 0 0 14px #f0c87090; }
+.look-chart .is-target .ship-shadow { border: 2px solid var(--pir); box-shadow: 0 0 14px #c8452c; }
+.look-chart .is-acting .ship-shadow { border: 2px solid #7fc7e6; box-shadow: 0 0 14px #3f8fb8; }
+.look-chart .ship-info { padding: 4px 8px 5px 4px; margin-top: 2px; }
+.look-chart .hull { position: relative; width: 46px; height: 46px; border-radius: 50%; justify-content: center; align-items: center; flex-direction: column;
+  background: radial-gradient(circle at 50% 40%, #1b3336, #0a1618 72%); box-shadow: 0 0 0 2px #f6e2a4, 0 0 0 4px #8a6220, 0 0 0 5px #3a2a0c, inset 0 2px 6px #000; }
+.look-chart .hull::before { content: ''; position: absolute; inset: 3px; border-radius: 50%; background: repeating-conic-gradient(from -2deg, #c9a96a 0 1.5deg, transparent 1.5deg 15deg);
+  -webkit-mask: radial-gradient(circle, transparent 63%, #000 64%); mask: radial-gradient(circle, transparent 63%, #000 64%); opacity: .8; }
+.look-chart .hull-n { font-size: 25px; color: var(--ivory); line-height: .9; }
+.look-chart .hull-max { font-size: 10px; color: #c9a96a; line-height: 1; }
+.look-chart .ship-name { color: var(--ink); font-size: 12px; }
+.look-chart .hull-track { height: 8px; gap: 0; padding: 1px; background: #f3e6c6; box-shadow: inset 0 0 0 1px #5a3f12, inset 0 2px 3px #0004; border-radius: 1px; }
+.look-chart .hull-track i { border-right: 1px solid #5a3f1290; }
+.look-chart .is-mine .hull-track i.on { background: linear-gradient(#e2614a, var(--pir) 60%, #8a2a18); }
+.look-chart .is-enemy .hull-track i.on { background: linear-gradient(#6fb4d8, var(--com) 60%, #1e5878); }
+.look-chart .st { color: var(--ink); font-weight: 700; }
+.look-chart .badge { background: var(--brass); color: var(--ink); border-radius: 12px; box-shadow: var(--plate-shadow); font-weight: 700; }
+.look-chart .badge--legend { border-radius: 50%; box-shadow: var(--plate-shadow), 0 0 14px #ffd27aa0; }
+
+/* Hold: a brass tube with glass cells */
+.look-chart .hold { padding: 3px 8px 3px 4px; gap: 5px; }
+.look-chart .hold-l, .look-chart .hold-n { color: var(--ink); }
+.look-chart .hold-slots { padding: 2px; gap: 2px; background: #0a1618; border-radius: 3px; box-shadow: inset 0 1px 3px #000, 0 0 0 1px #5a3f12; }
+.look-chart .pw { border-radius: 2px; background: #1b3336; }
+.look-chart .pw.on { background: radial-gradient(circle at 40% 30%, #ffe2a0, #e2a040 50%, #8a4a12); box-shadow: 0 0 5px #ffb04a90; }
+
+/* the sea card: a pinned chart note */
+.look-chart .sea { padding: 8px 14px 8px 8px; }
+.look-chart .sea-frame { box-shadow: 0 0 0 2px #5a3f12, 0 0 0 3px #f6e2a4; border-radius: 2px; }
+.look-chart .sea-k { color: #4a3510; } .look-chart .sea-name { color: var(--ink); } .look-chart .sea-rule { color: #3a2a0c; }
+.look-chart .sea-deck-n { color: var(--ink); } .look-chart .sea-deck-l { color: #4a3510; }
+
+/* buttons: brass push buttons; the main one is red enamel in a brass rim */
+.look-chart .btn { border-radius: 6px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.look-chart .btn--quiet { background: var(--brass); color: var(--ink); box-shadow: var(--plate-shadow); }
+.look-chart .btn--quiet:active, .look-chart .btn--quiet.is-pressed { background: var(--brass-flat); box-shadow: inset 0 2px 5px #3a2a0c, 0 1px 0 #2a1d08; transform: translateY(2px); }
+.look-chart .btn--accent { color: #fff6e6; background: radial-gradient(120% 140% at 50% 0, #e0583a, #a82a18 55%, #6e1a0e); text-shadow: 0 1px 0 #4a0f06;
+  box-shadow: 0 0 0 2px #5a3f12, 0 0 0 4px #e2c486, 0 0 0 5px #5a3f12, inset 0 1px 0 #ffb09a90, 0 6px 14px #000a; }
+.look-chart .btn--accent:active, .look-chart .btn--accent.is-pressed { background: radial-gradient(120% 140% at 50% 100%, #c8452c, #7a1e10); transform: translateY(2px); }
+.look-chart .btn[disabled] { opacity: 1; background: linear-gradient(#5d5442, #3e3628); color: #b8ab8c; box-shadow: 0 0 0 1px #2a2216, inset 0 1px 0 #ffffff20; }
+.look-chart .btn[disabled] .ic { filter: grayscale(1) opacity(.6); }
+.look-chart .btn small { color: #4a3510; text-transform: none; letter-spacing: 0; }
+.look-chart .bar-main { margin-right: 4px; }
+
+/* hand: ivory chart sleeves with brass corners */
+.look-chart .card { border-radius: 3px; background: linear-gradient(#f6ecd2, #e6d4a8); color: var(--ink);
+  box-shadow: 0 0 0 1px #5a3f12, 0 6px 12px #000c; }
+.look-chart .card::before { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
+  background: linear-gradient(135deg, #c9a24a 0 7px, transparent 7px) 0 0, linear-gradient(225deg, #c9a24a 0 7px, transparent 7px) 100% 0, linear-gradient(45deg, #c9a24a 0 7px, transparent 7px) 0 100%, linear-gradient(315deg, #c9a24a 0 7px, transparent 7px) 100% 100%;
+  background-size: 12px 12px; background-repeat: no-repeat; }
+.look-chart .card-frame { margin: 3px 3px 0; box-shadow: 0 0 0 1px #5a3f12; }
+.look-chart .card-art { height: 43px; filter: sepia(.25) saturate(.9); }
+.look-chart .card-type { color: var(--ty); font-size: 9px; }
+.look-chart .card--order { --ty: #7a5a18; } .look-chart .card--charge { --ty: #a82a18; } .look-chart .card--reaction { --ty: #1e5878; } .look-chart .card--repair { --ty: #2f6a3a; }
+.look-chart .card-name { font-family: 'Old Standard TT'; font-weight: 700; font-size: 12px; }
+.look-chart .card-big { color: #4a3510; }
+.look-chart .card-cost { background: var(--brass); border-radius: 10px; padding: 1px 5px 1px 2px; box-shadow: var(--plate-shadow); font-weight: 700; color: var(--ink); z-index: 3; }
+.look-chart .card.is-picked { box-shadow: 0 0 0 1px #5a3f12, 0 0 0 3px #f0c870, 0 0 18px #ffd27a90; }
+.look-chart .card.is-playable { box-shadow: 0 0 0 1px #5a3f12, 0 0 0 3px #7fc7e6, 0 0 16px #3f8fb8; }
+.look-chart .card.is-off { opacity: .45; filter: grayscale(.7) brightness(.8); }
+
+/* Reaction window: a brass instrument panel */
+.look-chart .react { padding: 12px 14px 14px; }
+.look-chart .react-k { color: var(--ink); } .look-chart .react-timer b { color: var(--ink); font-weight: 700; }
+.look-chart .rt-bg { stroke: #5a3f1255; } .look-chart .rt-fg { stroke: var(--pir); }
+.look-chart .react-duel { background: radial-gradient(120% 120% at 50% 40%, #1b3336, #0a1618); border-radius: 4px; padding: 6px; box-shadow: inset 0 2px 6px #000, 0 0 0 1px #5a3f12; }
+.look-chart .rd-ship span { color: var(--ivory); font-family: 'Old Standard TT'; }
+.look-chart .rd-arrow::before { content: ''; position: absolute; left: 4px; right: 4px; top: 50%; border-top: 2px dashed #e05a3a; }
+.look-chart .rd-dmg { position: relative; width: 58px; height: 58px; border-radius: 50%; align-content: center; background: radial-gradient(circle at 40% 30%, #e0583a, #8a2214); box-shadow: 0 0 0 2px #f6e2a4, 0 0 0 4px #8a6220, 0 4px 10px #000; }
+.look-chart .rd-dmg b { color: #fff; font-size: 30px; } .look-chart .rd-dmg small { color: #ffd8c8; font-size: 9px; }
+.look-chart .term { color: var(--ink); font-weight: 700; }
+.look-chart .term--plus { background: linear-gradient(#e2614a, #a82a18); color: #fff; } .look-chart .term--res .ic { filter: none; }
+.look-chart .ro-k { color: #4a3510; } .look-chart .ro-text { color: var(--ink); }
+.look-chart .ro-from { background: var(--com); color: #fff; border-radius: 2px; font-weight: 700; }
+
+/* log: the ship's logbook */
+.look-chart .log { background: linear-gradient(#f6ecd2, #e6d4a8); }
+.look-chart .log-head { color: var(--ink); border-bottom: 2px solid #c9a24a; background: var(--brass); }
+.look-chart .log-row { color: var(--ink); border-bottom: 1px dashed #5a3f1255; font-family: 'Fira Sans Condensed'; }
+.look-chart .log-row small { color: #4a3510; }
+
+/* sheet and the big card */
+.look-chart .scrim { background: #04100fcc; }
+.look-chart .sheet { background: linear-gradient(#123033f6, #0b1d20fa); box-shadow: 0 -2px 0 #c9a24a, 0 -3px 0 #5a3f12, 0 -10px 30px #000; border-radius: 10px 10px 0 0; }
+.look-chart .sheet-grip { background: #c9a24a; }
+.look-chart .sheet-hint { color: var(--ivory); } .look-chart .sheet-hint b { color: #f0c870; }
+.look-chart .bigcard { background: linear-gradient(#f6ecd2, #e2cf9e); color: var(--ink); border-radius: 4px; box-shadow: 0 0 0 2px #5a3f12, 0 0 0 5px #c9a24a, 0 0 0 6px #5a3f12, 0 20px 40px #000; }
+.look-chart .bigcard-frame { margin: 8px 8px 0; box-shadow: 0 0 0 1px #5a3f12; }
+.look-chart .bigcard-art { filter: sepia(.2); }
+.look-chart .bigcard-big { color: #a82a18; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.look-chart .bigcard-flavor { color: #4a3510; border-top: 1px solid #5a3f1255; padding-top: 6px; }
+.look-chart .bigcard-cost { background: var(--brass); color: var(--ink); border-radius: 20px; box-shadow: var(--plate-shadow); font-weight: 700; }
+
+/* menu and victory */
+.look-chart .menu-title h1, .look-chart .win-title h1 { color: #f3e6c6; text-shadow: 0 2px 0 #5a3f12, 0 4px 20px #000; }
+.look-chart .menu-k, .look-chart .win-k { color: #e2c486; }
+.look-chart .menu-title h1::after { content: ''; display: block; height: 10px; margin: 10px auto 0; width: 70%;
+  background: repeating-linear-gradient(90deg, #c9a24a 0 1.5px, transparent 1.5px 8px) 0 0 / 100% 6px no-repeat, linear-gradient(#c9a24a, #c9a24a) 0 7px / 100% 2px no-repeat; }
+.look-chart .menu-ship, .look-chart .win-ship { filter: brightness(1.3) drop-shadow(0 0 20px #ffc06a40); }
+.look-chart .win-side { color: #f0c870; } .look-chart .win-side .side-flag { background: var(--pir); border-radius: 50%; width: 14px; height: 14px; box-shadow: 0 0 0 2px #c9a24a; }
+.look-chart .win-stats li span { color: #4a3510; }
+.look-chart .win-best .pl-ava { border-radius: 50%; display: grid; place-items: center; color: #fff; background: radial-gradient(circle at 35% 30%, #e7826a, var(--pir) 55%, #6a1e10); }
+.look-chart .win-best small { color: #4a3510; }

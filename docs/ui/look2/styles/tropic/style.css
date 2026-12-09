@@ -1,0 +1,110 @@
+/* 3 · Тропический полдень — turquoise shallows at noon; chunky sticker UI with a navy outline and a bottom lip */
+.look-tropic { --navy: #123a52; --pir: #ff5a4e; --com: #2f7de1; --white: #fffdf6; --sand: #f6e2b0;
+  --stk: 0 0 0 2.5px var(--navy), 0 4px 0 2.5px var(--navy), 0 8px 14px #0b3a4a55;
+  font-family: 'Rubik', sans-serif; font-weight: 500; color: var(--navy); background: #3fd0c9; }
+.look-tropic .decor--back > * { position: absolute; inset: 0; }
+.look-tropic .tr-sea { background: linear-gradient(#0d5f86 0, #127fa0 14%, #1fa8b6 30%, #3fd0c9 52%, #6fe2cf 74%, #9eeacb 100%); }
+.look-tropic .tr-caus { background-size: 260px 260px; opacity: .9; -webkit-mask-image: linear-gradient(transparent 8%, #000 40%); mask-image: linear-gradient(transparent 8%, #000 40%); }
+.look-tropic .tr-sand { top: auto !important; height: 30%; background: radial-gradient(120% 60% at 30% 100%, #f8e7b8f0, #f2d79af0 40%, transparent 72%), radial-gradient(90% 50% at 90% 100%, #f6e2b0d0, transparent 70%); }
+.look-tropic .tr-palm { width: 100%; height: 100%; }
+.look-tropic .tr-sun { background: radial-gradient(60% 30% at 70% 0, #ffffff70, transparent 70%); }
+
+.look-tropic .round-n, .look-tropic .turn-who, .look-tropic .hull-n, .look-tropic .hold-n b, .look-tropic .sea-name, .look-tropic .rd-dmg b, .look-tropic .bigcard-name,
+.look-tropic .menu-title h1, .look-tropic .win-title h1, .look-tropic .btn, .look-tropic .st b, .look-tropic .badge b, .look-tropic .win-stats b { font-weight: 800; }
+.look-tropic .round-l, .look-tropic .side-name, .look-tropic .sea-k, .look-tropic .hold-l, .look-tropic .react-k, .look-tropic .card-type, .look-tropic .ro-k, .look-tropic .menu-k, .look-tropic .win-k, .look-tropic .log-head { font-weight: 700; letter-spacing: .08em; }
+
+/* sticker panels */
+.look-tropic .plaque, .look-tropic .ship-info, .look-tropic .sea, .look-tropic .react, .look-tropic .log, .look-tropic .win-stats li, .look-tropic .win-best, .look-tropic .term, .look-tropic .badge, .look-tropic .hold {
+  background: var(--white); box-shadow: var(--stk); border-radius: 14px; }
+.look-tropic .top { padding-top: 4px; }
+.look-tropic .round { background: var(--white); box-shadow: var(--stk); border-radius: 14px; padding: 5px 8px; }
+.look-tropic .round-l { color: #2a6a84; font-size: 10px; } .look-tropic .round-n { color: var(--navy); font-size: 22px; }
+.look-tropic .round-pips i { border-radius: 50%; background: #cfe6ec; } .look-tropic .round-pips i.on { background: #2fb8c0; } .look-tropic .round-pips i.now { background: var(--pir); }
+.look-tropic .turn { background: var(--pir); color: #fff; padding: 4px 16px 6px; border-radius: 16px; box-shadow: var(--stk); }
+.look-tropic .turn--enemy { background: var(--com); }
+.look-tropic .turn-who { font-size: 20px; text-shadow: 0 2px 0 #0003; } .look-tropic .turn-sub { color: #fff; font-size: 11px; opacity: .95; }
+.look-tropic .btn-icon .ic { width: 34px; height: 34px; }
+
+.look-tropic .side-name { color: #fff; text-shadow: 0 2px 0 var(--navy), 0 0 6px #0b3a4a; font-size: 14px; }
+.look-tropic .side-flag { width: 18px; height: 14px; border-radius: 3px; box-shadow: 0 0 0 2px var(--navy); clip-path: none; }
+.look-tropic .fleet--enemy .side-flag { background: var(--com); } .look-tropic .fleet--mine .side-flag { background: var(--pir); }
+.look-tropic .plaque { padding: 2px 9px 2px 2px; border-radius: 16px; }
+.look-tropic .pl-ava { border-radius: 50%; color: #fff; font-weight: 800; box-shadow: 0 0 0 2px var(--navy); }
+.look-tropic .is-mine .pl-ava { background: var(--pir); } .look-tropic .is-enemy .pl-ava { background: var(--com); }
+.look-tropic .pl-name { font-weight: 700; } .look-tropic .pl-seat { color: #2a6a84; }
+.look-tropic .is-selected .plaque { background: #fff3a0; }
+.look-tropic .ship-water { background: radial-gradient(50% 36% at 50% 88%, #ffffffa0, #ffffff30 50%, transparent 72%); }
+.look-tropic .ship-shadow { inset: auto 8% 1% 8%; height: 12%; background: radial-gradient(50% 50%, #0b4a5a70, transparent 70%); }
+.look-tropic .is-selected .ship-shadow { background: none; border: 3px solid #fff3a0; border-radius: 50%; box-shadow: 0 0 0 2.5px var(--navy); }
+.look-tropic .is-target .ship-shadow { background: none; border: 3px solid var(--pir); border-radius: 50%; box-shadow: 0 0 0 2.5px var(--navy); }
+.look-tropic .is-acting .ship-shadow { background: none; border: 3px solid #7fd0ff; border-radius: 50%; box-shadow: 0 0 0 2.5px var(--navy); }
+.look-tropic .ship-info { padding: 4px 8px 5px 6px; margin-top: 4px; gap: 6px; }
+.look-tropic .hull { background: var(--pir); color: #fff; border-radius: 12px; padding: 4px 6px 3px; box-shadow: 0 0 0 2.5px var(--navy), inset 0 -3px 0 #0002; }
+.look-tropic .is-enemy .hull { background: var(--com); }
+.look-tropic .hull-n { font-size: 28px; text-shadow: 0 2px 0 #0004; } .look-tropic .hull-max { font-size: 12px; font-weight: 700; opacity: .95; }
+.look-tropic .ship-name { font-weight: 700; font-size: 13px; }
+.look-tropic .hull-track { height: 8px; gap: 1.5px; padding: 1.5px; background: var(--navy); border-radius: 5px; }
+.look-tropic .hull-track i { background: #3a5a70; border-radius: 3px; }
+.look-tropic .is-mine .hull-track i.on { background: linear-gradient(#ffa69e, var(--pir)); } .look-tropic .is-enemy .hull-track i.on { background: linear-gradient(#9cc8ff, var(--com)); }
+.look-tropic .st { font-weight: 800; }
+.look-tropic .badge { padding: 2px 8px 2px 3px; } .look-tropic .badge--legend { padding: 2px; border-radius: 50%; background: #fff3a0; }
+
+.look-tropic .hold { padding: 3px 8px 3px 4px; } .look-tropic .hold-l { color: #2a6a84; }
+.look-tropic .pw { border-radius: 4px; background: #d6e8ec; box-shadow: inset 0 0 0 1.5px #9cc0c8; }
+.look-tropic .pw.on { background: linear-gradient(90deg, #a0602a, #e0a050 50%, #a0602a); box-shadow: inset 0 0 0 1.5px var(--navy), inset 0 3px 0 -1px var(--navy), inset 0 -3px 0 -1px var(--navy); }
+
+.look-tropic .sea { padding: 6px 12px 6px 6px; }
+.look-tropic .sea-frame { border-radius: 8px; box-shadow: 0 0 0 2.5px var(--navy); }
+.look-tropic .sea-k { color: #2a6a84; } .look-tropic .sea-rule { color: #2a4a5e; }
+.look-tropic .sea-deck { background: var(--com); color: #fff; border-radius: 10px; padding: 4px 8px; box-shadow: 0 0 0 2px var(--navy); }
+
+.look-tropic .btn { border-radius: 16px; letter-spacing: .02em; }
+.look-tropic .btn--quiet { background: var(--white); color: var(--navy); box-shadow: var(--stk); }
+.look-tropic .btn--accent { background: linear-gradient(#ff8a5e, var(--pir) 60%, #e8433a); color: #fff; text-shadow: 0 2px 0 #a8221a; box-shadow: 0 0 0 2.5px var(--navy), 0 5px 0 2.5px var(--navy), inset 0 3px 0 #ffffff60, 0 10px 18px #0b3a4a66; }
+.look-tropic .btn:active, .look-tropic .btn.is-pressed { transform: translateY(4px); box-shadow: 0 0 0 2.5px var(--navy), 0 1px 0 2.5px var(--navy); }
+.look-tropic .btn[disabled] { opacity: 1; background: #c8d6da; color: #5a7480; text-shadow: none; box-shadow: 0 0 0 2.5px #5a7480, 0 3px 0 2.5px #5a7480; }
+.look-tropic .btn[disabled] .ic { filter: grayscale(1) opacity(.5); }
+.look-tropic .btn small { color: #2a6a84; }
+.look-tropic .bar-main { font-size: 20px; margin-bottom: 4px; }
+.look-tropic .bar .btn-icon span { color: var(--navy); font-weight: 700; }
+
+.look-tropic .card { border-radius: 12px; background: var(--white); box-shadow: 0 0 0 2.5px var(--navy), 0 4px 0 2.5px var(--navy); overflow: visible; }
+.look-tropic .card-frame { margin: 3px 3px 0; border-radius: 9px; box-shadow: 0 0 0 2px var(--ty); }
+.look-tropic .card-art { height: 43px; }
+.look-tropic .card--order { --ty: #ffb02e; } .look-tropic .card--charge { --ty: #ff5a4e; } .look-tropic .card--reaction { --ty: #2f7de1; } .look-tropic .card--repair { --ty: #3fcf6a; }
+.look-tropic .card-type { color: var(--navy); background: var(--ty); border-radius: 6px; padding: 1px 4px; justify-self: start; font-size: 8.5px; }
+.look-tropic .card--reaction .card-type, .look-tropic .card--charge .card-type { color: #fff; }
+.look-tropic .card-name { font-weight: 700; font-size: 12px; }
+.look-tropic .card-big { color: #2a4a5e; }
+.look-tropic .card-cost { top: -6px; right: -4px; background: #ffc22e; border-radius: 12px; padding: 1px 6px 1px 2px; box-shadow: 0 0 0 2px var(--navy); font-weight: 800; }
+.look-tropic .card.is-picked { background: #fff3a0; }
+.look-tropic .card.is-playable { box-shadow: 0 0 0 2.5px var(--navy), 0 4px 0 2.5px var(--navy), 0 0 0 6px #7fd0ff; }
+.look-tropic .card.is-off { opacity: .55; filter: grayscale(.8); }
+
+.look-tropic .react { padding: 10px 12px 12px; border-radius: 18px; }
+.look-tropic .react-k { color: #c8322a; }
+.look-tropic .rt-bg { stroke: #d6e8ec; } .look-tropic .rt-fg { stroke: var(--pir); stroke-linecap: round; } .look-tropic .react-timer b { font-weight: 800; }
+.look-tropic .react-duel { background: linear-gradient(#1fa8b6, #3fd0c9); border-radius: 14px; padding: 4px; box-shadow: inset 0 0 0 2.5px var(--navy); }
+.look-tropic .rd-ship span { color: #fff; font-weight: 700; text-shadow: 0 1.5px 0 var(--navy); }
+.look-tropic .rd-dmg { background: var(--pir); color: #fff; border-radius: 50%; width: 60px; height: 60px; align-content: center; box-shadow: 0 0 0 2.5px var(--navy), 0 4px 0 2.5px var(--navy); }
+.look-tropic .rd-dmg b { font-size: 30px; text-shadow: 0 2px 0 #a8221a; } .look-tropic .rd-dmg small { font-size: 9px; }
+.look-tropic .term { font-weight: 700; border-radius: 10px; } .look-tropic .term--plus { background: #ffd8d4; } .look-tropic .term--res { background: #fff3a0; }
+.look-tropic .ro-k { color: #2a6a84; } .look-tropic .ro-from { background: var(--com); color: #fff; border-radius: 8px; box-shadow: 0 0 0 2px var(--navy); font-weight: 700; }
+
+.look-tropic .log-head { color: var(--navy); border-bottom: 2.5px solid var(--navy); } .look-tropic .log-row { border-bottom: 1.5px dashed #9cc0c8; } .look-tropic .log-row small { color: #2a6a84; }
+.look-tropic .scrim { background: #0b3a4acc; }
+.look-tropic .sheet { background: var(--sand); border-radius: 26px 26px 0 0; box-shadow: 0 0 0 2.5px var(--navy); }
+.look-tropic .sheet-grip { background: var(--navy); }
+.look-tropic .bigcard { background: var(--white); border-radius: 18px; box-shadow: 0 0 0 3px var(--navy), 0 6px 0 3px var(--navy); }
+.look-tropic .bigcard-frame { margin: 6px 6px 0; border-radius: 13px; box-shadow: 0 0 0 2.5px var(--navy); }
+.look-tropic .bigcard-big { color: #e8433a; font-weight: 800; }
+.look-tropic .bigcard-flavor { color: #2a6a84; }
+.look-tropic .bigcard-cost { background: #ffc22e; border-radius: 16px; box-shadow: 0 0 0 2.5px var(--navy); font-weight: 800; }
+
+.look-tropic .menu-title h1, .look-tropic .win-title h1 { color: #fff; font-weight: 800; text-shadow: 0 3px 0 var(--navy), 3px 0 0 var(--navy), -3px 0 0 var(--navy), 0 -3px 0 var(--navy), 2px 2px 0 var(--navy), -2px 2px 0 var(--navy), 2px -2px 0 var(--navy), -2px -2px 0 var(--navy), 0 8px 0 var(--navy); }
+.look-tropic .menu-k, .look-tropic .win-k { color: var(--navy); background: #fff3a0; border-radius: 10px; padding: 3px 10px; box-shadow: 0 0 0 2px var(--navy); }
+.look-tropic .win-side { color: #fff; background: var(--pir); border-radius: 14px; padding: 4px 14px; box-shadow: 0 0 0 2.5px var(--navy); }
+.look-tropic .win-side .side-flag { display: none; }
+.look-tropic .menu-foot { color: var(--navy); }
+.look-tropic .win-best .pl-ava { border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--pir); box-shadow: 0 0 0 2px var(--navy); font-weight: 800; }
+.look-tropic .win-stats li span, .look-tropic .win-best small { color: #2a6a84; }

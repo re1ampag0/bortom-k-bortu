@@ -28,7 +28,7 @@
 /* HUD glass: the panel material with a gold top edge and corner brackets */
 .look-cinema .plaque, .look-cinema .react, .look-cinema .term, .look-cinema .log, .look-cinema .sea, .look-cinema .badge, .look-cinema .sheet, .look-cinema .win-stats li, .look-cinema .win-best {
   background: var(--glass); box-shadow: inset 0 1px 0 #ffffff14, 0 6px 18px #0008; }
-.look-cinema .react, .look-cinema .sea, .look-cinema .log, .look-cinema .sheet, .look-cinema .win-stats li, .look-cinema .win-best { position: relative; border-radius: 3px; }
+.look-cinema .react, .look-cinema .sea, .look-cinema .log, .look-cinema .win-stats li, .look-cinema .win-best { position: relative; border-radius: 3px; }
 .look-cinema .react::before, .look-cinema .sea::before, .look-cinema .log::before, .look-cinema .sheet::before, .look-cinema .win-best::before {
   content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--edge); }
 .look-cinema .react::after, .look-cinema .sea::after, .look-cinema .log::after, .look-cinema .sheet::after {

@@ -1,0 +1,87 @@
+/* 6 · Масло и позолота — a painted marine under varnish; gilt frames, velvet, brass labels */
+.look-oil { --gold: linear-gradient(160deg, #fff0b8 0, #d8b25a 16%, #8a6020 40%, #e8c870 58%, #9a7028 80%, #f0d890 100%);
+  --gilt: 0 0 0 1px #2b1808, 0 0 0 3px #e8c870, 0 0 0 4px #8a6020, 0 0 0 5px #2b1808, 0 8px 16px #000c;
+  --velvet: radial-gradient(130% 120% at 30% 0, #3a2a22, #211814 60%, #140e0c); --pir: #a8342a; --com: #3a6a8a; --ivory: #f2e6cc;
+  font-family: 'Alegreya Sans', sans-serif; color: var(--ivory); background: #1c1612; }
+.look-oil .oi-paint { position: absolute; inset: 0; width: 100%; height: 100%; }
+.look-oil .oi-canvas { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, #ffffff07 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, #00000010 0 1px, transparent 1px 3px); }
+.look-oil .oi-varnish { position: absolute; inset: 0; background: radial-gradient(120% 90% at 55% 35%, #ffcc8010, transparent 55%, #1a0e06b0 100%); }
+.look-oil .oi-frame { position: absolute; inset: 0; box-shadow: inset 0 0 0 4px #2b1808, inset 0 0 0 7px #d8b25a, inset 0 0 0 8px #8a6020, inset 0 0 22px 8px #000a; }
+.look-oil .turn-who, .look-oil .round-n, .look-oil .hull-n, .look-oil .sea-name, .look-oil .rd-dmg b, .look-oil .bigcard-name, .look-oil .menu-title h1, .look-oil .win-title h1,
+.look-oil .hold-n b, .look-oil .win-stats b, .look-oil .ship-name, .look-oil .pl-name, .look-oil .card-name, .look-oil .st b, .look-oil .btn, .look-oil .badge b { font-family: 'Cormorant Garamond', serif; font-weight: 700; }
+.look-oil .round-l, .look-oil .side-name, .look-oil .sea-k, .look-oil .hold-l, .look-oil .react-k, .look-oil .card-type, .look-oil .ro-k, .look-oil .menu-k, .look-oil .win-k, .look-oil .log-head { font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: #e8c870; }
+.look-oil .turn-sub, .look-oil .sea-rule, .look-oil .bigcard-flavor, .look-oil .menu-foot { font-family: 'Cormorant Garamond'; font-style: italic; font-weight: 600; }
+
+/* velvet in a gilt frame */
+.look-oil .react, .look-oil .sea, .look-oil .log, .look-oil .win-stats li, .look-oil .win-best, .look-oil .hold, .look-oil .round, .look-oil .turn, .look-oil .badge, .look-oil .plaque { background: var(--velvet); box-shadow: var(--gilt); border-radius: 2px; }
+/* brass museum label under each ship */
+.look-oil .ship-info { background: var(--gold); color: #2b1808; box-shadow: 0 0 0 1px #2b1808, inset 0 1px 0 #fff6, 0 4px 10px #000b; border-radius: 2px; padding: 3px 8px 4px 4px; margin: 3px 6px 0; }
+.look-oil .top { padding-top: 8px; }
+.look-oil .round { padding: 3px 8px; } .look-oil .round-n { font-size: 26px; color: #f5e2a8; }
+.look-oil .round-pips i { border-radius: 50%; background: #5a4630; } .look-oil .round-pips i.on { background: #d8b25a; } .look-oil .round-pips i.now { background: #e86a4a; box-shadow: 0 0 6px #ff9a6a; }
+.look-oil .turn { padding: 2px 16px 4px; } .look-oil .turn-who { font-size: 25px; color: #f5e2a8; } .look-oil .turn-sub { color: #e0cca0; }
+.look-oil .btn-icon .ic { width: 32px; height: 32px; } .look-oil .btn-icon { color: #f5e2a8; }
+.look-oil .side-name { text-shadow: 0 1px 4px #000; }
+.look-oil .side-flag { width: 12px; height: 16px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%); }
+.look-oil .fleet--enemy .side-flag { background: var(--com); } .look-oil .fleet--mine .side-flag { background: var(--pir); }
+.look-oil .plaque { padding: 2px 9px 2px 2px; border-radius: 14px 2px 2px 14px; }
+.look-oil .pl-ava { border-radius: 50%; color: #fff; font-family: 'Cormorant Garamond'; font-weight: 700; font-size: 14px; box-shadow: 0 0 0 1.5px #e8c870; }
+.look-oil .is-mine .pl-ava { background: radial-gradient(circle at 35% 30%, #d8644a, var(--pir) 60%, #4a1008); } .look-oil .is-enemy .pl-ava { background: radial-gradient(circle at 35% 30%, #7aa8c8, var(--com) 60%, #142a3a); }
+.look-oil .pl-name { color: #f5e2a8; font-size: 13px; } .look-oil .pl-seat { color: #c8b48a; }
+.look-oil .is-selected .plaque { box-shadow: var(--gilt), 0 0 18px #ffd27a90; }
+.look-oil .ship-img { filter: drop-shadow(0 4px 8px #000c); }
+.look-oil .is-mine .ship-img { filter: brightness(1.18) drop-shadow(0 0 12px #ffc06a40); }
+.look-oil .ship-shadow { inset: auto 6% 2% 6%; height: 12%; border-radius: 50%; background: radial-gradient(50% 50%, #f2c88a40, transparent 70%); }
+.look-oil .is-selected .ship-shadow { background: radial-gradient(50% 50%, #fff0c0b0, #f2c88a40 50%, transparent 72%); }
+.look-oil .is-target .ship-shadow { background: radial-gradient(50% 50%, #e8603ac0, transparent 72%); }
+.look-oil .is-acting .ship-shadow { background: radial-gradient(50% 50%, #8ac0e0b0, transparent 72%); }
+.look-oil .hull { background: var(--velvet); color: #f5e2a8; padding: 0 6px; box-shadow: 0 0 0 1px #2b1808, 0 0 0 2.5px #e8c870; align-self: stretch; align-items: center; margin: -1px 0 -2px; }
+.look-oil .hull-n { font-size: 32px; } .look-oil .hull-max { color: #c8b48a; font-family: 'Cormorant Garamond'; font-weight: 700; }
+.look-oil .ship-name { color: #2b1808; font-size: 15px; letter-spacing: .04em; }
+.look-oil .hull-track { height: 7px; gap: 1.5px; padding: 1px; background: #2b1808; }
+.look-oil .hull-track i { background: #5a4630; }
+.look-oil .is-mine .hull-track i.on { background: linear-gradient(#e8806a, var(--pir)); } .look-oil .is-enemy .hull-track i.on { background: linear-gradient(#9ac0d8, var(--com)); }
+.look-oil .st { color: #2b1808; } .look-oil .st b { font-size: 17px; }
+.look-oil .badge { padding: 2px 8px 2px 3px; color: #f5e2a8; border-radius: 12px; } .look-oil .badge--legend { padding: 2px; border-radius: 50%; box-shadow: var(--gilt), 0 0 14px #ffd27a90; }
+.look-oil .hold { padding: 3px 8px 3px 4px; } .look-oil .hold-n { color: #c8b48a; } .look-oil .hold-n b { color: #f5e2a8; }
+.look-oil .pw { background: #3a2a22; box-shadow: inset 0 0 0 1px #8a6020; border-radius: 3px 3px 3px 3px / 5px 5px 5px 5px; }
+.look-oil .pw.on { background: linear-gradient(90deg, #5a3010, #c88a40 45%, #6a3a14); box-shadow: inset 0 0 0 1px #2b1808, inset 0 3px 0 -1.5px #e8c870, inset 0 -3px 0 -1.5px #e8c870; }
+.look-oil .sea { padding: 7px 12px 7px 7px; } .look-oil .sea-frame { box-shadow: var(--gilt); }
+.look-oil .sea-name { font-size: 26px; color: #f5e2a8; } .look-oil .sea-rule { color: #e0cca0; } .look-oil .sea-deck-n { color: #f5e2a8; font-family: 'Cormorant Garamond'; font-weight: 700; } .look-oil .sea-deck-l { color: #c8b48a; }
+.look-oil .btn { border-radius: 2px; font-size: 18px; letter-spacing: .06em; }
+.look-oil .btn--quiet { background: var(--velvet); color: #f5e2a8; box-shadow: var(--gilt); }
+.look-oil .btn--accent { background: radial-gradient(130% 140% at 50% 0, #c8483a, #8e2a20 50%, #4a1008); color: #fff2d0; text-shadow: 0 1px 2px #000; box-shadow: var(--gilt), inset 0 1px 0 #ffb09a60; font-size: 20px; }
+.look-oil .btn:active, .look-oil .btn.is-pressed { transform: translateY(1px); filter: brightness(.8); }
+.look-oil .btn[disabled] { opacity: 1; color: #8a7a60; background: #2a221c; box-shadow: 0 0 0 1px #2b1808, 0 0 0 3px #6a5a3a; }
+.look-oil .btn[disabled] .ic { filter: grayscale(1) opacity(.5); }
+.look-oil .btn small { color: #c8b48a; font-family: 'Alegreya Sans'; }
+.look-oil .card { background: linear-gradient(#f2e6cc, #dcc8a0); color: #2b1808; box-shadow: 0 0 0 1px #2b1808, 0 0 0 3px #d8b25a, 0 0 0 4px #2b1808, 0 6px 12px #000c; border-radius: 1px; }
+.look-oil .card-frame { margin: 3px 3px 0; box-shadow: 0 0 0 1px #2b1808, 0 0 0 2px #e8c870; }
+.look-oil .card-art { height: 43px; filter: sepia(.25) contrast(1.05); }
+.look-oil .card-type { color: var(--ty); } .look-oil .card--order { --ty: #7a5a18; } .look-oil .card--charge { --ty: #8e2a20; } .look-oil .card--reaction { --ty: #2e5a7a; } .look-oil .card--repair { --ty: #3a6a2a; }
+.look-oil .card-name { font-size: 13.5px; line-height: 1; } .look-oil .card-big { color: #4a3420; }
+.look-oil .card-cost { background: var(--gold); color: #2b1808; border-radius: 10px; padding: 1px 5px 1px 2px; box-shadow: 0 0 0 1px #2b1808; }
+.look-oil .card.is-picked { box-shadow: 0 0 0 1px #2b1808, 0 0 0 3px #fff0b8, 0 0 22px #ffd27a; }
+.look-oil .card.is-playable { box-shadow: 0 0 0 1px #2b1808, 0 0 0 3px #9ac0d8, 0 0 18px #6a9ac0; }
+.look-oil .card.is-off { opacity: .5; filter: grayscale(.7) brightness(.7); }
+.look-oil .react { padding: 12px 14px 14px; } .look-oil .rt-bg { stroke: #5a4630; } .look-oil .rt-fg { stroke: #e8c870; } .look-oil .react-timer b { color: #f5e2a8; font-family: 'Cormorant Garamond'; font-size: 18px; }
+.look-oil .react-duel { background: linear-gradient(#6a5040, #34423a 60%); box-shadow: 0 0 0 1px #2b1808, 0 0 0 2.5px #d8b25a; padding: 4px; }
+.look-oil .rd-ship span { color: #f5e2a8; font-family: 'Cormorant Garamond'; font-weight: 700; font-size: 14px; }
+.look-oil .rd-dmg { width: 62px; height: 62px; border-radius: 50%; align-content: center; background: radial-gradient(circle at 40% 30%, #d8644a, #8e2a20 60%, #3a0c06); box-shadow: var(--gilt); }
+.look-oil .rd-dmg b { font-size: 36px; color: #fff2d0; } .look-oil .rd-dmg small { color: #f2c8a8; font-size: 9px; }
+.look-oil .term { color: #f5e2a8; } .look-oil .term--plus { background: radial-gradient(#a8342a, #4a1008); } .look-oil .term--res { background: var(--gold); color: #2b1808; }
+.look-oil .ro-from { background: var(--com); color: #fff; } .look-oil .ro-text { color: #f2e6cc; }
+.look-oil .log-row { border-bottom: 1px solid #e8c87022; } .look-oil .log-row small { color: #c8b48a; }
+.look-oil .scrim { background: #0c0806cc; }
+.look-oil .sheet { background: var(--velvet); box-shadow: 0 -1px 0 #2b1808, 0 -3px 0 #e8c870; border-radius: 0; }
+.look-oil .sheet-grip { background: #e8c870; } .look-oil .sheet-hint b { color: #f5e2a8; }
+.look-oil .bigcard { background: linear-gradient(#f2e6cc, #dcc8a0); color: #2b1808; box-shadow: 0 0 0 2px #2b1808, 0 0 0 7px #d8b25a, 0 0 0 8px #8a6020, 0 0 0 9px #2b1808, 0 20px 40px #000; }
+.look-oil .bigcard-frame { margin: 8px 8px 0; box-shadow: 0 0 0 1px #2b1808, 0 0 0 3px #e8c870; }
+.look-oil .bigcard-big { color: #8e2a20; font-family: 'Cormorant Garamond'; font-size: 22px; } .look-oil .bigcard-flavor { color: #5a4630; }
+.look-oil .bigcard-cost { background: var(--gold); color: #2b1808; border-radius: 20px; box-shadow: 0 0 0 1px #2b1808, 0 4px 8px #000; }
+.look-oil .menu-title h1, .look-oil .win-title h1 { color: transparent; background: var(--gold); -webkit-background-clip: text; background-clip: text; filter: drop-shadow(0 3px 2px #000); }
+.look-oil .menu-title h1 { font-size: 54px; } .look-oil .menu-foot { color: #e0cca0; }
+.look-oil .menu-ship, .look-oil .win-ship { filter: brightness(1.1) drop-shadow(0 0 20px #ffc06a30); }
+.look-oil .win-side { color: #f5e2a8; } .look-oil .win-side .side-flag { background: var(--pir); }
+.look-oil .win-stats li span, .look-oil .win-best small { color: #c8b48a; } .look-oil .win-stats li b, .look-oil .win-best b { color: #f5e2a8; }
+.look-oil .win-best .pl-ava { border-radius: 50%; display: grid; place-items: center; color: #fff; background: radial-gradient(circle at 35% 30%, #d8644a, var(--pir) 60%); box-shadow: 0 0 0 1.5px #e8c870; font-family: 'Cormorant Garamond'; font-weight: 700; }

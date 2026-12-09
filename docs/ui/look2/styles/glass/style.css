@@ -1,0 +1,106 @@
+/* 4 · Витраж — glass in lead came, lit from behind */
+.look-glass { --lead: #15110e; --pir: #b0283a; --com: #2a66b8; --amber: #f2b45a; --ivory: #fff6e2;
+  --streak: repeating-linear-gradient(115deg, #ffffff10 0 2px, transparent 2px 9px, #ffffff08 9px 10px, transparent 10px 23px);
+  --pane: var(--streak), radial-gradient(120% 90% at 30% 15%, #3d6fc0, #1b3f86 55%, #0f2654);
+  --lead-frame: 0 0 0 3px var(--lead), 0 0 0 4px #5a5048, 0 6px 14px #000b;
+  --bevel: inset 0 1px 0 #ffffff40, inset 0 0 0 1px #ffffff18, inset 0 -6px 12px #00000040;
+  font-family: 'Alegreya Sans', sans-serif; color: var(--ivory); background: #0d1630; }
+.look-glass .gl-win { position: absolute; inset: 0; width: 100%; height: 100%; }
+.look-glass .gl-light { position: absolute; inset: 0; background: radial-gradient(70% 30% at 72% 14%, #fff2c040, transparent 70%), linear-gradient(transparent 60%, #050a18b0); }
+
+.look-glass .turn-who, .look-glass .round-n, .look-glass .hull-n, .look-glass .sea-name, .look-glass .rd-dmg b, .look-glass .bigcard-name, .look-glass .menu-title h1, .look-glass .win-title h1, .look-glass .hold-n b, .look-glass .win-stats b {
+  font-family: 'Cormorant Garamond', serif; font-weight: 700; }
+.look-glass .round-l, .look-glass .side-name, .look-glass .sea-k, .look-glass .hold-l, .look-glass .react-k, .look-glass .card-type, .look-glass .ro-k, .look-glass .menu-k, .look-glass .win-k, .look-glass .log-head, .look-glass .ship-name, .look-glass .btn {
+  font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+
+/* glass panes */
+.look-glass .plaque, .look-glass .ship-info, .look-glass .sea, .look-glass .react, .look-glass .log, .look-glass .win-stats li, .look-glass .win-best, .look-glass .term, .look-glass .badge, .look-glass .hold, .look-glass .round, .look-glass .turn {
+  background: var(--pane); box-shadow: var(--lead-frame), var(--bevel); border-radius: 3px; }
+.look-glass .top { padding-top: 6px; }
+.look-glass .round { padding: 4px 8px; } .look-glass .round-l { color: #cfe0ff; font-size: 10px; } .look-glass .round-n { color: #fff; font-size: 24px; }
+.look-glass .round-pips i { transform: rotate(45deg); background: #ffffff30; box-shadow: 0 0 0 1px var(--lead); } .look-glass .round-pips i.on { background: var(--amber); } .look-glass .round-pips i.now { background: #ff6a5a; }
+.look-glass .turn { --pane: var(--streak), radial-gradient(120% 120% at 40% 10%, #e8504a, #a81e34 55%, #5a0e1e); padding: 4px 18px 6px; border-radius: 22px 22px 4px 4px; }
+.look-glass .turn--enemy { --pane: var(--streak), radial-gradient(120% 120% at 40% 10%, #5a8ed8, #1f4fa0 55%, #0f2654); }
+.look-glass .turn-who { font-size: 23px; color: #fff; text-shadow: 0 0 12px #ffd0a080; } .look-glass .turn-sub { color: #ffe6d0; font-size: 11px; }
+.look-glass .btn-icon .ic { width: 32px; height: 32px; }
+
+.look-glass .side-name { color: #fff; text-shadow: 0 0 2px var(--lead), 0 0 8px #000; }
+.look-glass .side-flag { width: 16px; height: 16px; transform: rotate(45deg); box-shadow: 0 0 0 2.5px var(--lead); }
+.look-glass .fleet--enemy .side-flag { background: radial-gradient(#9cc4ff, var(--com)); } .look-glass .fleet--mine .side-flag { background: radial-gradient(#ff9a8a, var(--pir)); }
+.look-glass .plaque { padding: 2px 9px 2px 2px; border-radius: 14px 3px 3px 14px; }
+.look-glass .pl-ava { border-radius: 50%; color: #fff; font-weight: 700; box-shadow: 0 0 0 2px var(--lead), inset 0 1px 0 #ffffff60; }
+.look-glass .is-mine .pl-ava { background: radial-gradient(circle at 35% 30%, #ff9a8a, var(--pir) 60%, #5a0e1e); } .look-glass .is-enemy .pl-ava { background: radial-gradient(circle at 35% 30%, #a8c8ff, var(--com) 60%, #0f2654); }
+.look-glass .pl-name { color: #fff; font-weight: 700; } .look-glass .pl-seat { color: #cfe0ff; }
+.look-glass .is-selected .plaque { --pane: var(--streak), radial-gradient(120% 120% at 30% 10%, #ffe7a0, #f2b45a 55%, #a8641a); } .look-glass .is-selected .pl-name { color: var(--lead); }
+.look-glass .ship-img { filter: drop-shadow(0 0 1px #000) drop-shadow(0 4px 6px #0008); }
+.look-glass .is-mine .ship-img { filter: brightness(1.1) drop-shadow(0 0 10px #ffd08a60); }
+.look-glass .ship-shadow { inset: auto 6% 2% 6%; height: 12%; border-radius: 50%; background: radial-gradient(50% 50%, #9ad8ff60, transparent 70%); }
+.look-glass .is-selected .ship-shadow { background: radial-gradient(50% 50%, #ffe7a0c0, #f2b45a40 50%, transparent 72%); }
+.look-glass .is-target .ship-shadow { background: radial-gradient(50% 50%, #ff6a5ac0, transparent 72%); }
+.look-glass .is-acting .ship-shadow { background: radial-gradient(50% 50%, #9ac4ffc0, transparent 72%); }
+.look-glass .ship-info { padding: 4px 8px 5px 4px; margin-top: 3px; }
+.look-glass .is-mine .ship-info { --pane: var(--streak), radial-gradient(120% 90% at 30% 15%, #8a2a3a, #5a1424 55%, #2e0812); }
+.look-glass .hull { padding: 2px 6px; border-radius: 3px; background: radial-gradient(circle at 40% 30%, #fff4c8, #f2b45a 60%, #a8641a); box-shadow: 0 0 0 2.5px var(--lead), inset 0 1px 0 #fff8; }
+.look-glass .hull-n { color: var(--lead); font-size: 32px; } .look-glass .hull-max { color: #5a3410; font-weight: 700; }
+.look-glass .ship-name { color: #fff; font-size: 12px; }
+.look-glass .hull-track { height: 9px; gap: 2px; padding: 0; background: var(--lead); box-shadow: 0 0 0 2px var(--lead); }
+.look-glass .hull-track i { background: #2a2622; }
+.look-glass .is-mine .hull-track i.on { background: radial-gradient(circle at 40% 30%, #ff9a8a, #d0283a 70%); } .look-glass .is-enemy .hull-track i.on { background: radial-gradient(circle at 40% 30%, #a8d0ff, #2a66b8 70%); }
+.look-glass .st { color: #fff; font-weight: 700; }
+.look-glass .badge { padding: 2px 8px 2px 3px; color: #fff; font-weight: 700; border-radius: 12px; } .look-glass .badge--legend { border-radius: 50%; padding: 2px; }
+
+.look-glass .hold { padding: 3px 8px 3px 4px; } .look-glass .hold-l { color: #cfe0ff; } .look-glass .hold-n { color: #cfe0ff; } .look-glass .hold-n b { color: #fff; }
+.look-glass .hold-slots { gap: 0; box-shadow: 0 0 0 2px var(--lead); background: var(--lead); }
+.look-glass .pw { background: #24324e; box-shadow: inset 0 0 0 1px var(--lead); }
+.look-glass .pw.on { background: radial-gradient(circle at 40% 30%, #ffe7a0, #f2a42a 60%, #a8541a); box-shadow: inset 0 0 0 1px var(--lead), 0 0 6px #ffb04a90; }
+
+.look-glass .sea { padding: 6px 12px 6px 6px; --pane: var(--streak), radial-gradient(120% 90% at 30% 15%, #2fa0a8, #16607e 55%, #0a3448); }
+.look-glass .sea-frame { box-shadow: 0 0 0 3px var(--lead); }
+.look-glass .sea-k, .look-glass .sea-deck-l { color: #cff0f0; } .look-glass .sea-rule { color: #e6fbff; } .look-glass .sea-name { color: #fff; }
+
+.look-glass .btn { border-radius: 3px; }
+.look-glass .btn--quiet { color: #fff; background: var(--pane); box-shadow: var(--lead-frame), var(--bevel); }
+.look-glass .btn--accent { color: #2a1404; text-shadow: 0 1px 0 #fff6; background: var(--streak), radial-gradient(120% 130% at 40% 10%, #fff4c8, #f6c45a 45%, #d88a2a 80%); box-shadow: var(--lead-frame), var(--bevel), 0 0 26px #ffc46a80; }
+.look-glass .btn:active, .look-glass .btn.is-pressed { transform: translateY(1px); filter: brightness(.85); }
+.look-glass .btn[disabled] { opacity: 1; color: #9aa0ac; background: var(--streak), #2a2e38; }
+.look-glass .btn[disabled] .ic { filter: grayscale(1) opacity(.55); }
+.look-glass .btn small { color: #ffe7a0; text-transform: none; letter-spacing: 0; }
+
+.look-glass .card { border-radius: 3px; background: var(--streak), linear-gradient(#f8efd8, #e8d8b0); color: var(--lead); box-shadow: 0 0 0 3px var(--lead), 0 6px 12px #000b; }
+.look-glass .card-frame { box-shadow: 0 3px 0 var(--lead); }
+.look-glass .card::after { content: ''; position: absolute; left: 0; right: 0; top: 46px; height: 5px; background: var(--ty); box-shadow: 0 1.5px 0 var(--lead); }
+.look-glass .card--order { --ty: #f2b42a; } .look-glass .card--charge { --ty: #c8283a; } .look-glass .card--reaction { --ty: #2a66b8; } .look-glass .card--repair { --ty: #2f9a4a; }
+.look-glass .card-body { padding-top: 7px; }
+.look-glass .card-type { color: #4a3a2a; font-size: 9px; }
+.look-glass .card-name { font-family: 'Cormorant Garamond'; font-weight: 700; font-size: 13.5px; line-height: 1; }
+.look-glass .card-big { color: #4a3a2a; }
+.look-glass .card-cost { background: radial-gradient(circle at 40% 30%, #fff4c8, #f2b45a 60%); border-radius: 50%; padding: 2px 4px 2px 1px; box-shadow: 0 0 0 2px var(--lead); font-weight: 700; }
+.look-glass .card.is-picked { box-shadow: 0 0 0 3px var(--lead), 0 0 0 5px #ffe7a0, 0 0 20px #ffd08a; }
+.look-glass .card.is-playable { box-shadow: 0 0 0 3px var(--lead), 0 0 0 5px #8ac0ff, 0 0 20px #5a8ed8; }
+.look-glass .card.is-off { opacity: .5; filter: grayscale(.8) brightness(.8); }
+
+.look-glass .react { padding: 12px 14px 14px; }
+.look-glass .react-k { color: #ffd0c8; } .look-glass .rt-bg { stroke: #ffffff30; } .look-glass .rt-fg { stroke: var(--amber); } .look-glass .react-timer b { color: #fff; }
+.look-glass .react-duel { background: var(--streak), linear-gradient(#2a66b8, #16607e); box-shadow: 0 0 0 3px var(--lead); border-radius: 2px; padding: 4px; }
+.look-glass .rd-ship span { color: #fff; font-weight: 700; }
+.look-glass .rd-dmg { width: 60px; height: 60px; border-radius: 50%; align-content: center; background: radial-gradient(circle at 40% 30%, #ff9a8a, #c8283a 60%, #5a0e1e); box-shadow: 0 0 0 3px var(--lead), 0 0 18px #ff5a4a; }
+.look-glass .rd-dmg b { color: #fff; font-size: 34px; } .look-glass .rd-dmg small { font-size: 9px; color: #ffe0d8; }
+.look-glass .term { color: #fff; font-weight: 700; } .look-glass .term--plus { --pane: var(--streak), radial-gradient(#d0283a, #6a0e1e); } .look-glass .term--res { --pane: var(--streak), radial-gradient(#f6c45a, #a8641a); color: var(--lead); }
+.look-glass .ro-k { color: #cfe0ff; } .look-glass .ro-from { background: #8ac0ff; color: var(--lead); font-weight: 700; box-shadow: 0 0 0 2px var(--lead); }
+
+.look-glass .log-head { color: #ffe7a0; border-bottom: 3px solid var(--lead); } .look-glass .log-row { border-bottom: 2px solid #15110e80; color: #fff; } .look-glass .log-row small { color: #cfe0ff; }
+.look-glass .scrim { background: #050a18cc; }
+.look-glass .sheet { background: var(--streak), linear-gradient(#1b3f86, #0f2654); box-shadow: 0 -3px 0 var(--lead), 0 -4px 0 #5a5048; border-radius: 0; }
+.look-glass .sheet-grip { background: var(--amber); } .look-glass .sheet-hint b { color: #ffe7a0; }
+.look-glass .bigcard { background: var(--streak), linear-gradient(#f8efd8, #e8d8b0); color: var(--lead); box-shadow: 0 0 0 4px var(--lead), 0 0 0 5px #5a5048, 0 20px 40px #000; border-radius: 4px; }
+.look-glass .bigcard-frame { box-shadow: 0 4px 0 var(--lead); }
+.look-glass .bigcard-big { color: #a81e34; font-weight: 700; } .look-glass .bigcard-flavor { color: #5a4a3a; }
+.look-glass .bigcard-cost { background: radial-gradient(circle at 40% 30%, #fff4c8, #f2b45a 60%); border-radius: 20px; box-shadow: 0 0 0 3px var(--lead); font-weight: 700; }
+
+.look-glass .menu-title, .look-glass .win-title { position: relative; }
+.look-glass .menu-title h1, .look-glass .win-title h1 { color: #fff6e2; text-shadow: 0 0 2px var(--lead), 0 0 2px var(--lead), 0 0 4px var(--lead), 0 0 26px #ffd08a; }
+.look-glass .menu-k, .look-glass .win-k { color: #ffe7a0; text-shadow: 0 0 3px #000; }
+.look-glass .menu-foot { color: #e6eeff; text-shadow: 0 0 3px #000; }
+.look-glass .win-side { color: #fff; } .look-glass .win-side .side-flag { background: var(--pir); transform: rotate(45deg); box-shadow: 0 0 0 2px var(--lead); width: 14px; height: 14px; }
+.look-glass .win-stats li span, .look-glass .win-best small { color: #cfe0ff; }
+.look-glass .win-best .pl-ava { border-radius: 50%; display: grid; place-items: center; color: #fff; background: radial-gradient(circle at 35% 30%, #ff9a8a, var(--pir) 60%); box-shadow: 0 0 0 2px var(--lead); font-weight: 700; }
