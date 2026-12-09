@@ -189,9 +189,7 @@ export function checkGameOver(ctx: Ctx): boolean {
       ? sides.filter((side) => teamShips(s, side).some((x) => x.sunk))
       : sides.filter((side) => aliveShips(s, side).length === 0);
   if (lost.length === 0) return false;
-  // The window «Живучесть», «Последний бой» (bot games only): the enemy has only burning ships left — a draw.
-  const burnt = lost.length === 1 && s.redesign?.survival?.lastStand && aliveShips(s, otherSide(lost[0])).every((x) => x.burning);
-  s.winner = lost.length === 2 || burnt ? 'НИЧЬЯ' : otherSide(lost[0]);
+  s.winner = lost.length === 2 ? 'НИЧЬЯ' : otherSide(lost[0]);
   ctx.events.push({ type: 'gameOver', winner: s.winner, reason: 'sunk' });
   return true;
 }

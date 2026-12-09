@@ -78,7 +78,7 @@ describe('«Последний бой» after the first review', () => {
     expect(() => act(s, { type: 'volley', ship: 'Г', target: 'М', heart: true })).toThrow(RuleError);
   });
 
-  it('the last ship sinks while every enemy ship burns: a draw', () => {
+  it('the last ship sinks while every enemy ship burns: the burning enemy wins', () => {
     let s = companyTurn(G, 2);
     s.ships.М.sunk = true;
     s.ships.Г.sunk = true;
@@ -87,7 +87,7 @@ describe('«Последний бой» after the first review', () => {
     s = actDeclining(s, { type: 'volley', ship: 'И', target: 'Ж' }).state;
     expect(s.ships.Ж.burning).toBe(true);
     s = act(s, { type: 'endTurn', side: 'КОМПАНИЯ' }).state;
-    expect(s.winner).toBe('НИЧЬЯ');
+    expect(s.winner).toBe('ПИРАТЫ');
   });
 });
 
