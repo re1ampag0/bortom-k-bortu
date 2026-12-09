@@ -128,6 +128,9 @@ export const CONFIGS: Record<string, Config> = {
   L6: { name: 'Легенда 6. Ловушка в ход противника («Ложный флаг» / «Встречный огонь»)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'ambush', c: 'crossfire' } } },
   L7: { name: 'Легенда 7. Эстафета («Свистать всех наверх» / «Флагман ведёт»)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'relay', c: 'flagship' } } },
   L8: { name: 'Легенда 8. «На абордаж всей командой» / «Флагман принимает огонь» (идеи геймдизайнера)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'boarding', c: 'flagfire' } } },
+  // ---- Runs 3, item C (docs/rules-2/ideas-2026-12.md): simpler old rules over the set of 09.12.
+  c1: { name: 'C1. Перестроение — раз за ход, бесплатно, в любой момент (одно правило вместо Перестроения и манёвра)', off: ['trick:regroup'], redesign: { ...SET_0912, maneuver: 'anytime' } },
+  c2: { name: 'C2. Перестроения в свой ход нет вовсе (и манёвра нет)', off: ['trick:regroup'], redesign: { ...SET_0912, noRegroup: true } },
   flagRush: { name: 'А2, но сигнал всегда сразу (флаг не бережём для защиты)', rules: BASE_RULES, off: ['flag:always'], redesign: { ...BASE, flag: { jointExtra: 1, pearlTwice: true } } },
 };
 

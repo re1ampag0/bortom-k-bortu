@@ -307,6 +307,8 @@ export function regroupPrice(ctx: Ctx, side: Side): number {
   const { s, data } = ctx;
   if ((s.r2?.stance?.[side] === 'manoeuvre' && !s.turn.maneuverUsed) || seaKey(ctx) === 'wind') return 0;
   const m = s.redesign?.maneuver;
+  // Runs 3, item C: one change of places a turn, free at any moment («Перестроение» and the manoeuvre are one rule).
+  if (m === 'anytime') return 0;
   const between = s.turn.firstTarget !== null || s.turn.heartUsed || Object.values(s.turn.volleys).some((n) => n > 0);
   if (m && between && m !== 'asNow') return m === 'free' ? 0 : data.rules.regroupCost;
   return teamShips(s, side).some((x) => hasAbility(data, x, ABILITY.fasterThanWind)) ? 0 : data.rules.regroupCost;

@@ -92,7 +92,7 @@ export interface Redesign {
    * 2 the manoeuvre «перестроиться между Залпами» (the Regroup after the team's first Volley, once a turn as any Regroup):
    * 'free' — free for both; 'asNow' — 1 Powder, the Pirates free with the Pearl afloat; 'always' — 1 Powder for both.
    */
-  maneuver?: 'free' | 'asNow' | 'always';
+  maneuver?: 'free' | 'asNow' | 'always' | 'anytime';
   /** 3a «Меч Тритона» in the enemy turn: for 1 Powder the enemy may not change places until the end of its turn. */
   swordBlock?: boolean;
   /** 3b after an enemy Regroup «Месть» fires one shot at once: its Guns at the enemy on the diagonal, no penalty, 1 Powder. */
