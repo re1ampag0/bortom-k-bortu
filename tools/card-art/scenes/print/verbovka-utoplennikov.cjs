@@ -214,7 +214,7 @@ module.exports = { name: 'Вербовка утопленников', kind: 'dec
       cuff: { from: .86, k: 1.12, tone: { lit: '#5a6a5a', half: '#2a362e', shadow: '#0c1410', outline: '#030806' } } });
     const armL = sleeve(SHL, ELL, hL.wrist, 4, -1);
     // the right arm (our right): up past the ladder's rope to the contract, the open hand reaching, fingers just short of its seal
-    const hR = H.hand3(u, { at: WRR, a: -64, s: 2.1, m: 1, roll: -10, pose: 'open', spread: 7, tone: SKIN, light: [.1, -1], sw: .3, palmW: .8, fingerW: .9, nails: true });
+    const hR = H.hand3(u, { ref: false, at: WRR, a: -64, s: 2.1, m: 1, roll: -10, pose: 'open', spread: 7, tone: SKIN, light: [.1, -1], sw: .3, palmW: .8, fingerW: .9, nails: true });
     const armR = sleeve(SHR, ELR, WRR, 6, 1);
     // the head: 3/4 from behind, turned up to the contract; the hair floating up off it in locks
     const hd = H.head34(u, { c: HEAD.c, r: HEAD.r, turn: .8, dir: 1, nod: -22, tone: SKIN, light: [.1, -1], warm: { color: '#c8fff0', op: .25 }, eye: 'half', look: [.4, -.8], brow: 'calm', mouth: .25,

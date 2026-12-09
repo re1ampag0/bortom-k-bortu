@@ -145,7 +145,7 @@ module.exports = { name: 'Шпион Мерсер', kind: 'deck', status: 'accep
     const tn = SKIN, Lh = [.62, -.5];
     let hd, a = SCOPE_A - 100;
     const G = SP(GRIP_T);
-    const ho = { s: 1.72, m: 1, roll: 26, pitch: 38, pose: 'wrap', r: 2.32 / 1.72, tone: tn, light: Lh, sw: .3, tilt: 6, palmW: .8, wristW: .7 };
+    const ho = { ref: false, s: 1.72, m: 1, roll: 26, pitch: 38, pose: 'wrap', r: 2.32 / 1.72, tone: tn, light: Lh, sw: .3, tilt: 6, palmW: .8, wristW: .7 };
     for (let k = 0; k < 5; k++) { hd = H.hand3(u, { ...ho, a, grip: G }); const ang = Math.atan2(hd.axis[1], hd.axis[0]) * 180 / Math.PI;
       let d = SCOPE_A - ang; while (d > 90) d -= 180; while (d < -90) d += 180; a += d; }
     const W = hd.wrist, ua = [Math.cos(a * Math.PI / 180), Math.sin(a * Math.PI / 180)];

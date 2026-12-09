@@ -1,0 +1,1 @@
+{"src": "tmp/3d/pk/officer", "out": "tools/card-art/experiments/3d/frag/podkup-officer-engrave.svg", "id": "pkoe", "upm": 284, "place": {"from": "ttip+itip", "to": [87, 65]}, "tone": {"lit": "#f4c49a", "half": "#d4946a", "shadow": "#86503a", "outline": "#2e160c"}, "th": [0.3, 0.62], "light": [0, -1], "line": {"outer": [0.6, 1.0], "inner": 0.5}, "style": "engrave"}

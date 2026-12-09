@@ -1,0 +1,1 @@
+{"src": "tmp/3d/bo/bosun", "out": "tools/card-art/experiments/3d/frag/podkup-bosun-engrave.svg", "id": "pkbe", "upm": 284, "place": {"from": "prop0", "to": [98, 96]}, "tone": {"lit": "#d8a070", "half": "#a86c44", "shadow": "#5a301a", "outline": "#24120a"}, "th": [0.3, 0.62], "light": [0, -1], "line": {"outer": [0.6, 1.0], "inner": 0.5}, "style": "engrave"}

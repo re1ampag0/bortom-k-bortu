@@ -303,7 +303,13 @@ function portrait(name, opts = {}) {
   if (pm || !FIRST.has(name)) { bg = fixLines(bg); fg = fixLines(fg); }
   const c = opts.cam || (pm ? pm.cam : CAM[name]) || { x: 0, y: 0, w: W }, k = W / c.w, vh = opts.vh || VH;
   const cam = b => `<g transform="scale(${k.toFixed(4)}) translate(${-c.x} ${-c.y})">${b}</g>`;
-  const body = opts.layer === 'fg' ? cam(fg) : cam(bg + fg) + (opts.vignette === false || (pm && pm.vignette === false) ? '' : vignette(u, vh));
+  let body = opts.layer === 'fg' ? cam(fg) : cam(bg + fg) + (opts.vignette === false || (pm && pm.vignette === false) ? '' : vignette(u, vh));
+  // a trial (docs/progress/kartinki-kart-2.md, the author's answer 3а): the picture toned to the print kit — the colour
+  // a little quieter, the darks a warm ink brown instead of black, the highlights held under the paper's tone (no gloss).
+  // ART_TONE=parchment (or opts.tone) — off by default; nothing in the set uses it until the author says yes.
+  const tone = opts.tone || (typeof process !== 'undefined' && process.env && process.env.ART_TONE) || '';
+  if (tone === 'parchment') body = `<filter id="tn${u}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values=".7"/>`
+    + `<feComponentTransfer><feFuncR type="table" tableValues=".1 .32 .54 .72 .86"/><feFuncG type="table" tableValues=".075 .28 .49 .67 .8"/><feFuncB type="table" tableValues=".05 .2 .38 .53 .64"/></feComponentTransfer></filter><g filter="url(#tn${u})">${body}</g>`;
   return `<svg viewBox="0 0 ${W} ${vh}" width="100%" height="100%" preserveAspectRatio="xMidYMid slice"><defs>${DEFS(u)}<clipPath id="pc${u}"><rect width="${W}" height="${vh}"/></clipPath></defs><g clip-path="url(#pc${u})">${body}</g></svg>`;
 }
 /** The skeleton of a card: the print scene's when it is in use, else the earlier one. */

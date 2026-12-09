@@ -5,8 +5,16 @@
 'use strict';
 const K = require('../../kit/index.cjs');
 const { f, mix, lerp, nid, linGrad, radGrad } = K;
+// The look switches of this library (docs/progress/kartinki-kart-2.md): refHands — a small hand drawn from the
+// reference shapes (refhands.cjs); centripetal — the smooth curve without kinks. PEOPLE_ART=old turns both off (the
+// accepted look, to compare); PEOPLE_ART=noref — only the references off.
+const ART = (() => { const v = typeof process !== 'undefined' && process.env ? process.env.PEOPLE_ART : ''; return { refHands: v !== 'old' && v !== 'noref', centripetal: v !== 'old' }; })();
 
+// sp: a smooth closed/open curve through P. Centripetal Catmull-Rom (refhands.cjs spc; Yuksel et al. 2011): the
+// tangents scaled by the real distances, so where a short step meets a long one (a hull's vertices, a cap next to a
+// tube's edge) there is no overshoot or kink. ART.centripetal = false (PEOPLE_ART=old) — the uniform curve as before.
 function sp(P, closed) {
+  if (ART.centripetal) return require('./refhands.cjs').spc(P, closed);
   const n = P.length, g = i => closed ? P[(i + n) % n] : P[Math.max(0, Math.min(n - 1, i))];
   let d = `M${f(P[0][0])} ${f(P[0][1])}`;
   for (let i = 0; i < (closed ? n : n - 1); i++) { const p0 = g(i - 1), p1 = g(i), p2 = g(i + 1), p3 = g(i + 2); d += `C${f(p1[0] + (p2[0] - p0[0]) / 6)} ${f(p1[1] + (p2[1] - p0[1]) / 6)} ${f(p2[0] - (p3[0] - p1[0]) / 6)} ${f(p2[1] - (p3[1] - p1[1]) / 6)} ${f(p2[0])} ${f(p2[1])}`; }
@@ -112,6 +120,11 @@ function cloth(u, o) {
 // skeleton hand: phalanges as bones, the same pose) }
 // Returns { back, front }: `back` goes under what the hand holds, `front` over it (for 'grip' the fingers are front).
 function hand(u, o) {
+  const r = handDrawn(u, o);
+  if (hand3.onCall) hand3.onCall(Object.assign({ fn: 'hand' }, o), r);
+  return r;
+}
+function handDrawn(u, o) {
   const a = (o.a || 0) * Math.PI / 180, ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux, s = o.s || 1, m = o.m || 1, W = o.at;
   const P = (x, y) => [W[0] + s * (x * ux + m * y * nx), W[1] + s * (x * uy + m * y * ny)];
   const tn = o.tone, sw = o.sw || .38, nail = o.nail || mix(tn.lit, '#ffffff', .35);
@@ -238,7 +251,24 @@ const HPOSE = {
   // a flat thing (a card, a letter) held between the thumb in front and the fingers behind it
   hold: { flex: [[14, 10, 6], [12, 10, 6], [16, 14, 8], [22, 20, 10]], spread: 3, thumbFlex: [10, 10, 8] }
 };
+// hand3: the drawn hand (hand3Drawn) or, for a small hand, a reference shape (refhands.cjs) — see below
 function hand3(u, o) {
+  const r = hand3Pick(u, o);
+  if (hand3.onCall) hand3.onCall(o, r);
+  return r;
+}
+// The reference hands (refhands.cjs) replace the drawing of a small hand (hand3's simple level), keeping its
+// geometry (grip, axis, P, joints): o.ref false keeps the drawn hand, o.ref true asks for a reference at any size.
+// PEOPLE_ART=old (or ART.refHands = false) — every hand drawn as before, to compare.
+function hand3Pick(u, o) {
+  const d = hand3Drawn(u, o);
+  if (!ART.refHands || o.ref === false || !(d.small || o.ref === true)) return d;
+  const R = require('./refhands.cjs');
+  if (!R.has(o.pose || (o.held ? 'hold' : 'relaxed'))) return d;
+  const r = R.draw(u, o, d);
+  return Object.assign({}, d, { back: r.back, front: r.front, ref: r.pose + '/' + r.view });
+}
+function hand3Drawn(u, o) {
   // the level of detail by the hand's size in the picture: the palm's length (wrist → knuckles, 5·s) under `lod`
   // units (12: a hand under ~24 units long, s < 2.4 — every hand of a card's figure) — the simple hand, a little
   // larger (× `small`, 1.15; a handle's radius in the picture kept); lod: 'small' | 'full' forces a level
@@ -1461,4 +1491,4 @@ function figure(u, o) {
     seat: sit ? pr([0, .32, -.25]) : null, top: hc[1] - r * 1.2, Hh, r, ground: at[1] };
 }
 
-module.exports = { sp, tube, cloth, hand, hand3, cuff, head, head34, hairMass, figure, FIG_POSES, skinTone, SKIN_TONES };
+module.exports = { ART, sp, tube, cloth, hand, hand3, cuff, head, head34, hairMass, figure, FIG_POSES, skinTone, SKIN_TONES };

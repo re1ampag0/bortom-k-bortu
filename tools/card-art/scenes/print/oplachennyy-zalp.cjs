@@ -176,7 +176,7 @@ function hand(u, L) {
   const tk = at(.41, TICKS[TICKS.length - 1]), nib = [tk[0] + 2.7, tk[1] - 3.3];   // the end of the newest tick's stroke
   const qa = -58 * Math.PI / 180, qd = [Math.cos(qa), Math.sin(qa)];                   // the quill's axis: from the nib up and right
   const pinch = [nib[0] + qd[0] * 4.4, nib[1] + qd[1] * 4.4];                          // where the thumb and the index hold it
-  const opts = { a, s, m: 1, roll: 50, pitch: 0, pose: 'pinch', thumbFlex: [40, 30, 22], thumbSpread: -12, tone: SKIN, light: [-.7, -.7], sw: .32 };
+  const opts = { a, s, m: 1, roll: 50, pitch: 0, pose: 'pinch', pinchAt: [7.6, -1, -2.6], thumbFlex: [40, 30, 22], thumbSpread: -12, tone: SKIN, light: [-.7, -.7], sw: .32 };
   // place the wrist so the pinch (local 7.6, -1, -2.6: between the index tip and the thumb) falls on the quill
   const h0 = H.hand3(u, { ...opts, at: [0, 0] }), p0 = h0.P(7.6, -1, -2.6), wr = [pinch[0] - p0[0], pinch[1] - p0[1]];
   const hd = H.hand3(u, { ...opts, at: wr });
