@@ -154,6 +154,11 @@ export class Room {
     this.hooks.changed(this);
   }
 
+  /** The seat of a ship code from a client; undefined for anything else («__proto__» is not a seat). */
+  private seat(code: unknown): SeatState | undefined {
+    return typeof code === 'string' && Object.hasOwn(this.seats, code) ? this.seats[code] : undefined;
+  }
+
   // ——— What a player sees ———
 
   seatsOf(playerId: string): Seat[] {
@@ -231,7 +236,7 @@ export class Room {
     switch (msg.t) {
       case 'sit': {
         if (!lobby) return 'Партия уже началась: можно только смотреть';
-        const seat = this.seats[msg.seat];
+        const seat = this.seat(msg.seat);
         if (!seat) return 'Нет такого корабля';
         if (seat.player === playerId) return null;
         if (seat.player || seat.bot) return 'Место занято';
@@ -242,7 +247,7 @@ export class Room {
       }
       case 'stand': {
         if (!lobby) return 'Партия уже началась';
-        const seat = this.seats[msg.seat];
+        const seat = this.seat(msg.seat);
         if (!seat || seat.player !== playerId) return 'Это не ваше место';
         seat.player = null;
         break;
@@ -250,7 +255,7 @@ export class Room {
       case 'bot': {
         if (!lobby) return 'Партия уже началась';
         if (!creator) return 'Ботов сажает создатель комнаты';
-        const seat = this.seats[msg.seat];
+        const seat = this.seat(msg.seat);
         if (!seat) return 'Нет такого корабля';
         if (msg.on && seat.player) return 'Место занято';
         seat.bot = msg.on;
@@ -424,7 +429,7 @@ export class Room {
   /** «Заменить ботом» a player who left; the creator decides, or anybody seated when the creator left too. */
   private replace(playerId: string, seat: Seat): string | null {
     if (this.phase !== 'game' || !this.table) return 'Заменить ботом можно во время партии';
-    const x = this.seats[seat];
+    const x = this.seat(seat);
     if (!x || !x.player || x.bot) return 'На этом месте нет игрока';
     const owner = this.players.get(x.player);
     if (x.player === playerId) return 'Себя заменить нельзя';

@@ -960,3 +960,16 @@ describe('bug hunt: a room where the Pirates are bots', () => {
     expect(vera.game!.actions).toBeGreaterThan(0);
   });
 });
+
+describe('bug hunt: odd messages of a client', () => {
+  it('№4: a seat «__proto__» is refused and writes nothing into every object of the server', async () => {
+    const { srv } = await server();
+    const c = await enter(srv, 'Оля');
+    for (const t of ['sit', 'stand', 'bot'] as const) c.send({ t, seat: '__proto__', on: true } as ClientMsg);
+    c.send({ t: 'sit', seat: 'constructor' });
+    await c.until(() => c.errors.length >= 4, 'отказы');
+    expect(({} as Record<string, unknown>).player).toBeUndefined();
+    expect(({} as Record<string, unknown>).bot).toBeUndefined();
+    expect(c.errors.every((e) => e === 'Нет такого корабля' || e === 'Это не ваше место')).toBe(true);
+  });
+});
