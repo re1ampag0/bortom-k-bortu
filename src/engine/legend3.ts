@@ -24,8 +24,8 @@ import type { GameData, Side } from './types';
 
 /** Numbers of the variants, [weak, full] where two; scripts/sim-rules2.ts may override them (`--l3 key=value,…`). */
 export const L3_NUMBERS: Record<string, number> = {
-  barrelWeak: 2, // «Пороховая бочка»: cards the team may give, weak / full
-  barrelFull: 3,
+  barrelWeak: 1, // «Пороховая бочка»: cards the team may give, weak / full
+  barrelFull: 2,
   reserveWeak: 2, // «Резерв флота»: cards under the Legend
   reserveFull: 4,
   wagerBonus: 1, // «Всё или ничего»: +n to both Pirates' Volleys at the named ship
@@ -34,19 +34,22 @@ export const L3_NUMBERS: Record<string, number> = {
   wagerGift: 2, // charges the Company gets if it does not sink
   ranksFull: 1, // «Сомкнуть строй» full: −n to each Volley; a lone ship: −1 / −2
   hookWeak: 1, // «Абордажный крюк»: the ally's Volley at the hooked enemy
-  hookFull: 2,
+  hookFull: 1,
   hookBack: 1, // the hooked enemy at the hooking ship until the Pirates' next turn
   lineDiag: 1, // «Линия баталии» weak: the Pirates' diagonal penalty is this much bigger
-  fireWeak: 2, // «Брандер»: Fires; full also Hull damage
-  fireFull: 3,
-  fireHull: 2,
+  fireWeak: 1, // «Брандер»: Fires; full also Hull damage
+  fireFull: 2,
+  fireHull: 1,
   frigateWeak: 3, // «Фрегат Компании»: its Hull
   frigateFull: 5,
   treasuryWeak: 3, // «Индевор»: Powder; full also +1 card play to each ship
-  repairWeak: 2, // «Голландец»: Hull repaired on each ship
-  repairFull: 3,
+  repairWeak: 1, // «Голландец»: Hull repaired on each ship; full also Crew
+  repairCrew: 1,
   ambushWeak: 2, // «Ложный флаг» weak: −n to the first big Company Volley
-  crossFull: 1, // «Встречный огонь» full: +n to the shot back
+  crossWeak: 1, // «Встречный огонь»: the shot back is Guns − crossWeak in the weak version, Guns + crossFull in the full one
+  crossFull: 1,
+  relayFull: 2, // «Свистать всех наверх» full: the extra Volley +n and no Reactions
+  flagshipFull: 1, // «Флагман ведёт» full: +n more
 };
 
 export function l3n(s: GameState, key: string): number {
@@ -162,7 +165,8 @@ export function legend3(ctx: Ctx, seat: string, full: boolean, target?: string, 
     case 'hook': {
       t.hook = { target: target!, ship: ally ? seat : '', n: max('hookWeak', 'hookFull') };
       if (!s.turn.noReact.includes(target!)) s.turn.noReact.push(target!);
-      st.hookBack = { from: target!, to: seat };
+      // The weak version is the risky one: the hooked enemy hits back +1 at the hooking ship until the Pirates' turn.
+      if (!full) st.hookBack = { from: target!, to: seat };
       break;
     }
     case 'line':
@@ -192,16 +196,16 @@ export function legend3(ctx: Ctx, seat: string, full: boolean, target?: string, 
       s.turn.volleys[seat] = shipData(data, seat).volleysPerTurn;
       if (ally) {
         s.turn.volleys[ally.code] = (s.turn.volleys[ally.code] ?? 0) - 1;
-        if (full) s.turn.boost = { ship: ally.code, n: 1 };
+        if (full) s.turn.boost = { ship: ally.code, n: l3n(s, 'relayFull') };
       } else {
         s.turn.volleys[seat] -= 1;
-        if (full) s.turn.boost = { ship: seat, n: 1 };
+        if (full) s.turn.boost = { ship: seat, n: l3n(s, 'relayFull') };
       }
       break;
     case 'flagship':
       if (ally) {
         s.turn.volleys[seat] = shipData(data, seat).volleysPerTurn;
-        t.relay = { ship: ally.code, n: ship.tracks.guns + (full ? 1 : 0), noReact: full };
+        t.relay = { ship: ally.code, n: ship.tracks.guns + (full ? l3n(s, 'flagshipFull') : 0), noReact: full };
       } else t.relay = { ship: seat, n: 1, noReact: full };
       break;
   }
@@ -226,8 +230,11 @@ function byShip(ctx: Ctx, ship: ShipState, full: boolean): void {
       addPowder(ctx, ship.side, l3n(s, 'treasuryWeak'), 'card');
       if (full) for (const x of aliveShips(s, ship.side)) s.turn.limit[x.code] = (s.turn.limit[x.code] ?? 0) + 1;
       return;
-    case 'Г': // «Призрачная команда»: each ship repairs Hull; full — more, and a Soul.
-      for (const x of aliveShips(s, ship.side)) restore(ctx, x.code, 'hull', l3n(s, full ? 'repairFull' : 'repairWeak'));
+    case 'Г': // «Призрачная команда»: each ship repairs Hull; full — and Crew, and a Soul.
+      for (const x of aliveShips(s, ship.side)) {
+        restore(ctx, x.code, 'hull', l3n(s, 'repairWeak'));
+        if (full) restore(ctx, x.code, 'crew', l3n(s, 'repairCrew'));
+      }
       if (full) ship.souls = Math.min(shipData(data, ship.code).souls ?? 0, ship.souls + 1);
       return;
   }
@@ -332,7 +339,7 @@ export function l3Declare(ctx: Ctx, v: VolleyState, damage: number): Step[] {
   }
   s.r2!.l3!.trap = undefined;
   if (!answer || answer.tracks.guns <= 0 || answer.parley) return [];
-  const n = answer.tracks.guns + (trap.full ? l3n(s, 'crossFull') : 0);
+  const n = Math.max(0, answer.tracks.guns + (trap.full ? l3n(s, 'crossFull') : -l3n(s, 'crossWeak')));
   ctx.events.push({ type: 'legend3fx', side: trap.side, what: 'crossfire', n });
   return [{ k: 'damage', ship: shooter.code, track: shipData(data, answer.code).defaultTrack, n, src: answer.code }, { k: 'volleyPaid' }];
 }

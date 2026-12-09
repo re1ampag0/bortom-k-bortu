@@ -130,7 +130,7 @@ export function* legend3Bot(bot: TurnBot, act: Act, when: 'before' | 'end'): Gen
           yield* act({ type: 'legend3', seat: pearl.code, full });
           return;
         }
-        if (revenge && full) {
+        if (revenge && (full || sh.length === 2)) {
           yield* act({ type: 'legend3', seat: revenge.code, full });
           return;
         }
