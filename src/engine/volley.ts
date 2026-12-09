@@ -23,7 +23,7 @@ import {
 } from './state';
 import { discard, findCard, payCardCost, requireSeat, useCardPlay } from './turn';
 import { gainGlory, swordBlockCheck } from './rules2';
-import { l3Aim, l3Declare, l3Fire, l3Hit, l3TargetRefusal } from './legend3';
+import { l3AfterVolley, l3Aim, l3Declare, l3Fire, l3Hit, l3TargetRefusal } from './legend3';
 import type { Fx } from './types';
 
 export interface VolleyOrder {
@@ -362,6 +362,8 @@ export function volleyStep(ctx: Ctx, step: Step): void {
         aim(ctx, v, next);
         pushSteps(s, ...VOLLEY_STEPS);
       } else {
+        // Window «Легенда 4»: «Удар из глубины» surfaces after a Pirate Volley (bot games only).
+        if (s.redesign?.legend3) l3AfterVolley(ctx, v);
         s.volley = null;
       }
       return;

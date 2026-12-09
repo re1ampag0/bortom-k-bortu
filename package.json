@@ -22,7 +22,8 @@
     "card-art": "node tools/card-art/export.mjs",
     "sim:redesign": "vite-node scripts/sim-redesign.ts --",
     "sim:rules2": "vite-node scripts/sim-rules2.ts --",
-    "sim:smart": "vite-node scripts/smart-bots.ts --"
+    "sim:smart": "vite-node scripts/smart-bots.ts --",
+    "sim:impact": "vite-node scripts/legend-impact.ts --"
   },
   "dependencies": {
     "@fontsource/alegreya": "^5.3.0",

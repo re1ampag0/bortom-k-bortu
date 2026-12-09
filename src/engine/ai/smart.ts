@@ -154,6 +154,7 @@ function legendPlans(state: GameState, data: GameData, side: Side): { label: str
           for (const n of [...new Set([1, Math.ceil(max / 2), max])]) L(` резерв ${n}`, { cards: cheapest(bot, n) });
           break;
         }
+        case 'ransom':
         case 'wager':
           for (const e of enemies) L(` → ${SHORT[e.code]}`, { target: e.code });
           break;
@@ -165,6 +166,13 @@ function legendPlans(state: GameState, data: GameData, side: Side): { label: str
           break;
         case 'frigate':
           for (const y of bot.alive(side)) L(` фрегат у ${SHORT[y.code]}`, { target: y.code });
+          break;
+        case 'deal':
+          for (const e of enemies) L(` → ${SHORT[e.code]}`, { target: e.code, n: l3n(state, full ? 'dealFull' : 'dealWeak') });
+          break;
+        case 'ambush':
+          if (l3n(state, 'ambushTokens')) for (const y of bot.alive(side)) L(` флаг у ${SHORT[y.code]}`, { target: y.code });
+          else L('');
           break;
         case 'boarding': {
           // Every player of the team puts 0 or all it may of its cheapest cards in the fist.

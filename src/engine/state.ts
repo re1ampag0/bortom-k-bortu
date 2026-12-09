@@ -105,9 +105,9 @@ export interface Redesign {
   legend3?: { p: L3Pirates; c: L3Company; n?: Record<string, number> };
 }
 /** Runs 3, item A: the Pirates' team Legends of the variants (docs/rules-2/legend-ideas.md). */
-export type L3Pirates = 'barrel' | 'wager' | 'hook' | 'fireship' | 'byShip' | 'ambush' | 'relay' | 'boarding';
+export type L3Pirates = 'barrel' | 'wager' | 'hook' | 'fireship' | 'byShip' | 'ambush' | 'relay' | 'boarding' | 'ransom';
 /** Runs 3, item A: the Company's team Legends of the variants. */
-export type L3Company = 'reserve' | 'ranks' | 'line' | 'frigate' | 'byShip' | 'crossfire' | 'flagship' | 'flagfire';
+export type L3Company = 'reserve' | 'ranks' | 'line' | 'frigate' | 'byShip' | 'crossfire' | 'flagship' | 'flagfire' | 'deal' | 'depth' | 'smoke';
 /** Runs 3, item A: what the team Legends of the variants leave on the table beyond the turn. */
 export interface L3State {
   /** «Резерв флота»: cards under the Legend, −1 each to a Volley at the Company, until its next turn. */
@@ -119,20 +119,34 @@ export interface L3State {
   /** «Фрегат Компании»: a third ship next to `ship` takes the Volleys at it until its Hull is gone. */
   frigate?: { ship: string; hull: number };
   /** «Засада» / «Встречный огонь»: armed until the team's next turn. */
-  trap?: { side: Side; full: boolean };
+  trap?: { side: Side; full: boolean; flag?: string; uses?: number };
   /** «Абордажный крюк»: the hooked enemy hits back +1 at the hooking ship until the Pirates' next turn. */
   hookBack?: { from: string; to: string };
   /** «Флагман принимает огонь»: until the Company's next turn the Pirates' Volleys may target only this ship, −n. */
   flag?: { ship: string; n: number };
   /** Tuning: the barrel's Volley allows Reactions (the boost alone). */
   barrelReact?: string;
+  /** «Удар из глубины»: the ship under water may surface once in the Pirates' turn and fire at the shooter (+n). */
+  depth?: { ship: string; n: number; round: number };
+  /** «Дымовая завеса»: the Pirates' Volleys at the Company go to a hidden place (weak: the first one only). */
+  smoke?: { full: boolean; used?: boolean };
+  /** «Абордажный крюк» 2: the hooking ship plays no Reactions until the Pirates' next turn. */
+  hookRisk?: string;
+  /** «Всё или ничего» 2: the side gets no charge at the start of its next turn (the lost wager). */
+  skipCharge?: Side;
+  /** «Флагман принимает огонь» 2: the round of the last flagship (not two Company turns in a row). */
+  flagRound?: number;
+  /** Window «Легенда 4»: how many times each side played its team Legend (scripts/legend-impact.ts). */
+  played?: Record<string, number>;
 }
 /** Runs 3, item A: the team Legends of the variants that last this turn only. */
 export interface L3Turn {
   /** «Всё или ничего»: the named enemy and the version. */
-  wager?: { target: string; full: boolean };
+  wager?: { target: string; full: boolean; used?: boolean; stake?: number };
+  /** «Выкуп по Кодексу»: the named Company ship paid (no Pirate Volleys at it) or chose the fight (no Reactions). */
+  ransom?: { target: string; paid: boolean; full: boolean };
   /** «Абордажный крюк»: the hooked enemy, the hooking ship (empty: any) and the bonus of the other Volleys at it. */
-  hook?: { target: string; ship: string; n: number };
+  hook?: { target: string; ship: string; n: number; first?: boolean; used?: boolean; plusUsed?: boolean };
   /** «Флагман ведёт»: the next Volley of `ship` gets +n, no diagonal penalty (and no Reactions in full). */
   relay?: { ship: string; n: number; noReact: boolean; used?: boolean };
   /** «Греческий огонь»: every Volley of the team sets 1 Fire. */
@@ -530,7 +544,7 @@ export type Action =
    * Runs 3, item A (bot games only): a variant of the team Legend played by the seat's ship; `target` — the enemy or own
    * ship it names, `cards` — the cards the team gives for it (from the hands of its ships).
    */
-  | { type: 'legend3'; seat: string; full: boolean; target?: string; cards?: string[] }
+  | { type: 'legend3'; seat: string; full: boolean; target?: string; cards?: string[]; n?: number }
   | { type: 'extinguish'; seat: string; card: string }
   | { type: 'dive'; ship: string }
   | { type: 'sword'; ship: string }

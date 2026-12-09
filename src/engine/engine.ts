@@ -111,7 +111,7 @@ export function applyAction(
       spot(ctx, action.ship, action.target);
       break;
     case 'legend3':
-      legend3(ctx, action.seat, action.full, action.target, action.cards);
+      legend3(ctx, action.seat, action.full, action.target, action.cards, action.n);
       break;
     case 'legend2':
       legend2(ctx, action.seat, action.full);

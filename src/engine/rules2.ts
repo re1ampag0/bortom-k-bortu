@@ -43,7 +43,9 @@ export function startTurn2(ctx: Ctx, side: Side): void {
   if (r2?.holding) r2.holding = r2.holding.filter((x) => getShip(ctx.s, x).side !== side);
   if (r2?.swordTired && getShip(ctx.s, r2.swordTired).side === side) r2.swordTired = null;
   // Runs 2, «Командная Легенда»: +1 charge; the Company's shield lasts until its next turn.
-  if (ctx.s.redesign?.legend2) addCharge(ctx.s, side);
+  // Window «Легенда 4»: a lost «Всё или ничего» 2 costs the next charge.
+  if (r2?.l3?.skipCharge === side) r2.l3.skipCharge = undefined;
+  else if (ctx.s.redesign?.legend2) addCharge(ctx.s, side);
   if (r2?.shield?.side === side) r2.shield = null;
   if (ctx.s.redesign?.legend3) l3StartTurn(ctx.s, side);
 }

@@ -45,6 +45,8 @@ export function dive(ctx: Ctx, code: string): void {
   if (ship.lastDive === s.round - 1) throw new RuleError(`${name} не уходит под воду два своих хода подряд`);
   // Runs 3, item A: «Флагман принимает огонь» (bot games only).
   if (s.r2?.l3?.flag?.ship === code) throw new RuleError(`${name} принял огонь на себя и не уходит под воду`);
+  // Window «Легенда 4»: «Удар из глубины» — the ally does not dive in the same turn.
+  if (s.r2?.l3?.depth?.round === s.round && s.r2.l3.depth.ship !== code) throw new RuleError('Союзник уже под водой');
   ship.submerged = true;
   ship.fires = 0;
   ship.lastDive = s.round;
