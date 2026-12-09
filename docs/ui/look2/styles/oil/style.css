@@ -57,7 +57,7 @@
 .look-oil .btn small { color: #c8b48a; font-family: 'Alegreya Sans'; }
 .look-oil .card { background: linear-gradient(#f2e6cc, #dcc8a0); color: #2b1808; box-shadow: 0 0 0 1px #2b1808, 0 0 0 3px #d8b25a, 0 0 0 4px #2b1808, 0 6px 12px #000c; border-radius: 1px; }
 .look-oil .card-frame { margin: 3px 3px 0; box-shadow: 0 0 0 1px #2b1808, 0 0 0 2px #e8c870; }
-.look-oil .card-art { height: 43px; filter: sepia(.25) contrast(1.05); }
+.look-oil .card-art { filter: sepia(.25) contrast(1.05); }
 .look-oil .card-type { color: var(--ty); } .look-oil .card--order { --ty: #7a5a18; } .look-oil .card--charge { --ty: #8e2a20; } .look-oil .card--reaction { --ty: #2e5a7a; } .look-oil .card--repair { --ty: #3a6a2a; }
 .look-oil .card-name { font-size: 13.5px; line-height: 1; } .look-oil .card-big { color: #4a3420; }
 .look-oil .card-cost { background: var(--gold); color: #2b1808; border-radius: 10px; padding: 1px 5px 1px 2px; box-shadow: 0 0 0 1px #2b1808; }

@@ -159,7 +159,7 @@ h1, h2, p, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: none; }
 .hand { grid-area: hand; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; padding: 8px 0 4px; }
 .card { position: relative; display: grid; grid-template-rows: 46px auto; min-width: 0; height: 124px; overflow: hidden; }
 .card-frame { position: relative; overflow: hidden; }
-.card-art { width: 100%; height: 46px; object-fit: cover; display: block; }
+.card-art { width: 100%; height: 100%; object-fit: cover; display: block; }
 .card-body { display: grid; align-content: start; gap: 2px; padding: 4px 5px; min-width: 0; }
 .card-type { font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; }
 .card-name { font-size: 12.5px; line-height: 1.05; hyphens: auto; overflow-wrap: anywhere; }
@@ -292,7 +292,7 @@ h1, h2, p, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: none; }
   .ro-text { font-size: 16px; }
   .hand { grid-template-columns: repeat(5, 152px); gap: 14px; padding: 12px 0 18px; align-content: end; }
   .card { height: 192px; grid-template-rows: 90px auto; }
-  .card-art { height: 90px; }
+  .card-art { height: 100%; }
   .card-type { font-size: 11px; } .card-name { font-size: 17px; } .card-big { font-size: 14px; }
   .card-body { padding: 8px 10px; gap: 4px; }
   .card-cost { font-size: 16px; top: 6px; right: 6px; } .card-cost .ic { width: 19px; height: 19px; }

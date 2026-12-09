@@ -71,7 +71,7 @@
 
 .look-poster .card { background: var(--paper); box-shadow: 0 0 0 2px var(--ink), 3px 3px 0 2px var(--ink); }
 .look-poster .card-frame { border-bottom: 4px solid var(--ty); }
-.look-poster .card-art { filter: sepia(.35) contrast(1.1) saturate(.85); height: 42px; }
+.look-poster .card-art { filter: sepia(.35) contrast(1.1) saturate(.85); }
 .look-poster .card--order { --ty: #e0a040; } .look-poster .card--charge { --ty: #d9472b; } .look-poster .card--reaction { --ty: #3a6ea5; } .look-poster .card--repair { --ty: #2f6f73; }
 .look-poster .card-type { color: var(--ty); filter: brightness(.8); font-size: 9.5px; }
 .look-poster .card-name { font-weight: 700; font-size: 12.5px; text-transform: uppercase; letter-spacing: .02em; line-height: 1.05; }

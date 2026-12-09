@@ -75,6 +75,14 @@
     const K = Math.min(1.25, Math.max(.7, from.w / 180));
     const src = [-.18, 0, .18].map(f => ({ x: from.cx + f * from.w, y: from.y + from.h * .7 })), dst = [-.16, .04, .2].map(f => ({ x: to.cx + f * to.w, y: to.y + to.h * .72 }));
     const ang = Math.atan2(dst[1].y - src[1].y, dst[1].x - src[1].x) * 180 / Math.PI;
+    if (S.course) { // optional: the course plotted from the shooter to the target (a static dashed line that appears and fades)
+      const a = src[1], c = dst[1], x0 = Math.min(a.x, c.x) - 10, y0 = Math.min(a.y, c.y) - 10, w = Math.abs(c.x - a.x) + 20, h = Math.abs(c.y - a.y) + 20;
+      const d = document.createElement('div'); d.className = 'fx-st fx-course'; d.style.cssText = `left:${R(x0)}px;top:${R(y0)}px;width:${R(w)}px;height:${R(h)}px`;
+      d.innerHTML = `<svg width="${R(w)}" height="${R(h)}" viewBox="${R(x0)} ${R(y0)} ${R(w)} ${R(h)}">${S.course(a, c)}</svg>`; layer.appendChild(d);
+      anim(d, [{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 1, offset: .7 }, { opacity: 0 }], 1500, 0, 'linear');
+    }
+    if (S.reticle) { const rt = st(S.reticle, to.w * .62, to.w * .62, to.cx, to.y + to.h * .62, 'fx-reticle'); layer.appendChild(rt);
+      anim(rt, [{ opacity: 0, transform: 'scale(1.12) rotate(-30deg)' }, { opacity: 1, transform: 'scale(1) rotate(0)', offset: .3 }, { opacity: 1, transform: 'scale(1) rotate(8deg)', offset: .75 }, { opacity: 0, transform: 'scale(.95) rotate(12deg)' }], 1400, 0, 'cubic-bezier(.2,.8,.3,1)'); }
     // the shooter lifts a little and its deck glows
     const fs = ship('pearl').querySelector('.ship-stage'); fs.dataset.fxTouched = 1;
     anim(fs, [{ transform: 'translateY(0)' }, { transform: 'translateY(-4px)', offset: .3 }, { transform: 'translateY(0)' }], 900, 0);
@@ -150,7 +158,8 @@
     anim(ban.querySelector('.fx-glint'), [{ transform: 'translateX(-120%) skewX(-20deg)', opacity: 0 }, { opacity: 1, offset: .2 }, { transform: 'translateX(520%) skewX(-20deg)', opacity: 0 }], 900, 1100, 'ease-in-out');
     // the Armada: a line of small Company ships crosses the horizon, balls rain on both Pirate ships
     const t1 = 3200, src = window.LOOKKIT.shipSrc('endeavour', false);
-    for (let i = 0; i < 5; i++) { const im = document.createElement('img'); im.src = src; im.className = 'fx-st fx-armada'; const w = 86 * K; im.style.cssText = `left:${R(-w)}px;top:${R(H * .17 - w * .3 + (i % 2) * 10)}px;width:${R(w)}px`; layer.appendChild(im);
+    const eb = box(ship('endeavour').querySelector('.ship-stage')), mb = box(ship('pearl').querySelector('.ship-stage')), lane = (eb.y + eb.h + mb.y) / 2;
+    for (let i = 0; i < 5; i++) { const im = document.createElement('img'); im.src = src; im.className = 'fx-st fx-armada'; const w = 96 * K; im.style.cssText = `left:${R(-w)}px;top:${R(lane - w * .45 + (i % 2) * 12 * K)}px;width:${R(w)}px`; layer.appendChild(im);
       anim(im, [{ opacity: 0, transform: 'translateX(0)' }, { opacity: 1, transform: `translateX(${R(W * .2)}px)`, offset: .2 }, { opacity: 1, transform: `translateX(${R(W * .9)}px)`, offset: .8 }, { opacity: 0, transform: `translateX(${R(W + w)}px)` }], 2600, t1 + i * 160, 'linear'); }
     ships.forEach(({ k, b, h }, si) => {
       for (let j = 0; j < 3; j++) { const at = t1 + 500 + si * 200 + j * 160, x = b.cx + (j - 1) * b.w * .2, y = b.y + b.h * .7;

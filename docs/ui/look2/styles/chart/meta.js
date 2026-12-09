@@ -32,3 +32,19 @@
     decorFront: ''
   };
 })();
+// the animation skin of «Лоция»: the course plotted in vermilion, a brass bearing ring on the target, a compass rose
+// instead of rays for a Legend, an enamel-and-brass seal; fire and blasts as in the reference, smoke lit warm.
+(function () {
+  const rose = (() => { let o = '<circle r="44" fill="none" stroke="#e2c486" stroke-width="1.2" opacity=".9"/><circle r="38" fill="none" stroke="#e2c486" stroke-width=".5"/>';
+    for (let i = 0; i < 72; i++) { const a = i * Math.PI / 36, l = i % 9 ? 2 : 5; o += `<path d="M${(Math.cos(a) * 44).toFixed(1)} ${(Math.sin(a) * 44).toFixed(1)}L${(Math.cos(a) * (44 - l)).toFixed(1)} ${(Math.sin(a) * (44 - l)).toFixed(1)}" stroke="#e2c486" stroke-width=".6"/>`; }
+    for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8 - Math.PI / 2, L = i % 4 === 0 ? 50 : i % 2 ? 26 : 36, w = i % 4 === 0 ? 5 : 3, x = Math.cos(a), y = Math.sin(a);
+      o += `<path d="M0 0L${(-y * w).toFixed(1)} ${(x * w).toFixed(1)}L${(x * L).toFixed(1)} ${(y * L).toFixed(1)}Z" fill="#f6e2a4" opacity=".9"/><path d="M0 0L${(y * w).toFixed(1)} ${(-x * w).toFixed(1)}L${(x * L).toFixed(1)} ${(y * L).toFixed(1)}Z" fill="#8a6220" opacity=".9"/>`; }
+    return o + '<circle r="4" fill="#c8452c" stroke="#f6e2a4" stroke-width="1"/>'; })();
+  window.LOOK.anim = {
+    course: (a, c) => `<path d="M${a.x} ${a.y}L${c.x} ${c.y}" stroke="#e05a3a" stroke-width="2.4" stroke-dasharray="7 6" stroke-linecap="round"/><circle cx="${a.x}" cy="${a.y}" r="5" fill="none" stroke="#e05a3a" stroke-width="2"/>`,
+    reticle: '<circle r="46" fill="none" stroke="#f0c870" stroke-width="1.6"/><circle r="40" fill="none" stroke="#f0c870" stroke-width=".7" stroke-dasharray="2 3"/>' + [0, 90, 180, 270].map(a => `<path d="M0 -46V-34" stroke="#f0c870" stroke-width="2.4" transform="rotate(${a})"/>`).join('') + '<path d="M-6 0H6M0 -6V6" stroke="#e05a3a" stroke-width="1.6"/>',
+    smokeDark: '<defs><radialGradient id="cSD" cx=".4" cy=".35" r=".62"><stop offset="0" stop-color="#c8c0b0"/><stop offset=".5" stop-color="#8a8a80" stop-opacity=".8"/><stop offset="1" stop-color="#4a5450" stop-opacity="0"/></radialGradient></defs><circle r="48" fill="url(#cSD)"/>',
+    rays: rose,
+    seal: '<defs><radialGradient id="cSe" cx=".38" cy=".32"><stop offset="0" stop-color="#f6e2a4"/><stop offset=".5" stop-color="#c9a24a"/><stop offset="1" stop-color="#6a4a14"/></radialGradient><radialGradient id="cEn" cx=".4" cy=".35"><stop offset="0" stop-color="#6fb4d8"/><stop offset="1" stop-color="#1e4a62"/></radialGradient></defs><circle r="46" fill="url(#cSe)" stroke="#3a2a0c" stroke-width="2"/><circle r="34" fill="url(#cEn)" stroke="#3a2a0c" stroke-width="2"/>' + Array.from({ length: 24 }, (_, i) => `<path d="M0 -44V-38" stroke="#5a3f12" stroke-width="1.4" transform="rotate(${i * 15})"/>`).join('') + '<path d="M0 -22L5 -5L22 0L5 5L0 22L-5 5L-22 0L-5 -5Z" fill="#f6e2a4" stroke="#3a2a0c" stroke-width="1"/>'
+  };
+})();

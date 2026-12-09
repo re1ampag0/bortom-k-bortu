@@ -70,7 +70,7 @@
 
 .look-tropic .card { border-radius: 12px; background: var(--white); box-shadow: 0 0 0 2.5px var(--navy), 0 4px 0 2.5px var(--navy); overflow: visible; }
 .look-tropic .card-frame { margin: 3px 3px 0; border-radius: 9px; box-shadow: 0 0 0 2px var(--ty); }
-.look-tropic .card-art { height: 43px; }
+
 .look-tropic .card--order { --ty: #ffb02e; } .look-tropic .card--charge { --ty: #ff5a4e; } .look-tropic .card--reaction { --ty: #2f7de1; } .look-tropic .card--repair { --ty: #3fcf6a; }
 .look-tropic .card-type { color: var(--navy); background: var(--ty); border-radius: 6px; padding: 1px 4px; justify-self: start; font-size: 8.5px; }
 .look-tropic .card--reaction .card-type, .look-tropic .card--charge .card-type { color: #fff; }

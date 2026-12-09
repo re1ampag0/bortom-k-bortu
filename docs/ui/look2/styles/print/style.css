@@ -60,7 +60,7 @@
 .look-print .btn small { color: #6a4a2a; font-family: 'Alegreya'; letter-spacing: 0; }
 .look-print .card { background: var(--parch); box-shadow: var(--sheet), 0 0 0 1px var(--ink); border-radius: 3px; }
 .look-print .card-frame { margin: 3px 3px 0; box-shadow: 0 0 0 1px var(--ink); }
-.look-print .card-art { height: 43px; filter: sepia(.4) contrast(1.05); }
+.look-print .card-art { filter: sepia(.4) contrast(1.05); }
 .look-print .card-type { color: var(--ty); font-size: 9.5px; } .look-print .card--order { --ty: #7a5a18; } .look-print .card--charge { --ty: #a8321e; } .look-print .card--reaction { --ty: #2c4f7a; } .look-print .card--repair { --ty: #3a6a2a; }
 .look-print .card-name { font-family: 'Old Standard TT'; font-weight: 700; font-size: 12px; } .look-print .card-big { color: #5a3a1a; font-style: italic; }
 .look-print .card-cost { background: var(--brass); border-radius: 50%; padding: 2px 4px 2px 1px; box-shadow: 0 0 0 1px #5a3a10; font-family: 'Old Standard TT'; font-weight: 700; }
