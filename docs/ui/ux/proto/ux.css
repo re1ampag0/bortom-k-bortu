@@ -240,3 +240,70 @@ button{font:inherit;color:inherit}
   .ship{cursor:grab}.card{cursor:grab}
 }
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}}
+
+/* ===== round 2: compact tiles with icons, regroup button, target strip near the thumb ===== */
+.ic{width:15px;height:15px;flex:0 0 auto;vertical-align:-3px;color:currentColor}
+.top .dot{width:18px;height:18px;border-radius:50%;border:1.5px solid #aaa;font-size:10px;line-height:15px;text-align:center;color:#888}
+.top .dot.done{background:#bbb;border-color:#bbb;color:#fff}
+.row.enemy{height:118px}
+.row.ours{height:150px}
+.ship{padding:5px 7px}
+.ship .hd{display:flex;align-items:center;gap:5px;font-size:14px;white-space:nowrap;overflow:hidden}
+.ship .hd b{overflow:hidden;text-overflow:ellipsis}
+.ship .sil{width:34px;height:22px;object-fit:contain;flex:0 0 auto;filter:grayscale(1)}
+.ship .role{font-size:10px;font-weight:700;padding:0 5px;border-radius:7px;background:#ddd;color:#333}
+.ship.me .role{background:var(--ink);color:#fff}
+.ship .hullrow{display:flex;align-items:center;gap:3px;margin-top:3px;font-size:11px;color:var(--muted)}
+.ship .hullrow .hv{font-size:22px;line-height:1;color:var(--ink)}
+.ship .hbar{flex:1;height:6px;border-radius:3px;background:#e4e4e4;overflow:hidden;margin-left:4px}
+.ship .hbar i{display:block;height:100%;background:#555;transform-origin:left}
+.ship .minis{display:flex;gap:4px;margin-top:3px}
+.ship .mi{flex:1;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:2px;align-items:center;font-size:9.5px;color:var(--muted);line-height:1.05}
+.ship .mi .ic{grid-row:1}
+.ship .mi b{font-size:15px;color:var(--ink)}
+.ship .mi small{grid-column:1/3;font-size:9px}
+.ship .mi.low b{color:var(--bad)}
+.ship .badges{display:flex;flex-wrap:wrap;gap:3px;margin-top:3px}
+.bd{display:inline-flex;align-items:center;gap:2px;font-size:11px;padding:0 5px;height:20px;border:1px solid #aaa;border-radius:10px;background:#fff;white-space:nowrap}
+.bd .ic{width:13px;height:13px}
+.bd.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.bd.fire{color:#9b3b1d;border-color:#c08a76}
+.ship.foe .badges .bd:first-child{margin-left:0}
+.ship .status .ic{width:12px;height:12px;margin-right:2px}
+.row.enemy .ship .status{bottom:3px}
+.swapbtn{position:absolute;left:50%;top:50%;width:58px;height:64px;margin:-32px 0 0 -29px;z-index:5;border-radius:14px;border:2px solid var(--ink);
+  background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;line-height:1.05;cursor:pointer;padding:2px}
+.swapbtn .ic{width:24px;height:24px}
+.swapbtn.done{border-color:#aaa;color:#777;border-style:dashed}
+.swapbtn:not(.can):not(.done){opacity:.55}
+.undo{display:none}
+/* strip above the hand: fixed height so the hand never jumps */
+.coach{height:62px;min-height:62px;overflow:hidden;display:flex;align-items:center;padding:4px 8px}
+.coach.calc{background:var(--ink);color:#fff;border-color:var(--ink);font-size:12.5px;display:block;padding:6px 10px}
+.coach.calc.bad{background:#6b6b6b}
+.coach .irrev{display:block;font-size:11px;opacity:.85;margin-top:2px}
+.coach.targets{padding:4px;background:#f2f2f2}
+.coach .tbs{display:flex;gap:6px;overflow-x:auto;width:100%;touch-action:pan-x;scrollbar-width:none}
+.coach .tb{flex:0 0 auto;min-width:96px;max-width:170px;height:52px;border-radius:10px;border:2px solid var(--ok);background:#fff;color:var(--ok);
+  display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:2px 8px;text-align:left;cursor:pointer;line-height:1.15}
+.coach .tb b{font-size:13px}
+.coach .tb small{font-size:10.5px;color:#456;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.coach .tb.no{border:1.5px dashed #aaa;color:#777;background:#f7f7f7}
+.coach .tb.no small{color:#777}
+/* bottom bar: salvo + ready */
+.salvo{position:absolute;left:0;top:0;bottom:0;width:calc(50% - 4px);border-radius:12px;border:2px solid var(--ink);background:#fff;font-weight:700;font-size:16px;
+  display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:opacity .15s}
+.salvo small{display:block;font-weight:500;font-size:11px;color:var(--muted)}
+.salvo .ic{width:22px;height:22px}
+.salvo.on{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.ready.half{left:calc(50% + 4px)}
+.dragmode .salvo{opacity:0;pointer-events:none}
+.selmode .zones{opacity:0;pointer-events:none}
+.selmode .ready,.selmode .salvo{opacity:1;pointer-events:auto}
+.teambar.ours.cand{outline:2.5px dashed var(--ok);background:var(--okbg)}
+.teambar.ours.cand.hot{outline-style:solid}
+
+.teambar.ours{height:44px}
+.teambar .left{display:flex;align-items:center;gap:6px}
+.swapbtn{position:static;width:auto;height:38px;margin:0;flex-direction:row;gap:4px;padding:0 10px;font-size:12px;border-radius:10px}
+.swapbtn .ic{width:20px;height:20px}
