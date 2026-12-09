@@ -64,7 +64,8 @@ export function targetKind(ops: Op[]): TargetKind {
 
 /** Enemy ships a card can hit or choose: afloat and not under water (14.8, Q14). */
 export function enemyTargets(s: GameState, ship: ShipState): ShipState[] {
-  return aliveShips(s, otherSide(ship.side)).filter((x) => !x.submerged);
+  // The window «Живучесть», «Последний бой» (bot games only): a burning ship is not chosen or hit.
+  return aliveShips(s, otherSide(ship.side)).filter((x) => !x.submerged && !x.burning);
 }
 
 /** The ship of the seat's ally, or null when it sank. For a captain it is the ship the captain is on. */
@@ -163,6 +164,7 @@ function chooseTarget(ctx: Ctx, ops: Op[], ship: ShipState, target: string | und
     const t = getShip(s, target);
     if (t.side === ship.side || t.sunk) throw new RuleError('Целью может быть только вражеский корабль на плаву');
     if (t.submerged) throw new RuleError('Корабль под водой нельзя выбрать целью');
+    if (t.burning) throw new RuleError('Этот корабль уже горит и тонет: его не выбирают целью');
     return target;
   }
   return null;
@@ -426,7 +428,7 @@ function endCard(ctx: Ctx, c: CardResolution): void {
 /** A target chosen when the card was played, if it can still be hit: afloat and not under water. */
 function liveTarget(s: GameState, code: string | null): ShipState | null {
   const t = code ? getShip(s, code) : null;
-  return t && !t.sunk && !t.submerged ? t : null;
+  return t && !t.sunk && !t.submerged && !t.burning ? t : null;
 }
 
 /** One operation of the card. A step deals damage at most once, so damage is queued as separate steps. */

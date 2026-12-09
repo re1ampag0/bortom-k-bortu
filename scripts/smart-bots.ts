@@ -14,6 +14,7 @@ import { SET_0912 } from '../src/engine/rules2';
 import { labSeeds } from '../src/engine/sim/lab';
 import type { L3Company, L3Pirates, Redesign } from '../src/engine/state';
 import type { Side } from '../src/engine/types';
+import { CONFIGS as SURVIVAL } from './survival-configs';
 
 const data = loadGameData(raw);
 const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
@@ -30,6 +31,12 @@ const PAIRS: Record<string, [L3Pirates, L3Company]> = {
 
 function config(name: string): { redesign?: Redesign; off: BotOff } {
   if (name === 'main') return { off: new Set() };
+  // The window «Живучесть»: «surv:<name>» of scripts/survival-configs.ts.
+  if (name.startsWith('surv:')) {
+    const c = SURVIVAL[name.slice(5)];
+    if (!c) throw new Error(`Нет конфигурации ${name}`);
+    return { redesign: c.redesign, off: new Set(c.off ?? []) };
+  }
   const off = new Set(['trick:regroup']);
   if (name === 'set') return { redesign: SET_0912, off };
   const [p, c] = PAIRS[name.slice(0, 2)] ?? [];
@@ -101,7 +108,7 @@ if (mode === 'match') {
   const p = pirates / n;
   const out = { config: cfgName, pirates: pSpec, company: cSpec, games: n, pirateWins: pirates, rounds: rounds / n, seconds: (Date.now() - started) / 1000, choices, legendRounds };
   console.log(`== ${cfgName}${arg('l3', '') ? ` [${arg('l3', '')}]` : ''}: Пираты ${pSpec} против Компании ${cSpec}, ${n} партий, seed ${seed}, часть ${part}/${parts}: Пираты ${f(p * 100)} % ±${f(ci(p, n))}, раундов ${f(rounds / n)}, ${f(out.seconds, 0)} с`);
-  fs.writeFileSync(`report/smart/match-${cfgName}${arg('l3', '') ? '-t' : ''}-${pSpec.replace(/[/:.]/g, '_')}-${cSpec.replace(/[/:.]/g, '_')}-s${seed}-p${part}of${parts}.json`, JSON.stringify(out, null, 1));
+  fs.writeFileSync(`report/smart/match-${cfgName.replace(':', '_')}${arg('l3', '') ? '-t' : ''}-${pSpec.replace(/[/:.]/g, '_')}-${cSpec.replace(/[/:.]/g, '_')}-s${seed}-p${part}of${parts}.json`, JSON.stringify(out, null, 1));
 } else if (mode === 'evolve') {
   // Each genome (weights) plays `games` games as the Pirates and as the Company against the base bot, on the same seeds;
   // the best quarter survives, the rest are their mutations and crossings.

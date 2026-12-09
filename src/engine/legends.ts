@@ -35,13 +35,14 @@ export function playLegend(ctx: Ctx, seat: string, target?: string): void {
     if (t.side === ship.side || t.sunk) throw new RuleError('Целью может быть только вражеский корабль на плаву');
     // Under water the Dutchman cannot be chosen by an enemy card (14.8).
     if (t.submerged) throw new RuleError('Корабль под водой нельзя выбрать целью');
+    if (t.burning) throw new RuleError('Этот корабль уже горит и тонет: его не выбирают целью');
     const bottle = ops.find((op) => op[0] === 'bottle');
     if (bottle && t.tracks.hull > Number(bottle[1])) {
       throw new RuleError(`«${card.name}»: нужен корабль с Корпусом ${bottle[1]} или меньше`);
     }
     targets.push(target);
   } else {
-    targets.push(...aliveShips(s, otherSide(ship.side)).filter((x) => !x.submerged).map((x) => x.code));
+    targets.push(...aliveShips(s, otherSide(ship.side)).filter((x) => !x.submerged && !x.burning).map((x) => x.code));
   }
 
   // Redesign «Командная Легенда»: both ships play it, each spends a card play of its Crew.

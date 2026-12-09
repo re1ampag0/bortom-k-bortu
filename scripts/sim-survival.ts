@@ -5,56 +5,12 @@
 import fs from 'node:fs';
 import raw from '../data/game-data.json';
 import { loadGameData } from '../src/engine/data';
-import { SET_0912 } from '../src/engine/rules2';
 import { labData, labSeeds } from '../src/engine/sim/lab';
 import { playGame, SIDES } from '../src/engine/sim/sim';
-import { cardByCode, type Action, type GameEvent, type GameState, type Redesign } from '../src/engine/state';
+import { cardByCode, type Action, type GameEvent, type GameState } from '../src/engine/state';
 import type { GameData, Side } from '../src/engine/types';
 
-export interface Config {
-  name: string;
-  off?: string[];
-  rules?: Record<string, number>;
-  econ?: Record<string, number>;
-  redesign?: Redesign;
-}
-
-const TRICK = ['trick:regroup'];
-
-/** Variants of the window (src/engine/survival.ts). `set` — the author's set of 09.12 for the compatibility runs. */
-export const CONFIGS: Record<string, Config> = {
-  main: { name: 'Основная игра (как на сайте)' },
-  set: { name: 'Набор 09.12', off: TRICK, redesign: SET_0912 },
-  // ---- Variants, one at a time over the main game.
-  app1: { name: 'Сближение: в 1-м раунде Залпы −1', redesign: { survival: { approach: { rounds: 1, volley: 1 } } } },
-  app2: { name: 'Сближение: в 1-м раунде Залпы −1, без совместного залпа, Легенды-Приказы со 2-го раунда', redesign: { survival: { approach: { rounds: 1, volley: 1, noJoint: true, legendFrom: 2 } } } },
-  app3: { name: 'Сближение: в 1-м раунде без совместного залпа, Легенды-Приказы со 2-го раунда', redesign: { survival: { approach: { rounds: 1, volley: 0, noJoint: true, legendFrom: 2 } } } },
-  appL: { name: 'Сближение: только Легенды-Приказы со 2-го раунда', redesign: { survival: { approach: { rounds: 1, volley: 0, legendFrom: 2 } } } },
-  tow1: { name: 'Буксир: союзник отдаёт 2 Корпуса, корабль остаётся с 2 (раз за партию на команду)', redesign: { survival: { tow: { hull: 2, allyHull: 2, powder: 0, cards: 0, per: 'team' } } } },
-  tow2: { name: 'Буксир: 2 Пороха, корабль остаётся с 1 (раз за партию на команду)', redesign: { survival: { tow: { hull: 1, allyHull: 0, powder: 2, cards: 0, per: 'team' } } } },
-  tow3: { name: 'Буксир: союзник сбрасывает 2 карты и 1 Порох, Корпус 2 (раз за партию на корабль)', redesign: { survival: { tow: { hull: 2, allyHull: 0, powder: 1, cards: 2, per: 'ship' } } } },
-  last: { name: 'Последний бой: при Корпусе 0 корабль воюет до конца хода своей команды', redesign: { survival: { lastStand: { volley: 0 } } } },
-  last1: { name: 'Последний бой, его Залпы +1', redesign: { survival: { lastStand: { volley: 1 } } } },
-  wound: { name: 'Раненый зверь: Залпы по кораблю с Корпусом ≤3 −1, пока союзник на плаву', redesign: { survival: { wounded: { hull: 3, guard: 1, fury: 0 } } } },
-  wound4: { name: 'Раненый зверь: Залпы по кораблю с Корпусом ≤4 −1, пока союзник на плаву', redesign: { survival: { wounded: { hull: 4, guard: 1, fury: 0 } } } },
-  fury: { name: 'Раненый зверь (ярость): Залпы корабля с Корпусом ≤3 +1', redesign: { survival: { wounded: { hull: 3, guard: 0, fury: 1 } } } },
-  cross: { name: 'Перекрёстный огонь: +1 второму кораблю за другую цель (вместо совместного залпа)', redesign: { survival: { crossfire: { split: 1, focus: 0 } } } },
-  cross2: { name: 'Перекрёстный огонь: +1 за другую цель, −1 за ту же', redesign: { survival: { crossfire: { split: 1, focus: 1 } } } },
-  prize: { name: 'Добыча: +1 Порох за каждый вражеский корабль, задетый Залпом за ход', redesign: { survival: { prize: 1 } } },
-  strike4: { name: 'Спустить флаг: Корпус команды 4 и меньше — сдаётся', redesign: { survival: { strike: 4 } } },
-  strike6: { name: 'Спустить флаг: Корпус команды 6 и меньше — сдаётся', redesign: { survival: { strike: 6 } } },
-  // ---- Combinations.
-  lastApp: { name: 'Последний бой + Сближение (−1, без совместного, Легенды со 2-го)', redesign: { survival: { lastStand: { volley: 0 }, approach: { rounds: 1, volley: 1, noJoint: true, legendFrom: 2 } } } },
-  last1App: { name: 'Последний бой (+1) + Сближение', redesign: { survival: { lastStand: { volley: 1 }, approach: { rounds: 1, volley: 1, noJoint: true, legendFrom: 2 } } } },
-  lastApp1: { name: 'Последний бой + Сближение (только Залпы −1)', redesign: { survival: { lastStand: { volley: 0 }, approach: { rounds: 1, volley: 1 } } } },
-  towApp: { name: 'Буксир (2 Корпуса союзника) + Сближение', redesign: { survival: { tow: { hull: 2, allyHull: 2, powder: 0, cards: 0, per: 'team' }, approach: { rounds: 1, volley: 1, noJoint: true, legendFrom: 2 } } } },
-  towLast: { name: 'Буксир (2 Корпуса союзника) + Последний бой', redesign: { survival: { tow: { hull: 2, allyHull: 2, powder: 0, cards: 0, per: 'team' }, lastStand: { volley: 0 } } } },
-  lastWound: { name: 'Последний бой + Раненый зверь (≤4, −1)', redesign: { survival: { lastStand: { volley: 0 }, wounded: { hull: 4, guard: 1, fury: 0 } } } },
-  lastCross: { name: 'Последний бой + Перекрёстный огонь', redesign: { survival: { lastStand: { volley: 0 }, crossfire: { split: 1, focus: 0 } } } },
-  crossApp: { name: 'Перекрёстный огонь + Сближение', redesign: { survival: { crossfire: { split: 1, focus: 0 }, approach: { rounds: 1, volley: 1, legendFrom: 2 } } } },
-  woundApp: { name: 'Раненый зверь (≤4) + Сближение', redesign: { survival: { wounded: { hull: 4, guard: 1, fury: 0 }, approach: { rounds: 1, volley: 1, noJoint: true, legendFrom: 2 } } } },
-  two: { name: 'Две команды у пушек: одинокий корабль с капитаном союзника даёт 2 Залпа', redesign: { survival: { twoCrews: { volleys: 2 } } } },
-};
+import { CONFIGS, type Config } from './survival-configs';
 
 function dataOf(base: GameData, c: Config): GameData {
   const d = labData(base, (c.off ?? []).filter((x) => x === 'souls' || x === 'free_regroup'));
