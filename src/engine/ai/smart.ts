@@ -166,6 +166,17 @@ function legendPlans(state: GameState, data: GameData, side: Side): { label: str
         case 'frigate':
           for (const y of bot.alive(side)) L(` фрегат у ${SHORT[y.code]}`, { target: y.code });
           break;
+        case 'boarding': {
+          // Every player of the team puts 0 or all it may of its cheapest cards in the fist.
+          const per = l3n(state, full ? 'boardFull' : 'boardWeak');
+          for (const e of enemies.filter((y) => y.pos === x.pos && !y.submerged)) {
+            for (const k of [0, per]) {
+              const fist = bot.players(side).flatMap((p) => [...p.hand].sort((a, b) => bot.keepValue(p, a) - bot.keepValue(p, b)).slice(0, k));
+              L(` → ${SHORT[e.code]} кулак ${k}`, { target: e.code, cards: fist });
+            }
+          }
+          break;
+        }
         default:
           L('');
       }

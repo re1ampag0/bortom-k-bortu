@@ -39,6 +39,7 @@ export const L3_NUMBERS: Record<string, number> = {
   wagerCharges: 2,
   wagerGift: 2, // charges the Company gets if it does not sink
   wagerMin: 7, // only a ship with at least this Hull may be named
+  wagerFullMin: 0, // if more than wagerMin: the full version only at a ship with at least this Hull
   ranksFull: 1, // «Сомкнуть строй» full: −n to each Volley; a lone ship: −1 / −2
   hookWeak: 0, // «Абордажный крюк»: the ally's Volley at the hooked enemy
   hookFull: 1,
@@ -67,6 +68,8 @@ export const L3_NUMBERS: Record<string, number> = {
   boardMul: 1, // the Hull damage is boardMul × the difference, at least boardMin
   boardMin: 2,
   boardLoss: 2, // Crew the boarding ship loses when the Pirates are not stronger
+  boardCompanyMax: 0, // 1: in bot games the Company always puts the most cards it may (the designer's hole); 0: a random count
+  boardTargetOnly: 0, // 1: of the Company only the player of the target ship puts cards in the fist
 };
 
 export function l3n(s: GameState, key: string): number {
@@ -142,7 +145,8 @@ export function legend3(ctx: Ctx, seat: string, full: boolean, target?: string, 
       break;
     case 'wager': {
       const t = enemy(target);
-      if (t.tracks.hull < l3n(s, 'wagerMin')) throw new RuleError(`Ставка — только на корабль с Корпусом ${l3n(s, 'wagerMin')} или больше`);
+      const min = full ? Math.max(l3n(s, 'wagerMin'), l3n(s, 'wagerFullMin')) : l3n(s, 'wagerMin');
+      if (t.tracks.hull < min) throw new RuleError(`Ставка — только на корабль с Корпусом ${min} или больше`);
       break;
     }
     case 'fireship':
@@ -273,8 +277,9 @@ function boarding(ctx: Ctx, ship: ShipState, target: ShipState, full: boolean, c
   const per = l3n(s, full ? 'boardFull' : 'boardWeak');
   const mine = giveCards(ctx, ship.side, cards);
   const theirs: string[] = [];
-  for (const x of Object.values(s.ships).filter((y) => y.side === target.side && (!y.sunk || aliveShips(s, target.side).length > 0))) {
-    const k = Math.min(x.hand.length, ctx.rng.int(per + 1));
+  const defenders = Object.values(s.ships).filter((y) => y.side === target.side && (l3n(s, 'boardTargetOnly') ? y.code === target.code : true));
+  for (const x of defenders) {
+    const k = Math.min(x.hand.length, l3n(s, 'boardCompanyMax') ? per : ctx.rng.int(per + 1));
     theirs.push(...[...x.hand].sort((a, b) => cardByCode(data, a).v - cardByCode(data, b).v).slice(0, k));
   }
   giveCards(ctx, target.side, theirs);

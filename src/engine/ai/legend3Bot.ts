@@ -86,7 +86,7 @@ export function* legend3Bot(bot: TurnBot, act: Act, when: 'before' | 'end'): Gen
       }
       case 'wager': {
         const bonus = l3n(s, 'wagerBonus');
-        const named = targets.filter((e) => e.tracks.hull >= l3n(s, 'wagerMin'));
+        const named = targets.filter((e) => e.tracks.hull >= (full ? Math.max(l3n(s, 'wagerMin'), l3n(s, 'wagerFullMin')) : l3n(s, 'wagerMin')));
         for (const e of [...named].sort((a, b) => a.tracks.hull - b.tracks.hull)) {
           const n = sh.filter((x) => !fog || x.pos === e.pos).length * bonus;
           const base = volleyDmg(e);
@@ -161,8 +161,8 @@ export function* legend3Bot(bot: TurnBot, act: Act, when: 'before' | 'end'): Gen
           for (const p of bot.players(side)) {
             cards.push(...[...p.hand].sort((a, b) => bot.keepValue(p, a) - bot.keepValue(p, b)).slice(0, per));
           }
-          const companyPlayers = bot.players(bot.enemy).length;
-          const diff = x.tracks.crew + cards.length - (e.tracks.crew + (companyPlayers * per) / 2);
+          const companyPlayers = l3n(s, 'boardTargetOnly') ? 1 : bot.players(bot.enemy).length;
+          const diff = x.tracks.crew + cards.length - (e.tracks.crew + (companyPlayers * per) / (l3n(s, 'boardCompanyMax') ? 1 : 2));
           const dmgNow = targets.reduce((m, y) => Math.max(m, volleyDmg(y)), 0);
           const gain = Math.max(l3n(s, 'boardMin'), l3n(s, 'boardMul') * diff);
           if (diff >= 1.5 && (gain >= dmgNow + 2 || gain >= e.tracks.hull)) {
