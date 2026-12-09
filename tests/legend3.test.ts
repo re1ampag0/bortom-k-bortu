@@ -183,6 +183,25 @@ describe('runs 3, item A: the variants of the team Legend', () => {
     expect(lostCards).toBe(s.ships.Ж.hand.length + s.ships.М.hand.length - 6);
   });
 
+  it('«На абордаж» with boardTargetOnly and boardCompanyMax: only the target’s player puts cards, all it may', () => {
+    const s = game('boarding', 'flagfire');
+    s.redesign!.legend3!.n = { boardTargetOnly: 1, boardCompanyMax: 1 };
+    const t = opposite(s, 'М');
+    const other = Object.values(s.ships).find((x) => x.side === 'КОМПАНИЯ' && x.code !== t.code)!;
+    const r = applyAction(s, { type: 'legend3', seat: 'М', full: false, target: t.code, cards: [] }, data).state;
+    expect(r.ships[other.code].hand.length).toBe(s.ships[other.code].hand.length);
+    expect(r.ships[t.code].hand.length).toBe(Math.max(0, s.ships[t.code].hand.length - N.boardWeak));
+  });
+
+  it('«Всё или ничего» with wagerFullMin: the full version only at a ship with that much Hull', () => {
+    const s = game('wager', 'ranks');
+    s.redesign!.legend3!.n = { wagerFullMin: 9 };
+    const t = opposite(s, 'М');
+    s.ships[t.code].tracks.hull = 8;
+    expect(() => applyAction(s, { type: 'legend3', seat: 'М', full: true, target: t.code }, data)).toThrow(/Корпусом 9/);
+    expect(() => applyAction(s, { type: 'legend3', seat: 'М', full: false, target: t.code }, data)).not.toThrow();
+  });
+
   it('«Свистать всех наверх»: the ship gives its Volley, the ally fires twice', () => {
     let s = game('relay', 'flagship');
     s = act(s, { type: 'legend3', seat: 'Ж', full: false });
