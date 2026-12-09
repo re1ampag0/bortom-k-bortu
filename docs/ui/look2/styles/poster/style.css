@@ -113,3 +113,25 @@
 .look-poster .win-side { background: var(--pir); color: var(--paper); padding: 2px 12px; } .look-poster .win-side .side-flag { background: var(--paper); }
 .look-poster .win-best .pl-ava { display: grid; place-items: center; background: var(--pir); color: var(--paper); font-weight: 700; }
 .look-poster .win-stats li span, .look-poster .win-best small { color: #4a5a6a; }
+
+/* ——— round 1 of the art director ——— */
+/* our ships: a cream contour cut out of the darker sea, then the hard print shadow */
+.look-poster .is-mine .ship-img { filter: drop-shadow(1.6px 0 0 #f3e2b8) drop-shadow(-1.6px 0 0 #f3e2b8) drop-shadow(0 -1.6px 0 #f3e2b8) drop-shadow(3px 3px 0 #1b2a41); }
+.look-poster .rd-to img { filter: drop-shadow(1.4px 0 0 #f3e2b8) drop-shadow(-1.4px 0 0 #f3e2b8) drop-shadow(0 -1.4px 0 #f3e2b8); }
+.look-poster .ps-tone { height: 24%; opacity: .65; }
+/* labels of the bottom bar in cream on the ink */
+.look-poster .bar .btn-icon span { display: block; color: var(--paper); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; text-shadow: 1px 1px 0 var(--ink); }
+/* «Ход Компании» fits in one line */
+.look-poster .turn--enemy .turn-who { white-space: nowrap; }
+@media (max-width: 700px) { .look-poster .turn--enemy .turn-who { font-size: 19px; }
+  .look-poster .card-name { font-size: 11px; letter-spacing: 0; } }
+.look-poster .actions .btn .cost { font-weight: 700; }
+/* animation: damage as printed labels, the Legend as a poster headline */
+.look-poster .fx-pill { font-family: 'Oswald'; color: var(--paper); background: var(--pir); border-radius: 0; box-shadow: 0 0 0 2px var(--ink), 4px 4px 0 2px var(--ink); text-transform: uppercase; }
+.look-poster .fx-pill--fire { background: var(--ochre); color: var(--ink); }
+.look-poster .fx-banner { background: var(--paper); color: var(--ink); border-radius: 0; box-shadow: 0 0 0 3px var(--ink), 8px 8px 0 3px var(--ink); }
+.look-poster .fx-banner small { font-family: 'Oswald'; color: var(--paper); background: var(--ink); padding: 2px 8px; letter-spacing: .14em; }
+.look-poster .fx-banner b { font-family: 'Yeseva One'; font-weight: 400; color: var(--pir); font-size: 34px; text-shadow: 2px 2px 0 var(--ink); }
+.look-poster .fx-banner span { font-family: 'Oswald'; color: var(--ink); }
+.look-poster .fx-dim { background: radial-gradient(circle, #1b2a4199 1.4px, transparent 1.8px) 0 0 / 6px 6px, #1b2a4166; }
+.look-poster .sunk-stamp { font-family: 'Oswald'; color: var(--pir); background: var(--paper); border-radius: 0; box-shadow: 3px 3px 0 var(--ink); }

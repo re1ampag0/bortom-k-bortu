@@ -68,8 +68,10 @@
   // a damage plate centred over a point (CSS: translate -50%); b = a box → over its top middle
   function pill(txt, b, at, cls = '', y, icon) {
     const p = html('fx-pill ' + cls, (icon ? window.LOOKKIT.ic(icon) : '') + txt, b.cx, y == null ? b.y - 8 : y); layer.appendChild(p); p.dataset.fxTouched = 1;
-    anim(p, [{ opacity: 0, transform: 'translateY(8px) scale(.6)' }, { opacity: 1, transform: 'translateY(-6px) scale(1.12)', offset: .25 }, { opacity: 1, transform: 'translateY(-10px) scale(1)', offset: .8 }, { opacity: 0, transform: 'translateY(-22px) scale(1)' }], 1700, at);
+    anim(p, [{ opacity: 0, transform: 'translateY(0) scale(.7)' }, { opacity: 1, transform: 'translateY(0) scale(1.2)', offset: .06 }, { opacity: 1, transform: 'translateY(0) scale(1)', offset: .14 }, { opacity: 1, transform: 'translateY(-8px) scale(1)', offset: .82 }, { opacity: 0, transform: 'translateY(-20px) scale(1)' }], 1800, at, 'ease-out');
   }
+  function glow(x, y, size, at, d = 520) { const S = skin(); if (!S.glow) return; const g = st(S.glow, size, size, x, y, 'fx-glow'); layer.insertBefore(g, layer.firstChild);
+    anim(g, [{ opacity: 0 }, { opacity: 1, offset: .15 }, { opacity: 0 }], d, at, 'ease-out'); }
   function shake(el, at, k = 6) { el.dataset.fxTouched = 1; anim(el, [0, -k, k * .8, -k * .6, k * .4, -k * .2, 0].map(x => ({ transform: `translateX(${x}px)` })), 420, at, 'linear'); }
   function smoke(x, y, n, at, dark, size, drift = 30) {
     const S = skin();
@@ -107,6 +109,7 @@
       const at = 260 + i * 90;
       const f = st(S.flash, 90 * K, 90 * K, p.x, p.y, 'fx-flash'); layer.appendChild(f);
       anim(f, [{ opacity: 0, transform: `rotate(${R(ang)}deg) scale(.5)` }, { opacity: 1, transform: `rotate(${R(ang)}deg) scale(1.05)`, offset: .2 }, { opacity: 0, transform: `rotate(${R(ang)}deg) scale(1)` }], 380, at);
+      glow(p.x, p.y, 300 * K, at);
       const r = st(S.ring, 70 * K, 70 * K, p.x, p.y); layer.appendChild(r);
       anim(r, [{ opacity: .9, transform: 'scale(.4)' }, { opacity: 0, transform: 'scale(1.1)' }], 420, at);
       smoke(p.x, p.y - 6, 3, at + 60, false, 54 * K, 26);
@@ -118,6 +121,7 @@
       [.2, .38, .56, .74].forEach(t => { const o = path(t), tr = st(S.trail || S.smoke, 11 * K, 11 * K, o.x, o.y, 'fx-trail'); layer.appendChild(tr); // a smoke trail behind the ball
         anim(tr, [{ opacity: 0, transform: 'scale(.4)' }, { opacity: .8, transform: 'scale(.8)', offset: .1 }, { opacity: 0, transform: 'scale(1.5) translateY(-6px)' }], 620, at + 40 + 640 * t, 'ease-out'); }); anim(sh, [{ transform: 'translate(0,0)', opacity: .5 }, { transform: `translate(${R(dx)}px,${R(dy)}px)`, opacity: .2 }], 640, at + 40, 'linear');
       const hit = at + 680;
+      glow(q.x, q.y, 280 * K, hit);
       const bl = st(S.blast, 64 * K, 64 * K, q.x, q.y, 'fx-blast'); layer.appendChild(bl);
       anim(bl, [{ opacity: 0, transform: 'scale(.4)' }, { opacity: 1, transform: 'scale(1.05)', offset: .25 }, { opacity: 0, transform: 'scale(.9)' }], 460, hit);
       S.splinter.forEach((sv, j) => { const w = st(sv, 16 * K, 16 * K, q.x, q.y); layer.appendChild(w); const a = -Math.PI / 2 + (j - 1) * .9 + (Math.random() - .5) * .5, d = 34 + Math.random() * 26;
@@ -126,7 +130,7 @@
     });
     const hitAll = 260 + 2 * 90 + 680;
     shake(ship('endeavour').querySelector('.ship-stage'), hitAll - 160, 7);
-    pill('−3 Корпус', to, hitAll - 80, 'fx-pill--hit', to.y + to.h * .12, 'hull');
+    pill('−3 Корпус', to, hitAll - 80, 'fx-pill--hit', to.y + to.h * .4, 'hull');
     rollHull('endeavour', 10, 7, hitAll);
     return hitAll + 2400;
   }
@@ -142,11 +146,13 @@
       layer.appendChild(wrap);
       anim(wrap, [{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1)', offset: .1 }, { opacity: 1, transform: 'scale(1.1)', offset: .8 }, { opacity: 0, transform: 'scale(.9) translateY(10px)' }], 3300, at);
       smoke(x, y - 20 * K, 4, at + 300, true, 50 * K, 36);
+      if (S.glow) { const g = st(S.glow, 200 * K, 200 * K, x, y + 10 * K, 'fx-glow'); layer.insertBefore(g, layer.firstChild);
+        anim(g, [{ opacity: 0 }, { opacity: .9, offset: .1 }, { opacity: .6, offset: .3 }, { opacity: 1, offset: .5 }, { opacity: .7, offset: .75 }, { opacity: 0 }], 3300, at, 'linear'); }
       for (let e = 0; e < 4; e++) { const em = st(S.ember, 5 * K, 5 * K, x, y); layer.appendChild(em); anim(em, [{ opacity: 1, transform: 'translate(0,0)' }, { opacity: 0, transform: `translate(${R((Math.random() - .3) * 40)}px,${R(-50 - Math.random() * 40)}px)` }], 1100, at + 400 + e * 420, 'ease-out'); }
     });
-    pill('−1 Корпус', b, 500, 'fx-pill--fire', b.y + b.h * .12, 'fire'); rollHull('dutch', 8, 7, 700);
+    pill('−1 Корпус', b, 500, 'fx-pill--fire', b.y + b.h * .4, 'fire'); rollHull('dutch', 8, 7, 700);
     const t0 = 2200;
-    pill('Тонет', b, t0, 'fx-pill--hit', b.y + b.h * .12); rollHull('dutch', 7, 0, t0 + 300, 110);
+    pill('Тонет', b, t0, 'fx-pill--hit', b.y + b.h * .4); rollHull('dutch', 7, 0, t0 + 300, 110);
     later(t0 + 2500, () => { // the state after: the plate goes out and is stamped «На дне»
       sEl.classList.add('is-sunk'); const tag = document.createElement('span'); tag.className = 'sunk-stamp'; tag.textContent = 'На дне';
       sEl.querySelector('.ship-info').appendChild(tag); tag.dataset.fxTouched = 1;
@@ -184,7 +190,7 @@
     const eb = box(ship('endeavour').querySelector('.ship-stage')), mb = box(ship('pearl').querySelector('.ship-stage')), lane = (eb.y + eb.h + mb.y) / 2;
     // the Armada: three Company ships, the near one bigger, rocking, cross a band of water; the sea card steps back meanwhile
     const w = 92 * K, bandH = w * .95, seaC = root.querySelector('.sea');
-    if (seaC) { seaC.dataset.fxTouched = 1; anim(seaC, [{ opacity: 1 }, { opacity: .14, offset: .1 }, { opacity: .14, offset: .9 }, { opacity: 1 }], 3600, t1 - 300, 'ease-in-out'); }
+    if (seaC) { seaC.dataset.fxTouched = 1; anim(seaC, [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(24px)', offset: .1 }, { opacity: 0, transform: 'translateY(24px)', offset: .9 }, { opacity: 1, transform: 'translateY(0)' }], 3600, t1 - 300, 'ease-in-out'); }
     const band = html('fx-band', S.band || '', 0, lane - bandH * .45); band.style.cssText += `;width:${R(W)}px;height:${R(bandH)}px`; layer.appendChild(band);
     anim(band, [{ opacity: 0, transform: 'scaleY(.2)' }, { opacity: 1, transform: 'scaleY(1)', offset: .12 }, { opacity: 1, transform: 'scaleY(1)', offset: .88 }, { opacity: 0, transform: 'scaleY(.6)' }], 3300, t1 - 300, 'ease-out');
     [[.7, -.18, 0], [.92, .02, 260], [1.25, .24, 520]].forEach(([k, dy, at], i) => { // far → near
@@ -201,8 +207,8 @@
         smoke(x, y - 6, 1, at + 480, true, 40 * K, 18); }
       const hit = t1 + 500 + si * 200 + 2 * 160 + 420;
       shake(ship(k).querySelector('.ship-stage'), hit - 200, 6);
-      pill('−2 Корпус', b, hit - 100, 'fx-pill--hit', b.y - 14, 'hull');
-      pill('−1 Паруса', b, hit + 260, 'fx-pill--hit', b.y + 40, 'sails'); // stacked under the Hull plate, the same red
+      pill('−2 Корпус', b, hit - 100, 'fx-pill--hit', b.y + b.h * .22, 'hull');
+      pill('−1 Паруса', b, hit + 260, 'fx-pill--hit', b.y + b.h * .22 + 40, 'sails'); // stacked under the Hull plate, the same red
       const s0 = window.LOOKKIT.SHIPS[k]; rollHull(k, s0.hull, s0.hull - 2, hit);
       later(hit + 360, () => { const n = ship(k).querySelector('.st--sails b'); n.textContent = s0.sails - 1; n.dataset.fxTouched = 1; anim(n, [{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], 300, 0); });
     });

@@ -96,13 +96,13 @@
   const MANNERS = {
     // thin glowing HUD lines: outline + a faint fill; hue only on the second mass
     line(G, P, id) {
-      const ink = P.ink || 'currentColor';
+      const ink = P.ink || 'currentColor', W = P.weight || 1;
       return G.L.map(l => {
         const c = P.hues[l.hue] || ink;
-        if (l.t === 's') return shape(l, `fill="none" stroke="${l.role === 'mark' ? ink : (l.role === 'det' ? ink : c)}" stroke-width="${(l.w || 2) * .9}" stroke-linecap="round" stroke-linejoin="round"`);
+        if (l.t === 's') return shape(l, `fill="none" stroke="${l.role === 'mark' ? ink : (l.role === 'det' ? ink : c)}" stroke-width="${(l.w || 2) * .9 * W}" stroke-linecap="round" stroke-linejoin="round"`);
         if (l.role === 'ink') return shape(l, `fill="${ink}"`);
-        if (l.role === 'acc') return shape(l, `fill="${c}" fill-opacity=".9" stroke="${ink}" stroke-width="1.4" stroke-linejoin="round"`);
-        return shape(l, `fill="${ink}" fill-opacity=".14" stroke="${ink}" stroke-width="2.2" stroke-linejoin="round"`);
+        if (l.role === 'acc') return shape(l, `fill="${c}" fill-opacity=".9" stroke="${ink}" stroke-width="${1.4 * W}" stroke-linejoin="round"`);
+        return shape(l, `fill="${ink}" fill-opacity="${P.fill || .14}" stroke="${ink}" stroke-width="${2.2 * W}" stroke-linejoin="round"`);
       }).join('');
     },
     // brass plate: metal gradient, stamped edge, engraved lines with a light lip

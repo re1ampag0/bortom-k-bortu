@@ -368,7 +368,8 @@ h1, h2, p, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: none; }
 .btn .cost { display: inline-flex; align-items: center; gap: 2px; }
 .btn .cost .ic { width: 14px; height: 14px; }
 .btn .cost span { display: none; }
-.fx-pill .ic { width: .9em; height: .9em; margin-right: 4px; vertical-align: -.1em; }
+.fx-pill { display: flex; align-items: center; gap: 4px; }
+.fx-pill .ic { width: .9em; height: .9em; flex: none; }
 .sea-deck-s { display: none; }
 @media (max-width: 700px) {
   .actions .btn { position: relative; overflow: visible; }
