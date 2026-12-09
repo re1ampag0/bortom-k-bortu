@@ -1,0 +1,248 @@
+/* Shared skeleton of every prototype style: zones, grid, safe areas, sheets. Geometry only — no colours, no look.
+   Styles set the look in styles/<x>/tokens.css + style.css. Sizes: phone 390×844, phone landscape 844×390, PC 1440×900. */
+
+/* ---------- safe areas: real env() or ?notch=1 emulation (47 px top, 34 px bottom) ---------- */
+:root {
+  --notch-top: 0px; --notch-bottom: 0px;
+  --safe-t: max(16px, env(safe-area-inset-top, 0px), var(--notch-top));
+  --safe-b: max(16px, env(safe-area-inset-bottom, 0px), var(--notch-bottom));
+  --safe-l: max(16px, env(safe-area-inset-left, 0px));
+  --safe-r: max(16px, env(safe-area-inset-right, 0px));
+  --gap: 8px; --tap: 44px;
+  --bar-h: 64px; --head-h: 48px; --steps-h: 40px; --hold-h: 40px; --hand-h: 128px;
+  --sheet-dur: 260ms; --ease-out: cubic-bezier(.2,.8,.2,1); --ease-inertia: cubic-bezier(.16,1.18,.3,1);
+}
+:root[data-notch="1"] { --notch-top: 47px; --notch-bottom: 34px; }
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { height: 100dvh; overflow: hidden; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; min-height: var(--tap); min-width: var(--tap); touch-action: manipulation; }
+button:disabled, button[aria-disabled="true"] { cursor: default; }
+:focus-visible { outline: 3px solid var(--focus, #e9b44c); outline-offset: 2px; }
+img { display: block; max-width: 100%; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* emulated cut-outs, drawn above everything so a shot shows what hides under them */
+.notch-sim { display: none; }
+:root[data-notch="1"] .notch-sim { display: block; position: fixed; inset: 0; pointer-events: none; z-index: 1000; }
+.notch-sim::before { content: ""; position: absolute; left: 50%; top: 11px; width: 126px; height: 37px; translate: -50% 0; border-radius: 20px; background: #000; }
+.notch-sim::after { content: ""; position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; translate: -50% 0; border-radius: 3px; background: rgba(0,0,0,.85); box-shadow: 0 0 0 1px rgba(255,255,255,.5); }
+:root[data-notch="1"] .notch-sim { box-shadow: inset 0 47px 0 rgba(0,0,0,.12), inset 0 -34px 0 rgba(0,0,0,.12); }
+
+.app { position: relative; height: 100dvh; overflow: hidden; isolation: isolate; }
+
+/* ---------- game screen: phone portrait (default) ---------- */
+.game {
+  position: absolute; inset: 0; display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: calc(var(--safe-t) + var(--head-h)) var(--steps-h) minmax(0, 1fr) var(--hold-h) var(--hand-h) calc(var(--bar-h) + var(--safe-b));
+  grid-template-areas: "head" "steps" "scheme" "hold" "hand" "bar";
+  contain: strict;
+}
+.bg { position: absolute; inset: 0; z-index: -1; contain: strict; pointer-events: none; }
+.bg > * { position: absolute; inset: 0; }
+.top { grid-area: head; display: flex; align-items: center; gap: var(--gap); padding: var(--safe-t) var(--safe-r) 0 var(--safe-l); min-width: 0; }
+.top .phase { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
+.top .turn { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; justify-content: center; text-align: center; height: 40px; }
+.top .menu-btn { flex: 0 0 var(--tap); height: var(--tap); }
+.steps { grid-area: steps; display: flex; align-items: center; gap: 4px; padding: 0 var(--safe-r) 0 var(--safe-l); min-width: 0; contain: layout paint; }
+.steps .step { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 4px; height: 32px; white-space: nowrap; }
+.steps .step.now { flex-grow: 1.7; }
+
+/* Battle scheme: enemy row, middle band (sea card, rose, lines), my row */
+.scheme { grid-area: scheme; position: relative; display: grid; min-height: 0; padding: 6px var(--safe-r) 6px var(--safe-l);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(64px, 1fr) auto auto; grid-template-areas: "sh sh" "e1 e2" "mid mid" "m1 m2" "sf sf"; column-gap: 10px; row-gap: 0; contain: layout paint; }
+.s-head, .s-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; min-height: 26px; }
+.s-head { grid-area: sh; padding-bottom: 6px; } .s-foot { grid-area: sf; padding-top: 6px; }
+.scheme .rib { white-space: nowrap; flex: 0 0 auto; }
+.s-foot .regroup { grid-row: auto; grid-column: auto; translate: none; justify-self: auto; align-self: auto; margin: 0 auto; }
+.s-foot .rib { min-width: 0; }
+:root[data-size="phone"] .s-note { display: none; }
+.s-note { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.sname .full { display: none; } :root[data-size="pc"] .sname .full { display: inline; } :root[data-size="pc"] .sname .short { display: none; }
+.turn .long, .hold .long { display: none; } :root[data-size="pc"] .turn .long, :root[data-size="land"] .turn .long, :root[data-size="pc"] .hold .long { display: inline; }
+.berth { position: relative; min-width: 0; display: flex; flex-direction: column; }
+.berth[data-slot="e1"] { grid-area: e1; } .berth[data-slot="e2"] { grid-area: e2; }
+.berth[data-slot="m1"] { grid-area: m1; } .berth[data-slot="m2"] { grid-area: m2; }
+.berth .ship { position: relative; display: grid; grid-template-columns: 52px 1fr; grid-template-rows: auto auto auto; column-gap: 8px; row-gap: 3px; text-align: left; width: 100%; padding: 12px 8px 8px; min-height: 88px; }
+.berth .token { grid-row: 1 / span 2; width: 52px; height: 40px; object-fit: contain; align-self: center; }
+.berth .sname { grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:root[data-size="pc"] .berth .sname { white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.1; }
+.berth .hull { grid-column: 2; display: flex; align-items: center; gap: 6px; }
+.berth .cells { display: flex; gap: 1px; flex: 1 1 auto; min-width: 0; height: 9px; }
+.berth .cells i { flex: 1 1 0; }
+.berth .stats { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 4px; }
+.berth .stat { display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; }
+.berth .stat .ico { width: 18px; height: 18px; }
+.berth .who { position: absolute; top: -9px; right: 8px; white-space: nowrap; z-index: 1; }
+.berth[data-slot="m1"] .who, .berth[data-slot="e1"] .who { right: auto; left: 8px; }
+@media (min-width: 1000px) and (min-height: 600px) { .top .turn { flex: 0 1 560px; margin: 0 auto; } }
+.berth .acts { display: flex; gap: 6px; margin-top: 6px; }
+.berth .acts button { flex: 1 1 0; height: var(--tap); display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.mid { grid-area: mid; position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; min-height: 0; }
+.mid .lines { position: absolute; inset: -14px 18% ; width: 64%; height: calc(100% + 28px); pointer-events: none; overflow: visible; }
+.mid .rose { grid-column: 2; width: 64px; height: 64px; position: relative; z-index: 1; }
+.mid .sea { grid-column: 1; justify-self: start; display: grid; grid-template-columns: 46px auto; align-items: center; gap: 8px; text-align: left; padding: 4px 8px 4px 4px; max-width: 100%; position: relative; z-index: 1; }
+.mid .sea .sea-art { width: 54px; height: 76px; object-fit: cover; }
+.mid .regroup { grid-column: 3; justify-self: end; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px 10px; position: relative; z-index: 1; text-align: center; }
+
+/* Hold (Трюм): 8 sockets + number; both teams' holds live here on the phone, mine large */
+.holds { grid-area: hold; display: flex; align-items: center; gap: 10px; padding: 0 var(--safe-r) 0 var(--safe-l); min-width: 0; }
+.hold { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.hold.mine { flex: 1 1 auto; }
+.hold .sockets { display: flex; gap: 3px; }
+.hold .sockets i { width: 22px; height: 22px; display: block; position: relative; }
+.hold.enemy .sockets i { width: 12px; height: 12px; }
+.hold .count { white-space: nowrap; }
+
+/* Hand: five compact chips, full text on tap */
+.hand { grid-area: hand; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; padding: 6px var(--safe-r) 6px var(--safe-l); align-items: end; contain: layout paint; }
+.chip { position: relative; display: flex; flex-direction: column; height: 112px; min-width: 0; text-align: left; overflow: hidden; transition: transform .18s var(--ease-out); }
+.chip .art { height: 40px; width: 100%; object-fit: cover; object-position: 50% 35%; flex: 0 0 auto; }
+.chip .cost { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; display: grid; place-items: center; }
+.chip .nm { padding: 4px 3px 0; line-height: 1.1; hyphens: manual; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.chip .nm, .chip .bg-line, .chip .tband, .chip .text { flex: 0 0 auto; } :root[data-size="pc"] .chip .text { -webkit-line-clamp: 2 !important; } :root[data-size="pc"] .chip .art { flex: 0 1 auto; min-height: 56px; }
+.chip .bg-line { padding: 2px 5px 5px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-top: auto; }
+.chip.sel { transform: translateY(-10px); }
+.chip.dim { opacity: .45; }
+
+/* Bottom bar: tools left, the turn button right (thumb zone) */
+.bar { grid-area: bar; display: flex; align-items: flex-start; gap: var(--gap); padding: 6px var(--safe-r) var(--safe-b) var(--safe-l); }
+.bar .tool { width: 52px; height: 52px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.bar .tool .ico { width: 24px; height: 24px; }
+.bar .volley-land { display: none; }
+.bar .end { margin-left: auto; height: 56px; min-width: 168px; padding: 0 20px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; white-space: nowrap; }
+
+/* ---------- sheets: bottom sheet on phones, dock on the right on PC; collapse to a tab ---------- */
+.veil { position: absolute; inset: 0; z-index: 20; pointer-events: none; opacity: 0; transition: opacity var(--sheet-dur) linear; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; flex-direction: column; max-height: var(--sheet-max, 58dvh);
+  transform: translateY(105%); transition: transform var(--sheet-dur) var(--ease-out); contain: layout paint style; padding-bottom: var(--safe-b); }
+.sheet.open { transform: none; }
+.sheet.tab { transform: translateY(calc(100% - 56px - var(--safe-b))); }
+.sheet .grip { flex: 0 0 auto; height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 8px 0 var(--safe-l); width: 100%; text-align: left; }
+.sheet .grip .handle { position: absolute; left: 50%; top: 6px; width: 40px; height: 5px; translate: -50% 0; border-radius: 3px; }
+.sheet .grip .title { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet .grip .x { width: var(--tap); height: var(--tap); flex: 0 0 auto; }
+.sheet .body { overflow: auto; padding: 4px var(--safe-r) 12px var(--safe-l); overscroll-behavior: contain; min-height: 0; }
+.sheet .acts-row { display: flex; gap: 8px; padding: 8px var(--safe-r) 4px var(--safe-l); }
+.sheet .acts-row button { flex: 1 1 0; height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+.sheet .acts-row button.main { flex-grow: 1.6; }
+
+/* While a sheet is open the table yields once: hand and holds step aside, the scheme stays fully visible */
+.game[data-sheet]:not([data-sheet="none"]) { grid-template-rows: calc(var(--safe-t) + var(--head-h)) var(--steps-h) var(--scheme-yield, 300px) 0 0 1fr; }
+.game[data-sheet]:not([data-sheet="none"]) .holds, .game[data-sheet]:not([data-sheet="none"]) .hand, .game[data-sheet]:not([data-sheet="none"]) .bar { visibility: hidden; }
+.game[data-sheet]:not([data-sheet="none"]) .berth .acts { display: none; }
+/* the table keeps all four stats while a sheet is open; only the card window (long text) takes the stats row back */
+.game[data-sheet]:not([data-sheet="none"]) { --scheme-yield: 336px; }
+.game:is([data-sheet="card"], [data-sheet="seacard"], [data-sheet="sea"]) { --scheme-yield: 300px; }
+.game:is([data-sheet="card"], [data-sheet="seacard"], [data-sheet="sea"]) .berth .stats { display: none; }
+/* with a sheet open the middle band is short: the sea card becomes a small label so it never rides over the ships */
+:root[data-size="phone"] .game[data-sheet]:not([data-sheet="none"]) .mid .sea .sea-art { width: 34px; height: 46px; }
+:root[data-size="phone"] .game[data-sheet]:not([data-sheet="none"]) .mid .sea small { display: none; }
+:root[data-size="phone"] .game[data-sheet]:not([data-sheet="none"]) .mid .rose { width: 48px; height: 48px; }
+/* a hint that the sheet body scrolls */
+.sheet .body { -webkit-mask-image: linear-gradient(#000 calc(100% - 20px), transparent); mask-image: linear-gradient(#000 calc(100% - 20px), transparent); padding-bottom: 20px; }
+:root[data-quality="low"] .sheet .body { -webkit-mask-image: none; mask-image: none; }
+.game[data-sheet]:not([data-sheet="none"]) .berth .ship { min-height: 0; padding: 12px 8px 6px; }
+.game[data-sheet]:not([data-sheet="none"]) .mid { min-height: 56px; }
+.game[data-sheet]:not([data-sheet="none"]) .sheet { --sheet-max: calc(100dvh - var(--safe-t) - var(--head-h) - var(--steps-h) - var(--scheme-yield, 300px)); height: var(--sheet-max); }
+.game[data-sheet="rules"]:not([data-sheet="none"]) .sheet { --sheet-max: 100dvh; height: 100dvh; padding-top: var(--safe-t); }
+
+/* "Table only": everything but the scheme steps aside */
+.game[data-tableonly="1"] { grid-template-rows: calc(var(--safe-t) + var(--head-h)) 0 1fr 0 0 calc(var(--bar-h) + var(--safe-b)); }
+.game[data-tableonly="1"] .steps, .game[data-tableonly="1"] .holds, .game[data-tableonly="1"] .hand { visibility: hidden; }
+.game[data-tableonly="1"] .bar > :not(.only) { visibility: hidden; }
+
+/* toast: "+3 Пороха" — near the hold, never over the scheme */
+.toast { position: absolute; z-index: 25; left: var(--safe-l); right: var(--safe-r); display: flex; align-items: center; gap: 10px; padding: 8px 12px; pointer-events: none; }
+
+/* full-screen pages (menu, lobby) */
+.page { position: absolute; inset: 0; overflow: auto; padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); display: flex; flex-direction: column; }
+
+/* ---------- phone landscape (844×390): steps live in the header, hand in the bottom of the middle column ---------- */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --head-h: 44px; --bar-h: 0px; --safe-t: max(10px, env(safe-area-inset-top, 0px)); --safe-b: max(10px, env(safe-area-inset-bottom, 0px)); --safe-l: max(16px, env(safe-area-inset-left, 0px)); --safe-r: max(16px, env(safe-area-inset-right, 0px)); }
+  .game { grid-template-columns: var(--safe-l) 160px minmax(0, 1fr) 188px var(--safe-r);
+    grid-template-rows: calc(var(--safe-t) + var(--head-h)) minmax(0, 1fr) 92px var(--safe-b);
+    grid-template-areas: ". head head head ." ". side scheme right ." ". side hand right ." ". . . . ."; column-gap: 10px; }
+  .top { padding: var(--safe-t) 0 0; }
+  .steps { grid-area: side; flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 6px 0; gap: 4px; }
+  .steps .step, .steps .step.now, .steps .step.done:first-child { flex: 0 0 34px; justify-content: flex-start; padding: 0 8px; }
+  .steps .step.now { flex-basis: 40px; }
+  .scheme { padding: 2px 0; grid-template-rows: auto auto minmax(40px, 1fr) auto 0; }
+  .s-foot { display: none; } .s-head { min-height: 22px; padding-bottom: 3px; }
+  .berth .ship { min-height: 0; padding: 5px 6px; grid-template-columns: 44px 1fr; }
+  .berth .token { width: 44px; height: 32px; }
+  .berth .stats { display: none; }
+  .berth .acts { position: absolute; right: -2px; top: 50%; translate: 100% -50%; margin: 0; display: none; }
+  .holds { grid-area: right; flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 6px 0 0; gap: 8px; }
+  .hold .sockets i { width: 13px; height: 13px; } .hold .sockets { gap: 2px; }
+  .hand { grid-area: hand; padding: 4px 0 0; gap: 5px; }
+  .chip { height: 84px; } .chip .art { height: 34px; } .chip .bg-line { display: none; }
+  .bar { grid-area: right; align-self: end; flex-direction: row; flex-wrap: wrap; justify-content: flex-end; padding: 0; z-index: 3; height: auto; }
+  .bar .tool { width: 44px; height: 44px; }
+  .bar .tool .lbl { display: none; }
+  .bar .end { margin-left: 0; min-width: 0; width: 100%; height: 52px; padding: 0 10px; }
+  .bar .volley-land { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 44px; }
+  [data-turn="enemy"] .bar .volley-land { display: none; }
+  .hold { flex-wrap: wrap; row-gap: 4px; }
+  .sheet { left: auto; width: min(420px, 50vw); max-height: 100dvh; top: 0; transform: translateX(105%); padding: var(--safe-t) 0 var(--safe-b); }
+  .sheet.open { transform: none; }
+  .game[data-sheet]:not([data-sheet="none"]) { grid-template-rows: calc(var(--safe-t) + var(--head-h)) minmax(0, 1fr) 92px var(--safe-b); grid-template-columns: var(--safe-l) 0 minmax(0, 1fr) 392px 0; }
+  .game[data-sheet]:not([data-sheet="none"]) { grid-template-areas: ". side head . ." ". side scheme right ." ". side hand right ." ". . . . ."; }
+  .game[data-sheet]:not([data-sheet="none"]) .steps { visibility: hidden; }
+  .holds .hold { flex: 0 0 auto; }
+  .berth .ship { padding-top: 14px; }
+  .chip .art { height: 28px; }
+  .game[data-sheet]:not([data-sheet="none"]) .berth .ship { padding: 14px 6px 5px; }
+  .mid .sea .sea-art { width: 40px; height: 56px; }
+  .game[data-sheet]:not([data-sheet="none"]) .sheet { height: 100dvh; width: 380px; }
+}
+
+/* ---------- PC (≥ 1000 px wide): three columns, hand along the bottom, sheets dock on the right ---------- */
+@media (min-width: 1000px) and (min-height: 600px) {
+  :root { --head-h: 64px; --hand-h: 210px; --bar-h: 0px; --safe-t: max(20px, env(safe-area-inset-top, 0px)); --safe-b: max(20px, env(safe-area-inset-bottom, 0px)); --safe-l: max(24px, env(safe-area-inset-left, 0px)); --safe-r: max(24px, env(safe-area-inset-right, 0px)); }
+  .game { grid-template-columns: var(--safe-l) 300px minmax(0, 1fr) 340px var(--safe-r);
+    grid-template-rows: calc(var(--safe-t) + var(--head-h)) minmax(0, 1fr) var(--hand-h) var(--safe-b);
+    grid-template-areas: ". head head head ." ". side scheme right ." ". hold hand bar ." ". . . . ."; column-gap: 20px; row-gap: 12px; }
+  .top { padding: var(--safe-t) 0 0; gap: 16px; }
+  .steps { grid-area: side; flex-direction: column; align-items: stretch; justify-content: flex-start; padding: 0; gap: 6px; }
+  .steps .step, .steps .step.now, .steps .step.done:first-child { flex: 0 0 48px; justify-content: flex-start; padding: 0 14px; gap: 10px; }
+  .steps .step.now { flex-basis: 64px; }
+  .scheme { padding: 6px 28px; column-gap: 80px; grid-template-rows: auto auto minmax(110px, 1fr) auto auto; }
+  .berth .ship { grid-template-columns: 88px 1fr; padding: 10px 14px; min-height: 124px; row-gap: 6px; }
+  .berth .token { width: 88px; height: 62px; }
+  .berth .cells { height: 12px; }
+  .berth .stat .ico { width: 24px; height: 24px; }
+  .mid .rose { width: 120px; height: 120px; }
+  .mid .sea { grid-template-columns: 96px auto; }
+  .mid .sea .sea-art { width: 96px; height: 134px; }
+  .holds { grid-area: hold; flex-direction: column; align-items: stretch; justify-content: flex-end; gap: 12px; padding: 0; }
+  .hold .sockets i { width: 26px; height: 26px; }
+  .hold.enemy .sockets i { width: 16px; height: 16px; }
+  .hand { grid-area: hand; padding: 0; gap: 12px; grid-auto-columns: minmax(0, 168px); justify-content: center; align-items: end; }
+  .chip { height: 202px; } .chip .art { height: 96px; }
+  .chip .text { display: block; padding: 2px 8px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; }
+  .chip:hover { transform: translateY(-12px); }
+  .bar { grid-area: bar; flex-direction: row; flex-wrap: wrap; align-content: flex-end; justify-content: flex-end; padding: 0; }
+  .bar .end { width: 100%; height: 72px; margin-left: 0; }
+  .side-right { grid-area: right; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 12px; }
+  .sheet { left: auto; right: var(--safe-r); top: calc(var(--safe-t) + var(--head-h) + 12px); bottom: calc(var(--hand-h) + var(--safe-b) + 12px); width: 340px; max-height: none; transform: translateX(calc(100% + 40px)); padding: 0; }
+  .sheet.open { transform: none; }
+  .sheet.wide { width: 560px; }
+  .game[data-sheet]:not([data-sheet="none"]) { grid-template-rows: calc(var(--safe-t) + var(--head-h)) minmax(0, 1fr) var(--hand-h) var(--safe-b); }
+  .game[data-sheet]:not([data-sheet="none"]) .holds, .game[data-sheet]:not([data-sheet="none"]) .hand, .game[data-sheet]:not([data-sheet="none"]) .bar { visibility: visible; }
+  .game[data-sheet]:not([data-sheet="none"]) .berth .stats { display: flex; }
+  .game[data-sheet]:not([data-sheet="none"]) .berth .acts { display: flex; }
+  .game[data-sheet]:not([data-sheet="none"]) .berth .ship { min-height: 124px; padding: 10px 14px; }
+  .game[data-sheet]:not([data-sheet="none"]) .sheet { height: auto; }
+  .game[data-sheet="rules"]:not([data-sheet="none"]) .sheet { top: var(--safe-t); bottom: var(--safe-b); left: var(--safe-l); right: var(--safe-r); width: auto; height: auto; padding: 0; }
+}
+.chip .text, .side-right { display: none; }
+@media (min-width: 1000px) and (min-height: 600px) { .chip .text { display: -webkit-box; } .side-right { display: flex; } }
+
+/* reduced motion: no movement, only instant state changes */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
+}
+:root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }

@@ -1,0 +1,668 @@
+{
+ "sizes": {
+  "phone": [
+   390,
+   844
+  ],
+  "land": [
+   844,
+   390
+  ],
+  "pc": [
+   1440,
+   900
+  ]
+ },
+ "screens": {
+  "01-menu": "Меню",
+  "02-lobby": "Лобби",
+  "03-table-my": "Стол — мой ход",
+  "04-table-enemy": "Стол — ход противника",
+  "05-hand": "Рука, выбрана карта",
+  "06-card": "Окно карты",
+  "07-ship": "Окно корабля",
+  "08-rules": "Окно правил",
+  "09-powder": "Трюм и Порох",
+  "10-sea": "Карта моря",
+  "11-end": "Итог боя"
+ },
+ "note": "status: todo|done|failed; score: 1-5 from the reviewer; x-* = search directions (screen 3 only); dirs = folder under styles/",
+ "rows": [
+  {
+   "style": "x-print",
+   "screen": "03-table-my",
+   "size": "phone",
+   "status": "done",
+   "score": 4.2
+  },
+  {
+   "style": "x-print",
+   "screen": "03-table-my",
+   "size": "pc",
+   "status": "done",
+   "score": 4.2
+  },
+  {
+   "style": "x-deck",
+   "screen": "03-table-my",
+   "size": "phone",
+   "status": "done",
+   "score": 3.2
+  },
+  {
+   "style": "x-deck",
+   "screen": "03-table-my",
+   "size": "pc",
+   "status": "done",
+   "score": 3.2
+  },
+  {
+   "style": "x-lantern",
+   "screen": "03-table-my",
+   "size": "phone",
+   "status": "done",
+   "score": 4.0
+  },
+  {
+   "style": "x-lantern",
+   "screen": "03-table-my",
+   "size": "pc",
+   "status": "done",
+   "score": 4.0
+  },
+  {
+   "style": "x-chart",
+   "screen": "03-table-my",
+   "size": "phone",
+   "status": "done",
+   "score": 2.8
+  },
+  {
+   "style": "x-chart",
+   "screen": "03-table-my",
+   "size": "pc",
+   "status": "done",
+   "score": 2.8
+  },
+  {
+   "style": "x-chalk",
+   "screen": "03-table-my",
+   "size": "phone",
+   "status": "done",
+   "score": 3.2
+  },
+  {
+   "style": "x-chalk",
+   "screen": "03-table-my",
+   "size": "pc",
+   "status": "done",
+   "score": 3.2
+  },
+  {
+   "style": "x-theatre",
+   "screen": "03-table-my",
+   "size": "phone",
+   "status": "done",
+   "score": 4.2
+  },
+  {
+   "style": "x-theatre",
+   "screen": "03-table-my",
+   "size": "pc",
+   "status": "done",
+   "score": 4.2
+  },
+  {
+   "style": "A",
+   "screen": "01-menu",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "01-menu",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "02-lobby",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "02-lobby",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "03-table-my",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "03-table-my",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "03-table-my",
+   "size": "land",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "04-table-enemy",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "04-table-enemy",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "04-table-enemy",
+   "size": "land",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "05-hand",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "05-hand",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "06-card",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "06-card",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "07-ship",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "07-ship",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "08-rules",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "08-rules",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "09-powder",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "09-powder",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "10-sea",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "10-sea",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "11-end",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "A",
+   "screen": "11-end",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "01-menu",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "01-menu",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "02-lobby",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "02-lobby",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "03-table-my",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "03-table-my",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "03-table-my",
+   "size": "land",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "04-table-enemy",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "04-table-enemy",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "04-table-enemy",
+   "size": "land",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "05-hand",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "05-hand",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "06-card",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "06-card",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "07-ship",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "07-ship",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "08-rules",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "08-rules",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "09-powder",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "09-powder",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "10-sea",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "10-sea",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "11-end",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "B",
+   "screen": "11-end",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "01-menu",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "01-menu",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "02-lobby",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "02-lobby",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "03-table-my",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "03-table-my",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "03-table-my",
+   "size": "land",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "04-table-enemy",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "04-table-enemy",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "04-table-enemy",
+   "size": "land",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "05-hand",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "05-hand",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "06-card",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "06-card",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "07-ship",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "07-ship",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "08-rules",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "08-rules",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "09-powder",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "09-powder",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "10-sea",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "10-sea",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "11-end",
+   "size": "phone",
+   "status": "done",
+   "score": null
+  },
+  {
+   "style": "C",
+   "screen": "11-end",
+   "size": "pc",
+   "status": "done",
+   "score": null
+  }
+ ],
+ "dirs": {
+  "A": "A-print",
+  "x-print": "A-print",
+  "x-deck": "deck",
+  "x-lantern": "lantern",
+  "x-chart": "chart",
+  "x-chalk": "chalk",
+  "x-theatre": "theatre",
+  "B": "theatre",
+  "C": "lantern"
+ },
+ "chosen": {
+  "A": "Печатные карты (styles/A-print)",
+  "B": "Бумажный театр (styles/theatre)",
+  "C": "Ночь у фонаря (styles/lantern)"
+ },
+ "reviews": {
+  "A": {
+   "round1": {
+    "цельность": 4,
+    "оригинальность": 4,
+    "мастерство": 3,
+    "удобство": 3,
+    "безопасные зоны": 4,
+    "вес": 3
+   }
+  },
+  "B": {
+   "round1": {
+    "цельность": 4,
+    "оригинальность": 4,
+    "мастерство": 3,
+    "удобство": 3,
+    "безопасные зоны": 4,
+    "вес": 3
+   }
+  },
+  "C": {
+   "round1": {
+    "цельность": 4,
+    "оригинальность": 4,
+    "мастерство": 3,
+    "удобство": 3,
+    "безопасные зоны": 4,
+    "вес": 3
+   }
+  }
+ }
+}
