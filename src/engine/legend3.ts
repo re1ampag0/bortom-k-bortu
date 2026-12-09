@@ -40,6 +40,7 @@ export const L3_NUMBERS: Record<string, number> = {
   wagerGift: 2, // charges the Company gets if it does not sink
   wagerMin: 7, // only a ship with at least this Hull may be named
   wagerWeak: 0, // if set: the weak version gives +wagerWeak instead of +wagerBonus
+  wagerOnlyFull: 0, // 1: no weak version of the wager — only at full charges
   wagerFullMin: 0, // if more than wagerMin: the full version only at a ship with at least this Hull
   ranksFull: 1, // «Сомкнуть строй» full: −n to each Volley; a lone ship: −1 / −2
   hookWeak: 0, // «Абордажный крюк»: the ally's Volley at the hooked enemy
@@ -146,6 +147,7 @@ export function legend3(ctx: Ctx, seat: string, full: boolean, target?: string, 
       break;
     case 'wager': {
       const t = enemy(target);
+      if (!full && l3n(s, 'wagerOnlyFull')) throw new RuleError('Ставка — только полная');
       const min = full ? Math.max(l3n(s, 'wagerMin'), l3n(s, 'wagerFullMin')) : l3n(s, 'wagerMin');
       if (t.tracks.hull < min) throw new RuleError(`Ставка — только на корабль с Корпусом ${min} или больше`);
       break;
