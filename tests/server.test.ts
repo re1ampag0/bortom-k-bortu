@@ -22,7 +22,7 @@ import { Table, liveOffers } from '../server/table';
 import { seaCards } from '../src/engine/data';
 import { DEFAULT_ROOM_SETTINGS } from '../src/net/protocol';
 import raw from './fixtures/game-data.v0.3.json';
-import { data } from './helpers';
+import { codesOf, data } from './helpers';
 
 const DELAYS = { bot: [0, 0] as [number, number], pause: [5, 5] as [number, number] };
 const dirs: string[] = [];
@@ -990,5 +990,34 @@ describe('bug hunt: whose cards', () => {
     expect(permissionRefusal(s, data, ['И'], { type: 'volley', ship: 'Г', target: 'М', heart: true }, false, ctx)).toBeNull();
     expect(permissionRefusal(s, data, ['И', 'Г'], heart({}), false, ctx)).toBeNull();
     expect(permissionRefusal(s, data, ['И'], heart({}), false, { bots: new Set(['Г']), offers: [] })).toBeNull();
+  });
+});
+
+describe('bug hunt: what an ally sees on the server', () => {
+  const fast = { bot: [0, 0] as [number, number], pause: [0, 0] as [number, number] };
+  const positions = () => ({ ПИРАТЫ: ['Ж', 'М'] as [string, string], КОМПАНИЯ: ['И', 'Г'] as [string, string] });
+
+  it('№8: with the allies’ hands hidden, the ally does not learn the cards the Pearl took with «Компас Джека»', () => {
+    const t = new Table(data, { seed: 1, positions: positions(), sea: false }, { ...DEFAULT_ROOM_SETTINGS, allyHands: false }, [], fast, () => {});
+    const pearl = t.state.ships['Ж'];
+    const [code] = codesOf('Ж', 'Компас Джека');
+    expect(cardByCode(data, code).name).toBe('Компас Джека');
+    pearl.deck = pearl.deck.filter((c) => c !== code);
+    pearl.hand = pearl.hand.filter((c) => c !== code);
+    pearl.hand.push(code);
+    expect(t.act({ type: 'playCard', seat: 'Ж', card: code })).toBeNull();
+    const p = t.state.pending!;
+    expect(p.kind).toBe('choice');
+    const options = p.kind === 'choice' ? p.options : [];
+    expect(t.act({ type: 'choose', seat: 'Ж', cards: options.slice(0, 2) })).toBeNull();
+    const ally = t.infoFor(['М'], 0);
+    const last = ally.last!.action;
+    expect(last.type === 'choose' && last.cards).toEqual([HIDDEN, HIDDEN]);
+    const known = new Set(options.slice(0, 2));
+    expect(ally.log.some((l) => [...known].some((c) => l.text.includes(cardByCode(data, c).name) && !l.text.includes('Компас')))).toBe(false);
+    // The Pearl herself sees them.
+    const own = t.infoFor(['Ж'], 0).last!.action;
+    expect(own.type === 'choose' && own.cards).toEqual(options.slice(0, 2));
+    t.dispose();
   });
 });

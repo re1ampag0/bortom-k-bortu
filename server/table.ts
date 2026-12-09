@@ -12,7 +12,8 @@ import type { ChargeOffer, GameInfo, LastSeen, RoomSettings, Seat } from '../src
 import { fallbackAnswer, refusedShipBot, seatAnswer, shipBotStep, type ShipBots } from '../src/engine/ai/shipBot';
 
 /** Who reads a log: a team, the spectators, or everybody («Всё открыто»). */
-export type LogKey = Side | 'spectator' | 'all';
+/** `seat:Ж` — the log of one seat, when the allies' hands are hidden (allyHands off): an ally does not read it. */
+export type LogKey = Side | 'spectator' | 'all' | `seat:${string}`;
 
 const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
 
@@ -39,7 +40,7 @@ const randomIn = ([a, b]: [number, number]) => a + Math.random() * (b - a);
 export class Table {
   state: GameState;
   readonly actions: Action[] = [];
-  readonly logs: Record<LogKey, LogLine[]> = { ПИРАТЫ: [], КОМПАНИЯ: [], spectator: [], all: [] };
+  readonly logs: Partial<Record<LogKey, LogLine[]>> = {};
   readonly last: Partial<Record<LogKey, LastSeen>> = {};
   /** The last actions of each viewer, for the show of each one (a message may carry several). */
   private readonly recent: Partial<Record<LogKey, (LastSeen & { n: number })[]>> = {};
@@ -76,8 +77,8 @@ export class Table {
     const created = createGame(data, { ...options, pauseEmptyWindows: true });
     this.state = created.state;
     for (const key of this.logKeys()) {
-      const evs = eventsFor(created.state, this.viewerOf(key), created.events);
-      this.logs[key].push(...describe(data, rewind(created.state, created.events), null, evs, -1));
+      const evs = eventsFor(created.state, this.viewerOf(key), created.events, { allyHands: this.settings.allyHands });
+      this.logs[key] = describe(data, rewind(created.state, created.events), null, evs, -1);
     }
     this.mem = newBotMemory(options.seed ^ 0x2545f491);
     for (const action of record?.actions ?? []) this.apply(action, 'human');
@@ -120,18 +121,22 @@ export class Table {
   }
 
   private logKeys(): LogKey[] {
-    return this.settings.allOpen ? ['all'] : [...SIDES, 'spectator'];
+    if (this.settings.allOpen) return ['all'];
+    const seats: LogKey[] = this.settings.allyHands ? [] : this.data.ships.map((x) => `seat:${x.code}` as const);
+    return [...SIDES, 'spectator', ...seats];
   }
 
   private viewerOf(key: LogKey): Viewer {
     if (key === 'all') return 'all';
     if (key === 'spectator') return [];
+    if (key.startsWith('seat:')) return [key.slice('seat:'.length)];
     return Object.values(this.state.ships).filter((x) => x.side === key).map((x) => x.code);
   }
 
   /** The log a player with these seats reads. */
   keyOf(seats: readonly Seat[]): LogKey {
     if (this.settings.allOpen) return 'all';
+    if (seats.length === 1 && !this.settings.allyHands) return `seat:${seats[0]}`;
     return seats.length > 0 ? this.state.ships[seats[0]].side : 'spectator';
   }
 
@@ -140,7 +145,7 @@ export class Table {
     const key = this.keyOf(seats);
     const side = seats.length > 0 ? this.state.ships[seats[0]].side : null;
     const viewer: Viewer = this.settings.allOpen ? 'all' : seats;
-    const log = this.logs[key];
+    const log = this.logs[key] ?? [];
     return {
       view: viewFor(this.state, viewer, { allyHands: this.settings.allyHands }),
       actions: this.actions.length,
@@ -170,8 +175,8 @@ export class Table {
     for (const key of this.logKeys()) {
       const viewer = this.viewerOf(key);
       const evs = eventsFor(r.state, viewer, r.events, { allyHands: this.settings.allyHands });
-      const seen = redact(action, viewer, before);
-      this.logs[key].push(...describe(this.data, before, seen, evs, index));
+      const seen = redact(action, viewer, before, this.settings.allyHands);
+      (this.logs[key] ??= []).push(...describe(this.data, before, seen, evs, index));
       this.last[key] = { action: seen, by, events: evs };
       this.recent[key] = [...(this.recent[key] ?? []).slice(-9), { n: index, action: seen, by, events: evs }];
     }
@@ -420,15 +425,20 @@ export function liveOffers(s: GameState, offers: readonly ChargeOffer[], bots: R
 }
 
 /** The action as a viewer may see it: cards passed, chosen or put into Plans are hidden from the enemy. */
-function redact(action: Action, viewer: Viewer, before: GameState): Action {
+function redact(action: Action, viewer: Viewer, before: GameState, allyHands: boolean): Action {
   if (viewer === 'all') return action;
   const ally = (side: Side) => viewer.some((v) => before.ships[v]?.side === side);
   const sees = (seat: string) => ally(before.ships[seat].side);
   switch (action.type) {
     case 'pass':
       return sees(action.seat) ? action : { ...action, card: HIDDEN };
-    case 'choose':
-      return sees(action.seat) ? action : { ...action, cards: action.cards.map(() => HIDDEN) };
+    case 'choose': {
+      // What a seat chooses is seen as its hand is (allyHands off: by the seat only); the order of the sea cards of
+      // «Тиа Дальма» — by the seat that looked only, as viewFor shows them.
+      const tia = before.pending?.kind === 'choice' && before.pending.what === 'tia';
+      const open = viewer.includes(action.seat) || (sees(action.seat) && allyHands && !tia);
+      return open ? action : { ...action, cards: action.cards.map(() => HIDDEN) };
+    }
     case 'endTurn':
       return action.plans && !ally(action.side) ? { ...action, plans: action.plans.map(() => HIDDEN) } : action;
     default:
