@@ -1,0 +1,88 @@
+/* 2 · Капитанский стол — oak, brass and a candle */
+.look-cabin { --oak: #24160d; --brass: #d3a656; --brass-d: #7a5626; --cloth: #efe3c8; --pir: #e0624a; --com: #7eaee8;
+  font-family: 'Alegreya', serif; color: var(--cloth);
+  background: #1a0f08 url(../../../proto/assets/tiles/planks.webp) center / 512px; }
+.look-cabin .decor--back { background: linear-gradient(90deg, #00000000 0 33%, #0000002a 33.2%, #00000000 33.6% 66.4%, #0000002a 66.6%, #00000000 67%), #1a0d06a8; }
+.look-cabin .cab-light { position: absolute; inset: 0; background: radial-gradient(90% 60% at 18% 8%, #ffbf6a40, #ff9a4018 40%, transparent 70%), radial-gradient(70% 50% at 50% 62%, #ffcf8a1c, transparent 70%); }
+.look-cabin .cab-vign { position: absolute; inset: 0; background: radial-gradient(130% 100% at 40% 40%, transparent 50%, #0a0503b0 100%); }
+
+.look-cabin .round-l, .look-cabin .side-name, .look-cabin .sea-k, .look-cabin .ship-who, .look-cabin .hold-l, .look-cabin .prompt-k, .look-cabin .card-type { font-family: 'Alegreya Sans'; font-weight: 700; color: #c9b38c; }
+.look-cabin .round-n, .look-cabin .hull-n, .look-cabin .hold-n b, .look-cabin .sea-deck-n, .look-cabin .turn-who { font-family: 'Old Standard TT'; font-weight: 700; }
+.look-cabin .round-n, .look-cabin .hull-n { background: linear-gradient(180deg, #fff0c0 0, #e4b862 42%, #9c6e2c 58%, #f0cf86 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 1px 0 #00000090); }
+.look-cabin .turn-who { color: #ffe2a8; text-shadow: 0 0 18px #ff9a4080, 0 1px 0 #000; }
+.look-cabin .turn--enemy .turn-who { color: #cfe2ff; text-shadow: 0 0 18px #5b8fd080, 0 1px 0 #000; }
+.look-cabin .turn-sub { color: #c9b38c; font-style: italic; }
+.look-cabin .btn-icon { color: #e8d6b4; }
+.look-cabin .side-flag { width: 12px; height: 16px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); }
+.look-cabin .fleet--enemy .side-flag { background: var(--com); } .look-cabin .fleet--mine .side-flag { background: var(--pir); }
+.look-cabin .fleet--enemy .side-name { color: var(--com); } .look-cabin .fleet--mine .side-name { color: var(--pir); }
+
+/* ship models on oak stands */
+.look-cabin .ship-img { clip-path: inset(0 0 9.5% 0); bottom: 7%; filter: drop-shadow(0 0 0 transparent); }
+.look-cabin .ship-stage::after { content: ''; position: absolute; left: 30%; right: 30%; bottom: 3%; height: 9%; border-radius: 3px 3px 6px 6px;
+  background: linear-gradient(#5a3a20, #2e1a0c 70%, #180c05); box-shadow: inset 0 1px 0 #d3a65680, 0 3px 6px #00000080; }
+.look-cabin .ship-shadow { inset: auto -2% 0 14%; height: 16%; background: radial-gradient(closest-side, #000000a0, transparent); transform: skewX(-30deg); }
+.look-cabin .ship-who { color: #c9b38c; }
+.look-cabin .is-mine .ship-who { color: var(--pir); }
+.look-cabin .hull-max { color: #b79a6a; font-family: 'Old Standard TT'; }
+.look-cabin .ship-name { font-family: 'Old Standard TT'; font-weight: 700; color: #f3e6cb; }
+.look-cabin .hull-track i { background: #00000070; box-shadow: inset 0 1px 1px #000; border-radius: 1px; }
+.look-cabin .hull-track i.on { background: linear-gradient(#f3d38c, #b0823a); box-shadow: none; }
+.look-cabin .is-enemy .hull-track i.on { background: linear-gradient(#a9c9f2, #4f79b0); }
+.look-cabin .st { color: #e8d6b4; } .look-cabin .st .ic { color: #c9a566; }
+.look-cabin .ship-fire { color: #ff8a3a; text-shadow: 0 0 8px #ff6a0080; }
+.look-cabin .ship.is-selected .ship-stage::before, .look-cabin .ship.is-acting .ship-stage::before { content: ''; position: absolute; left: 6%; right: 6%; bottom: -2%; height: 30%; border-radius: 50%; background: radial-gradient(closest-side, #ffcf7a55, transparent); }
+.look-cabin .ship.is-acting .ship-stage::before { background: radial-gradient(closest-side, #7eaee855, transparent); }
+.look-cabin .ship.is-target .hull-n { background: linear-gradient(#ffb0a0, #e0624a); -webkit-background-clip: text; background-clip: text; }
+
+/* hold: recesses drilled in the oak, black powder balls */
+.look-cabin .pw { width: 15px; height: 15px; border-radius: 50%; background: #3a24148c; box-shadow: inset 0 2px 3px #000a, 0 1px 0 #ffffff24; border: 1px dashed #c9a56670; }
+.look-cabin .pw.on { background: radial-gradient(circle at 35% 30%, #8a8a8a, #2a2a2a 45%, #050505); box-shadow: 0 2px 2px #000a, 0 0 0 1.5px #b0823a; }
+.look-cabin .hold-n { color: #c9b38c; } .look-cabin .hold-n b { color: #f3e6cb; }
+.look-cabin .hold-ic { color: #c9a566; }
+
+/* sea: a card lying on the table */
+.look-cabin .sea-art { border: 4px solid #efe3c8; box-shadow: 4px 8px 14px #000c; transform: rotate(-3deg); }
+.look-cabin .sea-name { font-family: 'Old Standard TT'; font-weight: 700; color: #f3e6cb; }
+.look-cabin .sea-rule { color: #d8c6a4; font-style: italic; }
+.look-cabin .sea-deck-n { color: #f3e6cb; width: 40px; height: 54px; display: grid; place-items: center; background: #1d3640; border: 3px solid #efe3c8; box-shadow: 3px 3px 0 #cbbd9c, 6px 6px 10px #000a; transform: rotate(4deg); }
+.look-cabin .sea-deck-l { color: #b79a6a; margin-top: 6px; }
+
+/* buttons: engraved on brass for the quiet, red leather with gilt for the one accent */
+.look-cabin .btn--quiet { color: #f3e6cb; font-family: 'Old Standard TT'; font-weight: 700; border-radius: 4px; background: linear-gradient(#3a2414, #2a180c); box-shadow: inset 0 1px 0 #ffffff14, 0 0 0 1px #00000080, 0 2px 4px #0008; }
+.look-cabin .btn--quiet .ic { color: var(--brass); }
+.look-cabin .btn--accent { color: #ffe9b8; font-family: 'Old Standard TT'; font-weight: 700; border-radius: 6px; letter-spacing: .01em;
+  background: radial-gradient(120% 140% at 30% 0, #b8352a, #7a1a12 60%, #4e0e08); box-shadow: inset 0 0 0 2px #4e0e08, inset 0 0 0 3.5px #d3a656, inset 0 1px 6px #ffb08060, 0 6px 14px #000c; text-shadow: 0 1px 0 #3a0804; }
+
+/* hand: real cards, slightly fanned, with shadows */
+.look-cabin .card { background: #f1e6cc; border-radius: 6px; padding: 3px; color: #2a1c0c; box-shadow: 2px 6px 10px #000b; grid-template-rows: 46px auto; }
+.look-cabin .hand .card:nth-child(1) { transform: rotate(-4deg) translateY(4px); } .look-cabin .hand .card:nth-child(2) { transform: rotate(-2deg) translateY(1px); }
+.look-cabin .hand .card:nth-child(4) { transform: rotate(2deg) translateY(1px); } .look-cabin .hand .card:nth-child(5) { transform: rotate(4deg) translateY(4px); }
+.look-cabin .hand .card.is-picked { transform: translateY(-12px); box-shadow: 0 0 0 2px #ffcf7a, 2px 14px 18px #000c; }
+.look-cabin .card-art { border-radius: 3px; }
+.look-cabin .card-type { color: #8a3c1c; } .look-cabin .card--order .card-type { color: #4f3868; } .look-cabin .card--reaction .card-type { color: #1f5070; }
+.look-cabin .card-name { font-weight: 700; } .look-cabin .card-big { color: #5a4128; }
+.look-cabin .card-cost { color: #fff; background: #1a1008; border-radius: 50%; width: 22px; height: 22px; justify-content: center; box-shadow: 0 0 0 1.5px #d3a656; }
+.look-cabin .card-cost .ic { display: none; }
+
+.look-cabin .bar .btn-icon span { color: #c9b38c; }
+.look-cabin .prompt { background: #efe3c8; color: #2a1c0c; border-radius: 4px; box-shadow: 4px 10px 22px #000c; transform: rotate(-1deg); text-align: center; }
+.look-cabin .prompt-k { color: #7a1a12; } .look-cabin .prompt b { font-family: 'Old Standard TT'; }
+
+.look-cabin .scrim { background: #0a0503c0; }
+.look-cabin .sheet { background: linear-gradient(#2e1c10, #1e120a); box-shadow: 0 -2px 0 #d3a65660, 0 -14px 30px #000; }
+.look-cabin .sheet-grip { background: #d3a65660; }
+.look-cabin .bigcard { background: #f1e6cc; color: #2a1c0c; border-radius: 10px; padding: 6px; box-shadow: 6px 16px 30px #000; transform: rotate(-1.5deg); }
+.look-cabin .bigcard-art { border-radius: 6px; }
+.look-cabin .bigcard-name { font-family: 'Old Standard TT'; font-weight: 700; }
+.look-cabin .bigcard-big { color: #8a3c1c; } .look-cabin .bigcard-flavor { color: #6a5236; }
+.look-cabin .bigcard-cost { background: #1a1008; color: #fff; border-radius: 99px; box-shadow: 0 0 0 1.5px #d3a656; }
+.look-cabin .bigcard-cost .ic { color: #d3a656; }
+.look-cabin .bigcard .card-type { color: #4f3868; }
+.look-cabin .sheet-hint { color: #e8d6b4; }
+
+.look-cabin .menu-title h1 { font-family: 'Old Standard TT'; font-weight: 700; color: #ffe2a8; text-shadow: 0 0 30px #ff9a4060, 0 2px 0 #000; }
+.look-cabin .menu-k { color: #c9b38c; font-family: 'Alegreya Sans'; font-weight: 700; }
+.look-cabin .menu-ship { clip-path: inset(0 0 9.5% 0); filter: drop-shadow(14px 18px 14px #000a); }
+.look-cabin .menu-foot { color: #9c8460; }
+@media (min-width: 701px) { .look-cabin .card { padding: 5px; grid-template-rows: 88px auto; } .look-cabin .card-cost { width: 30px; height: 30px; } .look-cabin .sea-art { transform: rotate(-1.5deg); } }
