@@ -1,0 +1,20 @@
+/* A «Печатные карты»: tokens taken from the print kit (tools/print/colors.ts). */
+:root {
+  --paper: #f3e7cb; --paper-2: #e8d6ad; --paper-3: #d9c294; --paper-hi: #fbf4e2;
+  --ink: #2a1c0c; --ink-2: #4e3a20; --ink-3: #7a6240;
+  --brass: #b8893a; --brass-l: #e2b75c; --brass-d: #6b4a1a; --brass-dd: #3a220e;
+  /* two printing inks of the sides, as on the print ribbons */
+  --pir: #2b2420; --pir-l: #5a4c44; --com: #7c1d15; --com-l: #a8402e;
+  --sea: #2f8a96; --sea-d: #17525c; --sea-t: #08242c;
+  --t-charge: #c4602f; --t-charge-d: #8a3c1c; --t-charge-g: #4a1a08;
+  --t-order: #7a5c9c; --t-order-d: #4f3868; --t-order-g: #2c1650;
+  --t-repair: #4a8f56; --t-repair-d: #2c5e35; --t-repair-g: #0c3416;
+  --t-reaction: #3a7aa2; --t-reaction-d: #1f5070; --t-reaction-g: #082a4c;
+  --gold: #ffdc8c; --cream: #ffe9b8;
+  --ship-pearl: #26262a; --ship-revenge: #8e2420; --ship-endeavour: #24497a; --ship-dutch: #2f6b4a;
+  --f-head: 'Alegreya SC', 'Old Standard TT', Georgia, 'Times New Roman', serif;
+  --f-body: 'Alegreya', 'Old Standard TT', Georgia, 'Times New Roman', serif;
+  --f-num: 'Old Standard TT', 'Alegreya', Georgia, serif;
+  --focus: #b8893a;
+  --r: 10px;
+}
