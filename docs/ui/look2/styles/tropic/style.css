@@ -139,3 +139,9 @@
 .look-tropic .is-mine .plaque { box-shadow: var(--stk), inset 0 -5px 0 var(--pir); } .look-tropic .is-enemy .plaque { box-shadow: var(--stk), inset 0 -5px 0 var(--com); }
 @media (max-width: 700px) { .look-tropic .card-name { font-size: 11px; letter-spacing: -.01em; } }
 @media (max-width: 700px) { .look-tropic .card-name { font-size: 10px; } }
+/* round 2: name ribbons only as wide as the name; card pictures as stickers; quieter palm shadows; bar labels apart */
+.look-tropic .plaque { justify-self: start; width: fit-content; max-width: 100%; }
+.look-tropic .card-frame { box-shadow: 0 0 0 3px var(--white), 0 0 0 5px var(--navy); margin: 5px 5px 0; border-radius: 6px; overflow: hidden; }
+.look-tropic .card-art, .look-tropic .bigcard-art, .look-tropic .sea-art { filter: saturate(1.15) sepia(.12) brightness(1.06); }
+.look-tropic .bar .btn-icon + .btn-icon { margin-left: 12px; }
+@media (min-width: 701px) { .look-tropic .tr-palm, .look-tropic .decor--back svg { opacity: .5; } }
