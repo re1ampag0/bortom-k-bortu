@@ -58,7 +58,8 @@ const RIMC = '#cff8e8';
 // a hand round a cylinder whose axis must run at t degrees (from na-abordazh.cjs)
 function handOn(u, base, grip, t, a0) {
   let a = a0, h;
-  for (let k = 0; k < 6; k++) { h = H.hand3(u, { ...base, a, grip }); const ang = Math.atan2(h.axis[1], h.axis[0]) * 180 / Math.PI;
+  // the drawn fist: the blind review read it as a grip, the reference as a mitten
+  for (let k = 0; k < 6; k++) { h = H.hand3(u, { ref: false, ...base, a, grip }); const ang = Math.atan2(h.axis[1], h.axis[0]) * 180 / Math.PI;
     let d = t - ang; while (d > 90) d -= 180; while (d < -90) d += 180; a += d; }
   return h;
 }
