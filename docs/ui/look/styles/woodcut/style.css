@@ -1,0 +1,86 @@
+/* 7 · Гравюра в два цвета — paper, black ink, one colour per side */
+.look-woodcut { --paper: #f1e7d2; --ink: #1a1410; --ochre: #e6b422; --pir: #c8321e; --com: #1f4e8c;
+  font-family: 'Alegreya', serif; color: var(--ink); background: var(--paper); }
+.look-woodcut .decor--back > div { position: absolute; inset: 0; }
+.look-woodcut .wc-paper { background: url(../../../proto/assets/tiles/parchment.webp) 0 0 / 256px; opacity: .35; mix-blend-mode: multiply; }
+.look-woodcut .wc-sea { background: url(waves.svg) 0 0 / 80px 24px; mask-image: linear-gradient(transparent 6%, #000 14%, #000 74%, transparent 80%); -webkit-mask-image: linear-gradient(transparent 6%, #000 14%, #000 74%, transparent 80%); }
+@media (max-width: 700px) { .look-woodcut .wc-paper { mix-blend-mode: normal; opacity: .25; } }
+
+.look-woodcut .round-l, .look-woodcut .side-name, .look-woodcut .sea-k, .look-woodcut .ship-who, .look-woodcut .hold-l, .look-woodcut .prompt-k, .look-woodcut .card-type { font-family: 'Alegreya SC'; font-weight: 800; letter-spacing: .06em; }
+.look-woodcut .top { border-bottom: 3px solid var(--ink); }
+.look-woodcut .round-n { font-family: 'Alegreya SC'; font-weight: 800; }
+.look-woodcut .turn { background: var(--pir); color: var(--paper); padding: 3px 18px 5px; transform: rotate(-1.5deg); box-shadow: 3px 3px 0 var(--ink); }
+.look-woodcut .turn--enemy { background: var(--com); }
+.look-woodcut .turn-who { font-family: 'Alegreya SC'; font-weight: 800; font-size: 22px; }
+.look-woodcut .turn-sub { font-style: italic; }
+.look-woodcut .btn-icon { color: var(--ink); }
+.look-woodcut .side-flag { width: 14px; height: 14px; }
+.look-woodcut .fleet--enemy .side-flag { background: var(--com); } .look-woodcut .fleet--mine .side-flag { background: var(--pir); transform: rotate(45deg) scale(.8); }
+.look-woodcut .fleet--enemy .side-name { color: var(--com); } .look-woodcut .fleet--mine .side-name { color: var(--pir); }
+
+/* ships: woodcut prints, a colour pass offset under them */
+.look-woodcut .ship-stage::before { content: ''; position: absolute; left: 12%; right: 16%; bottom: 6%; height: 52%; background: var(--com); opacity: .9; transform: translate(6px, -2px) skewX(-8deg); }
+.look-woodcut .is-mine .ship-stage::before { background: var(--pir); }
+.look-woodcut .ship-shadow { inset: auto 0 6% 0; height: 4%; background: var(--ink); border-radius: 0; }
+.look-woodcut .ship-img { clip-path: inset(0 0 9.5% 0); bottom: 0; }
+.look-woodcut .ship-who { background: var(--paper); padding: 0 4px; font-size: 12px; }
+.look-woodcut .is-mine .ship-who { color: var(--pir); }
+.look-woodcut .hull-n { font-family: 'Alegreya SC'; font-weight: 800; font-size: 40px; letter-spacing: -.02em; }
+.look-woodcut .is-enemy .hull-n { color: var(--com); } .look-woodcut .is-mine .hull-n { color: var(--pir); }
+.look-woodcut .hull-max { font-family: 'Alegreya SC'; font-weight: 800; }
+.look-woodcut .ship-name { font-family: 'Alegreya SC'; font-weight: 800; font-size: 15px; }
+.look-woodcut .hull-track { height: 7px; gap: 0; border: 1.5px solid var(--ink); }
+.look-woodcut .hull-track i + i { border-left: 1px solid var(--ink); }
+.look-woodcut .hull-track i.on { background: var(--ink); }
+.look-woodcut .st { font-weight: 800; font-family: 'Alegreya SC'; }
+.look-woodcut .ship-fire { color: var(--paper); background: var(--pir); padding: 0 5px; font-weight: 800; box-shadow: 2px 2px 0 var(--ink); }
+.look-woodcut .ship.is-selected .ship-name::before { content: '▸ '; color: var(--pir); }
+.look-woodcut .ship.is-acting .ship-name::before { content: '▸ '; color: var(--com); }
+
+/* hold: carved round holes; filled = solid ink balls */
+.look-woodcut .pw { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink); }
+.look-woodcut .pw.on { background: var(--ink); box-shadow: 2px 1px 0 var(--ochre); }
+.look-woodcut .hold-n b { font-family: 'Alegreya SC'; font-weight: 800; font-size: 20px; }
+
+.look-woodcut .sea { border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); background: var(--paper); margin: 0 -12px; padding: 0 12px; }
+.look-woodcut .sea-art { filter: grayscale(1) contrast(1.6) brightness(1.05); border: 2px solid var(--ink); }
+.look-woodcut .sea-k { color: #6a5a48; } .look-woodcut .sea-name { font-family: 'Alegreya SC'; font-weight: 800; font-size: 24px; } .look-woodcut .sea-rule { font-style: italic; }
+.look-woodcut .sea-deck-n { font-family: 'Alegreya SC'; font-weight: 800; font-size: 26px; } .look-woodcut .sea-deck-l { font-style: italic; }
+
+.look-woodcut .btn--quiet { font-family: 'Alegreya SC'; font-weight: 800; border: 2px solid var(--ink); background: var(--paper); box-shadow: 3px 3px 0 var(--ink); }
+.look-woodcut .btn--accent { font-family: 'Alegreya SC'; font-weight: 800; font-size: 20px; color: var(--ink); background: var(--ochre); border: 2.5px solid var(--ink); box-shadow: 5px 5px 0 var(--ink); }
+
+/* hand: printed cards — the art pulled in black, the type as a colour band */
+.look-woodcut .card { background: var(--paper); border: 2px solid var(--ink); grid-template-rows: 46px auto; box-shadow: 3px 3px 0 var(--ink); }
+.look-woodcut .card-art { filter: grayscale(1) contrast(1.7) brightness(1.08); border-bottom: 2px solid var(--ink); }
+.look-woodcut .card-type { color: var(--paper); background: #b0541e; margin: -4px -5px 2px; padding: 1px 5px; font-size: 9px; }
+.look-woodcut .card--order .card-type { background: #5a3c84; } .look-woodcut .card--reaction .card-type { background: var(--com); }
+.look-woodcut .card-name { font-family: 'Alegreya SC'; font-weight: 800; font-size: 12px; } .look-woodcut .card-big { font-style: italic; }
+.look-woodcut .card-cost { background: var(--ochre); border: 2px solid var(--ink); border-radius: 50%; width: 24px; height: 24px; justify-content: center; font-family: 'Alegreya SC'; font-weight: 800; }
+.look-woodcut .card-cost .ic { display: none; }
+.look-woodcut .card.is-picked { box-shadow: 5px 5px 0 var(--pir); }
+
+.look-woodcut .bar { border-top: 3px solid var(--ink); }
+.look-woodcut .prompt { background: var(--paper); border: 2.5px solid var(--ink); box-shadow: 6px 6px 0 var(--com); text-align: center; }
+.look-woodcut .prompt-k { color: var(--com); } .look-woodcut .prompt b { font-family: 'Alegreya SC'; font-weight: 800; }
+
+.look-woodcut .scrim { background: #1a1410b0; }
+.look-woodcut .sheet { background: var(--paper); border-top: 3px solid var(--ink); }
+.look-woodcut .sheet-grip { background: var(--ink); }
+.look-woodcut .bigcard { background: var(--paper); border: 2.5px solid var(--ink); box-shadow: 6px 6px 0 #5a3c84; }
+.look-woodcut .bigcard-art { filter: grayscale(1) contrast(1.7) brightness(1.08); border-bottom: 2.5px solid var(--ink); }
+.look-woodcut .bigcard .card-type { color: var(--paper); background: #5a3c84; justify-self: start; padding: 2px 8px; }
+.look-woodcut .bigcard-name { font-family: 'Alegreya SC'; font-weight: 800; } .look-woodcut .bigcard-big { color: var(--pir); }
+.look-woodcut .bigcard-cost { background: var(--ochre); border: 2px solid var(--ink); font-weight: 800; }
+
+.look-woodcut .menu-title h1 { font-family: 'Alegreya SC'; font-weight: 800; }
+.look-woodcut .menu-title h1::after { content: ''; display: block; height: 10px; width: 60%; margin: 6px auto 0; background: var(--pir); }
+.look-woodcut .menu-k { font-style: italic; text-transform: none; letter-spacing: 0; font-size: 16px; }
+.look-woodcut .menu-scene::before { content: ''; position: absolute; left: 6%; right: 6%; top: 18%; bottom: 8%; background: radial-gradient(circle at 60% 40%, var(--ochre) 0 22%, transparent 22.5%); }
+@media (min-width: 701px) {
+  .look-woodcut .card { grid-template-rows: 90px auto; } .look-woodcut .card-name { font-size: 16px; } .look-woodcut .card-type { font-size: 11px; margin: -8px -10px 4px; padding: 2px 10px; }
+  .look-woodcut .hull-n { font-size: 56px; } .look-woodcut .ship-name { font-size: 20px; }
+  .look-woodcut .sea { margin: 0; padding: 24px 18px; border: 2.5px solid var(--ink); box-shadow: 6px 6px 0 var(--ink); align-self: center; }
+  .look-woodcut .menu-title h1::after { margin: 6px 0 0; }
+  .look-woodcut .turn-who { font-size: 30px; }
+}
