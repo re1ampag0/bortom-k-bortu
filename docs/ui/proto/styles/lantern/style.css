@@ -180,3 +180,16 @@ body { background: var(--night); color: var(--text); font: 500 15px/1.35 var(--f
 :root[data-size="pc"] .hold.mine .count b { font-size: 34px; text-shadow: 0 0 16px rgba(255,179,71,.6); }
 :root[data-size="pc"] .hold.mine .sockets { gap: 6px; }
 :root[data-size="phone"] .turn:is(.t-enemy,.t-end,.t-sea) > .ico { display: none; }
+
+/* ---------- fixes after the style review ---------- */
+.s-note, .regroup small, .seadeck small, .berth .who { color: var(--text-2); }
+.s-note { font-size: 13px; }
+.bar .tool { color: var(--text); } .bar .tool .lbl { font-size: 12px; }
+.chip .bg-line { font-size: 12px; }
+/* sides differ by shape as well as colour: Company plates carry a dashed moonlit inner rule, Pirate plates a solid warm one */
+.side-company .ship { outline: 1px dashed rgba(156,199,255,.55); outline-offset: -5px; }
+.side-pirates .ship { outline: 1px solid rgba(255,179,71,.35); outline-offset: -5px; }
+.rib.enemy::after { content: ""; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset -3px 0 0 1px var(--moon); margin-left: 2px; }
+.bar .end { box-shadow: 0 0 0 1px #ffe8b8, 0 0 16px rgba(255,179,71,.35); }
+/* low quality keeps a static warm pool of light so the style stays recognizable */
+:root[data-quality="low"] .bg .lamp { display: block; animation: none; }
