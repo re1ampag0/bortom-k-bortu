@@ -32,10 +32,12 @@ function config(name: string): { redesign?: Redesign; off: BotOff } {
   if (name === 'main') return { off: new Set() };
   const off = new Set(['trick:regroup']);
   if (name === 'set') return { redesign: SET_0912, off };
-  const [p, c] = PAIRS[name.slice(0, 2)] ?? [];
+  // Window «Легенда 4»: «Pboarding+Cdeal» — any two kinds by name.
+  const named = /^P(\w+)\+C(\w+)$/.exec(name);
+  const [p, c] = named ? [named[1] as L3Pirates, named[2] as L3Company] : (PAIRS[name.slice(0, 2)] ?? []);
   if (!p) throw new Error(`Нет конфигурации ${name}`);
   // «L2+L3c»: the Pirates of L2 with the Company of L3 (a hybrid).
-  const m = /\+L(\d)c$/.exec(name);
+  const m = named ? null : /\+L(\d)c$/.exec(name);
   const company = m ? PAIRS[`L${m[1]}`][1] : c;
   // --l3 "flagWeak=0,flagFull=1": numbers of the variants (as scripts/sim-rules2.ts).
   const spec = arg('l3', '');

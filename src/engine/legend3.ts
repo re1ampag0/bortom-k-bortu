@@ -85,8 +85,10 @@ export const L3_NUMBERS: Record<string, number> = {
   boardAlly: 1, // the target's ally puts 0..boardAlly cards (both versions)
   boardCap: 6, // the Hull lost at most, weak / full
   boardCapFull: 7,
+  boardFixed: 0, // 1: a won boarding costs the target exactly boardCap Hull (full boardCapFull), whatever the difference
   wagerV2: 0, // «Всё или ничего» 2: a stake of wagerStake Powder; +bonus to the first declared Volley only; a lost wager — no charge next turn
   wagerStake: 2,
+  hookPlus: 1, // «Абордажный крюк» 2, full: the one ally Volley bonus (0 — full only bans all Reactions)
   hookV2: 0, // «Абордажный крюк» 2: weak — no Reactions on the first Volley at the hooked; full — none, one ally Volley +1; the hooking ship plays no Reactions until the next Pirate turn
   flagNoRepeat: 0, // «Флагман» 2: not two Company turns in a row
   ransomWeak: 2, // «Выкуп по Кодексу»: the Powder the Company pays, weak / full
@@ -263,7 +265,7 @@ export function legend3(ctx: Ctx, seat: string, full: boolean, target?: string, 
       // Nobody answers the Volleys at the hooked enemy; full — the boarding (Crew) and the risk of the hit back.
       t.hook = { target: target!, ship: ally ? seat : '', n: max('hookWeak', 'hookFull') };
       if (l3n(s, 'hookV2')) {
-        t.hook = { target: target!, ship: ally ? seat : '', n: full ? 1 : 0, first: !full };
+        t.hook = { target: target!, ship: ally ? seat : '', n: full ? l3n(s, 'hookPlus') : 0, first: !full };
         st.hookRisk = seat;
         break;
       }
@@ -411,7 +413,7 @@ function boarding2(ctx: Ctx, ship: ShipState, target: ShipState, full: boolean, 
   const steps: Step[] =
     p > c
       ? [
-          { k: 'damage', ship: target.code, track: 'hull', n: Math.min(cap, Math.max(l3n(s, 'boardMin'), p - c)), src: ship.code },
+          { k: 'damage', ship: target.code, track: 'hull', n: l3n(s, 'boardFixed') ? cap : Math.min(cap, Math.max(l3n(s, 'boardMin'), p - c)), src: ship.code },
           { k: 'damage', ship: target.code, track: 'crew', n: 1, src: ship.code },
         ]
       : p === c
@@ -543,6 +545,7 @@ export function l3TargetRefusal(s: GameState, shooter: ShipState, target: ShipSt
   if (!s.redesign?.legend3) return null;
   if (!l3VolleyMod(s, shooter, target).forbidden) return null;
   if (s.turn.l3?.ransom?.paid && s.turn.l3.ransom.target === target.code) return 'Выкуп заплачен: по этому кораблю Залпов нет';
+  if (s.r2?.l3?.flag) return 'Флагман принимает огонь: Залпы — только по нему';
   return 'Залп запрещён командной Легендой';
 }
 
