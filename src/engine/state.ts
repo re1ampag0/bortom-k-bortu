@@ -481,7 +481,8 @@ export function allyOf(s: GameState, code: string): ShipState {
 }
 
 export function getShip(s: GameState, code: string): ShipState {
-  const ship = s.ships[code];
+  // Own properties only: «__proto__» or «constructor» from a client is not a ship (bug hunt №3).
+  const ship = typeof code === 'string' && Object.hasOwn(s.ships, code) ? s.ships[code] : undefined;
   if (!ship) throw new RuleError(`Нет корабля «${code}»`);
   return ship;
 }
