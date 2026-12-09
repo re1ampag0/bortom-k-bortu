@@ -139,7 +139,8 @@ export function losePowder(ctx: Ctx, side: Side, n: number): void {
 /** Adds Fires to a ship, no more than the cap (RULES.md 13.1). */
 export function addFire(ctx: Ctx, code: string, n: number): void {
   const ship = getShip(ctx.s, code);
-  if (ship.sunk || n <= 0) return;
+  // The window «Живучесть», «Последний бой» (bot games only): a burning ship takes no Fires.
+  if (ship.sunk || ship.burning || n <= 0) return;
   const fires = Math.min(ctx.data.rules.maxFires, ship.fires + n);
   if (fires === ship.fires) return;
   ship.fires = fires;
