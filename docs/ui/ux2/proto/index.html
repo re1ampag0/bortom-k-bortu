@@ -52,9 +52,9 @@ button{font:inherit;color:inherit}
 .tile.me{border:2px solid var(--ink);background:var(--card)}
 .tile.sunk{background:transparent;border:1.5px dashed var(--ink3);color:var(--ink3)}
 .tile .hd{display:flex;align-items:center;gap:5px;min-width:0}
-.tile .hd svg.sil{width:30px;height:19px;flex:none;color:var(--ink2)}
-.tile .hd b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tile .role{margin-left:auto;font-size:11px;padding:1px 6px;border-radius:8px;border:1.2px solid var(--ink2);white-space:nowrap}
+.tile .hd svg.sil{width:24px;height:16px;flex:none;color:var(--ink2)}
+.tile .hd b{font-size:13.5px;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .role{margin-left:auto;font-size:10px;padding:0 4px;border-radius:8px;border:1.2px solid var(--ink2);white-space:nowrap}
 .tile.me .role{background:var(--ink);color:#fff;border-color:var(--ink)}
 .hullrow{display:flex;align-items:baseline;gap:5px}
 .hullrow .n{font-size:22px;font-weight:800;line-height:1}
@@ -88,6 +88,16 @@ button{font:inherit;color:inherit}
 .card.sel{transform:translateY(-14px);border:2.5px solid var(--ink);box-shadow:0 6px 0 -2px var(--dim)}
 .card.ready{transform:translateY(-10px);border:2.5px solid var(--ink)}
 .card.off{opacity:.42}
+.card.wait{opacity:.7}
+.card:not(.off):not(.wait)::before,.tile.me:not(.sunk)::before{content:"";position:absolute;top:3px;left:50%;width:24px;height:3px;border-radius:2px;background:var(--ink3);transform:translateX(-50%)}
+.grab{position:absolute;right:6px;bottom:5px;font-size:10px;color:var(--ink3);letter-spacing:.04em}
+.tray{display:inline-flex;align-items:center;border:1.2px dashed var(--ink3);border-radius:6px;padding:0 5px;font-size:11px;color:var(--ink3);margin-left:2px}
+.pre{outline:1.5px dashed var(--ink3);outline-offset:2px}
+.pre::after{content:attr(data-lbl);position:absolute;left:50%;bottom:5px;transform:translateX(-50%);width:max-content;max-width:94%;text-align:center;background:#fff;border:1px dashed var(--ink3);border-radius:8px;padding:2px 6px;font-size:12px;color:var(--ink2);z-index:6;pointer-events:none}
+.hold.pre::after,.plans.pre::after{bottom:auto;top:-26px;max-width:none;white-space:nowrap}
+.plans.pre::after{left:auto;right:0;transform:none}
+.armed::after{background:var(--ink)!important;color:#fff!important}
+#skipBtn{display:none}
 .card.lift{opacity:.25}
 .card .why{position:absolute;left:4px;right:4px;bottom:4px;font-size:10px;color:var(--ink2);background:var(--tile);border-radius:5px;padding:1px 3px;display:none}
 .card.off .why{display:block}
@@ -101,7 +111,7 @@ button{font:inherit;color:inherit}
 .soft[disabled]{opacity:.45}
 #endBtn{position:relative;flex:1;height:56px;border-radius:14px;border:2px solid var(--ink);background:var(--card);font-size:17px;font-weight:700;overflow:hidden}
 #endBtn.glow{background:var(--ink);color:#fff}
-#endBtn.wait{border-color:var(--line);color:var(--ink3);font-weight:500;font-size:15px;background:var(--tile)}
+#endBtn.wait{border:1.5px dashed var(--line);color:var(--ink2);font-weight:500;font-size:15px;background:transparent}
 #endBtn.undo{background:var(--ink);color:#fff}
 #endBtn .prog{position:absolute;left:0;bottom:0;height:5px;background:#fff;opacity:.7;width:100%;transform-origin:left}
 #endBtn .sub{display:block;font-size:11px;font-weight:500;opacity:.8}
@@ -160,7 +170,7 @@ button{font:inherit;color:inherit}
 #seaBig.on{display:block}
 #seaBig.go{transform:translate(-50%,-50%) scale(.2);opacity:0}
 #seaBig .ty{font-size:11px;letter-spacing:.08em;color:var(--ink3);font-weight:700}#seaBig h2{margin:6px 0}#seaBig .big{font-size:20px;font-weight:800}
-#banner{position:fixed;z-index:62;left:50%;top:38%;transform:translate(-50%,-50%);background:var(--ink);color:#fff;padding:12px 22px;border-radius:14px;font-size:20px;font-weight:800;display:none;white-space:nowrap}
+#banner{position:fixed;z-index:62;left:50%;top:var(--banTop,38%);transform:translate(-50%,-50%);background:var(--ink);color:#fff;padding:12px 22px;border-radius:14px;font-size:20px;font-weight:800;display:none;white-space:nowrap}
 #banner.on{display:block;animation:ban 1.4s forwards}
 @keyframes ban{0%{opacity:0;transform:translate(-50%,-30%)}15%{opacity:1;transform:translate(-50%,-50%)}80%{opacity:1}100%{opacity:0}}
 .float{position:fixed;z-index:45;pointer-events:none;font-size:26px;font-weight:900;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:10px;padding:1px 8px;transform:translate(-50%,-50%);animation:fl 1.6s forwards}
@@ -223,7 +233,7 @@ button{font:inherit;color:inherit}
       <line class="diag" x1="25" y1="20" x2="75" y2="80"/><line class="diag" x1="75" y1="20" x2="25" y2="80"/>
     </svg>
     <div class="row" id="rowE"></div>
-    <div class="mid" id="mid"></div>
+    <div class="mid" id="mid" data-drop="field"></div>
     <div class="row" id="rowO"></div>
   </section>
   <div class="strip" id="ostrip"></div>
@@ -231,6 +241,7 @@ button{font:inherit;color:inherit}
   <div id="handWrap"><div id="handTabs"></div><div id="hand"></div></div>
   <footer id="bar">
     <button class="soft journal" id="logBtn" type="button" data-k="nav"><svg><use href="#i-log"/></svg>Журнал</button>
+    <button class="soft" id="skipBtn" type="button" data-k="button">Не отвечать</button>
     <button class="soft" id="undoBtn" type="button" data-k="button" style="display:none"><svg><use href="#i-undo"/></svg></button>
     <button id="endBtn" type="button" data-k="button"></button>
   </footer>
@@ -257,6 +268,7 @@ const R2 = Q.get('r2') === '1';
 const LOCAL = CASE === 'local';
 const TWO = CASE === 'two';
 const SUNK = CASE === 'sunk';
+const CAPT = CASE === 'captain';
 const SPEED = Math.max(0.25, +(Q.get('speed') || 1));
 const AT = Q.get('at') || '';
 const SHOW = Q.get('show') || '';
@@ -307,9 +319,10 @@ const S = window.__state = {
   reactUsed: 0, log: ['Раунд I: «Месть» подожгла «Голландца» (Пожар 1).', 'Раунд I: Компания: Залпы по «Жемчужине» (−2) и «Мести» (−1).', 'Конец хода Пиратов (раунд I): «Жемчужина» положила 1 карту в План.'],
   seen: {}, busy: false, endPlate: null, incoming: null, done: false,
 };
-const ME = 'pearl', ALLY = 'revenge', ENEMIES = ['dutch', 'endeavour'];
+const ME = CAPT ? 'revenge' : 'pearl', ALLY = CAPT ? 'pearl' : 'revenge', ENEMIES = ['dutch', 'endeavour'];
 if (SUNK) { Object.assign(S.ships.revenge, { hull: 0, sunk: true }); S.status.revenge = 'капитан у вас на борту'; }
-if (TWO) S.mine = ['pearl', 'revenge']; else S.mine = ['pearl'];
+if (CAPT) { Object.assign(S.ships.revenge, { hull: 0, sunk: true }); S.active = 'revenge'; S.status.pearl = 'союзник: вы у неё на борту'; S.captPlayed = 0; S.capCharge = null; }
+if (TWO) S.mine = ['pearl', 'revenge']; else if (CAPT) S.mine = ['revenge']; else S.mine = ['pearl'];
 const isMine = id => S.mine.includes(id);
 const allyOf = id => id === 'pearl' ? 'revenge' : 'pearl';
 const colOf = id => S.cols[id];
@@ -324,6 +337,7 @@ const INFO = {
   holdp: 'Трюм Пиратов: общий Порох команды. +3 каждый ход, не больше 8. Залп стоит 1. Сюда бросают карту, чтобы продать: +1 Порох (раз в ход).',
   holdc: 'Трюм Компании: их Порох. «Ограбление банка» тянут сюда.',
   salvo: 'Этот корабль уже дал Залп в этот ход (1 за ход).',
+  steps: 'Шаги вашего хода: 1 Море (карта моря — сама) · 2 Порох (+3, сам) · 3 Добор (сам) · 4 Действия (вы) · 5 Конец («Ход окончен» нажимают оба).',
   leg2: 'Легенда команды («Правила 2.0», не обязательно): +1 заряд в начале хода команды и за каждые 3 потерянных Корпуса. 3 — слабая версия, 5 — полная. Сыграть: тянуть на свой корабль.',
 };
 
@@ -346,7 +360,7 @@ function volleyCalc(sh, tg, cardId) {
   if (S.busy) { r.why = 'ждём ответа'; return r; }
   if (a.sunk) { r.why = 'утонул'; return r; }
   if (a.salvo) { r.why = 'Залп уже дан'; return r; }
-  if (!opp) { r.why = 'Туман: только напротив'; return r; }
+  if (!opp) { r.why = 'Туман: по диагонали нельзя'; return r; }
   if (S.hold.p < 1) { r.why = 'нет Пороха'; return r; }
   if (card && a.played >= a.crew) { r.why = 'лимит Команды'; return r; }
   if (card && card.cost > S.hold.p - 1) { r.why = 'не хватает Пороха'; return r; }
@@ -404,12 +418,18 @@ function targetsFor(sel) {
       T.push({ drop: 'ship:' + owner, ok: true, lbl: 'Зарядить · потом цель', long: 'Заряд ляжет на стрелку ' + nm(owner) + '. Потом выберите цель.', act: { t: 'charge', card: card.id, sh: owner } });
     }
     const al = allyOf(owner), alS = S.ships[al];
-    if (!TWO && !alS.sunk) {
-      const ok = !S.passed[owner];
-      T.push({ drop: 'ship:' + al, ok, lbl: ok ? 'Передать союзнику' : 'уже передавали', long: 'Передать «' + card.name + '» в руку ' + nm(al) + '. Раз в ход.', act: { t: 'pass', card: card.id, sh: owner } });
+    if (CAPT) {
+      const left = S.captPlayed < 1;
+      if (card.type === 'ЗАРЯД') T.push({ drop: 'ship:pearl', ok: left && !S.capCharge, lbl: left ? 'Заряд к Залпу «Жемчужины»' : 'уже сыграли карту', long: 'Капитан «Мести»: «' + card.name + '» ляжет к следующему Залпу «Жемчужины», если у неё не будет своего Заряда. Это ваша 1 карта за неё в этот ход.', act: { t: 'capcharge', card: card.id } });
+      else if (card.powder) T.push({ drop: 'field', ok: left, lbl: left ? 'Сыграть за «Жемчужину»: +' + card.powder + ' Пороха' : 'уже сыграли карту', long: 'Капитан «Мести» играет «' + card.name + '» за «Жемчужину» (1 карта в ход, не в её лимит Команды).', act: { t: 'order', card: card.id, sh: owner } });
+      for (const e of ENEMIES) { const x = T.find(t => t.drop === 'ship:' + e); if (x) { x.ok = false; x.lbl = 'ваш корабль утонул'; x.quiet = false; } }
     }
-    { const ok = !S.sold[owner] && S.hold.p < S.cap;
-      T.push({ drop: 'hold:p', ok, lbl: ok ? 'Продать: +1 Порох (' + S.hold.p + '→' + (S.hold.p + 1) + ')' : 'уже продавали', long: 'Продать «' + card.name + '»: сбросить, Трюм ' + S.hold.p + '→' + (S.hold.p + 1) + '. Раз в ход.', act: { t: 'sell', card: card.id, sh: owner } }); }
+    if (!TWO && !CAPT && !alS.sunk) {
+      const ok = !S.passed[owner];
+      T.push({ drop: 'ship:' + al, ok, lbl: ok ? (S.ready.ally ? 'Передать (союзник уже закончил ход)' : 'Передать союзнику') : 'уже передавали', long: 'Передать «' + card.name + '» в руку ' + nm(al) + '. Раз в ход.', act: { t: 'pass', card: card.id, sh: owner } });
+    }
+    { const ok = !S.sold[owner]; const full = S.hold.p >= S.cap;
+      T.push({ drop: 'hold:p', ok, lbl: ok ? (full ? 'Продать: Трюм полон, Порох сгорит' : 'Продать: +1 Порох (' + S.hold.p + '→' + (S.hold.p + 1) + ')') : 'уже продавали', long: 'Продать «' + card.name + '»: сбросить, Трюм ' + S.hold.p + '→' + (S.hold.p + 1) + '. Раз в ход.', act: { t: 'sell', card: card.id, sh: owner } }); }
     if (card.rob) { const ok = crewLeft && S.hold.c > 0;
       T.push({ drop: 'hold:c', ok, lbl: ok ? 'Забрать 1 Порох' : 'лимит Команды', long: '«Ограбление банка»: Трюм Компании ' + S.hold.c + '→' + (S.hold.c - 1) + ', ваш ' + S.hold.p + '→' + (S.hold.p + 1) + '.', act: { t: 'rob', card: card.id, sh: owner } }); }
     if (card.powder) { const ok = crewLeft;
@@ -437,10 +457,10 @@ function stepsHTML() {
   const order = ['Море', 'Порох', 'Добор', 'Действия', 'Конец'];
   const cur = { intro: 0, sea: 0, powder: 1, draw: 2, actions: 3, endwait: 4 }[S.phase];
   if (cur === undefined) return '';
-  return order.map((t, i) => i === cur ? '<b class="' + (S.stepPulse ? 'pulse' : '') + '">' + t + '</b>' : '<i class="' + (i < cur ? 'done' : '') + '"></i>').join('');
+  return order.map((t, i) => i === cur ? '<b class="' + (S.stepPulse ? 'pulse' : '') + '" data-info="steps">' + t + ' ' + (i + 1) + '/5</b>' : '<i data-info="steps" class="' + (i < cur ? 'done' : '') + '"></i>').join('');
 }
 function renderTop() {
-  const who = S.done ? 'Раунд III' : (S.phase === 'enemy' || S.phase === 'react') ? 'Раунд II · Ход Компании' : 'Раунд II · Ваш ход';
+  const who = ['sea', 'powder', 'draw', 'intro'].includes(S.phase) ? 'Раунд II · Ваш ход начинается' : S.done ? 'Раунд III' : (S.phase === 'enemy' || S.phase === 'react') ? 'Раунд II · Ход Компании' : 'Раунд II · Ваш ход';
   el('top').innerHTML = '<span class="ttl">' + who + '</span><span class="steps">' + stepsHTML() + '</span>' +
     '<button class="menu" id="menuBtn" type="button" data-k="nav" aria-label="Меню"><svg><use href="#i-menu"/></svg></button>';
   el('menuBtn').onclick = openMenu;
@@ -448,10 +468,10 @@ function renderTop() {
 function pips(n) { let h = '<span class="pips">'; for (let i = 0; i < 8; i++) h += '<i class="' + (i < n ? 'on' : '') + '"></i>'; return h + '</span>'; }
 function renderStrips() {
   const hc = S.hold.c;
-  el('estrip').innerHTML = '<span>Компания</span><span class="hold" data-drop="hold:c" data-info="holdc">Трюм <b>' + hc + '</b>' + pips(hc) + '</span>' +
+  el('estrip').innerHTML = '<span>Компания</span><span class="hold" data-drop="hold:c" data-info="holdc">Трюм · Порох <b>' + hc + '</b>' + pips(hc) + '</span>' +
     '<span class="chip" style="margin-left:auto" data-info="cards"><svg class="ic"><use href="#i-card"/></svg>' + (S.ships.dutch.hand + S.ships.endeavour.hand) + '</span>';
-  let o = (R2 ? '' : '<span>Пираты</span>') + '<span class="hold" data-drop="hold:p" data-info="holdp">Трюм <b>' + S.hold.p + '</b>' + pips(S.hold.p) + '</span>';
-  const g = S.regroupDone ? 'Перестроение было' : (R2 && S.firstShooter && !S.maneuverDone && !S.ships[ME].salvo) ? 'манёвр можно' : '';
+  let o = (R2 ? '' : '<span>Пираты</span>') + '<span class="hold" data-drop="hold:p" data-info="holdp">Трюм · Порох <b>' + S.hold.p + '</b>' + pips(S.hold.p) + (S.phase === 'actions' ? '<span class="tray">продать</span>' : '') + '</span>';
+  const g = S.regroupDone ? 'Перестроение: было' : (R2 && S.firstShooter && !S.maneuverDone && !S.ships[ME].salvo) ? 'манёвр можно' : '';
   if (g) o += '<span class="chip dash">' + g + '</span>';
   if (R2) { const n = S.legend2; o += '<span class="chip leg" style="margin-left:auto" data-src="legend2" data-info="leg2" data-drop-none><svg class="ic"><use href="#i-star"/></svg><span class="dots">' + '●'.repeat(n) + '○'.repeat(5 - n) + '</span></span>'; }
   el('ostrip').innerHTML = o;
@@ -461,14 +481,16 @@ function tileHTML(id) {
   const role = mine ? 'Вы' : ally ? 'Союзник' : '';
   const st = S.status[id] || '';
   if (s.sunk) return '<div class="hd"><svg class="sil"><use href="#sil"/></svg><b>' + s.name + '</b><span class="role">' + role + '</span></div>' +
-    '<div class="status" style="white-space:normal">Утонула. Место пустое.</div><div class="status" style="white-space:normal">Капитан «Мести» у вас на борту: 1 карта за «Жемчужину» в ход, 1 Реакция сверх Парусов.</div>';
+    (CAPT ? '<div class="status" style="white-space:normal">Утонула. Вы на борту «Жемчужины»: 1 карта за неё в ход (сыграно ' + S.captPlayed + ' из 1), 1 Реакция сверх её Парусов. Ваш Заряд — к её Залпу.</div>'
+     : '<div class="status" style="white-space:normal">Утонула. Место пустое.</div><div class="status" style="white-space:normal">Капитан «Мести» у вас на борту: 1 карта за «Жемчужину» в ход, 1 Реакция сверх Парусов.</div>');
   let b = '';
   if (s.fires) b += '<span class="b" data-info="fire"><svg class="ic"><use href="#i-fire"/></svg>' + s.fires + '</span>';
   if (s.souls) b += '<span class="b" data-info="souls"><svg class="ic"><use href="#i-soul"/></svg>' + s.souls + '</span>';
   b += '<span class="b" data-legend="' + id + '"><svg class="ic"><use href="#i-star"/></svg></span>';
   if (!mine) b += '<span class="b" data-info="cards"><svg class="ic"><use href="#i-card"/></svg>' + s.hand + '</span>';
-  if (mine) b += '<span class="b" data-info="crew">карт ' + s.played + '/' + s.crew + '</span>';
-  if (s.salvo) b += '<span class="salvoMark" data-info="salvo">Залп дан</span>';
+  if (mine) b += '<span class="b" data-info="crew">сыграно ' + s.played + ' из ' + s.crew + '</span>';
+  if (s.salvo) b += '<span class="salvoMark" data-info="salvo">Залп был</span>';
+  if (mine && S.phase === 'actions' && !s.salvo) b += '<span class="grab">тяни к цели</span>';
   return '<div class="hd"><svg class="sil"><use href="#sil"/></svg><b>' + s.name + '</b>' + (role ? '<span class="role">' + role + '</span>' : '') + '</div>' +
     '<div class="hullrow" data-info="hull"><span class="n">' + s.hull + '</span><span class="of">/' + s.start.hull + '</span><span class="bar"><i style="width:' + (100 * s.hull / s.start.hull) + '%"></i></span></div>' +
     '<div class="stats"><span data-info="guns"><svg class="ic"><use href="#i-guns"/></svg>' + s.guns + '</span><span data-info="sails"><svg class="ic"><use href="#i-sails"/></svg>' + s.sails + '</span><span data-info="crew"><svg class="ic"><use href="#i-crew"/></svg>' + s.crew + '</span></div>' +
@@ -487,7 +509,7 @@ function renderTiles() {
       const h = tileHTML(id); if (t._h !== h) { t.innerHTML = h; t._h = h; }
     }
   }
-  el('mid').innerHTML = '<span class="sea" data-info="sea" data-peek="sea">' + SEA.name + ' <small>только напротив</small></span>';
+  el('mid').innerHTML = '<span class="sea" data-info="sea" data-peek="sea">' + SEA.name + ' <small>по диагонали нельзя</small></span>';
   el('lines').classList.add('fog');
 }
 function cardHTML(id, cls) { const c = CARDS[id]; return '<div class="card ' + (cls || '') + '" data-card="' + id + '"><span class="ty">' + c.type + '</span><span class="cost">' + c.cost + '</span><span class="nm">' + c.name + '</span><span class="bg">' + c.big + '</span><span class="why"></span></div>'; }
@@ -500,7 +522,8 @@ function renderHand() {
     let cls = '', why = '';
     const sel = S.sel && S.sel.kind === 'card' && S.sel.id === id ? ' sel' : '';
     if (react) { cls = 'off'; why = 'не Реакция'; }
-    else if (S.phase !== 'actions') { cls = 'off'; why = 'не ваш ход'; }
+    else if (['sea', 'powder', 'draw', 'intro'].includes(S.phase)) { cls = 'wait'; why = ''; }
+    else if (S.phase !== 'actions') { cls = 'off'; why = S.phase === 'endwait' ? 'ход окончен' : 'ход Компании'; }
     if (S.sel && S.sel.kind === 'ship' && CARDS[id].type === 'ЗАРЯД' && !S.sel.charge) cls = 'ready';
     if (S.sel && S.sel.kind === 'ship' && S.sel.charge === id) cls = 'sel';
     h += cardHTML(id, cls + sel).replace('class="why"></span>', 'class="why">' + why + '</span>').replace('data-card=', 'data-src="card:' + id + '" data-idx="' + (i + 1) + '" data-card=');
@@ -508,7 +531,7 @@ function renderHand() {
   if (owner === 'pearl') {
     const n = S.plans.length, canReact = react && S.incoming && S.incoming.to === 'pearl' && !S.incoming.answered;
     const cls = canReact ? (S.sel && S.sel.kind === 'plans' ? 'sel' : 'ready') : '';
-    h += '<div class="plans ' + cls + '" data-drop="plans" ' + (canReact ? 'data-src="plans"' : '') + ' data-peek="plans" data-idx="5"><span class="back"></span>План ' + n + '/2' + (canReact ? '<b>ответить</b>' : '') + '</div>';
+    h += '<div class="plans ' + cls + '" data-drop="plans" ' + (canReact ? 'data-src="plans"' : '') + ' data-peek="plans" data-idx="5"><span class="back"></span>Планы ' + n + ' из 2' + (canReact ? '<b>ответить</b>' : '') + '</div>';
   }
   const key = h; if (el('hand')._h !== key) { el('hand').innerHTML = h; el('hand')._h = key; }
   if (TWO) el('handTabs').innerHTML = S.mine.map(s => '<span data-tab="' + s + '" class="' + (S.active === s ? 'on' : '') + '">Рука ' + S.ships[s].name + ' · ' + handOf(s).length + '</span>').join('');
@@ -529,7 +552,6 @@ function renderEnd() {
   const b = el('endBtn'); let t = '', cls = '', dis = false;
   if (S.endPlate) { t = (S.endPlate.warn ? S.endPlate.warn + ' · ' : '') + 'Отменить'; cls = 'undo'; }
   else if (S.done) { t = 'Раунд III'; cls = 'wait'; dis = true; }
-  else if (S.phase === 'react' && S.incoming && !S.incoming.answered) { t = 'Не отвечать'; }
   else if (S.phase === 'react' || S.phase === 'enemy') { t = 'Ход Компании'; cls = 'wait'; dis = true; }
   else if (S.phase === 'endwait') { t = 'Ждём «Месть»…'; cls = 'wait'; dis = true; }
   else if (S.phase !== 'actions') { t = 'Ход окончен'; cls = 'wait'; dis = true; }
@@ -538,9 +560,10 @@ function renderEnd() {
   b.className = cls; b.disabled = dis;
   b.innerHTML = t + (S.endPlate ? '<span class="prog" id="prog"></span>' : '') + (cls === 'glow' ? '<span class="sub">больше нечего делать</span>' : '') + (S.phase === 'endwait' ? '<span class="sub">ход кончится, когда нажмут оба</span>' : '');
   if (S.endPlate) { const p = el('prog'); p.style.transition = 'none'; const left = Math.max(0, S.endPlate.until - performance.now()); p.style.transform = 'scaleX(' + (left / ms(3000)) + ')'; requestAnimationFrame(() => { p.style.transition = 'transform ' + left + 'ms linear'; p.style.transform = 'scaleX(0)'; }); }
+  const sk = el('skipBtn'), react = S.phase === 'react' && S.incoming && !S.incoming.answered; sk.style.display = react ? 'inline-flex' : 'none'; el('logBtn').style.display = react ? 'none' : '';
   const u = el('undoBtn'); u.style.display = LOCAL ? '' : 'none'; u.disabled = !undoStack.length;
 }
-function nothingLeft() { return S.ships[ME].salvo && (S.sold[ME] || S.hold.p < 1) && !S.busy; }
+function nothingLeft() { return S.mine.every(m => S.ships[m].sunk || S.ships[m].salvo) && (S.sold[S.active] || S.hold.p < 1) && !S.busy; }
 function render() { renderTop(); renderStrips(); renderTiles(); renderHand(); renderEnd(); renderArrows(); renderRight(); applyTargets(); }
 function renderRight() {
   if (!PC) return;
@@ -579,13 +602,14 @@ function edge(a, b) { const A = centerOf(a), B = centerOf(b); const dy = B.y - A
 
 // ---------- targets highlight ----------
 let curTargets = [], hotDrop = null, focusIdx = -1;
-function dropEl(drop) { if (drop === 'inc') return el('inc'); if (drop === 'field') return el('field'); return document.querySelector('[data-drop="' + drop + '"]'); }
+function dropEl(drop) { if (drop === 'inc') return el('inc'); if (drop === 'field') return el('mid'); return document.querySelector('[data-drop="' + drop + '"]'); }
 function applyTargets() {
-  document.querySelectorAll('.t-ok,.t-no,.t-hot,.t-focus').forEach(n => n.classList.remove('t-ok', 't-no', 't-hot', 't-focus', 'quiet'));
+  document.querySelectorAll('.t-ok,.t-no,.t-hot,.t-focus,.pre,.armed').forEach(n => n.classList.remove('t-ok', 't-no', 't-hot', 't-focus', 'quiet', 'pre', 'armed'));
   const sel = S.sel || (drag && drag.src);
   curTargets = sel ? targetsFor(sel) : [];
+  if (!sel && S.preview) { for (const t of targetsFor(S.preview)) { if (!t.ok) continue; const n = dropEl(t.drop); if (!n) continue; n.classList.add('pre'); n.dataset.lbl = t.lbl; } return; }
   for (const t of curTargets) { const n = dropEl(t.drop); if (!n) continue; if (t.drop === 'field' && !t.ok) continue;
-    n.classList.add(t.ok ? 't-ok' : 't-no'); if (t.quiet) n.classList.add('quiet'); n.dataset.lbl = t.lbl || ''; if (hotDrop === t.drop) n.classList.add('t-hot'); }
+    n.classList.add(t.ok ? 't-ok' : 't-no'); if (t.quiet) n.classList.add('quiet'); n.dataset.lbl = (S.armed === t.drop ? 'ещё раз — ' : '') + (t.lbl || ''); if (hotDrop === t.drop || S.armed === t.drop) n.classList.add('t-hot'); if (S.armed === t.drop) n.classList.add('armed'); }
   if (focusIdx >= 0) { const ok = curTargets.filter(t => t.ok); const t = ok[focusIdx % ok.length]; if (t) dropEl(t.drop).classList.add('t-focus'); }
 }
 function hitDrop(x, y) {
@@ -607,6 +631,7 @@ function defaultCoach() {
   if (S.phase !== 'actions') return '';
   if (S.busy) return 'Залп объявлен. <b>Ждём ответа Компании…</b>';
   const me = S.ships[ME];
+  if (CAPT) return S.captPlayed ? 'Вы сыграли свою карту за «Жемчужину». Дальше — «Ход окончен».' : 'Ваш корабль утонул, вы на борту «Жемчужины». <b>Заряд</b> — тяните на «Жемчужину» (ляжет к её Залпу). Приказ — на поле. Продать — на Трюм.';
   if (!me.salvo) return S.firstShooter ? '«Месть» бьёт ' + nm(S.firstTarget) + ' — <b>стреляйте туда же: +1</b>. Тяните свой корабль к врагу или карту-Заряд на врага.' : 'Ваш ход. <b>Залп</b> — тяните свой корабль к врагу. Карту — тяните, куда она нужна. Или коснитесь: что, потом куда.';
   if (nothingLeft()) return 'Больше нечего делать — нажмите <b>«Ход окончен»</b>.';
   return 'Залп дан. Можно: <b>продать карту</b> (на Трюм), <b>Перестроение</b> (свой корабль на союзника), карты. Потом «Ход окончен».';
@@ -633,7 +658,7 @@ function stopGhost() { if (!S.ghostOn) return; S.ghostOn = false; el('gfinger').
 
 // ---------- selection ----------
 function setSel(sel) {
-  S.sel = sel; focusIdx = -1; hotDrop = null; ev('select', sel ? sel.kind + ':' + (sel.id || '') + (sel.charge ? '+' + sel.charge : '') : 'none');
+  S.sel = sel; S.armed = null; S.preview = null; focusIdx = -1; hotDrop = null; ev('select', sel ? sel.kind + ':' + (sel.id || '') + (sel.charge ? '+' + sel.charge : '') : 'none');
   renderHand(); applyTargets();
   if (!sel) { liveArrow = null; renderArrows(); setCalc(''); refreshCoach(); return; }
   if (sel.kind === 'ship') {
@@ -693,7 +718,7 @@ document.addEventListener('pointerup', e => {
 document.addEventListener('pointercancel', () => { if (P) clearTimeout(P.timer); P = null; if (drag) endDrag(-1, -1); hidePeek(); });
 
 function startDrag(src, node, e) {
-  drag = { src, node }; S.sel = null; ev('drag-start', src.kind + ':' + (src.id || ''));
+  drag = { src, node }; S.sel = null; S.preview = null; ev('drag-start', src.kind + ':' + (src.id || ''));
   if (src.kind === 'card' || src.kind === 'plans') {
     const id = src.kind === 'card' ? src.id : 'sails';
     const g = el('ghost'); g.innerHTML = cardHTML(id); g.style.display = 'block'; node.classList.add('lift');
@@ -729,6 +754,8 @@ function onTap(x, y, target) {
   if (S.sel) {
     const t = hitDrop(x, y);
     const srcN = target.closest('[data-src]');
+    if (t && t.ok && !PC && ['volley', 'rob'].includes(t.act.t) && S.armed !== t.drop) { S.armed = t.drop; ev('arm', t.drop); applyTargets(); setCoach(t.long + ' <b>Коснитесь цели ещё раз — сделать.</b> Другое место — отмена.');
+      const from = t.act.sh; if (from && t.drop.startsWith('ship:')) { liveArrow = { from: centerOf(tileEl(from)), to: centerOf(tileEl(t.drop.slice(5))), cls: 'mine' }; renderArrows(); } return; }
     if (t && t.ok && !(srcN && S.sel.kind === 'card' && srcN.dataset.src === 'card:' + S.sel.id)) { ev('tap-target', t.drop + ' ' + t.act.t); const sel = S.sel; S.sel = null; perform(t, sel); render(); return; }
     if (srcN) {
       const s = parseSrc(srcN.dataset.src);
@@ -763,7 +790,9 @@ function cancelAll() { if (drag) { drag.node && drag.node.classList.remove('lift
 function hover(e) {
   const tip = el('tip');
   const cardN = e.target.closest && e.target.closest('[data-card]');
-  if (!S.sel) { if (cardN && cardN.closest('#hand')) setCardInfo(cardN.dataset.card); else if (!e.target.closest('#right')) setCardInfo(null);
+  if (!S.sel) { const pv = cardN && cardN.closest('#hand') && S.phase === 'actions' && !S.busy ? { kind: 'card', id: cardN.dataset.card, owner: S.active } : null;
+    if ((pv && pv.id) !== (S.preview && S.preview.id)) { S.preview = pv; applyTargets(); }
+    if (cardN && cardN.closest('#hand')) setCardInfo(cardN.dataset.card); else if (!e.target.closest('#right')) setCardInfo(null);
     const sh = e.target.closest && e.target.closest('.tile.me'); if (sh && S.phase === 'actions') { tip.style.display = 'block'; tip.innerHTML = 'Тяните или кликните — Залп / Перестроение'; tip.style.left = (e.clientX + 16) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; } else tip.style.display = 'none'; return; }
   const t = hitDrop(e.clientX, e.clientY); const hd = t ? t.drop : null;
   if (hd !== hotDrop) { hotDrop = hd; applyTargets(); }
@@ -809,7 +838,7 @@ let undoStack = [];
 function snap() { if (LOCAL) undoStack.push(JSON.stringify({ hold: S.hold, cols: S.cols, ships: S.ships, hands: S.hands, plans: S.plans, sold: S.sold, passed: S.passed, regroupDone: S.regroupDone, maneuverDone: S.maneuverDone })); }
 function removeCard(owner, id) { const h = handOf(owner); const i = h.indexOf(id); if (i >= 0) h.splice(i, 1); el('hand')._h = ''; }
 async function perform(t, sel) {
-  const a = t.act; S.sel = null; hotDrop = null; focusIdx = -1;
+  const a = t.act; S.sel = null; S.armed = null; hotDrop = null; focusIdx = -1; liveArrow = null;
   el('tip').style.display = 'none'; setCalc('');
   ev('act', a.t + (a.card ? ' ' + a.card : '') + (a.tg ? ' → ' + a.tg : ''));
   if (a.t === 'volley') { undoStack = []; return volley(a.sh, a.tg, a.card); }
@@ -822,7 +851,8 @@ async function perform(t, sel) {
   if (a.t === 'plan') { removeCard('pearl', a.card); S.plans.push({ id: a.card, committed: false }); addLog('«Жемчужина» положила карту в План.'); }
   if (a.t === 'repair') { removeCard(o, a.card); const s = S.ships[o]; const to = Math.min(s.start.hull, s.hull + 2); float(tileEl(o), '+' + (to - s.hull)); s.hull = to; s.played++; addLog(nm(o) + ': Плотник, Корпус ' + to + '.'); }
   if (a.t === 'rob') { removeCard(o, a.card); S.hold.c--; S.hold.p = Math.min(8, S.hold.p + 1); S.ships[o].played++; addLog(nm(o) + ': Ограбление банка — 1 Порох из Трюма Компании.'); float(document.querySelector('[data-drop="hold:c"]'), '−1'); float(document.querySelector('[data-drop="hold:p"]'), '+1'); }
-  if (a.t === 'order') { removeCard(o, a.card); S.hold.p = Math.min(8, S.hold.p + 2); S.ships[o].played++; addLog(nm(o) + ': «' + CARDS[a.card].name + '», +2 Пороха.'); }
+  if (a.t === 'capcharge') { removeCard(ME, a.card); S.capCharge = a.card; S.captPlayed = 1; S.status.pearl = 'Заряд капитана: «' + CARDS[a.card].name + '» к её Залпу'; addLog('Капитан «Мести» положил «' + CARDS[a.card].name + '» к Залпу «Жемчужины».'); }
+  if (a.t === 'order') { removeCard(o, a.card); S.hold.p = Math.min(8, S.hold.p + 2); if (CAPT) S.captPlayed = 1; else S.ships[o].played++; addLog(nm(o) + ': «' + CARDS[a.card].name + '», +2 Пороха.'); }
   if (a.t === 'regroup' || a.t === 'maneuver' || a.t === 'move') {
     const x = colOf('pearl'); S.cols.pearl = S.cols.revenge; S.cols.revenge = x;
     if (a.t === 'maneuver') S.maneuverDone = true; else S.regroupDone = true;
@@ -862,13 +892,12 @@ async function volley(sh, tg, card) {
 el('endBtn').addEventListener('click', () => {
   stopGhost();
   if (S.endPlate) { clearTimeout(S.endPlate.t); S.endPlate = null; ev('end-cancel'); addLog('«Ход окончен» отменён.'); render(); refreshCoach(); return; }
-  if (S.phase === 'react' && S.incoming && !S.incoming.answered) { ev('react-skip'); answer(false); return; }
   if (S.phase !== 'actions' || S.busy) return;
   cancelAll();
-  const warn = !S.ships[ME].salvo && S.hold.p > 0 ? 'Залп не дан' : '';
+  const warn = S.mine.some(m => !S.ships[m].sunk && !S.ships[m].salvo) && S.hold.p > 0 ? 'Залп не дан' : '';
   ev('end-press', warn);
   S.endPlate = { until: performance.now() + ms(3000), warn, t: setTimeout(endTurnNow, ms(3000)) };
-  setCoach(warn ? '<b>Залп не дан, в Трюме ' + S.hold.p + ' Пороха.</b> Ход закончится через 3 с — «Отменить», если передумали.' : 'Ход закончится через 3 с. Передумали — «Отменить».', 'warn');
+  setCoach((warn ? '<b>Залп не дан, в Трюме ' + S.hold.p + ' Пороха.</b> ' : '') + 'Ваш «Ход окончен» засчитается через 3 с' + (TWO || SUNK || CAPT ? '' : '; ход кончится, когда нажмёт и союзник') + '. Передумали — «Отменить».', 'warn');
   render();
 });
 function endTurnNow() {
@@ -879,10 +908,12 @@ function endTurnNow() {
   S.phase = 'endwait'; render(); refreshCoach();
   setTimeout(() => { S.ready.ally = true; S.status.revenge = 'нажала «Ход окончен»'; enemyTurn(); }, ms(1600));
 }
+el('skipBtn').addEventListener('click', () => { if (S.phase === 'react' && S.incoming && !S.incoming.answered && performance.now() - (S.reactAt || 0) > 600) { ev('react-skip'); answer(false); } });
 el('undoBtn').addEventListener('click', () => { const s = undoStack.pop(); if (!s) return; Object.assign(S, JSON.parse(s)); ev('undo'); addLog('↶ Отменено последнее действие.'); el('hand')._h = ''; render(); refreshCoach(); });
 
 // ---------- ally (second player online; here a script) ----------
 async function allyScript() {
+  if (CAPT) return captainAlly();
   if (TWO || SUNK) return;
   const live = S.live = { revenge: true };
   S.status.revenge = 'смотрит карты'; render(); await wait(900);
@@ -894,11 +925,24 @@ async function allyScript() {
   S.status.revenge = 'Залп по «Индевору» −3'; render(); await wait(1200);
   S.hold.p -= 1; const x = S.cols.dutch; S.cols.dutch = S.cols.endeavour; S.cols.endeavour = x;
   addLog('«Месть»: Меч Тритона (1 Порох) — «Индевор» и «Голландец» поменялись местами. «Индевор» напротив «Жемчужины».');
-  S.status.revenge = 'Меч Тритона: враги поменялись'; render(); await wait(1100);
+  S.status.revenge = 'Меч Тритона: враги поменялись'; render(); float(tileEl('endeavour'), 'Меч Тритона'); float(tileEl('dutch'), 'Меч Тритона');
+  setCoach('«Месть» Мечом Тритона <b>поменяла врагов местами</b>: «Индевор» теперь напротив вас.', 'flash'); S.coachHold = true; await wait(1600); S.coachHold = false;
   live.revenge = false; S.status.revenge = 'бьёт «Индевор» · туда же +1'; render(); refreshCoach();
   ghostDemo(tileEl(ME), tileEl('endeavour'), '<b>Залп: тяните свой корабль к врагу.</b> С Зарядом — тяните карту прямо на врага. «Месть» уже бьёт «Индевор» — туда же +1.', 'volley');
 }
 
+// captain case: your ship sank, the ally («Жемчужина», another person) fires; your Charge rides on her volley
+async function captainAlly() {
+  S.live = { pearl: true }; S.status.pearl = 'смотрит карты'; render(); await wait(1500);
+  S.status.pearl = 'целится в «Голландца» · ждёт ваш Заряд?'; S.aim.pearl = 'dutch'; render();
+  for (let i = 0; i < 40 && !S.capCharge; i++) await wait(250);
+  await wait(800); delete S.aim.pearl; S.live = {};
+  const P = S.ships.pearl, D = S.ships.dutch, c = S.capCharge && CARDS[S.capCharge];
+  const dmg = P.guns + (c && c.dmg ? c.dmg : 0); const track = c && c.track === 'crew' ? 'crew' : c && c.track === 'sails' ? 'sails' : 'hull';
+  S.hold.p -= 1 + (c ? c.cost : 0); P.salvo = true; const from = D[track]; D[track] = Math.max(0, from - dmg); if (c && c.setFire) D.fires = Math.min(3, D.fires + 1);
+  float(tileEl('dutch'), '−' + dmg); S.status.pearl = 'Залп по «Голландцу» −' + dmg + (c ? ' (с вашим Зарядом)' : '');
+  addLog('«Жемчужина»: Залп по «Голландцу»' + (c ? ' + Заряд капитана «' + c.name + '»' : '') + ': ' + dmg + '. ' + from + ' → ' + D[track] + '.'); render(); refreshCoach();
+}
 // ---------- enemy turn and the answer ----------
 let answerRes = null;
 async function enemyTurn() {
@@ -914,9 +958,10 @@ async function enemyTurn() {
   }
   S.status.endeavour = 'целится в «Жемчужину»'; S.aim.endeavour = 'pearl'; render(); await wait(1200);
   delete S.aim.endeavour; S.hold.c -= 1; S.ships.endeavour.salvo = true; S.status.endeavour = 'Залп по «Жемчужине»';
-  S.incoming = { from: 'endeavour', to: 'pearl', dmg: 3 }; S.phase = 'react';
+  S.incoming = { from: 'endeavour', to: 'pearl', dmg: 3 }; S.phase = 'react'; S.reactAt = performance.now(); document.body.style.setProperty('--banTop', '17%');
   if (!TWO && !SUNK) { S.status.revenge = 'думает, ответить ли…'; S.live = { revenge: true }; }
   addLog('«Индевор» объявил Залп по «Жемчужине»: Пушки 3 = 3 по Корпусу.'); ev('phase', 'react');
+  if (!(S.mine.includes('pearl') && S.plans.some(x => x.id === 'sails' && x.committed))) { S.phase = 'enemy'; render(); setCoach(nm(S.incoming.from) + ' стреляет в «Жемчужину». Ответить нечем — окно ответа не появляется.'); await wait(1500); S.incoming.answered = true; answerRes = null; S.incoming.done = true; const P0 = S.ships.pearl; const f0 = P0.hull; P0.hull = Math.max(0, P0.hull - 3); float(tileEl('pearl'), '−3'); addLog('«Жемчужина»: ' + f0 + ' → ' + P0.hull + '.'); S.done = true; S.phase = 'done'; render(); refreshCoach(); banner('Раунд III'); return; }
   el('hand')._h = ''; render(); refreshCoach(); banner('Враг стреляет — ответить?');
   setTimeout(() => { if (S.phase === 'react' && !S.incoming.answered) ghostDemo(document.querySelector('.plans'), el('inc'), '<b>Ответить: тяните поднятый План на стрелку.</b> Или «Не отвечать».', 'react'); }, ms(1500));
   setTimeout(() => { if (!TWO && !SUNK) { S.status.revenge = 'не отвечает'; S.live = {}; render(); } }, ms(2600));
@@ -979,8 +1024,8 @@ if (SHOW) {
 // ---------- start ----------
 async function intro() {
   S.phase = 'sea'; render(); refreshCoach(); ev('phase', 'sea');
-  const big = el('seaBig'); big.innerHTML = '<div class="ty">РАУНД II · КАРТА МОРЯ · ' + SEA.when.toUpperCase() + '</div><h2>' + SEA.name + '</h2><div class="big">' + SEA.big + '</div><p>' + SEA.text + '</p>';
-  big.classList.add('on'); setCoach('Раунд II. Карта моря открылась сама: <b>«Туман» — Залпы только напротив.</b>');
+  const big = el('seaBig'); big.innerHTML = '<div class="ty">РАУНД II · КАРТА МОРЯ · ' + SEA.when.toUpperCase() + '</div><h2>' + SEA.name + '</h2><div class="big">' + SEA.big + '</div><p>' + SEA.text + '</p><p style="font-size:12px;color:var(--ink3)">закроется сама · коснитесь, чтобы закрыть</p>';
+  big.classList.add('on'); big.onclick = () => { big.classList.add('go'); }; setCoach('Раунд II. Карта моря открылась сама: <b>«Туман» — Залпы только напротив.</b>');
   await wait(2000); big.classList.add('go'); await wait(500); big.classList.remove('on', 'go');
   addLog('Раунд II: карта моря «Туман» — весь раунд Залпы по диагонали невозможны.');
   S.phase = 'powder'; S.stepPulse = true; render();
@@ -1006,7 +1051,7 @@ addEventListener('resize', () => renderArrows());
     if (!TWO && !SUNK) { S.hold.p = 3; S.ships.revenge.salvo = true; S.firstTarget = 'endeavour'; S.firstShooter = 'revenge'; S.ships.endeavour.hull = 6; S.cols.dutch = 1; S.cols.endeavour = 0; S.status.revenge = 'бьёт «Индевор» · туда же +1'; }
     if (R2) S.legend2 = 3;
     S.seen.volley = true;
-    render(); refreshCoach();
+    render(); refreshCoach(); if (CAPT && AT === 'actions') captainAlly();
     if (AT === 'enemy') { S.seen.regroup = true; S.ships.pearl.salvo = true; S.ships.endeavour.hull = 2; S.jointUsed = true; removeCard('pearl', 'yadra'); S.ready.ally = true; S.status.revenge = 'нажала «Ход окончен»'; render(); enemyTurn(); }
     return;
   }
