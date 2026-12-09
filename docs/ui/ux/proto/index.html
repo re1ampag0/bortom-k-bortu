@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Стол: жесты</title>
+<link rel="stylesheet" href="../shared/fonts.css">
+<link rel="stylesheet" href="ux.css">
+</head><body>
+<!-- UX prototype: layout R2 "battlefield on top, control deck under the thumb".
+     ?model=A (drag only) | B (drag + tap-tap, default); ?case=sunk|two; ?at=actions|enemy|reaction (jump for shots). -->
+<div id="app" class="app">
+  <header class="top" id="top"></header>
+  <section class="field" id="field">
+    <div class="teambar enemy" id="enemyBar" data-target="enemyHold"></div>
+    <div class="rows">
+      <svg class="lines" id="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="row enemy" id="rowEnemy"></div>
+      <div class="sea" id="seaTile"></div>
+      <div class="row ours" id="rowOurs"></div>
+      <svg class="aim" id="aim" aria-hidden="true"></svg>
+    </div>
+    <div class="teambar ours" id="ourBar"></div>
+  </section>
+  <div class="coach" id="coach" aria-live="polite"></div>
+  <section class="handwrap" id="handWrap">
+    <div class="handhead" id="handHead"></div>
+    <div class="hand" id="hand"></div>
+  </section>
+  <footer class="bar" id="bar">
+    <button class="ready" id="readyBtn" type="button"></button>
+    <div class="zones" id="zones">
+      <div class="zone" id="zSell" data-zone="sell"></div>
+      <div class="zone" id="zPlan" data-zone="plan"></div>
+    </div>
+  </footer>
+  <section class="sheet" id="sheet">
+    <div class="grip" id="grip"><span></span></div>
+    <div class="sheethead" id="sheetHead"></div>
+    <div class="sheetbody" id="sheetBody"></div>
+  </section>
+  <div class="ghost" id="ghost"></div>
+  <div class="peek" id="peek"></div>
+  <div class="toast" id="toast"></div>
+  <div class="overlay sea-over" id="seaOver"></div>
+  <div class="overlay react" id="react"></div>
+  <div class="fx" id="fx"></div>
+</div>
+<script src="mock-state.js"></script>
+<script src="app.js"></script>
+</body></html>
