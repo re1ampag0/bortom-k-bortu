@@ -205,6 +205,7 @@ async function main() {
   const mode = arg('mode', 'match');
   if (mode === 'evolve') return evolve();
   if (mode === 'fitness') return fitnessChild();
+  if (mode === 'tournament') return tournament();
   if (mode !== 'match') throw new Error(`Нет режима ${mode}`);
   const cfgName = arg('config', 'set');
   const pSpec = arg('pirates', 'base');
@@ -228,6 +229,53 @@ async function main() {
   const r = runPart(cfgName, pSpec, cSpec, games, seed, part, parts);
   if (outFile) fs.writeFileSync(outFile, JSON.stringify(r));
   else console.log(line(r));
+}
+
+// ---------- the tournament: every bot against every bot, for each side
+
+/**
+ *   --mode tournament --config set --bots base,mc,w,ahead,ahead:data/bots/best.json#set --games 400 --parts 8 --jobs 4
+ * Cells already in report/umnye-boty/tournament-<config>-s<seed>/ are not played again (--fresh 1 replays them).
+ */
+async function tournament(): Promise<void> {
+  const cfgName = arg('config', 'set');
+  const bots = arg('bots', 'base,mc').split(',');
+  const games = arg('games', '400');
+  const seed = arg('seed', '1');
+  const parts = Number(arg('parts', '8'));
+  const jobs = Number(arg('jobs', '4'));
+  const only = arg('cells', '');
+  const dir = `report/umnye-boty/tournament-${cfgName}-s${seed}`;
+  fs.mkdirSync(dir, { recursive: true });
+  const key = (p: string, c: string) => `${p}__${c}`.replace(/[/:.#]/g, '_');
+  const cells: [string, string][] = [];
+  for (const p of bots) for (const c of bots) if (!only || only.split(';').includes(`${p}|${c}`)) cells.push([p, c]);
+  const todo = cells.filter(([p, c]) => arg('fresh', '0') === '1' || !fs.existsSync(`${dir}/${key(p, c)}.json`));
+  const extra = ['horizon', 'budget', 'l3', 'answers'].flatMap((k) => (arg(k, '') ? [`--${k}`, arg(k, '')] : []));
+  const tasks = todo.flatMap(([p, c]) => Array.from({ length: parts }, (_, i) => ({ p, c, args: ['--mode', 'match', '--config', cfgName, '--pirates', p, '--company', c, '--games', games, '--seed', seed, '--part', `${i}/${parts}`, ...extra] })));
+  const started = Date.now();
+  console.log(`турнир ${cfgName}: ${todo.length} пар по ${games} партий, ${tasks.length} частей`);
+  const res = await pool<MatchOut>(tasks.map((t) => t.args), jobs);
+  for (const [p, c] of todo) {
+    const r = merge(res.filter((_, i) => tasks[i].p === p && tasks[i].c === c));
+    fs.writeFileSync(`${dir}/${key(p, c)}.json`, JSON.stringify(r, null, 1));
+    console.log(line(r));
+  }
+  console.log(`${f((Date.now() - started) / 60000, 1)} мин`);
+  // The table: rows — the Pirates' bot, columns — the Company's; the Pirates' share of wins ± half the 95 % interval.
+  const rows = [`| Пираты \\ Компания | ${bots.join(' | ')} |`, `|---|${bots.map(() => '---').join('|')}|`];
+  for (const p of bots) {
+    const cellsOf = bots.map((c) => {
+      const file = `${dir}/${key(p, c)}.json`;
+      if (!fs.existsSync(file)) return '—';
+      const r: MatchOut = JSON.parse(fs.readFileSync(file, 'utf8'));
+      const x = r.pirateWins / r.games;
+      return `${f(x * 100)} ±${f(ci(x, r.games))}`;
+    });
+    rows.push(`| ${p} | ${cellsOf.join(' | ')} |`);
+  }
+  fs.writeFileSync(`${dir}/table.md`, rows.join('\n') + '\n');
+  console.log(rows.join('\n'));
 }
 
 // ---------- «Эволюция 2»: co-evolution of the weights of «Наперёд» for each side, with a league
