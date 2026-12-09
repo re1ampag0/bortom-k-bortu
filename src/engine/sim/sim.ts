@@ -303,6 +303,18 @@ function record(data: GameData, stats: Record<Side, SideStats>, before: GameStat
         count(e.side, `team:legend2:by:${e.ship}`);
         count(e.side, 'team:legend2:roundSum', e.round);
         break;
+      // Runs 3, item A: the variants of the team Legend.
+      case 'legend3':
+        count(e.side, 'team:legend2');
+        count(e.side, e.full ? 'team:legend2:full' : 'team:legend2:weak');
+        count(e.side, `team:legend2:by:${e.ship}`);
+        count(e.side, 'team:legend2:roundSum', e.round);
+        count(e.side, 'team:legend3:cards', e.cards);
+        break;
+      case 'legend3fx':
+        count(e.side, `team:fx:${e.what}`);
+        count(e.side, `team:fx:${e.what}:n`, e.n);
+        break;
       case 'swordBlock':
         count(sideOf(e.ship), 'team:swordBlock');
         break;

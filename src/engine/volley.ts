@@ -23,6 +23,7 @@ import {
 } from './state';
 import { discard, findCard, payCardCost, requireSeat, useCardPlay } from './turn';
 import { gainGlory, swordBlockCheck } from './rules2';
+import { l3Aim, l3Declare, l3Fire, l3Hit, l3TargetRefusal } from './legend3';
 import type { Fx } from './types';
 
 export interface VolleyOrder {
@@ -161,7 +162,9 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
   aim(ctx, v, targets[0]);
   // «Кукла вуду» for the Charge is a payment: a shooter sunk by it does not fire (18.19, Q51, as Q33).
   const paidStep: Step[] = voodoo.length > 0 ? [...voodoo, { k: 'volleyPaid' }] : [];
-  pushSteps(s, ...paidStep, ...VOLLEY_STEPS);
+  // Runs 3, item A: «Ложный флаг» / «Встречный огонь» of the defending team (bot games only).
+  const trapSteps = s.redesign?.legend3 ? l3Declare(ctx, v, volleyDamage(ctx, v)) : [];
+  pushSteps(s, ...paidStep, ...trapSteps, ...VOLLEY_STEPS);
 }
 
 /**
@@ -175,6 +178,9 @@ function volleyTargets(ctx: Ctx, shooter: ShipState, target: string, fx: Fx): st
   if (t.submerged) throw new RuleError('Корабль под водой нельзя выбрать целью');
   const fog = seaKey(ctx) === 'fog';
   if (fog && t.pos !== shooter.pos) throw new RuleError('Туман: Залпы по диагонали невозможны');
+  // Runs 3, item A: «Линия баталии» in full (bot games only).
+  const line = l3TargetRefusal(ctx.s, shooter, t);
+  if (line && !fx.both) throw new RuleError(line);
   if (!fx.both) return [target];
   const others = aliveShips(ctx.s, t.side).filter(
     (x) => x.code !== target && !x.submerged && !(fog && x.pos !== shooter.pos),
@@ -229,6 +235,8 @@ function aim(ctx: Ctx, v: VolleyState, code: string): void {
   if (shield) v.adjust.push({ what: 'Сомкнуть строй', n: -shield, src: { kind: 'reaction', card: 'shield' } });
   setJoint(ctx, v);
   if (v.joint) gainGlory(ctx, shooter.side);
+  // Runs 3, item A: the variants of the team Legend (bot games only).
+  if (s.redesign?.legend3) l3Aim(ctx, v);
   ctx.events.push({
     type: 'volley',
     ship: v.shooter,
@@ -333,12 +341,15 @@ export function volleyStep(ctx: Ctx, step: Step): void {
       // «Зомби-офицеры», «Морская пехота»: no Crew damage, together with what would go to the Hull (11.6).
       const damage = v.crewCancelled && v.track === 'crew' ? 0 : volleyDamage(ctx, v);
       ctx.events.push({ type: 'hit', ship: v.shooter, target: v.target, damage, track: v.track, terms: volleyTerms(ctx, v) });
+      // Runs 3, item A: «Резерв флота», «Фрегат Компании», «Сомкнуть строй» (bot games only).
+      if (s.redesign?.legend3 && l3Hit(ctx, v, damage)) return;
       dealDamage(ctx, v.target, v.track, damage, v.shooter);
       return;
     }
     case 'volleyFire':
       // A Fire goes on the ship actually hit, even with damage 0; not when the Volley or the Charge is cancelled (18.13).
       if (v.fx.fire && !v.cancelled && !v.chargeCancelled) addFire(ctx, v.target, v.fx.fire);
+      if (s.redesign?.legend3) l3Fire(ctx, v);
       return;
     case 'volleyEnd': {
       let next: string | undefined;

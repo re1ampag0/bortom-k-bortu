@@ -1,5 +1,6 @@
 // «Правила 2.0» (docs/rules-2/): team rules of the proposal, for bot games only (scripts/sim-rules2.ts). Each rule works
 // only when GameState.redesign has it; the main game and the site have no `redesign` at all.
+import { l3StartTurn } from './legend3';
 import { discard, regroupPrice, regroupRefusal, useCardPlay } from './turn';
 import { pay, sinkShip } from './damage';
 import { swapPlaces } from './sea';
@@ -44,6 +45,7 @@ export function startTurn2(ctx: Ctx, side: Side): void {
   // Runs 2, «Командная Легенда»: +1 charge; the Company's shield lasts until its next turn.
   if (ctx.s.redesign?.legend2) addCharge(ctx.s, side);
   if (r2?.shield?.side === side) r2.shield = null;
+  if (ctx.s.redesign?.legend3) l3StartTurn(ctx.s, side);
 }
 
 /** «Флаг эскадры», own turn: the signal — the joint volley of this turn deals `jointExtra` more. */

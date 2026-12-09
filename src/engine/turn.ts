@@ -1,5 +1,6 @@
 // Round and turn order, drawing, card limits and free actions (RULES.md 4, 5, 7, 8).
 import { addPowder, dealDamage, pay } from './damage';
+import { l3EndTurn, l3SwapRefusal } from './legend3';
 import { captainCan, cardLimit, finalRoundOver, gainGlory, revengeShot, spendFlag, startTurn2 } from './rules2';
 import { seaAtOnce, swapPlaces } from './sea';
 import {
@@ -167,6 +168,8 @@ export function endTurn(ctx: Ctx, side: Side, plans: string[] = []): void {
     ship.parley = false;
     ship.voodoo = null;
   }
+  // Runs 3, item A: «Всё или ничего» is settled (bot games only).
+  if (s.redesign?.legend3) l3EndTurn(ctx, side);
   ctx.events.push({ type: 'turnEnded', side });
   pushSteps(s, side === firstSide(s) ? { k: 'startTurn', side: otherSide(side) } : { k: 'startRound' });
 }
@@ -320,6 +323,9 @@ export function regroupRefusal(ctx: Ctx, side: Side): string | null {
   if (s.turn.regrouped) return 'Перестроение — один раз за ход';
   // Runs 2, 3a: «Меч Тритона» in this turn forbade the change of places.
   if (s.turn.swapBlocked) return 'Меч Тритона: корабли не меняются местами до конца хода';
+  // Runs 3, item A: «Линия баталии» of the Company (bot games only).
+  const line = l3SwapRefusal(s, side);
+  if (line) return line;
   // Runs of December 2026, A: no Regroup between the team's Volleys (the trick «перестроиться между Залпами»).
   if (s.redesign?.regroupBeforeVolley && (s.turn.firstTarget !== null || s.turn.heartUsed || Object.values(s.turn.volleys).some((n) => n > 0))) {
     return 'Перестроение — только до первого Залпа команды в этот ход';

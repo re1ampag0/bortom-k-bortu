@@ -119,6 +119,14 @@ export const CONFIGS: Record<string, Config> = {
   h2mb: { name: '4. Корпус всем +2 + манёвр 2б (как сейчас, обе стороны знают)', hull: 2, off: ['trick:regroup'], redesign: { maneuver: 'asNow' } },
   // ---- Runs 3 (docs/rules-2/runs-2026-12-3.md): «набор 09.12» — the author's answers together; small tunings inside it.
   set: { name: 'Набор 09.12: Легенда команды (Пираты — нельзя ответить / +1 и нельзя ответить; Компания −1 / −2) + манёвр между Залпами бесплатно обеим + «Месть» отвечает выстрелом', off: ['trick:regroup'], redesign: SET_0912 },
+  // ---- Runs 3, item A (docs/rules-2/legend-ideas.md): the set of 09.12 with another effect of the team Legend.
+  L1: { name: 'Легенда 1. «Пороховая бочка» / «Резерв флота» (оба вкладывают карты)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'barrel', c: 'reserve' } } },
+  L2: { name: 'Легенда 2. «Всё или ничего» / «Сомкнуть строй» (ставка / делёж урона)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'wager', c: 'ranks' } } },
+  L3: { name: 'Легенда 3. «Абордажный крюк» / «Линия баталии» (один цепляет — другой бьёт / строй)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'hook', c: 'line' } } },
+  L4: { name: 'Легенда 4. «Брандер» / «Фрегат Компании» (третий корабль)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'fireship', c: 'frigate' } } },
+  L5: { name: 'Легенда 5. Кто играет — тот и решает («Лихой манёвр» / «Греческий огонь»; «Казна флота» / «Призрачная команда»)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'byShip', c: 'byShip' } } },
+  L6: { name: 'Легенда 6. Ловушка в ход противника («Ложный флаг» / «Встречный огонь»)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'ambush', c: 'crossfire' } } },
+  L7: { name: 'Легенда 7. Эстафета («Свистать всех наверх» / «Флагман ведёт»)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'relay', c: 'flagship' } } },
   flagRush: { name: 'А2, но сигнал всегда сразу (флаг не бережём для защиты)', rules: BASE_RULES, off: ['flag:always'], redesign: { ...BASE, flag: { jointExtra: 1, pearlTwice: true } } },
 };
 
@@ -368,6 +376,18 @@ if (process.argv.includes('--audit')) {
     const [weak, full] = ch.split(',').map(Number);
     c = { ...c, name: `${c.name} [заряды ${ch}]`, redesign: { ...c.redesign, legend2: { ...(c.redesign?.legend2 ?? LEGEND2!), weak, full } } };
   }
+  // Runs 3, item A: --l3 "key=value,…" overrides the numbers of L3_NUMBERS; --l3p / --l3c swap one side's variant.
+  const l3 = arg('l3', '');
+  if (c && l3 && c.redesign?.legend3) {
+    const n = Object.fromEntries(l3.split(',').map((x) => x.split('=')).map(([k, v]) => [k, Number(v)]));
+    c = { ...c, name: `${c.name} [${l3}]`, redesign: { ...c.redesign, legend3: { ...c.redesign.legend3, n } } };
+  }
+  const l3p = arg('l3p', '');
+  const l3c = arg('l3c', '');
+  if (c && (l3p || l3c) && c.redesign?.legend3) {
+    const L = c.redesign.legend3;
+    c = { ...c, name: `${c.name} [П ${l3p || L.p}, К ${l3c || L.c}]`, redesign: { ...c.redesign, legend3: { ...L, p: (l3p || L.p) as typeof L.p, c: (l3c || L.c) as typeof L.c } } };
+  }
   if (!c) {
     console.error(`Нет конфигурации ${key}: ${Object.keys(CONFIGS).join(', ')}`);
     process.exit(1);
@@ -383,11 +403,13 @@ if (process.argv.includes('--audit')) {
     const n = r.per[`${side}.team:legend2`] ?? 0;
     if (!n) continue;
     const by = Object.keys(r.per).filter((k) => k.startsWith(`${side}.team:legend2:by:`)).map((k) => `${k.split(':').pop()} ${f(((r.per[k] ?? 0) / n) * 100, 0)} %`);
+    const fx = Object.keys(r.per).filter((k) => k.startsWith(`${side}.team:fx:`) && !k.endsWith(':n')).map((k) => `${k.split(':').pop()} ${f(r.per[k], 2)} (${f(r.per[`${k}:n`] ?? 0, 2)})`);
+    if (fx.length) console.log(`  эффекты ${side}: ${fx.join(', ')}; карт отдано ${f(r.per[`${side}.team:legend3:cards`] ?? 0, 2)}`);
     console.log(`Командная Легенда, ${side}: ${f(n, 2)} за партию, раунд ${f((r.per[`${side}.team:legend2:roundSum`] ?? 0) / n)}, полная ${f(((r.per[`${side}.team:legend2:full`] ?? 0) / n) * 100, 0)} %, играл: ${by.join(', ')}`);
   }
   console.log('За партию (Пираты / Компания):');
   const keys = [...new Set(Object.keys(r.per).map((k) => k.split('.').slice(1).join('.')))].sort();
   for (const k of keys) console.log(`  ${k.padEnd(48)} ${f(r.per[`ПИРАТЫ.${k}`] ?? 0, 2).padStart(6)} / ${f(r.per[`КОМПАНИЯ.${k}`] ?? 0, 2)}`);
-  const tag = [key, lg && `legend${lg}`, ch && `charges${ch}`, `seed${seed}`].filter(Boolean).join('-').replace(/,/g, '_');
+  const tag = [key, lg && `legend${lg}`, ch && `charges${ch}`, l3 && `l3${l3}`, l3p && `p${l3p}`, l3c && `c${l3c}`, `seed${seed}`].filter(Boolean).join('-').replace(/,/g, '_');
   fs.writeFileSync(`report/rules-2/${tag}.json`, JSON.stringify(r, null, 1));
 }

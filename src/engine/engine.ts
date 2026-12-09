@@ -5,6 +5,7 @@ import { choose, playCard } from './cards';
 import { checkGameOver } from './damage';
 import { jack, playLegend } from './legends';
 import { runQueue } from './queue';
+import { legend3 } from './legend3';
 import { crewMove, hold, holdShot, legend2, setStance, signal, spot, teamUlt } from './rules2';
 import { closeWindow, cover, noReaction, react } from './reactions';
 import { createRng } from './rng';
@@ -108,6 +109,9 @@ export function applyAction(
       break;
     case 'spot':
       spot(ctx, action.ship, action.target);
+      break;
+    case 'legend3':
+      legend3(ctx, action.seat, action.full, action.target, action.cards);
       break;
     case 'legend2':
       legend2(ctx, action.seat, action.full);

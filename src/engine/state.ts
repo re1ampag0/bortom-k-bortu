@@ -97,6 +97,44 @@ export interface Redesign {
   swordBlock?: boolean;
   /** 3b after an enemy Regroup «Месть» fires one shot at once: its Guns at the enemy on the diagonal, no penalty, 1 Powder. */
   revengeShot?: boolean;
+  // ---- Runs 3, the window «Прогоны правил 3», item A (docs/rules-2/legend-ideas.md): bot games only.
+  /**
+   * New effects of the team Legend: the charges and their thresholds stay those of `legend2` (which must be set); the
+   * effect is `p` for the Pirates and `c` for the Company. `n` overrides the numbers of L3_NUMBERS (src/engine/legend3.ts).
+   */
+  legend3?: { p: L3Pirates; c: L3Company; n?: Record<string, number> };
+}
+/** Runs 3, item A: the Pirates' team Legends of the variants (docs/rules-2/legend-ideas.md). */
+export type L3Pirates = 'barrel' | 'wager' | 'hook' | 'fireship' | 'byShip' | 'ambush' | 'relay';
+/** Runs 3, item A: the Company's team Legends of the variants. */
+export type L3Company = 'reserve' | 'ranks' | 'line' | 'frigate' | 'byShip' | 'crossfire' | 'flagship';
+/** Runs 3, item A: what the team Legends of the variants leave on the table beyond the turn. */
+export interface L3State {
+  /** «Резерв флота»: cards under the Legend, −1 each to a Volley at the Company, until its next turn. */
+  reserve?: number;
+  /** «Сомкнуть строй»: the Company splits the Hull damage of Volleys between its ships until its next turn. */
+  ranks?: { full: boolean };
+  /** «Линия баталии»: the Pirates do not change places; diagonal −2 (full: no diagonal Volleys) until the Company's turn. */
+  line?: { full: boolean };
+  /** «Фрегат Компании»: a third ship next to `ship` takes the Volleys at it until its Hull is gone. */
+  frigate?: { ship: string; hull: number };
+  /** «Засада» / «Встречный огонь»: armed until the team's next turn. */
+  trap?: { side: Side; full: boolean };
+  /** «Абордажный крюк»: the hooked enemy hits back +1 at the hooking ship until the Pirates' next turn. */
+  hookBack?: { from: string; to: string };
+}
+/** Runs 3, item A: the team Legends of the variants that last this turn only. */
+export interface L3Turn {
+  /** «Всё или ничего»: the named enemy and the version. */
+  wager?: { target: string; full: boolean };
+  /** «Абордажный крюк»: the hooked enemy, the hooking ship (empty: any) and the bonus of the other Volleys at it. */
+  hook?: { target: string; ship: string; n: number };
+  /** «Флагман ведёт»: the next Volley of `ship` gets +n, no diagonal penalty (and no Reactions in full). */
+  relay?: { ship: string; n: number; noReact: boolean; used?: boolean };
+  /** «Греческий огонь»: every Volley of the team sets 1 Fire. */
+  fireAll?: boolean;
+  /** «Лихой манёвр» in full: the joint volley +n more. */
+  jointPlus?: number;
 }
 /** D «Стойки». */
 export type Stance = 'attack' | 'defence' | 'manoeuvre';
@@ -115,6 +153,8 @@ export interface R2State {
   charges?: Partial<Record<Side, number>>;
   hullAcc?: Record<string, number>;
   shield?: { side: Side; ship: string; n: number } | null;
+  /** Runs 3, item A: the variants of the team Legend. */
+  l3?: L3State;
 }
 /** Team Legends of «Слава эскадры»: «Чёрный флаг» (Volleys +1; at max also no Reactions), «Сомкнуть строй» (shield). */
 export type TeamUlt = 'blackFlag' | 'closeRanks';
@@ -238,6 +278,8 @@ export interface TurnState {
   /** Runs 2: the Pirates' «Командная Легенда» of this turn; «Меч Тритона» forbade the change of places this turn. */
   boost?: { ship: string; n: number };
   swapBlocked?: boolean;
+  /** Runs 3, item A: the variants of the team Legend, this turn. */
+  l3?: L3Turn;
 }
 
 /** One addend of a Volley's damage, e.g. { what: 'Пушки', n: 3, src: { kind: 'guns' } }. */
@@ -480,6 +522,11 @@ export type Action =
   | { type: 'stance'; side: Side; stance: Stance }
   /** Runs 2 (bot games only): «Командная Легенда» played by the seat's ship. */
   | { type: 'legend2'; seat: string; full: boolean }
+  /**
+   * Runs 3, item A (bot games only): a variant of the team Legend played by the seat's ship; `target` — the enemy or own
+   * ship it names, `cards` — the cards the team gives for it (from the hands of its ships).
+   */
+  | { type: 'legend3'; seat: string; full: boolean; target?: string; cards?: string[] }
   | { type: 'extinguish'; seat: string; card: string }
   | { type: 'dive'; ship: string }
   | { type: 'sword'; ship: string }
@@ -546,6 +593,8 @@ export type GameEvent =
   | { type: 'adrift'; ship: string }
   | { type: 'pumped'; ship: string; by: 'card' | 'powder' }
   | { type: 'legend2'; side: Side; ship: string; full: boolean; round: number }
+  | { type: 'legend3'; side: Side; ship: string; kind: string; full: boolean; round: number; cards: number; target: string | null }
+  | { type: 'legend3fx'; side: Side; what: string; n: number }
   | { type: 'swordBlock'; ship: string }
   | { type: 'revengeShot'; ship: string; target: string; damage: number }
   | { type: 'swapped'; side: Side; reason: SwapReason; ships: string[] }

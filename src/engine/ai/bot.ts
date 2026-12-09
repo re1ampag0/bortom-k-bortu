@@ -5,6 +5,8 @@
 // A bot's turn is a generator of actions: the driver applies each action, answers pending decisions
 // (botAnswer) and resumes the generator with the new state. Numbers below are sim.py's weights for its greedy
 // estimates, not rule numbers: those come from GameData.
+import { legend3Bot } from './legend3Bot';
+import { l3VolleyMod } from '../legend3';
 import { coverCost, coverRefusal, legalReactions } from '../reactions';
 import { captainCan, charges, holdDamage, holdRefusal, hullRoom, sideCoverCost, sideCoverRefusal } from '../rules2';
 import { regroupPrice, regroupRefusal } from '../turn';
@@ -575,8 +577,11 @@ export class TurnBot extends View {
       }
       for (const e of es) {
         const track = fx.track ?? 'hull';
-        const noDiag = fx.no_diag || turn.noDiag || sea === 'maelstrom' || theirs === 'manoeuvre' || spot2 === e.code;
-        let d = s.tracks.guns + (fx.dmg ?? 0) + paid + extra + turn.volleyBonus + (turn.marks[e.code] ?? 0);
+        // Runs 3, item A: the variants of the team Legend, as the engine counts them (legend3.ts l3VolleyMod).
+        const l3 = l3VolleyMod(this.s, s, e);
+        if (l3.forbidden) continue;
+        const noDiag = fx.no_diag || turn.noDiag || sea === 'maelstrom' || theirs === 'manoeuvre' || spot2 === e.code || l3.noDiag;
+        let d = s.tracks.guns + (fx.dmg ?? 0) + paid + extra + turn.volleyBonus + (turn.marks[e.code] ?? 0) + l3.n;
         if (spot2 === e.code) d += 1;
         if (theirs === 'attack') d += 1;
         if (e.pos !== s.pos && !noDiag) d -= 1;
@@ -664,6 +669,13 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     yield* doVolley(code, false);
     yield* midRegroup();
     yield* midSword();
+  }
+  // Runs 3, item A, «Свистать всех наверх»: a ship given the ally's Volley fires once more.
+  if (bot.s.redesign?.legend3) {
+    for (const code of ships) {
+      const x = bot.ship(code);
+      if (!bot.winner && !x.sunk && (bot.s.turn.volleys[code] ?? 0) < shipData(data, code).volleysPerTurn) yield* doVolley(code, false);
+    }
   }
   if (!bot.winner) yield* heart();
   if (!bot.winner) {
@@ -889,6 +901,8 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
    * team keeps the charges and plays the full version as soon as it has it.
    */
   function* legend2(when: 'before' | 'end'): Generator<Action, void, BotFeedback> {
+    // Runs 3, item A: the variants of the team Legend (src/engine/ai/legend3Bot.ts).
+    if (bot.s.redesign?.legend3) return yield* legend3Bot(bot, act, when);
     const rule = bot.s.redesign?.legend2;
     if (!rule || bot.winner) return;
     const ch = charges(bot.s, side);

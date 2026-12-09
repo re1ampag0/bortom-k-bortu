@@ -19,6 +19,7 @@ import {
   type Step,
 } from './state';
 import { requireSeat } from './turn';
+import { l3SwapRefusal } from './legend3';
 import type { Track } from './types';
 
 /** The ship of the active team that has the ability and is afloat; the action is made in its own turn. */
@@ -72,6 +73,9 @@ export function sword(ctx: Ctx, code: string): void {
   const { s, data } = ctx;
   const ship = abilityShip(ctx, code, ABILITY.sword);
   if (s.turn.swordUsed) throw new RuleError('Меч Тритона — раз в ход');
+  // Runs 3, item A: «Линия баталии» of the Company (bot games only).
+  const line = l3SwapRefusal(s, otherSide(ship.side));
+  if (line) throw new RuleError(line);
   if (s.redesign?.swordPairs) {
     // Runs of December 2026, C «Меч режет пары»: after the team's first Volley; one Reaction less in the next enemy turn.
     if (s.turn.firstTarget === null) throw new RuleError('Меч режет пары — после первого Залпа команды');
