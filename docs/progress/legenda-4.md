@@ -41,7 +41,7 @@
 | Что | Команда | Итог |
 |---|---|---|
 | Типы | `npm run typecheck` | без ошибок |
-| Все тесты | `npx vitest run` | {TESTS} |
+| Все тесты | `npx vitest run` | 71 файл, 762 из 762 |
 | Основная игра не изменилась | `npm run sim -- --games 3000 --seed 1` | Пираты 46,5 % |
 | Сильные боты, итоговая пара | `npm run sim:smart -- --mode match --config Pboarding+Cdepth --l3 … --games 400` | 59,0 % / 41,25 % |
 
