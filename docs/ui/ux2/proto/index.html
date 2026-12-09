@@ -666,17 +666,18 @@ function liveArrowGhost(a, b) { if (drag) return; liveArrow = { from: a, to: b, 
 function stopGhost() { if (!S.ghostOn) return; S.ghostOn = false; el('gfinger').style.display = 'none'; liveArrow = null; renderArrows(); }
 
 // ---------- selection ----------
+function pcWords(t) { return PC ? t.replace(/[Кк]оснитесь/g, m => m[0] === 'К' ? 'Кликните' : 'кликните').replace(/Отмена — кликните [^.]*ещё раз\./, 'Отмена — Esc или правая кнопка.') : t; }
 function setSel(sel) {
   if (sel) S.sellPick = false;
   S.sel = sel; S.armed = null; S.preview = null; focusIdx = -1; hotDrop = null; ev('select', sel ? sel.kind + ':' + (sel.id || '') + (sel.charge ? '+' + sel.charge : '') : 'none');
   renderHand(); applyTargets();
   if (!sel) { liveArrow = null; renderArrows(); setCalc(''); refreshCoach(); return; }
   if (sel.kind === 'ship') {
-    setCoach('<b>' + nm(sel.id) + (sel.charge ? ' + ' + CARDS[sel.charge].name : '') + '</b>: коснитесь врага — Залп' + (sel.charge ? '' : ', союзника — Перестроение') + '. ' + (sel.charge ? '' : 'Заряд — коснитесь карты. ') + 'Отмена — коснитесь корабля ещё раз.');
+    setCoach(pcWords('<b>' + nm(sel.id) + (sel.charge ? ' + ' + CARDS[sel.charge].name : '') + '</b>: коснитесь врага — Залп' + (sel.charge ? '' : ', союзника — Перестроение') + '. ' + (sel.charge ? '' : 'Заряд — коснитесь карты. ') + 'Отмена — коснитесь корабля ещё раз.'));
   } else if (sel.kind === 'card') {
-    setCoach('<b>' + CARDS[sel.id].name + '</b>: коснитесь цели с подписью. Отмена — коснитесь карты ещё раз.');
-  } else if (sel.kind === 'plans') setCoach('<b>План «Чёрные паруса»</b>: коснитесь стрелки врага или «Жемчужины» — Залп отменён.');
-  else if (sel.kind === 'legend2') setCoach('<b>Легенда команды</b>: коснитесь своего корабля, который её сыграет.');
+    setCoach(pcWords('<b>' + CARDS[sel.id].name + '</b>: коснитесь цели с подписью. Отмена — коснитесь карты ещё раз.'));
+  } else if (sel.kind === 'plans') setCoach(pcWords('<b>План «Чёрные паруса»</b>: коснитесь стрелки врага или «Жемчужины» — Залп отменён.'));
+  else if (sel.kind === 'legend2') setCoach(pcWords('<b>Легенда команды</b>: коснитесь своего корабля, который её сыграет.'));
 }
 function parseSrc(src) {
   const [k, id] = src.split(':');
