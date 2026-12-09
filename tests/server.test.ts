@@ -937,16 +937,26 @@ describe('bug hunt: the end of the turn on the server', () => {
   });
 
   it('№5: a game restored after a restart of the server goes on: the bots of the Company move', async () => {
-    const options = { seed: 3, positions: { ПИРАТЫ: ['Ж', 'М'], КОМПАНИЯ: ['И', 'Г'] } as const, sea: false };
-    const t = new Table(data, { ...options, positions: { ...options.positions } }, settings, ['И', 'Г'], fast, () => {});
+    const options = () => ({ seed: 3, positions: { ПИРАТЫ: ['Ж', 'М'] as [string, string], КОМПАНИЯ: ['И', 'Г'] as [string, string] }, sea: false });
+    const t = new Table(data, options(), settings, ['И', 'Г'], fast, () => {});
     t.setReady(['Ж', 'М'], true);
     const record = t.record();
     t.dispose();
     expect(t.state.active).toBe('КОМПАНИЯ');
-    const restored = new Table(data, { ...options, positions: { ...options.positions } }, settings, record.bots, fast, () => {}, record);
+    const restored = new Table(data, options(), settings, record.bots, fast, () => {}, record);
     const n = restored.actions.length;
     for (let i = 0; i < 40 && restored.actions.length === n; i++) await wait(5);
     expect(restored.actions.length).toBeGreaterThan(n);
     restored.dispose();
+  });
+});
+
+describe('bug hunt: a room where the Pirates are bots', () => {
+  it('№14: one person plays the Company against bot Pirates — the bots start the game by themselves', async () => {
+    const { srv } = await server();
+    const { all } = await table(srv, { Вера: ['И', 'Г'] });
+    const [vera] = all;
+    await vera.until(() => (vera.game?.actions ?? 0) > 0, 'первый ход ботов-Пиратов', 3000);
+    expect(vera.game!.actions).toBeGreaterThan(0);
   });
 });

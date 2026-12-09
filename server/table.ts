@@ -85,6 +85,9 @@ export class Table {
     for (const seat of record?.concede ?? []) this.concede.add(seat);
     this.plans = record?.plans ?? null;
     this.offers = liveOffers(this.state, record?.offers ?? [], this.bots);
+    // The game starts moving by itself: bot Pirates make the first turn, a game restored after a restart of the
+    // server goes on (before, the table waited for any message of a person).
+    this.later(0, () => {});
   }
 
   record(): TableRecord {
