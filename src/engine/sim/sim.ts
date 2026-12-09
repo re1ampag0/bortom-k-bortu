@@ -232,6 +232,8 @@ function record(data: GameData, stats: Record<Side, SideStats>, before: GameStat
       // A Volley either hits or is cancelled; both count as fired, as in sim.py.
       case 'hit':
         count(sideOf(e.ship), 'volleys');
+        // Window «Поле боя»: a Volley at full strength — no penalty for the place (diagonal, distance, rank).
+        if (!e.terms.some((t) => (t.src?.kind === 'diag' || t.src?.kind === 'field') && t.n < 0)) count(sideOf(e.ship), 'team:bf:fullVolley');
         break;
       case 'volleyCancelled':
         count(sideOf(e.ship), 'volleys');

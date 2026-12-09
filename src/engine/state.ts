@@ -321,6 +321,8 @@ export interface Term {
 export type TermSrc =
   | { kind: 'guns' }
   | { kind: 'diag' }
+  /** Window «Поле боя» (bot games only): a term of the battlefield variant — distance, wind, rank, grapple. */
+  | { kind: 'field' }
   | { kind: 'charge'; card: string | null }
   | { kind: 'sea'; card: string }
   | { kind: 'reaction'; card: string }

@@ -10,6 +10,7 @@ import { botAnswer, botTurn, newBotMemory } from '../src/engine/ai/bot';
 import { loadGameData } from '../src/engine/data';
 import { applyAction, createGame } from '../src/engine/engine';
 import { SET_0912 } from '../src/engine/rules2';
+import { BF_CONFIGS } from './battlefield-configs';
 import { labData, labSeeds } from '../src/engine/sim/lab';
 import { playGame, SIDES, type GameResult, type PlayOptions } from '../src/engine/sim/sim';
 import { RuleError, cardByCode, type Action, type GameEvent, type GameState, type Redesign, type Variant } from '../src/engine/state';
@@ -72,16 +73,6 @@ const ZERO: Redesign = { sideCover: { cost: 1, pearlFree: true, lone: 1 }, crewM
 /** Runs 2, «Командная Легенда» (the author's decision of 09.12): [weak, full] of the Pirates' bonus and the Company's shield. */
 const LEGEND2: Redesign['legend2'] = { weak: 3, full: 5, boost: [1, 2], shield: [1, 2] };
 
-/** Window «Легенда 4»: the final numbers of the recommended pair (docs/rules-2/legend-ideas.md). */
-export const L4_NUMBERS: Record<string, number> = {
-  boardV2: 1, boardFixed: 1, boardCap: 3, boardCapFull: 4, boardFull: 2, boardDrawCost: 1,
-  ambushTokens: 1, flagWeak: 0, flagFull: 1, flagNoRepeat: 1, hookV2: 1, hookPlus: 0,
-  depthBefore: 1, depthPayNow: 1, depthWeak: 1, depthFull: 3, dealAnswer: 1, dealMinus: 1,
-  wagerV2: 1, wagerMin: 10, wagerLoot: 1, wagerCharges: 1, crossFull: 0,
-};
-/** Window «Поле боя»: the set of 09.12 + Legend 4 «На абордаж всей командой» / «Удар из глубины» + «Последний бой» (+1, by Guns). */
-export const FULL: Redesign = { ...SET_0912, legend3: { p: 'boarding', c: 'depth', n: L4_NUMBERS }, survival: { lastStand: { volley: 1, gunsOnly: true } } };
-
 /** Variants of «Правила 2.0» (docs/rules-2/variants.md). */
 export const CONFIGS: Record<string, Config> = {
   main: { name: 'Основная игра (как на сайте)' },
@@ -141,8 +132,7 @@ export const CONFIGS: Record<string, Config> = {
   // ---- Runs 3, item C (docs/rules-2/ideas-2026-12.md): simpler old rules over the set of 09.12.
   c1: { name: 'C1. Перестроение — раз за ход, бесплатно, в любой момент (одно правило вместо Перестроения и манёвра)', off: ['trick:regroup'], redesign: { ...SET_0912, maneuver: 'anytime' } },
   c2: { name: 'C2. Перестроения в свой ход нет вовсе (и манёвра нет)', off: ['trick:regroup'], redesign: { ...SET_0912, noRegroup: true } },
-  // ---- Window «Поле боя» (docs/rules-2/battlefield.md): the base for comparison — the set of 09.12 + Legend 4 + «Последний бой».
-  full: { name: 'Набор 09.12 + Легенда 4 (абордаж / удар из глубины) + Последний бой', off: ['trick:regroup'], redesign: FULL },
+  ...BF_CONFIGS,
   flagRush: { name: 'А2, но сигнал всегда сразу (флаг не бережём для защиты)', rules: BASE_RULES, off: ['flag:always'], redesign: { ...BASE, flag: { jointExtra: 1, pearlTwice: true } } },
 };
 
