@@ -24,8 +24,8 @@
       { t: 's', d: 'M30 21V8M30 8L38 11L30 14', hue: 'side', role: 'det', w: 2 } ] },
     sails: { n: 'Паруса', L: [ // one square sail on a yard: reads at 20 px
       { t: 's', d: 'M24 3.5V45.5M7.5 10.5H40.5', hue: 'wood', role: 'det', w: 2.6 },
-      { t: 'f', d: 'M9.5 12C17 11 31 11 38.5 12C36.4 21 36.6 30 40 39.5C31 42 17 42 8 39.5C11.4 30 11.6 21 9.5 12Z', hue: 'cloth', role: 'body' },
-      { t: 's', d: 'M11.6 26C19 24.6 29 24.6 36.4 26', hue: 'cloth', role: 'det', w: 1.3 },
+      { t: 'f', d: 'M9.5 12C17 11 31 11 38.5 12C43.5 20 44 31 40.5 39.5C31 43.5 17 43.5 7.5 39.5C4 31 4.5 20 9.5 12Z', hue: 'cloth', role: 'body' },
+      { t: 's', d: 'M10 27C19 29.6 29 29.6 38 27', hue: 'cloth', role: 'det', w: 1.3 },
       { t: 'f', d: 'M24 2.5L35 5.2L24 7.9Z', hue: 'side', role: 'acc' } ] },
     guns: { n: 'Пушки', L: [
       { t: 'f', d: 'M9.5 25.5H31.5L29.4 33.4H11.6Z', hue: 'wood', role: 'acc' },

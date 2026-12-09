@@ -228,3 +228,6 @@
 /* hand on a phone */
 @media (max-width: 700px) { .look-cinema .card-name { font-size: 11.5px; } .look-cinema .card-big { font-size: 10px; color: #f0e4d0; } }
 .look-cinema .fx-glow { mix-blend-mode: normal; }
+/* round 3: «Ход Компании» in one line on a phone */
+.look-cinema .turn-who { white-space: nowrap; }
+@media (max-width: 700px) { .look-cinema .turn--enemy .turn-who { font-size: 20px; } .look-cinema .turn--enemy .turn-who::before, .look-cinema .turn--enemy .turn-who::after { width: 10px; } }

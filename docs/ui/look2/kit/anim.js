@@ -189,7 +189,7 @@
     const t1 = 3200, src = window.LOOKKIT.shipSrc('endeavour', false);
     const eb = box(ship('endeavour').querySelector('.ship-stage')), mb = box(ship('pearl').querySelector('.ship-stage')), lane = (eb.y + eb.h + mb.y) / 2;
     // the Armada: three Company ships, the near one bigger, rocking, cross a band of water; the sea card steps back meanwhile
-    const w = 92 * K, bandH = w * .95, seaC = root.querySelector('.sea');
+    const w = 104 * K, bandH = w * .95, seaC = root.querySelector('.sea');
     if (seaC) { seaC.dataset.fxTouched = 1; anim(seaC, [{ opacity: 1, transform: 'translateY(0)' }, { opacity: 0, transform: 'translateY(24px)', offset: .1 }, { opacity: 0, transform: 'translateY(24px)', offset: .9 }, { opacity: 1, transform: 'translateY(0)' }], 3600, t1 - 300, 'ease-in-out'); }
     const band = html('fx-band', S.band || '', 0, lane - bandH * .45); band.style.cssText += `;width:${R(W)}px;height:${R(bandH)}px`; layer.appendChild(band);
     anim(band, [{ opacity: 0, transform: 'scaleY(.2)' }, { opacity: 1, transform: 'scaleY(1)', offset: .12 }, { opacity: 1, transform: 'scaleY(1)', offset: .88 }, { opacity: 0, transform: 'scaleY(.6)' }], 3300, t1 - 300, 'ease-out');
@@ -207,8 +207,8 @@
         smoke(x, y - 6, 1, at + 480, true, 40 * K, 18); }
       const hit = t1 + 500 + si * 200 + 2 * 160 + 420;
       shake(ship(k).querySelector('.ship-stage'), hit - 200, 6);
-      pill('−2 Корпус', b, hit - 100, 'fx-pill--hit', b.y + b.h * .22, 'hull');
-      pill('−1 Паруса', b, hit + 260, 'fx-pill--hit', b.y + b.h * .22 + 40, 'sails'); // stacked under the Hull plate, the same red
+      const I = window.LOOKKIT.ic; // one plate in two rows on the hull: never on the players' chips
+      pill(`<span>${I('hull')}−2 Корпус</span><span>${I('sails')}−1 Паруса</span>`, b, hit - 100, 'fx-pill--hit fx-pill--two', b.y + b.h * .38);
       const s0 = window.LOOKKIT.SHIPS[k]; rollHull(k, s0.hull, s0.hull - 2, hit);
       later(hit + 360, () => { const n = ship(k).querySelector('.st--sails b'); n.textContent = s0.sails - 1; n.dataset.fxTouched = 1; anim(n, [{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], 300, 0); });
     });

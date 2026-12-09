@@ -135,3 +135,19 @@
 .look-poster .fx-banner span { font-family: 'Oswald'; color: var(--ink); }
 .look-poster .fx-dim { background: radial-gradient(circle, #1b2a4199 1.4px, transparent 1.8px) 0 0 / 6px 6px, #1b2a4166; }
 .look-poster .sunk-stamp { font-family: 'Oswald'; color: var(--pir); background: var(--paper); border-radius: 0; box-shadow: 3px 3px 0 var(--ink); }
+
+/* ——— round 2 of the art director ——— */
+/* every picture printed in two inks with a halftone: ink + ochre */
+.look-poster .card-art, .look-poster .bigcard-art, .look-poster .sea-art, .look-poster .ro-card .card-art { filter: grayscale(1) brightness(1.35) contrast(1.35) sepia(1) saturate(2.2) hue-rotate(-12deg) contrast(1.1); }
+.look-poster .card-frame, .look-poster .bigcard-frame, .look-poster .sea-frame { position: relative; }
+.look-poster .card-frame::after, .look-poster .bigcard-frame::after, .look-poster .sea-frame::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle, #1b2a41a0 1px, transparent 1.4px) 0 0 / 4px 4px; mix-blend-mode: multiply; }
+/* the Company ships get an ink contour so the cream sails don't melt into the rays */
+.look-poster .is-enemy .ship-img { filter: drop-shadow(1.2px 0 0 #1b2a41) drop-shadow(-1.2px 0 0 #1b2a41) drop-shadow(0 -1.2px 0 #1b2a41) drop-shadow(3px 3px 0 #1b2a41aa); }
+.look-poster .ps-sky g { opacity: .55; }
+/* buttons: disabled — no offset shadow, text at 40 %; pressed — pushed into the paper */
+.look-poster .btn[disabled] { box-shadow: 0 0 0 2px #8a827066; color: #1b2a4166; background: #e9dbb8; transform: none; }
+.look-poster .btn:active, .look-poster .btn.is-pressed { transform: translate(3px, 3px); box-shadow: 0 0 0 2px var(--ink), inset 2px 2px 0 #1b2a4140; filter: brightness(.92); }
+/* the bottom bar: the two labels apart */
+.look-poster .bar .btn-icon { margin-right: 6px; } .look-poster .bar .btn-icon + .btn-icon { margin-left: 6px; }
+/* Legend: no halftone over the whole screen */
+.look-poster .fx-dim { background: #1b2a4180; }
