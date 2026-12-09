@@ -117,7 +117,7 @@ function colsOf(s: GameState): Cols {
 export function fieldMoves(s: GameState, data: GameData, side: Side, enemy: Side, powder: number, mid: boolean): Action[] {
   DATA = data;
   const f = fieldOf(s);
-  if (!f || sea(s) === 'calm') return [];
+  if (!f || f.kind !== 'grid3' || sea(s) === 'calm') return [];
   if (mid && f.beforeVolley) return [];
   const used = s.turn.bfMoves ?? 0;
   const teamLeft = used < (f.moves ?? 1);
@@ -152,7 +152,7 @@ export function fieldMoves(s: GameState, data: GameData, side: Side, enemy: Side
 export function fieldSword(s: GameState, data: GameData, side: Side, enemy: Side, gain = 2): Action | null {
   DATA = data;
   const f = fieldOf(s);
-  if (!f) return null;
+  if (!f || f.kind !== 'grid3') return null;
   const m = alive(s, side).find((x) => hasAbility(data, x, ABILITY.sword));
   if (!m || s.turn.swordUsed || m.tracks.guns === 0) return null;
   const cols0 = colsOf(s);

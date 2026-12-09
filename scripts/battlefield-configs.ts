@@ -25,5 +25,8 @@ export const BF_CONFIGS: Record<string, BfConfig> = {
   // ---- Д. «Поле в три колонки» (docs/rules-2/battlefield-concepts/D.md).
   gridA: { name: 'Д как написано: 3 колонки, Манёвр команды + шаг «Жемчужины», вёсла 1, Меч сдвигает или меняет', off: ['trick:regroup'], redesign: { ...FULL, field: { kind: 'grid3', pearl: 'extra', oars: 1, swordSwap: true } } },
   gridB: { name: 'Д после проверки: 1 Манёвр (Жемчужина на 2 клетки), только до Залпов, Меч только сдвигает', off: ['trick:regroup'], redesign: { ...FULL, field: { kind: 'grid3', pearl: 'long', oars: 1, beforeVolley: true } } },
+  // ---- А and Б as reference points (the card texts of the concepts are not modelled).
+  anyA: { name: 'А (близко): раз за ход бесплатная смена мест в любой момент', off: ['trick:regroup'], redesign: { ...FULL, maneuver: 'anytime' } },
+  openB: { name: 'Б (близко): без мест — все бьют всех в полную силу, смены мест нет, Меч никого не двигает', off: ['trick:regroup'], redesign: { ...FULL, field: { kind: 'open' } } },
   gridOnly: { name: 'Д (как gridB) поверх основной игры, без набора 09.12', redesign: { field: { kind: 'grid3', pearl: 'long', oars: 1, beforeVolley: true } } },
 };

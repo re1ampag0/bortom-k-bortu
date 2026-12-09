@@ -28,7 +28,8 @@ import {
 import type { Side } from './types';
 
 export interface FieldRules {
-  kind: 'grid3';
+  /** 'grid3' — «Поле в три колонки» (Д); 'open' — no places at all (Б): every ship stands «opposite» every enemy. */
+  kind: 'grid3' | 'open';
   /** «Быстрее ветра» on the field: one more step of the Pearl, or two cells in the team's move, or nothing. */
   pearl?: 'extra' | 'long' | 'none';
   /** Powder for a move of a ship with Sails 0 («на вёслах»); undefined — such a ship does not move. */
@@ -154,6 +155,7 @@ function place(ctx: Ctx, side: Side, ships: ShipState[], cols: Pos[], reason: Sw
  */
 export function fieldSwap(ctx: Ctx, side: Side, reason: SwapReason): boolean {
   const { s } = ctx;
+  if (s.redesign?.field?.kind === 'open') return false;
   const ships = aliveShips(s, side);
   if (ships.length === 0) return false;
   if (seaKey(ctx) === 'calm' && reason !== 'sword') return false;

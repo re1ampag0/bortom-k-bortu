@@ -15,7 +15,7 @@ import {
   type SwapReason,
 } from './state';
 import { drawCards } from './turn';
-import { fieldSwap, isGrid } from './field';
+import { fieldSwap } from './field';
 import type { Side } from './types';
 
 const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
@@ -73,7 +73,7 @@ export function seaAtOnce(ctx: Ctx): void {
 export function swapPlaces(ctx: Ctx, side: Side, reason: SwapReason): boolean {
   const { s, data } = ctx;
   // Window «Поле боя» (bot games only): two ships swap their cells, a lone ship goes to the middle.
-  if (isGrid(s)) return fieldSwap(ctx, side, reason);
+  if (s.redesign?.field) return fieldSwap(ctx, side, reason);
   const ships = aliveShips(s, side);
   if (ships.length === 0) return false;
   if (seaKey(ctx) === 'calm' && reason !== 'sword') return false;

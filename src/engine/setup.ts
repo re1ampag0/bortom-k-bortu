@@ -42,7 +42,8 @@ export function createGame(data: GameData, options: GameOptions): { state: GameS
       throw new Error(`Bad positions for ${side}: ${order.join(', ')}`);
     }
     // Window «Поле боя», «Поле в три колонки» (bot games only): the team takes two of the three cells.
-    const cols: Pos[] = options.redesign?.field?.kind === 'grid3' ? startCols(rng.int(3)) : [0, 1];
+    const kind = options.redesign?.field?.kind;
+    const cols: Pos[] = kind === 'grid3' ? startCols(rng.int(3)) : kind === 'open' ? [0, 0] : [0, 1];
     for (const code of codes) {
       ships[code] = { code, side, pos: cols[order.indexOf(code)] } as ShipState;
     }
