@@ -85,7 +85,7 @@ export function* legend3Bot(bot: TurnBot, act: Act, when: 'before' | 'end'): Gen
         return;
       }
       case 'wager': {
-        const bonus = l3n(s, 'wagerBonus');
+        const bonus = !full && l3n(s, 'wagerWeak') ? l3n(s, 'wagerWeak') : l3n(s, 'wagerBonus');
         const named = targets.filter((e) => e.tracks.hull >= (full ? Math.max(l3n(s, 'wagerMin'), l3n(s, 'wagerFullMin')) : l3n(s, 'wagerMin')));
         for (const e of [...named].sort((a, b) => a.tracks.hull - b.tracks.hull)) {
           const n = sh.filter((x) => !fog || x.pos === e.pos).length * bonus;

@@ -39,6 +39,7 @@ export const L3_NUMBERS: Record<string, number> = {
   wagerCharges: 2,
   wagerGift: 2, // charges the Company gets if it does not sink
   wagerMin: 7, // only a ship with at least this Hull may be named
+  wagerWeak: 0, // if set: the weak version gives +wagerWeak instead of +wagerBonus
   wagerFullMin: 0, // if more than wagerMin: the full version only at a ship with at least this Hull
   ranksFull: 1, // «Сомкнуть строй» full: −n to each Volley; a lone ship: −1 / −2
   hookWeak: 0, // «Абордажный крюк»: the ally's Volley at the hooked enemy
@@ -352,7 +353,7 @@ export function l3VolleyMod(s: GameState, shooter: ShipState, target: ShipState)
   const st = s.r2?.l3;
   const diagonal = shooter.pos !== target.pos;
   if (t?.wager && t.wager.target === target.code && shooter.side === PIRATES) {
-    out.n += l3n(s, 'wagerBonus');
+    out.n += !t.wager.full && l3n(s, 'wagerWeak') ? l3n(s, 'wagerWeak') : l3n(s, 'wagerBonus');
     if (t.wager.full) out.noReact = true;
   }
   if (t?.hook && t.hook.target === target.code) {
