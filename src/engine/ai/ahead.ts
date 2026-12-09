@@ -1,0 +1,541 @@
+// Window «Умные боты» (docs/rules-2/smart-bots-2.md): the bot «Наперёд» — it thinks ahead at every decision of its own
+// turn (each card, sale, card passed to the ally, Volley and its Charge, change of places, Sword, dive, Legend, the
+// Plans of the Black Pearl at the end of the turn) and at its decisions in the enemy turn (Reactions, «Джек
+// ускользает», card choices). Bot games only: the site's bot (bot.ts) stays as it is and is the rollout policy here.
+//
+// How one decision is made (determinized flat Monte Carlo with sequential halving):
+//   1. the candidates — every action the rules allow now (refused ones are dropped), the base bot's own choice first;
+//   2. «worlds» — guesses of the hidden cards: the enemy hands, Plans and decks, every deck order and the unseen sea
+//      cards are dealt anew at random, consistent with what the deciding team sees (determinizeFor); the bot never
+//      reads the hidden cards of the real game;
+//   3. each candidate is applied in a world, the game goes on with base bots for `horizon` more turns (0 — to the end),
+//      and the position is scored (a win 1, a loss 0, else the weighted features of smart.ts through a sigmoid);
+//   4. all candidates are played in the same worlds (common random numbers); after each round the worse half is
+//      dropped (sequential halving), so the budget goes to the close calls.
+import { applyAction } from '../engine';
+import { legalReactions } from '../reactions';
+import { createRng, type Rng } from '../rng';
+import {
+  ABILITY,
+  RuleError,
+  aliveShips,
+  cardByCode,
+  hasAbility,
+  shipData,
+  type Action,
+  type GameState,
+  type ShipState,
+} from '../state';
+import type { GameData, Side } from '../types';
+import { botAnswer, botTurn, maxBy, newBotMemory, TurnBot, type BotFeedback, type BotMemory, type BotOff } from './bot';
+import { BASE_WEIGHTS, MAX_TURNS, evaluate, legendPlans, type Chooser, type Plan } from './smart';
+
+const clone = (s: GameState): GameState => structuredClone(s);
+
+export interface Cand {
+  label: string;
+  action: Action;
+}
+
+/** The side that must answer the pending decision. */
+export function pendingSide(s: GameState): Side {
+  const p = s.pending!;
+  switch (p.kind) {
+    case 'reactions':
+      return p.side;
+    case 'jack':
+      return s.ships[p.ship].side;
+    case 'tortuga':
+      return p.waiting[0];
+    case 'choice':
+      return s.ships[p.waiting[0]].side;
+  }
+}
+
+// ---------- hidden information
+
+/**
+ * A guess of everything the side does not see (as viewFor hides it): the enemy hands and Plans are dealt anew from the
+ * enemy ship's cards not in sight (hand + Plans + deck; each ship keeps its own cards and the counts); every deck is
+ * shuffled (the own deck order is hidden too); the sea deck is shuffled below the cards the side has peeked at; the
+ * flag of «Ложный флаг» lies at a random ship of the enemy team; the engine's generator is reseeded.
+ */
+export function determinizeFor(state: GameState, side: Side, rng: Rng): GameState {
+  const s = clone(state);
+  const shuffle = <T>(a: T[], from = 0) => {
+    for (let i = a.length - 1; i > from; i--) {
+      const j = from + rng.int(i - from + 1);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  };
+  for (const ship of Object.values(s.ships)) {
+    if (ship.side === side) {
+      shuffle(ship.deck);
+      continue;
+    }
+    const pool = shuffle([...ship.hand, ...ship.plans, ...ship.deck]);
+    const h = ship.hand.length;
+    const p = ship.plans.length;
+    ship.hand = pool.slice(0, h);
+    ship.plans = pool.slice(h, h + p);
+    ship.deck = pool.slice(h + p);
+  }
+  if (s.sea) {
+    const peek = s.sea.peek;
+    const known = peek && s.ships[peek.seat]?.side === side ? peek.n : 0;
+    shuffle(s.sea.deck, known);
+  }
+  // A choice the enemy makes from cards only it sees (the top of its deck, the sea cards): the options are its own.
+  const trap = s.r2?.l3?.trap;
+  if (trap?.flag && trap.side !== side) {
+    const own = aliveShips(s, trap.side);
+    if (own.length > 0) trap.flag = own[rng.int(own.length)].code;
+  }
+  s.rng = rng.int(0x7fffffff);
+  return s;
+}
+
+// ---------- the driver: a game where each side is an Agent
+
+export type Answerer = (s: GameState) => Action;
+
+export interface Agent {
+  name: string;
+  /** Plays the side's whole turn; pending decisions are answered by `answer` (each side by its own agent). */
+  turn(s: GameState, data: GameData, answer: Answerer): GameState;
+  /** The side's answer to the pending decision. */
+  answer(s: GameState, data: GameData): Action;
+}
+
+function apply(s: GameState, a: Action, data: GameData): GameState | null {
+  try {
+    return applyAction(s, a, data).state;
+  } catch (e) {
+    if (e instanceof RuleError) return null;
+    throw e;
+  }
+}
+
+/** Answers every pending decision; `answer` decides who answers. */
+export function settleWith(state: GameState, data: GameData, answer: Answerer): GameState {
+  let s = state;
+  let guard = 0;
+  while (s.pending && !s.winner) {
+    if (++guard > 500) throw new Error('settle: too many answers');
+    const a = answer(s);
+    const next = apply(s, a, data);
+    // A refused answer (should not happen): the base bot answers instead.
+    s = next ?? applyAction(s, botAnswer(s, data, newBotMemory(guard)), data).state;
+  }
+  return s;
+}
+
+/** The side's turn by a plan (a prefix of actions, then the base bot), as smart.ts playTurn, with own answerers. */
+export function planTurn(state: GameState, data: GameData, plan: Plan, mem: BotMemory, answer: Answerer): GameState {
+  let s = settleWith(state, data, answer);
+  const turnOf = `${s.round}:${s.active}`;
+  for (const a of plan.prefix) {
+    if (s.winner) return s;
+    s = apply(s, a, data) ?? s;
+    s = settleWith(s, data, answer);
+  }
+  if (s.winner || `${s.round}:${s.active}` !== turnOf) return s;
+  const turn = botTurn(s, data, mem.rng, plan.off);
+  let next = turn.next();
+  while (!next.done && !s.winner) {
+    let error: string | undefined;
+    const after = apply(s, next.value, data);
+    if (after) s = after;
+    else error = 'refused';
+    s = settleWith(s, data, answer);
+    next = turn.next({ state: s, error } as BotFeedback);
+  }
+  if (!s.winner && `${s.round}:${s.active}` === turnOf) throw new Error('planTurn: the turn did not end');
+  return s;
+}
+
+/** The site's bot: its turn and its answers. */
+export function baseAgent(off: BotOff, seed: number): Agent {
+  const mem = newBotMemory(seed);
+  return {
+    name: 'base',
+    turn: (s, data, answer) => planTurn(s, data, { label: 'база', prefix: [], off }, mem, answer),
+    answer: (s, data) => botAnswer(s, data, mem),
+  };
+}
+
+/** «Перебор» / «Эволюция» of smart.ts: the chooser plans the start of the turn, the base bot answers. */
+export function chooserAgent(name: string, chooser: Chooser, seed: number): Agent {
+  const mem = newBotMemory(seed);
+  const rng = createRng(seed ^ 0x51ed270b);
+  return {
+    name,
+    turn: (s, data, answer) => planTurn(s, data, chooser(settleWith(s, data, answer), data, rng), mem, answer),
+    answer: (s, data) => botAnswer(s, data, mem),
+  };
+}
+
+export interface GameResult {
+  winner: Side | 'НИЧЬЯ';
+  rounds: number;
+  state: GameState;
+}
+
+/** One game between two agents. */
+export function playAgents(
+  data: GameData,
+  start: GameState,
+  agents: Record<Side, Agent>,
+  onTurn?: (before: GameState, after: GameState) => void,
+): GameResult {
+  const answer: Answerer = (s) => agents[pendingSide(s)].answer(s, data);
+  let s = settleWith(start, data, answer);
+  for (let i = 0; i < MAX_TURNS && !s.winner; i++) {
+    const before = s;
+    s = agents[s.active].turn(s, data, answer);
+    onTurn?.(before, s);
+  }
+  return { winner: s.winner ?? 'НИЧЬЯ', rounds: s.round, state: s };
+}
+
+// ---------- rollouts
+
+const baseAnswer = (data: GameData, mem: BotMemory): Answerer => (s) => botAnswer(s, data, mem);
+
+/**
+ * Plays on with base bots: the current turn to its end (the base bot takes over in the middle of it), then `horizon`
+ * more turns (0 — to the end of the game).
+ */
+export function rolloutFrom(state: GameState, data: GameData, seed: number, off: Record<Side, BotOff>, horizon: number): GameState {
+  const mem = newBotMemory(seed);
+  const answer = baseAnswer(data, mem);
+  let s = settleWith(state, data, answer);
+  const turns = horizon > 0 ? horizon + 1 : MAX_TURNS;
+  for (let i = 0; i < turns && !s.winner; i++) s = planTurn(s, data, { label: 'база', prefix: [], off: off[s.active] }, mem, answer);
+  return s;
+}
+
+/** The value of a position for `side`: 1 a win, 0 a loss, ½ a draw, else the weighted features through a sigmoid. */
+export function value(s: GameState, data: GameData, side: Side, weights: number[], scale: number): number {
+  if (s.winner) return s.winner === side ? 1 : s.winner === 'НИЧЬЯ' ? 0.5 : 0;
+  return 1 / (1 + Math.exp(-evaluate(s, data, side, weights) / scale));
+}
+
+// ---------- candidates of the own turn
+
+/** The base bot's next action in this state (a fresh base turn from here; refused actions are skipped). */
+export function baseNext(state: GameState, data: GameData, off: BotOff): Action | null {
+  const turn = botTurn(clone(state), data, createRng(state.rng ^ 0x3c6ef372), off);
+  let next = turn.next();
+  for (let i = 0; i < 60 && !next.done; i++) {
+    if (apply(clone(state), next.value, data)) return next.value;
+    next = turn.next({ state: clone(state), error: 'refused' } as BotFeedback);
+  }
+  return null;
+}
+
+/** Every action of the side's turn worth trying now (some may be refused; the search drops those). */
+export function turnCandidates(state: GameState, data: GameData, off: BotOff): Cand[] {
+  const s = state;
+  const side = s.active;
+  const bot = new TurnBot(clone(s), data, side, createRng(s.rng ^ 0x1b873593), off);
+  const out: Cand[] = [];
+  const add = (label: string, action: Action) => out.push({ label, action });
+  const powder = bot.powder(side);
+  const al = bot.alive(side);
+  const enemies = bot.enemies();
+  const name = (code: string) => bot.card(code).name;
+
+  // Cards: Orders and Repairs of the ships afloat (hand and Plans) and of the captains of sunk ships.
+  for (const p of bot.players(side)) {
+    const captain = p.sunk;
+    if (captain ? !bot.captainCanPlay(p) : bot.playsLeft(p) <= 0) continue;
+    const as = captain ? al[0] : p;
+    if (!as) continue;
+    const seen = new Set<string>();
+    for (const code of captain ? p.hand : [...p.hand, ...p.plans]) {
+      const c = bot.card(code);
+      if ((c.type !== 'ПРИКАЗ' && c.type !== 'РЕМОНТ') || c.cost > powder || seen.has(c.name)) continue;
+      seen.add(c.name);
+      const params = bot.cardParams(as, c);
+      add(`карта ${p.code}: ${c.name}${params.target ? ` → ${params.target}` : ''}`, { type: 'playCard', seat: p.code, card: code, ...params, regroup: false });
+      // Other targets among the enemy ships.
+      if (params.target && s.ships[params.target]?.side !== side) {
+        for (const e of [...enemies, ...bot.captains(bot.enemy)]) {
+          if (e.code !== params.target) add(`карта ${p.code}: ${c.name} → ${e.code}`, { type: 'playCard', seat: p.code, card: code, ...params, target: e.code, regroup: false });
+        }
+      }
+    }
+    // The ship's own Legend card.
+    if (!captain && p.legend) {
+      const L = bot.card(`${p.code}-Л`);
+      if (L.type === 'ПРИКАЗ' && L.cost <= powder) {
+        const t = bot.cardParams(p, L).target;
+        add(`Легенда корабля ${p.code}${t ? ` → ${t}` : ''}`, { type: 'playLegend', seat: p.code, target: t });
+        if (t) for (const e of enemies) if (e.code !== t) add(`Легенда корабля ${p.code} → ${e.code}`, { type: 'playLegend', seat: p.code, target: e.code });
+      }
+    }
+  }
+
+  // Volleys: every shooter at every enemy, plain or with each Charge it may use.
+  for (const x of al) {
+    if (x.tracks.guns <= 0 || x.submerged || x.parley || x.adrift || bot.volleyed(x)) continue;
+    if (powder < shipData(data, x.code).volleyCost) continue;
+    const opts = bot.chargeOptions(x);
+    for (const e of enemies) {
+      if (bot.sea() === 'fog' && e.pos !== x.pos) continue;
+      for (const o of opts) {
+        const a: Action = { type: 'volley', ship: x.code, target: e.code };
+        if (o.card) Object.assign(a, { charge: o.card, chargeFrom: o.holder!.code });
+        add(`залп ${x.code}→${e.code}${o.card ? ` + ${name(o.card)}` : ''}`, a);
+      }
+    }
+  }
+
+  // Sales (one per seat a turn) and cards given to the ally (one per seat a turn).
+  for (const p of bot.players(side)) {
+    const seen = new Set<string>();
+    for (const code of p.hand) {
+      const n = name(code);
+      if (seen.has(n)) continue;
+      seen.add(n);
+      if (!s.turn.sold.includes(p.code)) add(`продать ${p.code}: ${n}`, { type: 'sell', seat: p.code, card: code });
+      if (!p.sunk && al.length === 2 && !s.turn.passed.includes(p.code)) add(`передать ${p.code}: ${n}`, { type: 'pass', seat: p.code, card: code });
+    }
+  }
+
+  // Ship abilities and the team's moves.
+  if (al.length === 2) add('перестроиться', { type: 'regroup', side });
+  for (const x of al) {
+    if (hasAbility(data, x, ABILITY.sword)) add(`Меч ${x.code}`, { type: 'sword', ship: x.code });
+    if (hasAbility(data, x, ABILITY.dive) && !x.submerged) add(`нырнуть ${x.code}`, { type: 'dive', ship: x.code });
+    if (hasAbility(data, x, ABILITY.treasury)) add(`Казна ${x.code}`, { type: 'treasury', ship: x.code });
+    if (x.fires > 0 && x.hand.length > 0) {
+      const c = [...x.hand].sort((a, b) => bot.keepValue(x, a) - bot.keepValue(x, b))[0];
+      add(`тушить ${x.code}: ${name(c)}`, { type: 'extinguish', seat: x.code, card: c });
+    }
+  }
+  for (const l of legendPlans(s, data, side)) add(l.label, l.action);
+
+  // The end of the turn, with the Plans of the Black Pearl: as the base bot, none, or one card.
+  const pearl = al.find((x) => hasAbility(data, x, ABILITY.madPlan));
+  if (pearl && pearl.hand.length > 0 && pearl.plans.length < data.rules.plansMax) {
+    add('конец хода', { type: 'endTurn', side, plans: basePlans(bot, pearl, data) });
+    add('конец хода без Планов', { type: 'endTurn', side });
+    const seen = new Set<string>();
+    for (const c of pearl.hand) {
+      if (seen.has(name(c))) continue;
+      seen.add(name(c));
+      add(`конец хода, в План: ${name(c)}`, { type: 'endTurn', side, plans: [c] });
+    }
+  } else add('конец хода', { type: 'endTurn', side });
+  return out;
+}
+
+/** The Plans the base bot makes at the end of its turn (bot.ts makePlans). */
+function basePlans(bot: TurnBot, p: ShipState, data: GameData): string[] | undefined {
+  const hand = [...p.hand];
+  const out: string[] = [];
+  while (p.plans.length + out.length < data.rules.plansMax && hand.length > 0) {
+    const c = maxBy(hand, (x) => bot.planValue(x))!;
+    if (bot.planValue(c) < 0) break;
+    hand.splice(hand.indexOf(c), 1);
+    out.push(c);
+  }
+  return out.length > 0 ? out : undefined;
+}
+
+// ---------- candidates of the answers in the enemy turn
+
+export function answerCandidates(state: GameState, data: GameData, mem: BotMemory): Cand[] {
+  const s = state;
+  const p = s.pending!;
+  const out: Cand[] = [{ label: 'база', action: botAnswer(clone(s), data, { ...mem, rng: createRng(s.rng ^ 0x7f4a7c15) }) }];
+  const add = (label: string, action: Action) => out.push({ label, action });
+  switch (p.kind) {
+    case 'reactions': {
+      const ctx = { s, data, rng: createRng(s.rng), events: [] };
+      for (const seat of p.waiting) {
+        const seen = new Set<string>();
+        for (const o of legalReactions(ctx, seat)) {
+          const n = cardByCode(data, o.card).name;
+          if (seen.has(n)) continue;
+          seen.add(n);
+          add(`Реакция ${seat}: ${n}`, { type: 'react', seat, card: o.card });
+        }
+        if (s.redesign?.cover) add(`прикрыть ${seat}`, { type: 'cover', seat });
+        if (s.redesign?.holdFire) add(`ответный залп ${seat}`, { type: 'holdShot', seat });
+      }
+      add('без Реакции', { type: 'noReaction', seat: p.waiting[0] });
+      break;
+    }
+    case 'jack':
+      add('Джек ускользает', { type: 'jack', play: true });
+      add('Джек остаётся', { type: 'jack', play: false });
+      break;
+    case 'choice': {
+      const seat = p.waiting[0];
+      const holder = s.ships[seat];
+      const singles = p.what === 'spy' ? p.options : p.what === 'bell' || p.what === 'toPlan' || p.what === 'pass' || p.what === 'dice' ? holder.hand : [];
+      for (const c of new Set(singles)) add(`выбор ${seat}: ${c}`, { type: 'choose', seat, cards: [c] });
+      if (p.what === 'compass' && p.options.length >= 2) {
+        const o = p.options;
+        for (let i = 0; i < o.length; i++) for (let j = 0; j < o.length; j++) if (i !== j) add(`компас ${o[i]}/${o[j]}`, { type: 'choose', seat, cards: [o[i], o[j]] });
+      }
+      break;
+    }
+    case 'tortuga': {
+      const side = p.waiting[0];
+      const pl = aliveShips(s, side).length > 0 ? [...aliveShips(s, side)] : [];
+      for (let n = 0; n <= data.rules.seaTortuga; n++) {
+        const draws: Record<string, number> = {};
+        for (let i = 0; i < n && pl.length; i++) draws[pl[i % pl.length].code] = (draws[pl[i % pl.length].code] ?? 0) + 1;
+        add(`Тортуга ${n}`, { type: 'tortuga', side, draws });
+      }
+      break;
+    }
+  }
+  return out;
+}
+
+// ---------- the search
+
+export interface AheadOptions {
+  /** Rollouts per decision (shared by the candidates, sequential halving). */
+  budget: number;
+  /** Turns played after the current one before the position is scored; 0 — to the end of the game. */
+  horizon: number;
+  /** Weights of the position (smart.ts WEIGHT_NAMES) and the scale of the sigmoid. */
+  weights: number[];
+  scale: number;
+  /** Candidates tried at most (the base bot's choice always among them). */
+  maxCandidates: number;
+  /** Search the decisions in the enemy turn too (Reactions, «Джек», choices); else the base bot answers. */
+  answers: boolean;
+  /** The base bot switches of each side (as in smart-bots.ts). */
+  off: Record<Side, BotOff>;
+  /** Optional cap on the thinking time of one turn, ms (makes games depend on the machine's speed; off in tournaments). */
+  msPerTurn?: number;
+  /** Statistics for the report. */
+  stats?: AheadStats;
+}
+
+export interface AheadStats {
+  decisions: number;
+  rollouts: number;
+  /** How often the chosen action is not the base bot's, by kind. */
+  differs: Record<string, number>;
+  /** The labels of the non-base choices (kind → label → count), for the holes. */
+  picks: Record<string, Record<string, number>>;
+  legend: { round: number; side: Side; label: string }[];
+}
+
+export const newStats = (): AheadStats => ({ decisions: 0, rollouts: 0, differs: {}, picks: {}, legend: [] });
+
+export const AHEAD_DEFAULT: Omit<AheadOptions, 'off'> = { budget: 48, horizon: 0, weights: BASE_WEIGHTS, scale: 4, maxCandidates: 24, answers: true };
+
+const same = (a: Action, b: Action) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Chooses among the candidates: the worlds are the side's guesses; each candidate is played in the same worlds, the
+ * worse half dropped after each round. Index 0 (the base bot's choice) wins ties.
+ */
+export function choose(state: GameState, data: GameData, side: Side, cands: Cand[], o: AheadOptions, rng: Rng, deadline?: number): number {
+  if (cands.length <= 1) return 0;
+  const worlds: { s: GameState; seed: number }[] = [];
+  const world = (i: number) => {
+    while (worlds.length <= i) worlds.push({ s: determinizeFor(state, side, rng), seed: rng.int(0x7fffffff) });
+    return worlds[i];
+  };
+  const sum = new Array(cands.length).fill(0);
+  const n = new Array(cands.length).fill(0);
+  let alive = cands.map((_, i) => i);
+  const rounds = Math.max(1, Math.ceil(Math.log2(cands.length)));
+  for (let r = 0; r < rounds && alive.length > 1; r++) {
+    const per = Math.max(1, Math.floor(o.budget / (alive.length * rounds)));
+    for (const i of alive) {
+      for (let k = 0; k < per; k++) {
+        const w = world(n[i]);
+        const after = apply(clone(w.s), cands[i].action, data);
+        const v = after ? value(rolloutFrom(after, data, w.seed, o.off, o.horizon), data, side, o.weights, o.scale) : -1;
+        sum[i] += v;
+        n[i]++;
+        if (o.stats) o.stats.rollouts++;
+      }
+    }
+    const mean = (i: number) => sum[i] / n[i] + (i === 0 ? 1e-6 : 0);
+    alive.sort((a, b) => mean(b) - mean(a));
+    if (deadline !== undefined && Date.now() > deadline) return alive[0];
+    alive = alive.slice(0, Math.ceil(alive.length / 2));
+  }
+  return alive[0];
+}
+
+/** Keeps the base choice and a random sample of the other candidates; drops duplicates and refused actions. */
+function prune(state: GameState, data: GameData, cands: Cand[], max: number, rng: Rng): Cand[] {
+  const out: Cand[] = [];
+  for (const c of cands) {
+    if (out.some((x) => same(x.action, c.action))) continue;
+    if (!apply(clone(state), c.action, data)) continue;
+    out.push(c);
+  }
+  const [base, ...rest] = out;
+  for (let i = rest.length - 1; i > 0; i--) {
+    const j = rng.int(i + 1);
+    [rest[i], rest[j]] = [rest[j], rest[i]];
+  }
+  return base ? [base, ...rest.slice(0, max - 1)] : rest.slice(0, max);
+}
+
+const kindOf = (a: Action) => (a.type === 'legend2' || a.type === 'legend3' ? 'legend' : a.type);
+
+function note(o: AheadOptions, state: GameState, side: Side, picked: Cand, base: Cand | undefined): void {
+  const st = o.stats;
+  if (!st) return;
+  st.decisions++;
+  const k = kindOf(picked.action);
+  if (k === 'legend') st.legend.push({ round: state.round, side, label: picked.label });
+  if (base && same(base.action, picked.action)) return;
+  st.differs[k] = (st.differs[k] ?? 0) + 1;
+  const key = picked.label.replace(/[ЖМИГ](?=→|:| |$)/g, 'X');
+  (st.picks[k] ??= {})[key] = (st.picks[k][key] ?? 0) + 1;
+}
+
+/** The bot «Наперёд». */
+export function aheadAgent(o: AheadOptions, seed: number, name = 'ahead'): Agent {
+  const rng = createRng(seed ^ 0x2f6b1a3d);
+  const mem = newBotMemory(seed ^ 0x6a09e667);
+  return {
+    name,
+    turn(state, data, answer) {
+      let s = settleWith(state, data, answer);
+      const side = s.active;
+      const turnOf = `${s.round}:${side}`;
+      const deadline = o.msPerTurn ? Date.now() + o.msPerTurn : undefined;
+      for (let step = 0; step < 60 && !s.winner && `${s.round}:${s.active}` === turnOf; step++) {
+        // The candidates come from a guess, not the real state: the base bot reads the enemy hands for some targets.
+        const guess = determinizeFor(s, side, rng);
+        const base = baseNext(guess, data, o.off[side]);
+        const all = [...(base ? [{ label: 'база', action: base }] : []), ...turnCandidates(guess, data, o.off[side])];
+        const cands = prune(s, data, all, o.maxCandidates, rng);
+        if (cands.length === 0) break;
+        const out = deadline !== undefined && Date.now() > deadline ? 0 : choose(s, data, side, cands, o, rng, deadline);
+        note(o, s, side, cands[out], base ? cands[0] : undefined);
+        s = settleWith(apply(s, cands[out].action, data)!, data, answer);
+      }
+      // A turn that did not end within the step guard: the base bot finishes it.
+      if (!s.winner && `${s.round}:${s.active}` === turnOf) s = planTurn(s, data, { label: 'база', prefix: [], off: o.off[side] }, mem, answer);
+      return s;
+    },
+    answer(s, data) {
+      if (!o.answers) return botAnswer(s, data, mem);
+      const side = pendingSide(s);
+      const cands = prune(s, data, answerCandidates(determinizeFor(s, side, rng), data, mem), o.maxCandidates, rng);
+      if (cands.length === 0) return botAnswer(s, data, mem);
+      const out = choose(s, data, side, cands, o, rng);
+      note(o, s, side, cands[out], cands[0]);
+      return cands[out].action;
+    },
+  };
+}

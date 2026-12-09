@@ -125,7 +125,7 @@ function cheapest(bot: TurnBot, n: number): string[] {
 const SHORT: Record<string, string> = { Ж: 'Ж', М: 'М', И: 'И', Г: 'Г' };
 
 /** Every way the team may play its Legend at the start of this turn (weak or full, which ship, at what). */
-function legendPlans(state: GameState, data: GameData, side: Side): { label: string; action: Action }[] {
+export function legendPlans(state: GameState, data: GameData, side: Side): { label: string; action: Action }[] {
   const rule = state.redesign?.legend2;
   if (!rule) return [];
   const ch = charges(state, side);
