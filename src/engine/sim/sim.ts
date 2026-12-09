@@ -3,6 +3,7 @@
 import { botAnswer, botTurn, newBotMemory, type BotFeedback, type BotOff } from '../ai/bot';
 import { applyAction, createGame } from '../engine';
 import { createRng } from '../rng';
+import { hookLock, inReach } from '../field';
 import { RuleError, cardByCode, type Action, type GameEvent, type GameState, type Redesign, type Variant, type Winner } from '../state';
 import type { GameData, Side } from '../types';
 
@@ -87,6 +88,8 @@ export interface PlayOptions {
   legends?: boolean;
   /** Rules of the redesign proposal (docs/ideas/redesign.md); off by default. */
   redesign?: Redesign;
+  /** The window «Живучесть» (scripts/sim-survival.ts): every applied action with its events. Changes nothing. */
+  onEvents?: (before: GameState, action: Action | null, events: GameEvent[], after: GameState) => void;
 }
 
 /** One game of two bot teams. Throws on anything but a refused bot move (RuleError). */
@@ -103,6 +106,7 @@ export function playGame(
   let state = created.state;
   // The first round starts inside createGame: the Pirates' first Hold is among its events.
   record(data, stats, state, null, created.events);
+  options.onEvents?.(state, null, created.events, state);
   onState?.(state);
   let actions = 0;
 
@@ -112,6 +116,7 @@ export function playGame(
     const r = applyAction(state, action, data);
     state = r.state;
     record(data, stats, before, action, r.events);
+    options.onEvents?.(before, action, r.events, state);
     onState?.(state);
   };
   /** Bots answer every pending decision. */
@@ -178,6 +183,15 @@ function record(data: GameData, stats: Record<Side, SideStats>, before: GameStat
   // The source of damage: the last event that tells it (a Volley, a card, a Reaction, a Fire, the sea…).
   let source = action ? (ACTION_SOURCE[action.type] ?? 'other') : 'other';
   if (action?.type === 'endTurn') turnOver(stats[action.side], before.teams[action.side].powder);
+  // Window «Поле боя»: a ship that ends its turn with no enemy it may fire at (out of reach, grappled elsewhere).
+  if (action?.type === 'endTurn' && before.redesign?.field) {
+    const own = Object.values(before.ships).filter((x) => x.side === action.side && !x.sunk && !x.submerged && x.tracks.guns > 0);
+    const foes = Object.values(before.ships).filter((x) => x.side !== action.side && !x.sunk && !x.submerged);
+    for (const x of own) {
+      stats[action.side].counts['team:bf:shipTurns'] = (stats[action.side].counts['team:bf:shipTurns'] ?? 0) + 1;
+      if (!foes.some((e) => inReach(before, x, e) && hookLock(before, x, e))) stats[action.side].counts['team:bf:noTarget'] = (stats[action.side].counts['team:bf:noTarget'] ?? 0) + 1;
+    }
+  }
   // A Charge is played with its Volley (sim.py counts it as a card).
   if (action?.type === 'volley' && action.charge) tier(before.ships[action.ship].side, action.charge);
   // «Сырой порох» burns Powder; «Ограбление банка» also takes it, but that Powder is not wasted.
@@ -228,6 +242,9 @@ function record(data: GameData, stats: Record<Side, SideStats>, before: GameStat
       // A Volley either hits or is cancelled; both count as fired, as in sim.py.
       case 'hit':
         count(sideOf(e.ship), 'volleys');
+        // Window «Поле боя»: a Volley at full strength — no penalty for the place (diagonal, distance, rank).
+        if (!e.terms.some((t) => (t.src?.kind === 'diag' || t.src?.kind === 'field') && t.n < 0)) count(sideOf(e.ship), 'team:bf:fullVolley');
+        if (before.redesign?.field?.kind === 'range') count(sideOf(e.ship), `team:bf:hitAt${before.bfRange ?? 0}`);
         break;
       case 'volleyCancelled':
         count(sideOf(e.ship), 'volleys');

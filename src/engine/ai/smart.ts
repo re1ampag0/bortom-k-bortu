@@ -13,7 +13,8 @@ import { applyAction } from '../engine';
 import { l3Kind, l3n } from '../legend3';
 import { charges } from '../rules2';
 import { createRng, type Rng } from '../rng';
-import { RuleError, aliveShips, otherSide, startValue, type Action, type GameState } from '../state';
+import { RuleError, aliveShips, otherSide, startValue, type Action, type Ctx, type GameState } from '../state';
+import { hookLock, inReach, moveRefusal, rangeRefusal } from '../field';
 import type { GameData, Side } from '../types';
 import { botAnswer, botTurn, newBotMemory, TurnBot, type BotFeedback, type BotMemory, type BotOff } from './bot';
 
@@ -210,6 +211,7 @@ export function plans(state: GameState, data: GameData, baseOff: BotOff, rng: Rn
     for (const x of shooters) {
       for (const e of enemies) {
         if (bot.sea() === 'fog' && e.pos !== x.pos) continue;
+        if (!inReach(state, x, e) || !hookLock(state, x, e)) continue;
         volleys.push({ label: `залп ${SHORT[x.code]}→${SHORT[e.code]}${e.pos === x.pos ? '' : ' (диаг.)'}`, action: { type: 'volley', ship: x.code, target: e.code } });
       }
     }
@@ -221,7 +223,22 @@ export function plans(state: GameState, data: GameData, baseOff: BotOff, rng: Rn
       out.push({ label: [l.label, v.label].filter(Boolean).join(', ') || 'база', prefix, off: l.off });
     }
   }
-  if (aliveShips(state, side).length === 2) out.push({ label: 'перестроиться сразу', prefix: [{ type: 'regroup', side }], off: baseOff });
+  // Window «Поле боя»: every single Manoeuvre on the field (then the base bot plays on, moving no more unless it may).
+  if (state.redesign?.field?.kind === 'range') {
+    const ctx = { s: state, data, events: [] } as unknown as Ctx;
+    const ship = aliveShips(state, side)[0];
+    for (const to of [0, 1, 2]) {
+      if (ship && !rangeRefusal(ctx, side, to)) out.push({ label: `дистанция→${to}`, prefix: [{ type: 'bfMove', side, ship: ship.code, to }], off: baseOff });
+    }
+  } else if (state.redesign?.field) {
+    for (const x of aliveShips(state, side)) {
+      for (const to of [x.pos - 1, x.pos + 1, x.pos - 2, x.pos + 2]) {
+        if (to < 0 || to > 2) continue;
+        const a: Action = { type: 'bfMove', side, ship: x.code, to };
+        if (!moveRefusal({ s: state, data, events: [] } as unknown as Ctx, side, x.code, to)) out.push({ label: `сдвиг ${SHORT[x.code]}→${to}`, prefix: [a], off: baseOff });
+      }
+    }
+  } else if (aliveShips(state, side).length === 2) out.push({ label: 'перестроиться сразу', prefix: [{ type: 'regroup', side }], off: baseOff });
   out.push({ label: 'Меч «жадно»', prefix: [], off: new Set([...baseOff, 'eager:sword']) });
   out.push({ label: 'Перестроение «жадно»', prefix: [], off: new Set([...baseOff, 'eager:regroup']) });
   // Keep the base plan and a random sample of the rest.
@@ -350,6 +367,10 @@ export function weightedChooser(o: WeightedOptions): Chooser {
 export interface MatchResult {
   winner: Side | 'НИЧЬЯ';
   rounds: number;
+  /** The window «Живучесть»: the round of the first ship sunk (0 — none), team turns, turns begun with one ship. */
+  firstSink: number;
+  turns: number;
+  lone: number;
 }
 
 /** One game: each side's turn starts with its chooser (null — the base bot alone); answers are the base bots'. */
@@ -363,11 +384,17 @@ export function playMatch(
   const rng = createRng(seed ^ 0x51ed270b);
   const mem = newBotMemory(seed ^ 0x2545f491);
   let s = settle(start, data, mem);
+  let firstSink = 0;
+  let turns = 0;
+  let lone = 0;
   for (let i = 0; i < MAX_TURNS && !s.winner; i++) {
+    turns++;
+    if (Object.values(s.ships).filter((x) => x.side === s.active && !x.sunk && !x.adrift).length === 1) lone++;
     const c = choosers[s.active];
     const plan = c ? c(s, data, rng) : BASE_PLAN(off[s.active]);
     s = playTurn(s, data, plan, mem);
+    if (!firstSink && Object.values(s.ships).some((x) => x.sunk)) firstSink = s.round;
   }
-  return { winner: s.winner ?? 'НИЧЬЯ', rounds: s.round };
+  return { winner: s.winner ?? 'НИЧЬЯ', rounds: s.round, firstSink, turns, lone };
 }
 

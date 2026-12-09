@@ -1,5 +1,7 @@
 // Round and turn order, drawing, card limits and free actions (RULES.md 4, 5, 7, 8).
-import { addPowder, dealDamage, pay } from './damage';
+import { hookTurn } from './field';
+import { addPowder, dealDamage, pay, sinkShip } from './damage';
+import { survEndTurn } from './survival';
 import { l3EndTurn, l3SwapRefusal } from './legend3';
 import { captainCan, cardLimit, finalRoundOver, gainGlory, revengeShot, spendFlag, startTurn2 } from './rules2';
 import { seaAtOnce, swapPlaces } from './sea';
@@ -79,6 +81,7 @@ export function startTurn(ctx: Ctx, side: Side): void {
   ctx.events.push({ type: 'turnStarted', side });
   // «Правила 2.0» (bot games only): the flag is raised, «Сомкнуть строй» ends.
   if (s.redesign) startTurn2(ctx, side);
+  if (s.redesign?.field?.kind === 'hook') hookTurn(ctx, side);
 
   const firstTurn = s.round === 1 && side === firstSide(s);
   addPowder(ctx, side, firstTurn ? data.econ.first_income : data.econ.income, 'hold');
@@ -173,6 +176,8 @@ export function endTurn(ctx: Ctx, side: Side, plans: string[] = []): void {
   }
   // Runs 3, item A: «Всё или ничего» is settled (bot games only).
   if (s.redesign?.legend3) l3EndTurn(ctx, side);
+  // The window «Живучесть» (bot games only): burning ships sink, «Спустить флаг».
+  if (s.redesign?.survival) survEndTurn(ctx, side, (code) => sinkShip(ctx, code));
   ctx.events.push({ type: 'turnEnded', side });
   pushSteps(s, side === firstSide(s) ? { k: 'startTurn', side: otherSide(side) } : { k: 'startRound' });
 }
@@ -321,6 +326,8 @@ export function regroupPrice(ctx: Ctx, side: Side): number {
 export function regroupRefusal(ctx: Ctx, side: Side): string | null {
   const { s } = ctx;
   if (s.redesign?.noRegroup || s.redesign?.cover) return 'В этом варианте нет Перестроения';
+  // Window «Поле боя»: the Manoeuvre on the field replaces the Regroup.
+  if (s.redesign?.field) return 'На поле — Манёвр по клеткам';
   // Runs of December 2026, C: «Подставить борт» replaces the Regroup in the own turn (except «Попутный ветер»);
   // D «Манёвр»: one free change of places.
   const maneuver = s.r2?.stance?.[side] === 'manoeuvre' && !s.turn.maneuverUsed;

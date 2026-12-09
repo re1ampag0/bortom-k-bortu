@@ -1,6 +1,8 @@
 // Game state, actions and events. The state is plain JSON: cards are stored by their codes ("Ж-07", "С-03").
 import { deckCards, legendCards, seaCards } from './data';
 import type { Rng } from './rng';
+import type { FieldRules } from './field';
+import type { SurvivalRules } from './survival';
 import type { CardInstance, Fx, GameData, SeaCardInstance, Ship, Side, Track } from './types';
 
 /** "first" — «Первая партия», "quick" — «Быстрый бой» (RULES.md 20). */
@@ -103,6 +105,10 @@ export interface Redesign {
    * effect is `p` for the Pirates and `c` for the Company. `n` overrides the numbers of L3_NUMBERS (src/engine/legend3.ts).
    */
   legend3?: { p: L3Pirates; c: L3Company; n?: Record<string, number> };
+  // ---- The window «Живучесть» (docs/rules-2/survival.md, src/engine/survival.ts): bot games only.
+  survival?: SurvivalRules;
+  // ---- The window «Поле боя» (docs/rules-2/battlefield.md, src/engine/field.ts): bot games only.
+  field?: FieldRules;
 }
 /** Runs 3, item A: the Pirates' team Legends of the variants (docs/rules-2/legend-ideas.md). */
 export type L3Pirates = 'barrel' | 'wager' | 'hook' | 'fireship' | 'byShip' | 'ambush' | 'relay' | 'boarding' | 'ransom';
@@ -164,6 +170,9 @@ export interface R2State {
   sinkRound?: number;
   /** The ship that used «Меч режет пары»: one Reaction less in the next enemy turn. */
   swordTired?: string | null;
+  /** Window «Поле боя», «Дистанция»: counter-fires at the team that came «Борт к борту». */
+  bfCounter?: number;
+  bfCut?: number;
   stance?: Partial<Record<Side, Stance>>;
   /** Ships keeping «Держать залп». */
   holding?: string[];
@@ -180,7 +189,8 @@ export interface R2State {
 export type TeamUlt = 'blackFlag' | 'closeRanks';
 export type Winner = Side | 'НИЧЬЯ';
 /** Left or right place of a team's row (RULES.md 2.1). */
-export type Pos = 0 | 1;
+/** Window «Поле боя», «Поле в три колонки»: the column 0–2 of the field (bot games only). */
+export type Pos = 0 | 1 | 2;
 
 /** Lowest value of each track (RULES.md 3.2–3.5). */
 export const TRACK_MIN: Record<Track, number> = { hull: 0, sails: 0, guns: 0, crew: 1 };
@@ -206,6 +216,9 @@ export interface ShipState {
   code: string;
   side: Side;
   pos: Pos;
+  /** Window «Поле боя», «Сцепка» (bot games only): the enemy ship this one is grappled with; no hook back after a cut. */
+  hook?: string;
+  hookBan?: boolean;
   tracks: Record<Track, number>;
   souls: number;
   fires: number;
@@ -231,6 +244,8 @@ export interface ShipState {
   voodoo: string | null;
   /** B3 «Пробоина» (bot games only): Hull 0, the ship drifts. */
   adrift?: boolean;
+  /** «Живучесть», «Последний бой» (bot games only): Hull 0, the ship fights until the end of its team's turn. */
+  burning?: boolean;
 }
 
 export interface TeamState {
@@ -300,6 +315,13 @@ export interface TurnState {
   swapBlocked?: boolean;
   /** Runs 3, item A: the variants of the team Legend, this turn. */
   l3?: L3Turn;
+  /** «Живучесть»: the crossfire used, the enemy ships that gave «Добыча» this turn. */
+  surv?: { crossUsed?: boolean; prized?: string[] };
+  /** «Поле боя»: the team's moves made this turn, the Pearl's own step made. */
+  bfMoves?: number;
+  bfPearl?: boolean;
+  /** «Сцепка»: ships grappled this turn. */
+  bfHooked?: string[];
 }
 
 /** One addend of a Volley's damage, e.g. { what: 'Пушки', n: 3, src: { kind: 'guns' } }. */
@@ -314,6 +336,8 @@ export interface Term {
 export type TermSrc =
   | { kind: 'guns' }
   | { kind: 'diag' }
+  /** Window «Поле боя» (bot games only): a term of the battlefield variant — distance, wind, rank, grapple. */
+  | { kind: 'field' }
   | { kind: 'charge'; card: string | null }
   | { kind: 'sea'; card: string }
   | { kind: 'reaction'; card: string }
@@ -490,7 +514,11 @@ export interface GameState {
   sea: SeaState | null;
   /** Rules of the redesign proposal; absent in the main game. */
   redesign?: Redesign;
+  /** Window «Поле боя», «Дистанция»: the marker of the battle (0 «Далеко» … 2 «Борт к борту»). */
+  bfRange?: 0 | 1 | 2;
   r2?: R2State;
+  /** «Живучесть» (bot games only): who was taken in tow (a side or a ship code, by the rule). */
+  surv?: { towed?: string[] };
   turn: TurnState;
   winner: Winner | null;
   /** Work left to do, see queue.ts. */
@@ -549,7 +577,10 @@ export type Action =
   | { type: 'legend3'; seat: string; full: boolean; target?: string; cards?: string[]; n?: number }
   | { type: 'extinguish'; seat: string; card: string }
   | { type: 'dive'; ship: string }
-  | { type: 'sword'; ship: string }
+  | { type: 'sword'; ship: string; target?: string; to?: number }
+  /** Window «Поле боя» (bot games only): the Manoeuvre on the field — the ship goes to the cell `to`. */
+  | { type: 'bfMove'; side: Side; ship: string; to: number; pearl?: boolean }
+  | { type: 'bfHook'; side: Side; ship: string; target?: string }
   | { type: 'treasury'; ship: string }
   | { type: 'souls'; ship: string; track: Track }
   /** At the end of the turn the Black Pearl may put cards from her hand into Plans (RULES.md 14.1). */
@@ -649,7 +680,12 @@ export type GameEvent =
   | { type: 'turnFlag'; side: Side; flag: 'volleyBonus' | 'noDiag' | 'noReactTeam'; n: number }
   | { type: 'limitRaised'; ship: string; n: number }
   | { type: 'conceded'; side: Side }
-  | { type: 'gameOver'; winner: Winner; reason: 'sunk' | 'rounds' | 'concede' };
+  | { type: 'gameOver'; winner: Winner; reason: 'sunk' | 'rounds' | 'concede' }
+  | { type: 'burning'; ship: string }
+  | { type: 'towed'; ship: string; by: string }
+  | { type: 'struck'; side: Side }
+  | { type: 'prize'; side: Side; target: string }
+  | { type: 'guarded'; ship: string; target: string };
 
 /** A move the rules forbid. The message is shown to the player. */
 export class RuleError extends Error {

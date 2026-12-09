@@ -49,6 +49,8 @@ export function refusal(state: GameState, data: GameData, seats: readonly Seat[]
     case 'stance':
     case 'legend2':
     case 'legend3':
+    case 'bfMove':
+    case 'bfHook':
       return 'Этого действия нет в основной игре';
     case 'dive':
     case 'sword':
