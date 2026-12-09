@@ -105,9 +105,9 @@ export interface Redesign {
   legend3?: { p: L3Pirates; c: L3Company; n?: Record<string, number> };
 }
 /** Runs 3, item A: the Pirates' team Legends of the variants (docs/rules-2/legend-ideas.md). */
-export type L3Pirates = 'barrel' | 'wager' | 'hook' | 'fireship' | 'byShip' | 'ambush' | 'relay';
+export type L3Pirates = 'barrel' | 'wager' | 'hook' | 'fireship' | 'byShip' | 'ambush' | 'relay' | 'boarding';
 /** Runs 3, item A: the Company's team Legends of the variants. */
-export type L3Company = 'reserve' | 'ranks' | 'line' | 'frigate' | 'byShip' | 'crossfire' | 'flagship';
+export type L3Company = 'reserve' | 'ranks' | 'line' | 'frigate' | 'byShip' | 'crossfire' | 'flagship' | 'flagfire';
 /** Runs 3, item A: what the team Legends of the variants leave on the table beyond the turn. */
 export interface L3State {
   /** «Резерв флота»: cards under the Legend, −1 each to a Volley at the Company, until its next turn. */
@@ -122,6 +122,10 @@ export interface L3State {
   trap?: { side: Side; full: boolean };
   /** «Абордажный крюк»: the hooked enemy hits back +1 at the hooking ship until the Pirates' next turn. */
   hookBack?: { from: string; to: string };
+  /** «Флагман принимает огонь»: until the Company's next turn the Pirates' Volleys may target only this ship, −n. */
+  flag?: { ship: string; n: number };
+  /** Tuning: the barrel's Volley allows Reactions (the boost alone). */
+  barrelReact?: string;
 }
 /** Runs 3, item A: the team Legends of the variants that last this turn only. */
 export interface L3Turn {

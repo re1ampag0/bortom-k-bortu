@@ -189,7 +189,7 @@ function volleyTargets(ctx: Ctx, shooter: ShipState, target: string, fx: Fx): st
 }
 
 /** Fixes everything that depends on the target when the Volley (or its next part) is declared (10.5–10.7). */
-function aim(ctx: Ctx, v: VolleyState, code: string): void {
+export function aim(ctx: Ctx, v: VolleyState, code: string): void {
   const { s, data } = ctx;
   const shooter = getShip(s, v.shooter);
   const target = getShip(s, code);
@@ -227,7 +227,8 @@ function aim(ctx: Ctx, v: VolleyState, code: string): void {
   const boost = s.turn.boost;
   if (boost?.ship === v.shooter) {
     v.adjust.push({ what: 'Командная Легенда', n: boost.n, src: { kind: 'flags' } });
-    v.noReact = true;
+    // Runs 3, item A tuning: «Пороховая бочка» may leave the Reactions allowed.
+    if (s.r2?.l3?.barrelReact !== v.shooter) v.noReact = true;
   }
   const guard = s.r2?.shield;
   if (guard?.ship === code) v.adjust.push({ what: 'Командная Легенда', n: -guard.n, src: { kind: 'reaction', card: 'shield' } });

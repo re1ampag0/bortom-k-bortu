@@ -43,6 +43,8 @@ export function dive(ctx: Ctx, code: string): void {
     throw new RuleError(`${name} уже дал Залп в этот ход`);
   }
   if (ship.lastDive === s.round - 1) throw new RuleError(`${name} не уходит под воду два своих хода подряд`);
+  // Runs 3, item A: «Флагман принимает огонь» (bot games only).
+  if (s.r2?.l3?.flag?.ship === code) throw new RuleError(`${name} принял огонь на себя и не уходит под воду`);
   ship.submerged = true;
   ship.fires = 0;
   ship.lastDive = s.round;
@@ -74,7 +76,7 @@ export function sword(ctx: Ctx, code: string): void {
   const ship = abilityShip(ctx, code, ABILITY.sword);
   if (s.turn.swordUsed) throw new RuleError('Меч Тритона — раз в ход');
   // Runs 3, item A: «Линия баталии» of the Company (bot games only).
-  const line = l3SwapRefusal(s, otherSide(ship.side));
+  const line = l3SwapRefusal(s, ship.side);
   if (line) throw new RuleError(line);
   if (s.redesign?.swordPairs) {
     // Runs of December 2026, C «Меч режет пары»: after the team's first Volley; one Reaction less in the next enemy turn.

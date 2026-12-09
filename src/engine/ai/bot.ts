@@ -904,7 +904,8 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     // Runs 3, item A: the variants of the team Legend (src/engine/ai/legend3Bot.ts).
     if (bot.s.redesign?.legend3) return yield* legend3Bot(bot, act, when);
     const rule = bot.s.redesign?.legend2;
-    if (!rule || bot.winner) return;
+    // Runs 3, item B: the strong bots (smart.ts) plan the Legend themselves.
+    if (!rule || bot.winner || off.has('team:legend')) return;
     const ch = charges(bot.s, side);
     const pirates = side === 'ПИРАТЫ';
     if (ch < rule.weak || pirates !== (when === 'before')) return;

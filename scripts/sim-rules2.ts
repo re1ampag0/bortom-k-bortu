@@ -127,6 +127,7 @@ export const CONFIGS: Record<string, Config> = {
   L5: { name: 'Легенда 5. Кто играет — тот и решает («Лихой манёвр» / «Греческий огонь»; «Казна флота» / «Призрачная команда»)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'byShip', c: 'byShip' } } },
   L6: { name: 'Легенда 6. Ловушка в ход противника («Ложный флаг» / «Встречный огонь»)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'ambush', c: 'crossfire' } } },
   L7: { name: 'Легенда 7. Эстафета («Свистать всех наверх» / «Флагман ведёт»)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'relay', c: 'flagship' } } },
+  L8: { name: 'Легенда 8. «На абордаж всей командой» / «Флагман принимает огонь» (идеи геймдизайнера)', off: ['trick:regroup'], redesign: { ...SET_0912, legend3: { p: 'boarding', c: 'flagfire' } } },
   flagRush: { name: 'А2, но сигнал всегда сразу (флаг не бережём для защиты)', rules: BASE_RULES, off: ['flag:always'], redesign: { ...BASE, flag: { jointExtra: 1, pearlTwice: true } } },
 };
 

@@ -14,7 +14,8 @@ export function* legend3Bot(bot: TurnBot, act: Act, when: 'before' | 'end'): Gen
   const s = bot.s;
   const rule = s.redesign?.legend2;
   const kinds = s.redesign?.legend3;
-  if (!rule || !kinds || bot.winner) return;
+  // Runs 3, item B: the strong bots (smart.ts) switch the base Legend off with 'team:legend' when they plan it themselves.
+  if (!rule || !kinds || bot.winner || bot.off.has('team:legend')) return;
   const side = bot.side;
   const pirates = side === 'ПИРАТЫ';
   const kind = pirates ? kinds.p : kinds.c;
@@ -85,7 +86,8 @@ export function* legend3Bot(bot: TurnBot, act: Act, when: 'before' | 'end'): Gen
       }
       case 'wager': {
         const bonus = l3n(s, 'wagerBonus');
-        for (const e of [...targets].sort((a, b) => a.tracks.hull - b.tracks.hull)) {
+        const named = targets.filter((e) => e.tracks.hull >= l3n(s, 'wagerMin'));
+        for (const e of [...named].sort((a, b) => a.tracks.hull - b.tracks.hull)) {
           const n = sh.filter((x) => !fog || x.pos === e.pos).length * bonus;
           const base = volleyDmg(e);
           if (e.tracks.hull <= base + n && (e.tracks.hull > base || full)) {
@@ -95,7 +97,8 @@ export function* legend3Bot(bot: TurnBot, act: Act, when: 'before' | 'end'): Gen
         }
         // At full charges: the gamble on the weakest when it is one short.
         const n = sh.length * bonus;
-        if (full && weakest.tracks.hull <= volleyDmg(weakest) + n + 1) yield* act({ type: 'legend3', seat: seatOf((x) => x.tracks.guns), full, target: weakest.code });
+        const w = minBy(named, (e) => e.tracks.hull);
+        if (full && w && w.tracks.hull <= volleyDmg(w) + n + 1) yield* act({ type: 'legend3', seat: seatOf((x) => x.tracks.guns), full, target: w.code });
         return;
       }
       case 'hook': {
@@ -147,6 +150,28 @@ export function* legend3Bot(bot: TurnBot, act: Act, when: 'before' | 'end'): Gen
         if (full || gain >= 2) yield* act({ type: 'legend3', seat: giver.code, full });
         return;
       }
+      case 'boarding': {
+        if (sh.length < bot.alive(side).length) return;
+        const per = l3n(s, full ? 'boardFull' : 'boardWeak');
+        for (const x of players) {
+          const e = targets.find((y) => y.pos === x.pos);
+          if (!e) continue;
+          // The cheapest cards of each player, no more than `per` each.
+          const cards: string[] = [];
+          for (const p of bot.players(side)) {
+            cards.push(...[...p.hand].sort((a, b) => bot.keepValue(p, a) - bot.keepValue(p, b)).slice(0, per));
+          }
+          const companyPlayers = bot.players(bot.enemy).length;
+          const diff = x.tracks.crew + cards.length - (e.tracks.crew + (companyPlayers * per) / 2);
+          const dmgNow = targets.reduce((m, y) => Math.max(m, volleyDmg(y)), 0);
+          const gain = Math.max(l3n(s, 'boardMin'), l3n(s, 'boardMul') * diff);
+          if (diff >= 1.5 && (gain >= dmgNow + 2 || gain >= e.tracks.hull)) {
+            yield* act({ type: 'legend3', seat: x.code, full, target: e.code, cards });
+            return;
+          }
+        }
+        return;
+      }
       case 'ambush':
         return;
     }
@@ -193,6 +218,12 @@ export function* legend3Bot(bot: TurnBot, act: Act, when: 'before' | 'end'): Gen
       const n = l3n(s, full ? 'reserveFull' : 'reserveWeak');
       const cards = cheap(n, true);
       if (cards.length > 0) yield* act({ type: 'legend3', seat: players[0].code, full, cards });
+      return;
+    }
+    case 'flagfire': {
+      // The healthiest ship takes the fire for the threatened one.
+      const x = maxBy(players, (y) => y.tracks.hull)!;
+      if (full || bot.alive(side).some((y) => y.code !== x.code && y.tracks.hull <= threat(y))) yield* act({ type: 'legend3', seat: x.code, full });
       return;
     }
     case 'ranks':

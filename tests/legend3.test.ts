@@ -7,7 +7,8 @@ import { applyAction, createGame } from '../src/engine/engine';
 import { labSeeds } from '../src/engine/sim/lab';
 import { playGame } from '../src/engine/sim/sim';
 import { SET_0912, charges } from '../src/engine/rules2';
-import { RuleError, type Action, type GameState, type L3Company, type L3Pirates, type Redesign } from '../src/engine/state';
+import { l3VolleyMod } from '../src/engine/legend3';
+import { RuleError, cardByCode, type Action, type GameState, type L3Company, type L3Pirates, type Redesign } from '../src/engine/state';
 
 const data = loadGameData(raw);
 const set = (p: L3Pirates, c: L3Company): Redesign => ({ ...SET_0912, legend3: { p, c } });
@@ -38,18 +39,19 @@ describe('runs 3, item A: the variants of the team Legend', () => {
     expect(() => applyAction(s, { type: 'legend3', seat: 'М', full: true, cards: [] }, data)).toThrow(RuleError);
   });
 
-  it('«Пороховая бочка»: both ships give cards, the Volley +1 per card; charges back to 0', () => {
+  it('«Пороховая бочка»: both ships give cards, the Volley +1 per card (+2 per Reaction); charges back to 0', () => {
     const s = game('barrel', 'reserve');
     const cards = [s.ships.Ж.hand[0], s.ships.М.hand[0]];
+    const bonus = cards.reduce((n, c) => n + (cardByCode(data, c).type === 'РЕАКЦИЯ' ? 2 : 1), 0);
     expect(() => applyAction(s, { type: 'legend3', seat: 'М', full: false, cards }, data)).toThrow(/Столько карт/);
     const r = act(s, { type: 'legend3', seat: 'М', full: true, cards });
-    expect(r.turn.boost).toEqual({ ship: 'М', n: 2 });
+    expect(r.turn.boost).toEqual({ ship: 'М', n: bonus });
     expect(r.ships.Ж.hand).not.toContain(cards[0]);
     expect(r.ships.М.hand).not.toContain(cards[1]);
     expect(charges(r, 'ПИРАТЫ')).toBe(0);
     const t = opposite(r, 'М');
     const after = act(r, { type: 'volley', ship: 'М', target: t.code });
-    expect(t.tracks.hull - after.ships[t.code].tracks.hull).toBe(r.ships.М.tracks.guns + 2);
+    expect(t.tracks.hull - after.ships[t.code].tracks.hull).toBe(r.ships.М.tracks.guns + bonus);
   });
 
   it('«Резерв флота»: cards under the Legend take 1 damage each from the Pirates’ Volleys', () => {
@@ -87,27 +89,31 @@ describe('runs 3, item A: the variants of the team Legend', () => {
     expect(ally.tracks.hull - after.ships[ally.code].tracks.hull).toBeGreaterThan(0);
   });
 
-  it('«Абордажный крюк»: only the ship opposite; it plays no Reactions; the ally’s Volley +1', () => {
+  it('«Абордажный крюк»: only the ship opposite; no Reactions to Volleys at it; the ally’s Volley +1; full — boarding and risk', () => {
     const s = game('hook', 'line');
     expect(() => applyAction(s, { type: 'legend3', seat: 'М', full: true, target: diagonal(s, 'М').code }, data)).toThrow(/напротив/);
     const t = opposite(s, 'М');
     const r = act(s, { type: 'legend3', seat: 'М', full: false, target: t.code });
-    expect(r.turn.noReact).toContain(t.code);
-    expect(r.r2!.l3!.hookBack).toEqual({ from: t.code, to: 'М' });
+    expect(r.r2!.l3?.hookBack).toBeUndefined();
+    expect(l3VolleyMod(r, r.ships.Ж, r.ships[t.code]).noReact).toBe(true);
+    expect(l3VolleyMod(r, r.ships.М, r.ships[t.code])).toMatchObject({ noReact: true, n: 0 });
     const after = act(r, { type: 'volley', ship: 'Ж', target: t.code });
     expect(t.tracks.hull - after.ships[t.code].tracks.hull).toBe(r.ships.Ж.tracks.guns - 1 + 1);
-    // The full version has no risk.
-    expect(act(s, { type: 'legend3', seat: 'М', full: true, target: t.code }).r2!.l3!.hookBack).toBeUndefined();
+    const f = act(s, { type: 'legend3', seat: 'М', full: true, target: t.code });
+    expect(f.r2!.l3!.hookBack).toEqual({ from: t.code, to: 'М' });
+    expect(f.ships[t.code].tracks.crew).toBe(Math.max(1, t.tracks.crew - 2));
   });
 
-  it('«Линия баталии» full: the Pirates neither change places nor fire on the diagonal', () => {
+  it('«Линия баталии»: the Pirates change no places, no Sword; full — the diagonal −2', () => {
     let s = game('hook', 'line', 'КОМПАНИЯ');
     const g = Object.values(s.ships).find((x) => x.side === 'КОМПАНИЯ')!;
     s = act(s, { type: 'legend3', seat: g.code, full: true });
     s.active = 'ПИРАТЫ';
     expect(() => applyAction(s, { type: 'regroup', side: 'ПИРАТЫ' }, data)).toThrow(/Линия баталии/);
-    expect(() => applyAction(s, { type: 'volley', ship: 'М', target: diagonal(s, 'М').code }, data)).toThrow(/Линия баталии/);
-    expect(() => act(s, { type: 'volley', ship: 'М', target: opposite(s, 'М').code })).not.toThrow();
+    expect(() => applyAction(s, { type: 'sword', ship: 'М' }, data)).toThrow(/Линия баталии/);
+    const t = diagonal(s, 'М');
+    const after = act(s, { type: 'volley', ship: 'М', target: t.code });
+    expect(t.tracks.hull - after.ships[t.code].tracks.hull).toBe(s.ships.М.tracks.guns - 2);
   });
 
   it('«Фрегат Компании»: the frigate takes the Volleys at its ship first', () => {
@@ -139,8 +145,41 @@ describe('runs 3, item A: the variants of the team Legend', () => {
     const t = opposite(s, 'М');
     const other = Object.values(s.ships).find((x) => x.side === 'КОМПАНИЯ' && x.code !== t.code)!;
     const after = act(s, { type: 'volley', ship: 'М', target: t.code });
-    expect(s.ships.М.tracks.hull - after.ships.М.tracks.hull).toBe(other.tracks.guns + 1);
+    const guns = Math.max(0, s.ships.М.tracks.guns - other.tracks.guns);
+    expect(after.ships.М.tracks.guns).toBe(guns);
+    expect(t.tracks.hull - after.ships[t.code].tracks.hull).toBe(guns);
     expect(after.r2!.l3!.trap).toBeUndefined();
+  });
+
+  it('«Всё или ничего»: only a ship with Hull 6 or more may be named', () => {
+    const s = game('wager', 'ranks');
+    const t = opposite(s, 'М');
+    s.ships[t.code].tracks.hull = 5;
+    expect(() => applyAction(s, { type: 'legend3', seat: 'М', full: true, target: t.code }, data)).toThrow(/Корпусом 6/);
+  });
+
+  it('«Флагман принимает огонь»: the Pirates fire only at the flagship, −1; it does not dive', () => {
+    let s = game('boarding', 'flagfire', 'КОМПАНИЯ');
+    s = act(s, { type: 'legend3', seat: 'Г', full: false });
+    expect(() => applyAction(s, { type: 'dive', ship: 'Г' }, data)).toThrow(/не уходит под воду/);
+    s.active = 'ПИРАТЫ';
+    expect(() => applyAction(s, { type: 'volley', ship: 'М', target: 'И' }, data)).toThrow(/Флагман/);
+    const after = act(s, { type: 'volley', ship: 'М', target: 'Г' });
+    const diag = s.ships.М.pos !== s.ships.Г.pos ? 1 : 0;
+    expect(s.ships.Г.tracks.hull - after.ships.Г.tracks.hull).toBe(s.ships.М.tracks.guns - diag - 1);
+  });
+
+  it('«На абордаж всей командой»: both ships give up their Volleys; the fists decide; every card opened is discarded', () => {
+    const s = game('boarding', 'flagfire');
+    const t = opposite(s, 'М');
+    const cards = [...s.ships.Ж.hand.slice(0, 3), ...s.ships.М.hand.slice(0, 3)];
+    expect(() => applyAction(s, { type: 'legend3', seat: 'М', full: false, target: t.code, cards }, data)).toThrow(/не больше 2/);
+    const r = applyAction(s, { type: 'legend3', seat: 'М', full: true, target: t.code, cards }, data);
+    const fx = r.events.find((e) => e.type === 'legend3fx');
+    expect(fx && fx.type === 'legend3fx' && ['boardWon', 'boardLost'].includes(fx.what)).toBe(true);
+    expect(() => applyAction(r.state, { type: 'volley', ship: 'Ж', target: t.code }, data)).toThrow(RuleError);
+    const lostCards = r.state.ships.Ж.hand.length + r.state.ships.М.hand.length;
+    expect(lostCards).toBe(s.ships.Ж.hand.length + s.ships.М.hand.length - 6);
   });
 
   it('«Свистать всех наверх»: the ship gives its Volley, the ally fires twice', () => {
@@ -155,6 +194,7 @@ describe('runs 3, item A: the variants of the team Legend', () => {
   it('bots play every variant to the end and play the Legend on both sides', () => {
     const pairs: [L3Pirates, L3Company][] = [
       ['barrel', 'reserve'], ['wager', 'ranks'], ['hook', 'line'], ['fireship', 'frigate'], ['byShip', 'byShip'], ['ambush', 'crossfire'], ['relay', 'flagship'],
+      ['boarding', 'flagfire'],
     ];
     for (const [p, c] of pairs) {
       const by: Record<string, number> = {};
