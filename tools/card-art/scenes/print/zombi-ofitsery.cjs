@@ -131,7 +131,7 @@ module.exports = { name: 'Зомби-офицеры', kind: 'deck', status: 'acc
         + `<path d="M${x} ${f(y - r)}q-1.6 -3 .4 -5.6q2 -2.6 .2 -6" stroke="#b8a8a8" stroke-width=".7" fill="none" opacity=".35" stroke-linecap="round"/>`; }
     // ——— his left arm (our right): the sleeve down along his side, the hand on the sword's hilt at his hip ———
     const GH = [139, 151], hiltAng = -58;
-    const hH = handOn(u, { s: 2, m: 1, roll: 30, pitch: 6, pose: 'wrap', r: 1, tone: DEADH, light: [-.6, -.7], sw: .3, tilt: 6, fingerW: .82, palmW: .94 }, GH, hiltAng, 120);
+    const hH = handOn(u, { ref: false, s: 2, m: 1, roll: 30, pitch: 6, pose: 'wrap', r: 1, tone: DEADH, light: [-.6, -.7], sw: .3, tilt: 6, fingerW: .82, palmW: .94 }, GH, hiltAng, 120);
     const sleeve = (sh, el, w, sd, rimOp, seed) => H.cloth(u, { spine: [sh, [lerp(sh[0], el[0], .5), lerp(sh[1], el[1], .5)], el, [lerp(el[0], w[0], .5), lerp(el[1], w[1], .5)], w],
       w: [13, 12, 11, 10, 9.4], tone: COAT, lit: -1, rim: RIMC, rimSide: sd, rimOp, seed, drapes: 0, folds: false, sw: .45, capA: true,
       cuff: { from: .88, k: 1.12, tone: RED } });

@@ -279,7 +279,7 @@ module.exports = { name: 'Морская пехота', kind: 'deck', status: 'a
       near += hd.svg + hat.back + hat.front + rimArc(hd, { r: hr, light: LT, color: '#fff4e0', span: 40, opacity: .3 });
       // the musket goes over the near arm's hand; the arm: one sleeve from the shoulder, the navy cuff at the wrist
       const G = M(-.42, 1.105);
-      const h = handAt(u, { s: k * .023, m: 1, roll: 155, pitch: 10, pose: 'wrap', r: 1.1, tone: SKIN, light: LT, sw: .3, palmW: .9, wristW: .8 }, G, -171, -110);
+      const h = handAt(u, { ref: false, s: k * .023, m: 1, roll: 155, pitch: 10, pose: 'wrap', r: 1.1, tone: SKIN, light: LT, sw: .3, palmW: .9, wristW: .8 }, G, -171, -110);
       const W = h.wrist, sh = M(-.03, 1.42), el = M(-.12, 1.13);
       near += H.cloth(u, { spine: [sh, [lerp(sh[0], el[0], .5) + .4, lerp(sh[1], el[1], .5)], el, [lerp(el[0], W[0], .5), lerp(el[1], W[1], .5) + .6], W], w: [k * .13, k * .12, k * .11, k * .095, k * .085],
         tone: { lit: RED.lit, half: RED.half, shadow: RED.shadow, outline: '#1a0404' }, lit: -1, seed: 6, drapes: 1, sw: .35, L,
