@@ -360,10 +360,11 @@ async function evolve(): Promise<void> {
     const tasks: { side: Side; m: Member; args: string[] }[] = [];
     for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as Side[]) {
       const enemy: Side = side === 'ПИРАТЫ' ? 'КОМПАНИЯ' : 'ПИРАТЫ';
-      // The league: the base bot, «Перебор», the newest champion of the other side and a random older one.
+      // The league: the base bot, the newest champion of the other side and a random older one («Перебор» and the base
+      // bot lose to every genome ~95 % of the games: they tell the genomes apart badly, so the champions weigh most).
       const h = hof[enemy];
-      const champs = [...new Set([h[h.length - 1], h[rng.int(h.length)]])].map((f) => `ahead:${f}`);
-      const opps = ['base', 'mc', ...champs].join(',');
+      const older = h.length > 1 ? h[rng.int(h.length - 1)] : h[0];
+      const opps = ['base', `ahead:${h[h.length - 1]}`, `ahead:${older}`].join(',');
       for (const m of pops[side]) {
         const file = `${dir}/cand-${m.id}.json`;
         fs.writeFileSync(file, JSON.stringify(m.g));

@@ -436,7 +436,8 @@ export interface AheadStats {
 
 export const newStats = (): AheadStats => ({ decisions: 0, rollouts: 0, differs: {}, picks: {}, legend: [] });
 
-export const AHEAD_DEFAULT: Omit<AheadOptions, 'off'> = { budget: 48, horizon: 0, weights: BASE_WEIGHTS, scale: 4, maxCandidates: 24, answers: true };
+/** Defaults: 2 turns ahead and the weighted position beat playing to the end (stronger and faster, quick runs of 09.12). */
+export const AHEAD_DEFAULT: Omit<AheadOptions, 'off'> = { budget: 48, horizon: 2, weights: BASE_WEIGHTS, scale: 4, maxCandidates: 24, answers: true };
 
 const same = (a: Action, b: Action) => JSON.stringify(a) === JSON.stringify(b);
 
