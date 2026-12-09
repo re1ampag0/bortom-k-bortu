@@ -31,6 +31,8 @@ import {
 } from '../state';
 import type { CardInstance, Fx, GameData, Op, Side, Track } from '../types';
 import { volleyTerms } from '../volley';
+import { inReach } from '../field';
+import { fieldMoves, fieldSword } from './fieldBot';
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 const TRACK_W: Record<Track, number> = { hull: 1.0, guns: 1.3, crew: 0.9, sails: 0.5 };
@@ -299,7 +301,7 @@ export class TurnBot extends View {
 
   opTarget(s: ShipState, scope: string, track: Track, n: number): [Target, number] {
     // B3: cards do not hurt a ship adrift, only a Volley sinks it.
-    let es = this.enemies().filter((e) => !e.adrift);
+    let es = this.enemies().filter((e) => !e.adrift && (scope === 'all' || inReach(this.s, s, e)));
     if (scope === 'opposite') es = es.filter((e) => e.pos === s.pos);
     const best = maxBy(es, (e) => this.dmgValue(e, track, n, s));
     return best ? [best, this.dmgValue(best, track, n, s)] : [null, 0];
@@ -548,7 +550,7 @@ export class TurnBot extends View {
     extra = 0,
   ): { target: Target; card: string | null; plan: boolean; holder: ShipState | null; paid: number } {
     const sea = this.sea();
-    let es = this.enemies();
+    let es = this.enemies().filter((e) => inReach(this.s, s, e));
     if (sea === 'fog') es = es.filter((e) => e.pos === s.pos);
     const none = { target: null, card: null, plan: false, holder: null, paid: 0 };
     if (es.length === 0) return none;
@@ -657,6 +659,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
   }
   if (bot.winner) return;
 
+  yield* fieldMove(false);
   yield* regroup();
   yield* legends();
   yield* teamUlt();
@@ -672,6 +675,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     if (yield* maybeDive(code)) continue;
     if (yield* maybeHold(code)) continue;
     yield* doVolley(code, false);
+    yield* fieldMove(true);
     yield* midRegroup();
     yield* midSword();
   }
@@ -876,6 +880,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
    * the team swaps places so the ship still to fire stands opposite the first target (+1 to the joint volley).
    */
   function* midRegroup(): Generator<Action, void, BotFeedback> {
+    if (bot.s.redesign?.field) return;
     if (!off.has('trick:regroup') || bot.winner) return;
     const t = bot.s.turn;
     const al = bot.alive(side);
@@ -969,6 +974,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
   }
 
   function* regroup(): Generator<Action, void, BotFeedback> {
+    if (bot.s.redesign?.field) return;
     const al = bot.alive(side);
     const sea = bot.sea();
     if (bot.s.redesign?.noRegroup || bot.s.redesign?.cover) return;
@@ -1004,7 +1010,20 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     if (d1 < d0 - (off.has('eager:regroup') ? 0 : 0.12)) yield* act({ type: 'regroup', side });
   }
 
+  /** Window «Поле боя»: the Manoeuvre on the field (fieldBot.ts); before the Volleys the Sword may follow it. */
+  function* fieldMove(mid: boolean): Generator<Action, void, BotFeedback> {
+    if (!bot.s.redesign?.field || bot.winner) return;
+    const spare = bot.powder(side) - bot.pendingVolleys() - bot.reactReserve();
+    for (const a of fieldMoves(bot.s, data, side, bot.enemy, Math.max(0, spare), mid)) if (!(yield* act(a))) break;
+  }
+
   function* sword(): Generator<Action, void, BotFeedback> {
+    if (bot.s.redesign?.field) {
+      if (off.has('sword') || bot.powder(side) < data.rules.swordCost + bot.pendingVolleys() + bot.reactReserve()) return;
+      const a = fieldSword(bot.s, data, side, bot.enemy);
+      if (a) yield* act(a);
+      return;
+    }
     const m = bot.alive(side).find((x) => hasAbility(data, x, ABILITY.sword));
     if (!m || off.has('sword') || bot.s.turn.swordUsed || m.tracks.guns === 0 || bot.s.redesign?.swordPairs) return;
     const es = bot.enemies();

@@ -324,6 +324,8 @@ export function regroupPrice(ctx: Ctx, side: Side): number {
 export function regroupRefusal(ctx: Ctx, side: Side): string | null {
   const { s } = ctx;
   if (s.redesign?.noRegroup || s.redesign?.cover) return 'В этом варианте нет Перестроения';
+  // Window «Поле боя»: the Manoeuvre on the field replaces the Regroup.
+  if (s.redesign?.field) return 'На поле — Манёвр по клеткам';
   // Runs of December 2026, C: «Подставить борт» replaces the Regroup in the own turn (except «Попутный ветер»);
   // D «Манёвр»: one free change of places.
   const maneuver = s.r2?.stance?.[side] === 'manoeuvre' && !s.turn.maneuverUsed;

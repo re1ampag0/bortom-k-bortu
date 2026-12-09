@@ -1,6 +1,7 @@
 // Game state, actions and events. The state is plain JSON: cards are stored by their codes ("Ж-07", "С-03").
 import { deckCards, legendCards, seaCards } from './data';
 import type { Rng } from './rng';
+import type { FieldRules } from './field';
 import type { SurvivalRules } from './survival';
 import type { CardInstance, Fx, GameData, SeaCardInstance, Ship, Side, Track } from './types';
 
@@ -106,6 +107,8 @@ export interface Redesign {
   legend3?: { p: L3Pirates; c: L3Company; n?: Record<string, number> };
   // ---- The window «Живучесть» (docs/rules-2/survival.md, src/engine/survival.ts): bot games only.
   survival?: SurvivalRules;
+  // ---- The window «Поле боя» (docs/rules-2/battlefield.md, src/engine/field.ts): bot games only.
+  field?: FieldRules;
 }
 /** Runs 3, item A: the Pirates' team Legends of the variants (docs/rules-2/legend-ideas.md). */
 export type L3Pirates = 'barrel' | 'wager' | 'hook' | 'fireship' | 'byShip' | 'ambush' | 'relay' | 'boarding' | 'ransom';
@@ -183,7 +186,8 @@ export interface R2State {
 export type TeamUlt = 'blackFlag' | 'closeRanks';
 export type Winner = Side | 'НИЧЬЯ';
 /** Left or right place of a team's row (RULES.md 2.1). */
-export type Pos = 0 | 1;
+/** Window «Поле боя», «Поле в три колонки»: the column 0–2 of the field (bot games only). */
+export type Pos = 0 | 1 | 2;
 
 /** Lowest value of each track (RULES.md 3.2–3.5). */
 export const TRACK_MIN: Record<Track, number> = { hull: 0, sails: 0, guns: 0, crew: 1 };
@@ -307,6 +311,9 @@ export interface TurnState {
   l3?: L3Turn;
   /** «Живучесть»: the crossfire used, the enemy ships that gave «Добыча» this turn. */
   surv?: { crossUsed?: boolean; prized?: string[] };
+  /** «Поле боя»: the team's moves made this turn, the Pearl's own step made. */
+  bfMoves?: number;
+  bfPearl?: boolean;
 }
 
 /** One addend of a Volley's damage, e.g. { what: 'Пушки', n: 3, src: { kind: 'guns' } }. */
@@ -560,7 +567,9 @@ export type Action =
   | { type: 'legend3'; seat: string; full: boolean; target?: string; cards?: string[]; n?: number }
   | { type: 'extinguish'; seat: string; card: string }
   | { type: 'dive'; ship: string }
-  | { type: 'sword'; ship: string }
+  | { type: 'sword'; ship: string; target?: string; to?: number }
+  /** Window «Поле боя» (bot games only): the Manoeuvre on the field — the ship goes to the cell `to`. */
+  | { type: 'bfMove'; side: Side; ship: string; to: number; pearl?: boolean }
   | { type: 'treasury'; ship: string }
   | { type: 'souls'; ship: string; track: Track }
   /** At the end of the turn the Black Pearl may put cards from her hand into Plans (RULES.md 14.1). */

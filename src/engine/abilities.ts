@@ -20,6 +20,7 @@ import {
 } from './state';
 import { requireSeat } from './turn';
 import { l3SwapRefusal } from './legend3';
+import { isGrid, swordMove, swordRefusal } from './field';
 import type { Track } from './types';
 
 /** The ship of the active team that has the ability and is afloat; the action is made in its own turn. */
@@ -73,10 +74,20 @@ export function abilityStep(ctx: Ctx, step: Extract<Step, { k: 'surface' }>): vo
  * «Меч Тритона»: once a turn for 1 Powder swap the enemy ships, or move a lone enemy to the empty place (14.4).
  * Not a card: no Reactions. Works in «Штиль»; not when an enemy ship is under «Блокада» (18.10, Q20).
  */
-export function sword(ctx: Ctx, code: string): void {
+export function sword(ctx: Ctx, code: string, target?: string, to?: number): void {
   const { s, data } = ctx;
   const ship = abilityShip(ctx, code, ABILITY.sword);
   if (s.turn.swordUsed) throw new RuleError('Меч Тритона — раз в ход');
+  // Window «Поле боя» (bot games only): the Sword moves one enemy ship a cell (or swaps two adjacent enemies).
+  if (isGrid(s)) {
+    const refusal = swordRefusal(s, ship.side, target, to);
+    if (refusal) throw new RuleError(refusal);
+    pay(ctx, ship.side, data.rules.swordCost, 'ability');
+    s.turn.swordUsed = true;
+    ctx.events.push({ type: 'sword', ship: code });
+    swordMove(ctx, ship.side, target!, to!);
+    return;
+  }
   // Runs 3, item A: «Линия баталии» of the Company (bot games only).
   const line = l3SwapRefusal(s, ship.side);
   if (line) throw new RuleError(line);

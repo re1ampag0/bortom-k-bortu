@@ -26,6 +26,7 @@ import { gainGlory, swordBlockCheck } from './rules2';
 import { l3AfterVolley, l3Aim, l3Declare, l3Fire, l3Hit, l3TargetRefusal } from './legend3';
 import { burningDamage, jointAllowed, payGuard, survAimed, survPrize, untargetable, survTerms, volleysAllowed } from './survival';
 import type { Fx } from './types';
+import { inReach } from './field';
 
 export interface VolleyOrder {
   ship: string;
@@ -181,12 +182,14 @@ function volleyTargets(ctx: Ctx, shooter: ShipState, target: string, fx: Fx): st
   if (t.burning && untargetable(ctx.s, t)) throw new RuleError('Этот корабль уже горит и тонет: по нему не стреляют');
   const fog = seaKey(ctx) === 'fog';
   if (fog && t.pos !== shooter.pos) throw new RuleError('Туман: Залпы по диагонали невозможны');
+  // Window «Поле боя» (bot games only): a ship two columns away is out of reach.
+  if (!inReach(ctx.s, shooter, t)) throw new RuleError('Корабль вне выстрела');
   // Runs 3, item A: «Линия баталии» in full (bot games only).
   const line = l3TargetRefusal(ctx.s, shooter, t);
   if (line && !fx.both) throw new RuleError(line);
   if (!fx.both) return [target];
   const others = aliveShips(ctx.s, t.side).filter(
-    (x) => x.code !== target && !x.submerged && !(fog && x.pos !== shooter.pos),
+    (x) => x.code !== target && !x.submerged && !(fog && x.pos !== shooter.pos) && inReach(ctx.s, shooter, x),
   );
   return [target, ...others.map((x) => x.code)];
 }
