@@ -30,6 +30,7 @@
 .look-lantern .is-mine .ship-stage::before { background: radial-gradient(closest-side, #ffb46a2a, transparent); }
 .look-lantern .ship-shadow { display: none; }
 .look-lantern .ship-img { filter: brightness(1.12) contrast(1.05); }
+.look-lantern .is-mine .ship-img { filter: brightness(1.55) saturate(1.15) drop-shadow(0 0 1px #ffdc9a) drop-shadow(0 0 14px #ff9a4a60); }
 .look-lantern .ship-who { color: #8a9bc0; } .look-lantern .is-mine .ship-who { color: var(--lamp); }
 .look-lantern .hull-n { font-family: 'Alegreya'; font-weight: 800; color: #eaf1ff; text-shadow: 0 0 12px #8fc2ff90; }
 .look-lantern .is-mine .hull-n { color: #fff1d6; text-shadow: 0 0 12px #ff9a4a, 0 0 1px #fff; }
@@ -59,7 +60,7 @@
 /* buttons */
 .look-lantern .btn--quiet { color: #e6ecf8; font-weight: 700; border-radius: 12px; background: #ffffff0c; box-shadow: inset 0 0 0 1px #ffffff26; }
 .look-lantern .btn--quiet .ic { color: var(--lamp); }
-.look-lantern .btn--accent { color: #2a1404; font-weight: 700; font-size: 18px; border-radius: 14px; background: radial-gradient(120% 160% at 50% 0, #fff0c8, #ffc56a 45%, #f09040); box-shadow: 0 0 0 1px #ffdc9a, 0 0 30px #ff9a4a90, 0 0 80px #ff9a4a40; }
+.look-lantern .btn--accent { color: #2a1404; font-weight: 700; font-size: 18px; border-radius: 14px; background: radial-gradient(120% 160% at 50% 0, #fff0c8, #ffc56a 45%, #f09040); box-shadow: 0 0 0 1px #ffdc9a, 0 0 18px #ff9a4a60; }
 
 /* hand: dark cards with a round window */
 .look-lantern .card { background: linear-gradient(#141c34, #0c1226); border-radius: 12px; box-shadow: inset 0 0 0 1px #ffffff1c; grid-template-rows: 54px auto; justify-items: center; text-align: center; }
@@ -98,3 +99,5 @@
   .look-lantern .sea-card { align-items: center; text-align: center; } .look-lantern .sea-deck { justify-content: center; }
   .look-lantern .turn-who { font-size: 32px; }
 }
+
+@media (max-width: 700px) { .look-lantern .ln-moon, .look-lantern .ln-path { display: none; } }

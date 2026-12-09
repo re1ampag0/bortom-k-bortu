@@ -1,7 +1,8 @@
 /* The style tile page: 1600 px wide; the look's own CSS paints the samples (.game.is-sample). */
 body.sheet-page { overflow: visible; height: auto; background: #1b1a18; color: #f1ece2; font-family: 'Alegreya Sans', system-ui, sans-serif; width: 1600px; }
 .sh-head { display: flex; align-items: baseline; gap: 24px; padding: 22px 32px 16px; }
-.sh-head h1 { font-family: 'Alegreya SC', serif; font-weight: 800; font-size: 40px; letter-spacing: .02em; }
+.sh-head h1 { font-family: "Alegreya SC", serif; font-weight: 800; font-size: 38px; letter-spacing: .02em; white-space: nowrap; }
+.sh-head .sh-n { white-space: nowrap; }
 .sh-head p { font-size: 20px; color: #d9d1c2; }
 .sh-head .sh-n { font-size: 15px; color: #9c968b; margin-left: auto; }
 .sh-grid { display: grid; grid-template-columns: 470px 390px 1fr; gap: 24px; padding: 0 32px 28px; align-items: start; }

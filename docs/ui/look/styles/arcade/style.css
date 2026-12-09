@@ -21,14 +21,14 @@
 .look-arcade .turn-sub { color: #fff; font-weight: 700; font-size: 11px; opacity: .9; }
 .look-arcade .btn-icon { color: #fff; }
 .look-arcade .menu-btn { background: var(--deep); border-radius: 12px; box-shadow: 0 3px 0 #061624; }
-.look-arcade .side-name { color: #fff; padding: 3px 10px; border-radius: 8px; font-size: 12px; }
-.look-arcade .fleet--enemy .side-name { background: var(--com); } .look-arcade .fleet--mine .side-name { background: var(--pir); }
-.look-arcade .side-flag { display: none; }
+.look-arcade .side-name { color: #fff; font-size: 13px; -webkit-text-stroke: 3px var(--deep); paint-order: stroke fill; }
+.look-arcade .side-flag { display: inline-block !important; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--deep); } .look-arcade .fleet--enemy .side-flag { background: var(--com); } .look-arcade .fleet--mine .side-flag { background: var(--pir); }
+
 
 .look-arcade .ship-shadow { background: radial-gradient(closest-side, #0c284060, transparent); inset: auto 10% 2% 10%; }
 .look-arcade .ship-img { bottom: 3%; }
-.look-arcade .ship-who { color: #fff; background: var(--deep); padding: 2px 6px; border-radius: 6px; font-size: 10px; }
-.look-arcade .is-mine .ship-who { background: var(--pir); }
+.look-arcade .ship-who { color: #fff; font-size: 11px; -webkit-text-stroke: 3px var(--deep); paint-order: stroke fill; }
+.look-arcade .is-mine .ship-who { color: #ffd0d4; }
 .look-arcade .hull { background: none; }
 .look-arcade .hull-n { font-weight: 700; color: #fff; -webkit-text-stroke: 5px var(--deep); paint-order: stroke fill; text-shadow: 0 3px 0 var(--deep); }
 .look-arcade .hull-max { color: var(--deep); font-weight: 700; }
@@ -46,7 +46,7 @@
 .look-arcade .ship.is-acting .ship-shadow { background: radial-gradient(closest-side, #2f7bffb0, transparent); }
 
 /* hold: candy powder bombs */
-.look-arcade .hold { background: var(--deep); border-radius: 10px; padding: 4px 8px; box-shadow: 0 3px 0 #061624; }
+
 .look-arcade .pw { width: 13px; height: 13px; border-radius: 50%; background: #1f4a6a; }
 .look-arcade .pw.on { background: radial-gradient(circle at 35% 30%, #fff8, transparent 40%), #ffd23f; box-shadow: 0 2px 0 #c49400; }
 .look-arcade .hold-l { color: #7fd8e8; } .look-arcade .hold-n { color: #7fd8e8; } .look-arcade .hold-n b { color: var(--sun); }

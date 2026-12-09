@@ -20,4 +20,5 @@
     <div><h3>Не похоже на</h3><div class="sh-tags">${M.notlike.map(t => `<span>${t}</span>`).join('')}</div></div>
     ${M.heavy ? `<div><h3>Тяжёлое и как облегчить</h3>${M.heavy}</div>` : ''}</div>`;
   document.body.innerHTML = head + `<div class="sh-grid">${tile}<div class="sh-phone"><iframe src="${src(Q.get('phone') || 'my')}"></iframe></div><div><div class="sh-pc"><iframe src="${src(Q.get('pc') || 'my')}"></iframe></div>${brief}</div></div>`;
+  if (M.after) M.after(document.querySelector('.sh-tile'));
 })();

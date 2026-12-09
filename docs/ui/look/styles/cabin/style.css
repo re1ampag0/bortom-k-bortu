@@ -3,12 +3,14 @@
   font-family: 'Alegreya', serif; color: var(--cloth);
   background: #1a0f08 url(../../../proto/assets/tiles/planks.webp) center / 512px; }
 .look-cabin .decor--back { background: linear-gradient(90deg, #00000000 0 33%, #0000002a 33.2%, #00000000 33.6% 66.4%, #0000002a 66.6%, #00000000 67%), #1a0d06a8; }
+.look-cabin .is-enemy .ship-img { filter: brightness(.95) saturate(.9); }
+.look-cabin .is-enemy .hull-n { background: linear-gradient(180deg, #f4f9ff, #a9c9f2 60%, #e8f2ff); -webkit-background-clip: text; background-clip: text; }
 .look-cabin .cab-light { position: absolute; inset: 0; background: radial-gradient(90% 60% at 18% 8%, #ffbf6a40, #ff9a4018 40%, transparent 70%), radial-gradient(70% 50% at 50% 62%, #ffcf8a1c, transparent 70%); }
 .look-cabin .cab-vign { position: absolute; inset: 0; background: radial-gradient(130% 100% at 40% 40%, transparent 50%, #0a0503b0 100%); }
 
 .look-cabin .round-l, .look-cabin .side-name, .look-cabin .sea-k, .look-cabin .ship-who, .look-cabin .hold-l, .look-cabin .prompt-k, .look-cabin .card-type { font-family: 'Alegreya Sans'; font-weight: 700; color: #c9b38c; }
 .look-cabin .round-n, .look-cabin .hull-n, .look-cabin .hold-n b, .look-cabin .sea-deck-n, .look-cabin .turn-who { font-family: 'Old Standard TT'; font-weight: 700; }
-.look-cabin .round-n, .look-cabin .hull-n { background: linear-gradient(180deg, #fff0c0 0, #e4b862 42%, #9c6e2c 58%, #f0cf86 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 1px 0 #00000090); }
+.look-cabin .round-n, .look-cabin .hull-n { background: linear-gradient(180deg, #fffbe8 0, #ffe2a0 45%, #e0b05a 60%, #fff0c8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 1px 0 #00000090); }
 .look-cabin .turn-who { color: #ffe2a8; text-shadow: 0 0 18px #ff9a4080, 0 1px 0 #000; }
 .look-cabin .turn--enemy .turn-who { color: #cfe2ff; text-shadow: 0 0 18px #5b8fd080, 0 1px 0 #000; }
 .look-cabin .turn-sub { color: #c9b38c; font-style: italic; }
@@ -18,9 +20,8 @@
 .look-cabin .fleet--enemy .side-name { color: var(--com); } .look-cabin .fleet--mine .side-name { color: var(--pir); }
 
 /* ship models on oak stands */
-.look-cabin .ship-img { clip-path: inset(0 0 9.5% 0); bottom: 7%; filter: drop-shadow(0 0 0 transparent); }
-.look-cabin .ship-stage::after { content: ''; position: absolute; left: 30%; right: 30%; bottom: 3%; height: 9%; border-radius: 3px 3px 6px 6px;
-  background: linear-gradient(#5a3a20, #2e1a0c 70%, #180c05); box-shadow: inset 0 1px 0 #d3a65680, 0 3px 6px #00000080; }
+.look-cabin .ship-img { clip-path: inset(0 0 9.5% 0); bottom: 3%; filter: drop-shadow(0 0 0 transparent); }
+
 .look-cabin .ship-shadow { inset: auto -2% 0 14%; height: 16%; background: radial-gradient(closest-side, #000000a0, transparent); transform: skewX(-30deg); }
 .look-cabin .ship-who { color: #c9b38c; }
 .look-cabin .is-mine .ship-who { color: var(--pir); }

@@ -1,7 +1,7 @@
 /* 3 · Закат и пороховой дым — a living sea at sunset, a thin HUD */
-.look-cinema { --hz: 25%; --deep: #0d1a24; --sun: #f2a65a; --smoke: #f4efe6; --pir: #ff6b4a; --com: #6fb3ff;
+.look-cinema { --hz: 21.5%; --deep: #0d1a24; --sun: #f2a65a; --smoke: #f4efe6; --pir: #ff6b4a; --com: #6fb3ff;
   font-family: 'Alegreya Sans', sans-serif; color: #f4efe6; background: var(--deep); }
-@media (min-width: 701px) { .look-cinema { --hz: 32%; } }
+@media (min-width: 701px) { .look-cinema { --hz: 30%; } }
 .look-cinema .decor--back > div { position: absolute; inset: 0; }
 .look-cinema .cin-sky { bottom: calc(100% - var(--hz)) !important; background: linear-gradient(#141f33 0, #2c3552 30%, #6b5a6e 58%, #c97a5c 82%, #f0a865 100%); }
 .look-cinema .cin-sun { background: radial-gradient(28% 9% at 68% var(--hz), #ffe2a8f0, #ffb46a80 30%, #ff8a4a20 60%, transparent 80%); }
@@ -36,7 +36,7 @@
 .look-cinema .ship-shadow { display: none; }
 .look-cinema .ship-who { color: #ffffffa0; font-weight: 700; letter-spacing: .12em; }
 .look-cinema .is-mine .ship-who { color: var(--pir); }
-.look-cinema .hull-n { font-weight: 700; color: #fff; text-shadow: 0 2px 14px #000c; letter-spacing: -.02em; }
+.look-cinema .hull-n { font-weight: 700; color: #fff; font-size: 44px; text-shadow: 0 2px 14px #000, 0 0 2px #000; letter-spacing: -.02em; }
 .look-cinema .hull-max { color: #ffffff99; font-weight: 700; }
 .look-cinema .ship-name { font-weight: 700; color: #fff; letter-spacing: .02em; text-shadow: 0 1px 8px #000; }
 .look-cinema .hull-track { gap: 2px; height: 3px; }
@@ -96,3 +96,12 @@
 .look-cinema .menu-k { color: #ffd29a; font-weight: 700; }
 .look-cinema .menu-foot { color: #ffffff80; }
 @media (min-width: 701px) { .look-cinema.screen-menu { --hz: 48%; } .look-cinema .menu-title h1 { font-size: 72px; } .look-cinema .card-type { font-size: 11px; } .look-cinema .card-body { padding-top: 40px; } .look-cinema .turn-who { font-size: 30px; } }
+
+.look-cinema .is-enemy .ship-info { background: linear-gradient(90deg, #08121ab0, #08121a60 70%, transparent); border-radius: 8px; padding: 4px 6px; margin-top: 4px; }
+.look-cinema .is-mine .ship-img:not(.refl) { filter: brightness(1.35) saturate(1.1) drop-shadow(0 0 1px #ffd9a0) drop-shadow(0 0 10px #ff9a5a55); }
+.look-cinema .fleet--mine.is-active::before { content: ''; position: absolute; inset: -6% -12px 0; background: radial-gradient(70% 60% at 50% 60%, #ff8a4a26, transparent 70%); z-index: -1; }
+.look-cinema .turn { background: #05090dc0; border-radius: 999px; padding: 4px 16px 5px; box-shadow: inset 0 0 0 1.5px var(--pir), 0 0 20px #ff6b4a50; }
+.look-cinema .turn--enemy { box-shadow: inset 0 0 0 1.5px var(--com), 0 0 20px #6fb3ff50; }
+.look-cinema .turn-who { font-size: 24px; }
+.look-cinema .ship.is-selected .ship-name::after { color: #ffb49a; font-size: .8em; }
+@media (min-width: 701px) { .look-cinema .hull-n { font-size: 58px; } }

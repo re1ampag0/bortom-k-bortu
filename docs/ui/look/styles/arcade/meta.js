@@ -11,6 +11,6 @@ window.LOOK = {
   notlike: ['детская игра', 'казино', 'фиолетовый ИИ-градиент'],
   heavy: 'Лёгкий: заливки и обводки. Белая обводка кораблей запечена в картинку, не фильтр.',
   shipLight: { all: 'toy' }, cards: 'art', icons: 'line',
-  decorBack: '<div class="ar-sea"></div><div class="ar-isle i1"></div><div class="ar-isle i2"></div>',
+  decorBack: '<div class="ar-sea"></div>',
   tileBack: '<div class="ar-sea"></div>'
 };

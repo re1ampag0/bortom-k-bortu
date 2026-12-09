@@ -10,7 +10,7 @@ window.LOOK = {
   refs: [{ name: 'Inscryption', take: 'игра за столом при одной лампе: предметы на дереве, тьма по краям' }, { name: 'Hand of Fate', take: 'карты лежат на столе как вещи, с тенью и лёгким наклоном' }],
   notlike: ['скевоморфизм iOS 6', 'бар-ресторан «пиратский»', 'плоская доска'],
   heavy: 'Много статичных теней и градиентов (дерево, свет) — один фоновый слой, не перерисовывается. Тени кораблей и карт — у неподвижных; при движении карты тень убирать.',
-  shipLight: { all: 'dusk' }, cards: 'art', icons: 'line',
+  shipLight: { all: 'dusk', endeavour: 'day', dutch: 'day' }, cards: 'art', icons: 'line',
   decorBack: '<div class="cab-light"></div>',
   decorFront: '<div class="cab-vign"></div>'
 };

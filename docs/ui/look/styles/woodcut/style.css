@@ -19,7 +19,7 @@
 .look-woodcut .fleet--enemy .side-name { color: var(--com); } .look-woodcut .fleet--mine .side-name { color: var(--pir); }
 
 /* ships: woodcut prints, a colour pass offset under them */
-.look-woodcut .ship-stage::before { content: ''; position: absolute; left: 12%; right: 16%; bottom: 6%; height: 52%; background: var(--com); opacity: .9; transform: translate(6px, -2px) skewX(-8deg); }
+.look-woodcut .ship-stage::before { content: ''; position: absolute; left: 4%; right: 4%; bottom: 2%; height: 7%; background: var(--com); transform: translate(4px, 3px); }
 .look-woodcut .is-mine .ship-stage::before { background: var(--pir); }
 .look-woodcut .ship-shadow { inset: auto 0 6% 0; height: 4%; background: var(--ink); border-radius: 0; }
 .look-woodcut .ship-img { clip-path: inset(0 0 9.5% 0); bottom: 0; }
@@ -43,7 +43,7 @@
 .look-woodcut .hold-n b { font-family: 'Alegreya SC'; font-weight: 800; font-size: 20px; }
 
 .look-woodcut .sea { border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); background: var(--paper); margin: 0 -12px; padding: 0 12px; }
-.look-woodcut .sea-art { filter: grayscale(1) contrast(1.6) brightness(1.05); border: 2px solid var(--ink); }
+.look-woodcut .sea-art { filter: sepia(.5) contrast(1.1); border: 2px solid var(--ink); }
 .look-woodcut .sea-k { color: #6a5a48; } .look-woodcut .sea-name { font-family: 'Alegreya SC'; font-weight: 800; font-size: 24px; } .look-woodcut .sea-rule { font-style: italic; }
 .look-woodcut .sea-deck-n { font-family: 'Alegreya SC'; font-weight: 800; font-size: 26px; } .look-woodcut .sea-deck-l { font-style: italic; }
 
@@ -52,7 +52,7 @@
 
 /* hand: printed cards — the art pulled in black, the type as a colour band */
 .look-woodcut .card { background: var(--paper); border: 2px solid var(--ink); grid-template-rows: 46px auto; box-shadow: 3px 3px 0 var(--ink); }
-.look-woodcut .card-art { filter: grayscale(1) contrast(1.7) brightness(1.08); border-bottom: 2px solid var(--ink); }
+.look-woodcut .card-art { filter: sepia(.55) saturate(.9) contrast(1.15); border-bottom: 2px solid var(--ink); }
 .look-woodcut .card-type { color: var(--paper); background: #b0541e; margin: -4px -5px 2px; padding: 1px 5px; font-size: 9px; }
 .look-woodcut .card--order .card-type { background: #5a3c84; } .look-woodcut .card--reaction .card-type { background: var(--com); }
 .look-woodcut .card-name { font-family: 'Alegreya SC'; font-weight: 800; font-size: 12px; } .look-woodcut .card-big { font-style: italic; }
@@ -68,7 +68,7 @@
 .look-woodcut .sheet { background: var(--paper); border-top: 3px solid var(--ink); }
 .look-woodcut .sheet-grip { background: var(--ink); }
 .look-woodcut .bigcard { background: var(--paper); border: 2.5px solid var(--ink); box-shadow: 6px 6px 0 #5a3c84; }
-.look-woodcut .bigcard-art { filter: grayscale(1) contrast(1.7) brightness(1.08); border-bottom: 2.5px solid var(--ink); }
+.look-woodcut .bigcard-art { filter: sepia(.55) saturate(.9) contrast(1.15); border-bottom: 2.5px solid var(--ink); }
 .look-woodcut .bigcard .card-type { color: var(--paper); background: #5a3c84; justify-self: start; padding: 2px 8px; }
 .look-woodcut .bigcard-name { font-family: 'Alegreya SC'; font-weight: 800; } .look-woodcut .bigcard-big { color: var(--pir); }
 .look-woodcut .bigcard-cost { background: var(--ochre); border: 2px solid var(--ink); font-weight: 800; }

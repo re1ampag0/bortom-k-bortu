@@ -103,3 +103,8 @@
   .look-print .card-cost { width: 32px; height: 32px; }
   .look-print .ic--engr { width: 26px; height: 26px; }
 }
+
+.look-print .ship-info { position: relative; }
+.look-print .ship-info::before { content: ''; position: absolute; inset: -8px -6px -6px; z-index: -1; background: radial-gradient(closest-side, #f3e8ccf6 70%, #f3e8cc00); }
+.look-print .sea-text, .look-print .fleet-head > * { background: radial-gradient(closest-side, #f3e8ccf0 75%, #f3e8cc00); padding: 2px 10px; margin: -2px -10px; }
+.look-print .ship-img { bottom: 6%; }

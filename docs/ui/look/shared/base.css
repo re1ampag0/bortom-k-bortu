@@ -88,7 +88,7 @@ h1, h2, p { margin: 0; }
 .hold-ic { width: 16px; height: 16px; }
 .hold-slots { display: inline-flex; gap: 2px; }
 .pw { width: 12px; height: 12px; display: inline-block; }
-.hold-n { font-size: 13px; }
+.hold-n { font-size: 13px; margin-right: 6px; white-space: nowrap; }
 .hold-n b { font-size: 18px; }
 
 .sea { grid-area: sea; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; }
@@ -228,4 +228,9 @@ h1, h2, p { margin: 0; }
   .menu-foot { grid-area: foot; text-align: left; align-self: start; }
   .menu-ship--a { width: 56%; right: 2%; top: 14%; }
   .menu-ship--b { width: 72%; left: 4%; bottom: 6%; }
+}
+
+@media (max-width: 700px) {
+  .card-name { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-big { -webkit-line-clamp: 1; }
 }
