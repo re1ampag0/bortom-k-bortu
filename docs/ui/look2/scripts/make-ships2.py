@@ -21,21 +21,22 @@ def ramp(lum, stops):  # luminance → flat colours: stops = [(upper lum, (r,g,b
     r = Image.new('L', lum.size); g = Image.new('L', lum.size); b = Image.new('L', lum.size)
     return Image.merge('RGB', [lum.point([c[i] for c in lut]) for i in range(3)])
 
-for kind in (KINDS if ONLY in (None, 'poster') else []):
+for kind in (KINDS if ONLY in (None, 'poster', 'glass') else []):
     for r in ['', '-r']:
         day = no_foam(load(kind, 'day', r)); a = solid_alpha(day)
         # glass: posterised jewel tones, lead came between the tone areas and around the ship
+        if ONLY == 'glass': W, H = day.size; a.paste(0, (int(W * .78), int(H * .86), W, H))  # foam specks right of the stern
         rgb = ImageOps.equalize(day.convert('RGB'), mask=a)
         rgb = Image.blend(day.convert('RGB'), rgb, .3 if kind == 'pearl' else .55)
-        rgb = ImageEnhance.Color(rgb).enhance(1.7).filter(ImageFilter.ModeFilter(7))
-        q = rgb.quantize(colors=8, method=Image.Quantize.MEDIANCUT).convert('RGB').filter(ImageFilter.ModeFilter(9))
-        lab = q.convert('L')
-        edges = lab.filter(ImageFilter.FIND_EDGES).point(lambda v: 255 if v > 6 else 0).filter(ImageFilter.MaxFilter(3))
-        rim = ImageChops.subtract(a.filter(ImageFilter.MaxFilter(5)), a.filter(ImageFilter.MinFilter(3)))
+        rgb = ImageEnhance.Color(rgb).enhance(1.7).filter(ImageFilter.ModeFilter(9)).filter(ImageFilter.ModeFilter(9))
+        q = rgb.quantize(colors=7, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB').filter(ImageFilter.ModeFilter(11)).filter(ImageFilter.ModeFilter(9))
+        lab = q.convert('L')  # lead came 3–4 px between the panes and around the ship; no noise
+        edges = lab.filter(ImageFilter.FIND_EDGES).point(lambda v: 255 if v > 6 else 0).filter(ImageFilter.MaxFilter(5))
+        rim = ImageChops.subtract(a.filter(ImageFilter.MaxFilter(7)), a.filter(ImageFilter.MinFilter(3)))
         lead = ImageChops.lighter(ImageChops.multiply(edges, a), rim)
         g = Image.new('RGBA', day.size, (0, 0, 0, 0)); g.paste(q.convert('RGBA'), mask=a)
         g.paste(Image.new('RGBA', day.size, (22, 18, 16, 255)), mask=lead)
-        if not ONLY: save(g, f'{kind}-glass{r}')
+        if ONLY in (None, 'glass'): save(g, f'{kind}-glass{r}')
         # poster: four flat inks by luminance, clean edges, no rigging hair
         lum = ImageOps.equalize(ImageOps.grayscale(day), mask=a)
         lum = Image.blend(ImageOps.autocontrast(ImageOps.grayscale(day), cutoff=2), lum, .3 if kind == 'pearl' else .6).filter(ImageFilter.MedianFilter(5))
@@ -44,7 +45,7 @@ for kind in (KINDS if ONLY in (None, 'poster') else []):
         p = ramp(lum, [(58, (24, 36, 56)), (112, (46, 82, 98)), (176, mid), (255, (246, 233, 204))]).filter(ImageFilter.ModeFilter(9)).filter(ImageFilter.ModeFilter(7))
         pa = a.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3))
         pi = Image.new('RGBA', day.size, (0, 0, 0, 0)); pi.paste(p.convert('RGBA'), mask=pa)
-        save(pi, f'{kind}-poster{r}')
+        if ONLY in (None, 'poster'): save(pi, f'{kind}-poster{r}')
         # sun (tropical noon): richer colour, a thin dark-blue outline (no rigging in the outline)
         s = ImageEnhance.Brightness(ImageEnhance.Color(day).enhance(1.3)).enhance(1.05)
         oa = solid_alpha(day, 90).filter(ImageFilter.MinFilter(3)).filter(ImageFilter.MaxFilter(3)).filter(ImageFilter.MaxFilter(5))
@@ -63,7 +64,8 @@ def toon(day, kind):  # cartoon: a few flat colours (median cut, no dither) in t
     rgb = day.convert('RGB')
     W, H = day.size; a.paste(0, (int(W * .78), int(H * .86), W, H))  # specks of foam right of the stern
     if kind == 'pearl': rgb = ImageEnhance.Color(ImageEnhance.Brightness(rgb).enhance(1.6)).enhance(.35)  # black, not Company blue
-    rgb = ImageEnhance.Color(rgb).enhance(1.35).filter(ImageFilter.ModeFilter(7))
+    else: rgb = ImageEnhance.Brightness(rgb).enhance(1.28)  # noon: lighter and more saturated
+    rgb = ImageEnhance.Color(rgb).enhance(1.5).filter(ImageFilter.ModeFilter(7))
     q = rgb.quantize(colors=7, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB').filter(ImageFilter.ModeFilter(9)).filter(ImageFilter.ModeFilter(7))
     q = ImageEnhance.Contrast(q).enhance(1.12)
     tone_edges = q.convert('L').filter(ImageFilter.FIND_EDGES).point(lambda x: 255 if x > 18 else 0)

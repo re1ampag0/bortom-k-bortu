@@ -108,3 +108,34 @@
 .look-tropic .menu-foot { color: var(--navy); }
 .look-tropic .win-best .pl-ava { border-radius: 50%; display: grid; place-items: center; color: #fff; background: var(--pir); box-shadow: 0 0 0 2px var(--navy); font-weight: 800; }
 .look-tropic .win-stats li span, .look-tropic .win-best small { color: #2a6a84; }
+
+/* ——— round 1 of the art director ——— */
+/* stylised water instead of blobs; deeper, darker water under each row of ships */
+.look-tropic .tr-caus { background-size: 240px 160px; opacity: 1; }
+.look-tropic .ships { position: relative; }
+.look-tropic .ships::before { content: ''; position: absolute; inset: 18% -4% 0; z-index: -1; pointer-events: none; border-radius: 50%; background: radial-gradient(50% 50% at 50% 60%, #0b4e6e80, #0d5f8640 60%, transparent 75%); }
+/* every plaque carries a ribbon in the team colour */
+.look-tropic .plaque { position: relative; }
+.look-tropic .plaque::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: -7px; height: 5px; border-radius: 0 0 4px 4px; box-shadow: 0 0 0 2px var(--navy); z-index: -1; }
+.look-tropic .is-mine .plaque::after { background: var(--pir); } .look-tropic .is-enemy .plaque::after { background: var(--com); }
+/* stats never clipped on a phone */
+@media (max-width: 700px) { .look-tropic .stats { gap: 5px; } .look-tropic .st { font-size: 14px; } .look-tropic .st .ic { width: 15px; height: 15px; } }
+/* our ships pop out of the turquoise: a white sticker rim */
+.look-tropic .ship-img { filter: drop-shadow(0 3px 0 #123a5260); }
+.look-tropic .is-mine .ship-img { filter: drop-shadow(1.5px 0 0 #fffdf6) drop-shadow(-1.5px 0 0 #fffdf6) drop-shadow(0 -1.5px 0 #fffdf6) drop-shadow(0 4px 0 #123a5260); }
+.look-tropic .actions .btn .cost { font-weight: 800; }
+/* animation: sticker plates */
+.look-tropic .fx-pill { font-family: 'Rubik'; font-weight: 800; color: #fffdf6; background: var(--pir); border-radius: 14px; box-shadow: 0 0 0 3px var(--navy), 0 5px 0 3px var(--navy); }
+.look-tropic .fx-pill--fire { background: #ff8a3d; }
+.look-tropic .fx-banner { background: var(--white); color: var(--navy); border-radius: 22px; box-shadow: 0 0 0 4px var(--navy), 0 8px 0 4px var(--navy), 0 20px 40px #0b3a4a80; }
+.look-tropic .fx-banner small { font-family: 'Rubik'; font-weight: 800; color: var(--com); }
+.look-tropic .fx-banner b { font-family: 'Rubik'; font-weight: 800; color: var(--pir); font-size: 30px; }
+.look-tropic .fx-banner span { font-family: 'Rubik'; color: var(--navy); }
+.look-tropic .fx-dim { background: #0b3a4a99; }
+.look-tropic .sunk-stamp { font-family: 'Rubik'; font-weight: 800; border-radius: 10px; color: var(--pir); box-shadow: 0 0 0 2px var(--navy); border-color: var(--pir); }
+.look-tropic .fx-flame, .look-tropic .fx-fire svg { filter: drop-shadow(0 0 0 #123a52); }
+/* round 1b: the team ribbon as a stripe along the bottom of the plaque; names fit the hand */
+.look-tropic .plaque::after { display: none; }
+.look-tropic .is-mine .plaque { box-shadow: var(--stk), inset 0 -5px 0 var(--pir); } .look-tropic .is-enemy .plaque { box-shadow: var(--stk), inset 0 -5px 0 var(--com); }
+@media (max-width: 700px) { .look-tropic .card-name { font-size: 11px; letter-spacing: -.01em; } }
+@media (max-width: 700px) { .look-tropic .card-name { font-size: 10px; } }

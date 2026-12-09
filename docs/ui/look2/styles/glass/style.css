@@ -104,3 +104,20 @@
 .look-glass .win-side { color: #fff; } .look-glass .win-side .side-flag { background: var(--pir); transform: rotate(45deg); box-shadow: 0 0 0 2px var(--lead); width: 14px; height: 14px; }
 .look-glass .win-stats li span, .look-glass .win-best small { color: #cfe0ff; }
 .look-glass .win-best .pl-ava { border-radius: 50%; display: grid; place-items: center; color: #fff; background: radial-gradient(circle at 35% 30%, #ff9a8a, var(--pir) 60%); box-shadow: 0 0 0 2px var(--lead); font-weight: 700; }
+
+/* ——— round 1 of the art director ——— */
+/* the window quieter (−40 % saturation) so the ships and plates lead; light from behind each ship */
+.look-glass .gl-win { filter: saturate(.6) brightness(.92); }
+.look-glass .ship-water { inset: 0 -6% 4% -6%; height: auto; background: radial-gradient(46% 52% at 50% 52%, #fff2c070, #ffd98a30 45%, transparent 72%); }
+.look-glass .is-enemy .ship-water { background: radial-gradient(46% 52% at 50% 52%, #d8ecff55, #9ed0e826 45%, transparent 72%); }
+.look-glass .ship-img { filter: drop-shadow(0 0 1.5px #1a1410) drop-shadow(0 3px 5px #0008); }
+.look-glass .is-mine .ship-img { filter: brightness(1.15) drop-shadow(0 0 1.5px #1a1410) drop-shadow(0 0 12px #ffd08a70); }
+/* plates: a thick lead frame and a glow inside the glass */
+.look-glass .plaque, .look-glass .ship-info, .look-glass .hold { box-shadow: 0 0 0 3px #1a1410, 0 0 0 4px #5a4a3a, inset 0 0 12px #fff6d070, inset 0 1px 0 #ffffff70, 0 6px 12px #0009; }
+/* animation: plates of glass with a lead edge */
+.look-glass .fx-pill { color: #fff; background: radial-gradient(120% 140% at 30% 10%, #e86a6a, #c8303a 55%, #7a1018); border-radius: 4px; box-shadow: 0 0 0 3px #1a1410, inset 0 0 10px #ffd0c080, 0 6px 12px #000a; }
+.look-glass .fx-pill--fire { background: radial-gradient(120% 140% at 30% 10%, #ffd98a, #e88a4a 55%, #8a3a10); }
+.look-glass .fx-banner { background: radial-gradient(120% 140% at 50% 0, #fff6d8, #f2d79a 60%, #c89a4a); color: #1a1410; border-radius: 6px; box-shadow: 0 0 0 4px #1a1410, 0 0 0 6px #8a6a3a, inset 0 0 18px #fff, 0 18px 40px #000; }
+.look-glass .fx-banner b { color: #8a1018; } .look-glass .fx-banner small { color: #1f4fa0; } .look-glass .fx-banner span { color: #3a2a1a; }
+.look-glass .fx-dim { background: #050a18a0; }
+.look-glass .sunk-stamp { color: #c8303a; background: #fff6d8; box-shadow: 0 0 0 3px #1a1410; border-color: #c8303a; }
