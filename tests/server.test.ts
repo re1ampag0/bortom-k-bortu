@@ -1021,3 +1021,59 @@ describe('bug hunt: what an ally sees on the server', () => {
     t.dispose();
   });
 });
+
+describe('bug hunt: four clients that do odd things (step 3)', () => {
+  it('broken messages, two actions at once, all four leave and come back — the server lives and the game ends', async () => {
+    const { srv } = await server();
+    const { code, all } = await table(srv, { Аня: ['Ж'], Боря: ['М'], Вера: ['И'], Гоша: ['Г'] });
+    const [a, b] = all;
+    // Broken and odd messages: refused or answered with an error, never a crash.
+    const odd: unknown[] = [
+      { t: 'act', action: null },
+      { t: 'act', action: { type: 'volley' } },
+      { t: 'act', action: { type: 'nonsense', seat: 'Ж' } },
+      { t: 'act', action: { type: 'playCard', seat: 'Ж', card: { x: 1 }, target: ['И'] } },
+      { t: 'act', action: { type: 'tortuga', side: 'ПИРАТЫ', draws: { __proto__: 5 } } },
+      { t: 'act', action: { type: 'sell', seat: 'Ж', card: 'Ж-01'.repeat(1000) } },
+      { t: 'place', side: 'ПИРАТЫ', positions: 'ЖМ' },
+      { t: 'replace', seat: '__proto__' },
+      { t: 'offer', seat: 'Ж', card: null },
+      { t: 'concede', on: 'да' },
+      { t: 'rematch', on: true },
+      { t: 'remind' },
+      { t: 42 },
+    ];
+    for (const msg of odd) a.ws.send(JSON.stringify(msg));
+    a.ws.send('{not json');
+    a.ws.send(Buffer.from([1, 2, 3]), { binary: true });
+    // Two actions at once: both people of the Pirates regroup and the Pearl fires twice in one tick.
+    const target = volleyTargets(a.view, data, { ship: 'Ж' }).targets[0].target;
+    a.send({ t: 'act', action: { type: 'volley', ship: 'Ж', target } });
+    a.send({ t: 'act', action: { type: 'volley', ship: 'Ж', target } });
+    a.send({ t: 'act', action: { type: 'regroup', side: 'ПИРАТЫ' } });
+    b.send({ t: 'act', action: { type: 'regroup', side: 'ПИРАТЫ' } });
+    await a.until(() => a.refused.length + a.errors.length >= odd.length, 'ответы на кривые сообщения');
+    const health = await (await fetch(`http://127.0.0.1:${srv.port}/health`)).json();
+    expect(health.ok).toBe(true);
+    // The game went on, the concede vote «да» did not give up the game.
+    expect(a.view.winner).toBeNull();
+    // All four leave in the middle of a turn and come back by their tokens.
+    const tokens = all.map((c) => c.token);
+    const names = all.map((c) => c.name);
+    for (const c of all) c.close();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(srv.rooms.get(code)).toBeDefined();
+    const back: Client[] = [];
+    for (let i = 0; i < 4; i++) {
+      const c = await new Client(`ws://127.0.0.1:${srv.port}/ws`, names[i]).open();
+      c.send({ t: 'hello', token: tokens[i] });
+      back.push(c);
+    }
+    for (const c of back) await c.until(() => !!c.game, 'возвращение');
+    for (const c of back) c.auto = true;
+    for (const c of back) c.autoplay();
+    for (const c of back) await c.until(() => finished(c), 'конец партии', 120_000);
+    expect(new Set(back.map((c) => c.view.winner)).size).toBe(1);
+    for (const c of [...all, ...back]) expect(c.problems).toEqual([]);
+  }, 180_000);
+});
