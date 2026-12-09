@@ -1,0 +1,1015 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Бортом к борту: стол без кнопок</title>
+<!--
+  Prototype of the window "Interfejs 2": the table with as few buttons as possible.
+  One self-contained page (opens by double click). Grey wireframe: colours are made by the "Style" window.
+  Params: ?pc=1|0 (layout; default by width), ?case=two|sunk|local, ?r2=1 (Rules 2.0 places),
+  ?at=actions|enemy (jump), ?speed=2 (faster bots), ?hints=0, ?show=finger|cursor (pointer overlay for videos).
+  Game numbers and card texts are copied from data/game-data.json (read only). This is not the engine:
+  one scripted moment of round II, Pirates' turn, you play «Чёрная жемчужина».
+-->
+<style>
+:root{--bg:#e8e8e4;--ink:#1c1c1a;--ink2:#50504b;--ink3:#86867f;--line:#b4b4ac;--card:#fbfbf8;--tile:#f3f3ef;--dim:#d2d2cb;--wash:rgba(28,28,26,.55)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.25 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow:hidden;overscroll-behavior:none}
+button{font:inherit;color:inherit}
+.app{position:relative;height:100vh;height:100dvh;max-width:700px;margin:0 auto;display:grid;
+  grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr auto auto auto auto;grid-template-areas:"top" "estrip" "field" "ostrip" "coach" "hand" "bar";
+  touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+#top{grid-area:top;display:flex;align-items:center;gap:8px;padding:8px 12px 4px;padding-top:max(8px,env(safe-area-inset-top))}
+#top .ttl{font-weight:700;font-size:15px;white-space:nowrap}
+#top .steps{display:flex;gap:4px;align-items:center;margin-left:auto;font-size:12px;color:var(--ink3)}
+#top .steps i{display:inline-block;width:8px;height:8px;border-radius:50%;border:1.5px solid var(--ink3)}
+#top .steps i.done{background:var(--ink3)}
+#top .steps b{color:var(--ink);border:1.5px solid var(--ink);border-radius:10px;padding:1px 7px;font-size:12px}
+#top .steps b.pulse{animation:pulse 1s 2}
+@keyframes pulse{50%{transform:scale(1.18)}}
+.menu{width:40px;height:40px;border:0;background:none;display:grid;place-items:center;margin:-6px -8px -6px 0}
+.menu svg{width:22px;height:22px}
+.strip{position:relative;display:flex;align-items:center;gap:8px;margin:2px 12px;padding:4px 8px;min-height:34px;border-radius:9px;font-size:13px;color:var(--ink2)}
+#estrip{grid-area:estrip}#ostrip{grid-area:ostrip}
+.hold{position:relative;display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:8px;border:1.5px solid var(--line);background:var(--tile);min-height:34px}
+.hold b{font-size:16px;color:var(--ink)}
+.pips{display:flex;gap:2px}.pips i{width:7px;height:7px;border-radius:50%;border:1.2px solid var(--ink3)}.pips i.on{background:var(--ink2);border-color:var(--ink2)}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:12px;border:1.2px solid var(--line);font-size:12px;color:var(--ink2);background:var(--tile);white-space:nowrap}
+.chip.dash{border-style:dashed}
+.chip.leg{position:relative;min-height:30px}
+.dots{letter-spacing:1px}
+#field{grid-area:field;position:relative;padding:4px 12px;display:flex;flex-direction:column;justify-content:center;gap:0;min-height:0}
+#hand>*{min-width:0}
+.row{position:relative;flex:1 1 0;min-height:116px;max-height:var(--rowMax,150px)}
+.mid{position:relative;height:var(--midH,58px);display:grid;place-items:center}
+#lines{position:absolute;left:12px;right:12px;top:0;bottom:0;width:calc(100% - 24px);height:100%;pointer-events:none}
+#lines line{stroke:var(--line);stroke-width:1.6;vector-effect:non-scaling-stroke}
+#lines line.diag{stroke-dasharray:4 5}
+#lines.fog line.diag{opacity:.3}
+.sea{position:relative;z-index:2;display:flex;align-items:center;gap:6px;padding:5px 12px;border-radius:16px;background:var(--card);border:1.5px solid var(--ink2);font-size:13px;font-weight:600}
+.sea small{font-weight:400;color:var(--ink3)}
+.tile{position:absolute;top:0;left:0;width:calc(50% - 6px);height:100%;transform:translateX(calc(var(--col) * (100% + 12px)));
+  transition:transform .45s cubic-bezier(.3,.7,.3,1);border-radius:12px;background:var(--tile);border:1.5px solid var(--line);padding:7px 8px;display:flex;flex-direction:column;gap:3px}
+.tile.me{border:2px solid var(--ink);background:var(--card)}
+.tile.sunk{background:transparent;border:1.5px dashed var(--ink3);color:var(--ink3)}
+.tile .hd{display:flex;align-items:center;gap:5px;min-width:0}
+.tile .hd svg.sil{width:30px;height:19px;flex:none;color:var(--ink2)}
+.tile .hd b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .role{margin-left:auto;font-size:11px;padding:1px 6px;border-radius:8px;border:1.2px solid var(--ink2);white-space:nowrap}
+.tile.me .role{background:var(--ink);color:#fff;border-color:var(--ink)}
+.hullrow{display:flex;align-items:baseline;gap:5px}
+.hullrow .n{font-size:22px;font-weight:800;line-height:1}
+.hullrow .of{font-size:12px;color:var(--ink3)}
+.bar{flex:1;height:7px;border-radius:4px;background:var(--dim);overflow:hidden;align-self:center}
+.bar i{display:block;height:100%;background:var(--ink2);transition:width .4s}
+.stats{display:flex;gap:9px;font-size:14px;font-weight:700}
+.stats span{display:inline-flex;align-items:center;gap:2px}
+.ic{width:15px;height:15px;color:var(--ink2);flex:none}
+.badges{display:flex;gap:5px;align-items:center;font-size:12px;color:var(--ink2);flex-wrap:nowrap;min-height:18px}
+.badges .b{display:inline-flex;align-items:center;gap:2px}
+.salvoMark{font-size:11px;border:1.2px solid var(--ink2);border-radius:8px;padding:0 5px}
+.status{font-size:12px;color:var(--ink2);line-height:1.2;min-height:15px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.status.live::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ink2);margin-right:4px;vertical-align:1px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.2}}
+#coach{grid-area:coach;min-height:48px;margin:4px 12px 0;padding:6px 10px;border-radius:10px;background:var(--card);border:1.2px solid var(--line);font-size:14px;line-height:1.3;display:block}
+#coach.warn{border:2px solid var(--ink)}
+#coach.flash{animation:pulse .5s 1}
+#coach b{font-weight:700}
+#handTabs{display:none}
+.two #handTabs{display:flex;gap:6px;margin:4px 12px 0;font-size:13px}
+#handTabs span{flex:1;text-align:center;padding:5px;border-radius:8px;border:1.2px solid var(--line)}
+#handTabs span.on{border:2px solid var(--ink);font-weight:700}
+#handWrap{grid-area:hand}
+#hand{display:flex;gap:6px;padding:8px 12px 4px;height:var(--handH,136px);align-items:flex-end}
+.card{position:relative;flex:1 1 0;max-width:96px;height:100%;border-radius:10px;background:var(--card);border:1.5px solid var(--ink2);padding:6px 6px;display:flex;flex-direction:column;gap:3px;transition:transform .18s,opacity .2s}
+.card .ty{font-size:10px;letter-spacing:.06em;color:var(--ink3);font-weight:700}
+.card .nm{font-size:13px;font-weight:700;line-height:1.1}
+.card .bg{margin-top:auto;font-size:13px;font-weight:800;line-height:1.1}
+.card .cost{position:absolute;right:5px;top:4px;width:18px;height:18px;border-radius:50%;border:1.3px solid var(--ink2);font-size:11px;display:grid;place-items:center;font-weight:700}
+.card.sel{transform:translateY(-14px);border:2.5px solid var(--ink);box-shadow:0 6px 0 -2px var(--dim)}
+.card.ready{transform:translateY(-10px);border:2.5px solid var(--ink)}
+.card.off{opacity:.42}
+.card.lift{opacity:.25}
+.card .why{position:absolute;left:4px;right:4px;bottom:4px;font-size:10px;color:var(--ink2);background:var(--tile);border-radius:5px;padding:1px 3px;display:none}
+.card.off .why{display:block}
+.plans{position:relative;flex:0 0 70px;height:100%;border-radius:10px;border:1.5px dashed var(--ink2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--ink2);text-align:center;padding:4px;transition:transform .18s}
+.plans .back{width:38px;height:50px;border-radius:6px;border:1.5px solid var(--ink2);background:repeating-linear-gradient(45deg,var(--dim) 0 4px,var(--tile) 4px 8px)}
+.plans.ready{transform:translateY(-10px);border:2.5px solid var(--ink);color:var(--ink)}
+.plans.sel{transform:translateY(-14px);border:2.5px solid var(--ink)}
+#bar{grid-area:bar;display:flex;align-items:center;gap:8px;padding:8px 12px;padding-bottom:max(10px,env(safe-area-inset-bottom))}
+.soft{height:46px;min-width:46px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--tile);font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.soft svg{width:18px;height:18px}
+.soft[disabled]{opacity:.45}
+#endBtn{position:relative;flex:1;height:56px;border-radius:14px;border:2px solid var(--ink);background:var(--card);font-size:17px;font-weight:700;overflow:hidden}
+#endBtn.glow{background:var(--ink);color:#fff}
+#endBtn.wait{border-color:var(--line);color:var(--ink3);font-weight:500;font-size:15px;background:var(--tile)}
+#endBtn.undo{background:var(--ink);color:#fff}
+#endBtn .prog{position:absolute;left:0;bottom:0;height:5px;background:#fff;opacity:.7;width:100%;transform-origin:left}
+#endBtn .sub{display:block;font-size:11px;font-weight:500;opacity:.8}
+/* targets: outline + label, never only colour */
+[data-drop]{position:relative}
+.tile[data-drop]{position:absolute}
+.t-ok{outline:2px dashed var(--ink);outline-offset:2px}
+.t-ok::after,.t-no::after{content:attr(data-lbl);position:absolute;left:50%;bottom:5px;transform:translateX(-50%);width:max-content;max-width:94%;text-align:center;
+  background:#fff;border:1.5px solid var(--ink);border-radius:8px;padding:3px 7px;font-weight:700;font-size:13px;line-height:1.15;z-index:6;color:var(--ink);pointer-events:none}
+.hold.t-ok::after,.hold.t-no::after,.chip.t-ok::after,.chip.t-no::after{bottom:auto;top:-30px;white-space:nowrap;max-width:none}
+.plans.t-ok::after,.plans.t-no::after{bottom:auto;top:-30px;white-space:nowrap;left:auto;right:0;transform:none;max-width:none}
+.t-no{opacity:.5}
+.t-no::after{border-style:dashed;font-weight:500;color:var(--ink2)}
+.t-no.quiet::after{display:none}
+.t-hot{outline:3px solid var(--ink);outline-offset:2px;background:#fff}
+.t-hot::after{background:var(--ink);color:#fff;font-size:14px}
+.t-focus{outline:3px solid var(--ink);outline-offset:4px}
+#inc{position:fixed;z-index:30;display:none;transform:translate(-50%,-50%);padding:6px 12px;border-radius:16px;background:#fff;border:2.5px solid var(--ink);font-weight:800;font-size:14px;white-space:nowrap;min-height:44px;align-items:center}
+#inc.on{display:flex}
+#inc.t-ok::after,#inc.t-no::after{top:auto;bottom:-32px;white-space:nowrap}
+/* overlays */
+#arrows{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:25}
+#arrows path{fill:none;stroke-linecap:round}
+#arrows .mine{stroke:var(--ink);stroke-width:4}
+#arrows .ally{stroke:var(--ink2);stroke-width:3;stroke-dasharray:7 6}
+#arrows .enemy{stroke:var(--ink);stroke-width:6}
+#arrows .enemy2{stroke:#fff;stroke-width:2;stroke-dasharray:3 7}
+#arrows .head{stroke:none}
+#arrows .head.mine,#arrows .head.enemy{fill:var(--ink)}#arrows .head.ally{fill:var(--ink2)}
+#ghost{position:fixed;z-index:40;pointer-events:none;width:80px;height:110px;display:none;transform:translate(-50%,-50%);transition:transform .12s}
+#ghost.small{transform:translate(-50%,-50%) scale(.5)}
+#ghost .card{width:100%;max-width:none;height:100%;border:2.5px solid var(--ink);box-shadow:0 10px 18px rgba(0,0,0,.18)}
+#peek{position:fixed;z-index:60;left:50%;top:70px;transform:translateX(-50%);width:min(300px,86vw);display:none;background:var(--card);border:2px solid var(--ink);border-radius:14px;padding:14px;box-shadow:0 12px 30px rgba(0,0,0,.25);font-size:14px;line-height:1.35}
+#peek h3{margin:0 0 4px;font-size:18px}#peek .ty{font-size:11px;letter-spacing:.06em;color:var(--ink3);font-weight:700}
+#peek .big{font-size:18px;font-weight:800;margin:6px 0}
+#peek p{margin:6px 0}
+#peek .act{margin-top:10px;display:flex;gap:8px}
+#peek .act button{flex:1;height:46px;border-radius:12px;border:2px solid var(--ink);background:var(--ink);color:#fff;font-weight:700}
+#peek .act button.no{background:var(--card);color:var(--ink)}
+#peek .why{color:var(--ink2);font-size:13px;border-top:1px solid var(--line);padding-top:6px;margin-top:8px}
+#modal{position:fixed;inset:0;z-index:70;background:var(--wash);display:none;align-items:center;justify-content:center}
+#modal.on{display:flex}
+#modal .box{width:min(320px,88vw);background:var(--card);border-radius:16px;padding:16px;border:2px solid var(--ink)}
+#modal h3{margin:0 0 6px}#modal p{margin:0 0 12px;color:var(--ink2)}
+#modal .act{display:flex;gap:8px}#modal .act button{flex:1;height:48px;border-radius:12px;border:2px solid var(--ink);font-weight:700;background:var(--card)}
+#modal .act button.yes{background:var(--ink);color:#fff}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:55;max-width:700px;margin:0 auto;height:46vh;background:var(--card);border-top:2px solid var(--ink);border-radius:16px 16px 0 0;transform:translateY(105%);transition:transform .25s;display:flex;flex-direction:column}
+#sheet.on{transform:none}
+#sheet .grip{height:30px;display:grid;place-items:center}#sheet .grip span{width:44px;height:5px;border-radius:3px;background:var(--line)}
+#sheet .tabs{display:flex;gap:6px;padding:0 12px 6px}#sheet .tabs span{flex:1;text-align:center;padding:8px;border-radius:9px;border:1.2px solid var(--line)}#sheet .tabs span.on{border:2px solid var(--ink);font-weight:700}
+#sheet .body{flex:1;overflow:auto;padding:4px 14px 20px;touch-action:pan-y;font-size:14px}
+.log p{margin:0 0 6px;padding-bottom:6px;border-bottom:1px solid var(--dim)}
+.memo h4{margin:8px 0 4px;font-size:14px}.memo p{margin:0 0 4px}.memo kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:12px;background:var(--tile)}
+#seaBig{position:fixed;z-index:65;left:50%;top:40%;width:240px;transform:translate(-50%,-50%) scale(1);background:var(--card);border:2.5px solid var(--ink);border-radius:16px;padding:16px;text-align:center;display:none;transition:transform .5s ease-in,opacity .5s}
+#seaBig.on{display:block}
+#seaBig.go{transform:translate(-50%,-50%) scale(.2);opacity:0}
+#seaBig .ty{font-size:11px;letter-spacing:.08em;color:var(--ink3);font-weight:700}#seaBig h2{margin:6px 0}#seaBig .big{font-size:20px;font-weight:800}
+#banner{position:fixed;z-index:62;left:50%;top:38%;transform:translate(-50%,-50%);background:var(--ink);color:#fff;padding:12px 22px;border-radius:14px;font-size:20px;font-weight:800;display:none;white-space:nowrap}
+#banner.on{display:block;animation:ban 1.4s forwards}
+@keyframes ban{0%{opacity:0;transform:translate(-50%,-30%)}15%{opacity:1;transform:translate(-50%,-50%)}80%{opacity:1}100%{opacity:0}}
+.float{position:fixed;z-index:45;pointer-events:none;font-size:26px;font-weight:900;color:var(--ink);background:#fff;border:2px solid var(--ink);border-radius:10px;padding:1px 8px;transform:translate(-50%,-50%);animation:fl 1.6s forwards}
+@keyframes fl{0%{opacity:0;transform:translate(-50%,-30%)}15%{opacity:1;transform:translate(-50%,-60%)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-120%)}}
+.coin{position:fixed;z-index:44;width:18px;height:18px;border-radius:50%;background:var(--ink2);border:2px solid #fff;transition:transform .8s cubic-bezier(.4,.1,.3,1),opacity .2s}
+#gfinger{position:fixed;z-index:58;width:46px;height:46px;border-radius:50%;border:3px solid var(--ink);background:rgba(255,255,255,.6);pointer-events:none;display:none;transform:translate(-50%,-50%)}
+#ptr{position:fixed;z-index:99;pointer-events:none;display:none;left:0;top:0}
+#ptr.finger{width:44px;height:44px;border-radius:50%;background:rgba(30,30,30,.22);border:2px solid rgba(30,30,30,.55);transform:translate(-50%,-50%);transition:width .1s,height .1s}
+#ptr.finger.down{width:34px;height:34px;background:rgba(30,30,30,.45)}
+#ptr.cursor{width:24px;height:24px}
+#tip{position:fixed;z-index:48;pointer-events:none;display:none;background:var(--ink);color:#fff;border-radius:8px;padding:6px 9px;font-size:13px;max-width:280px;line-height:1.3}
+#side,#right{display:none}
+/* ---------- PC: its own layout, not a stretched phone ---------- */
+.app.pc{max-width:none;grid-template-columns:300px minmax(0,1fr) 340px;grid-template-rows:auto auto 1fr auto auto;
+  grid-template-areas:"side top right" "side estrip right" "side field right" "side ostrip right" "side hand right"}
+.pc #side{grid-area:side;display:flex;flex-direction:column;border-right:1.5px solid var(--line);min-height:0;background:var(--tile)}
+.pc #side h4{margin:0;padding:10px 14px 6px;font-size:13px;letter-spacing:.05em;color:var(--ink3)}
+.pc #side .log{flex:1;overflow:auto;padding:0 14px;font-size:13px;min-height:0}
+.pc #side .memo{flex:none;padding:0 14px 12px;font-size:13px;border-top:1.5px solid var(--line)}
+.pc #right{grid-area:right;display:flex;flex-direction:column;gap:10px;padding:12px;border-left:1.5px solid var(--line);min-height:0}
+.pc #coach{margin:0;font-size:15px;min-height:70px}
+.pc #calc{border:1.2px solid var(--line);border-radius:10px;padding:8px 10px;font-size:14px;min-height:96px;background:var(--card)}
+.pc #calc .h{font-size:11px;letter-spacing:.06em;color:var(--ink3);font-weight:700;margin-bottom:4px}
+.pc #cardInfo{border:1.2px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;min-height:110px;background:var(--card)}
+.pc #keys{font-size:12px;color:var(--ink2);margin-top:auto;line-height:1.6}
+.pc #keys kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;background:var(--card)}
+.pc #bar{padding:0}
+.pc #endBtn{height:64px}
+.pc #bar .soft.journal{display:none}
+.pc .tile{padding:10px 12px;gap:5px}.pc .tile .hd b{font-size:16px}.pc .hullrow .n{font-size:28px}.pc .stats{font-size:16px}.pc .status{font-size:13px}
+.pc #hand{justify-content:center}
+.pc .card{max-width:120px;cursor:grab}.pc .card .nm{font-size:15px}.pc .card .bg{font-size:15px}
+.pc .card:hover:not(.off){transform:translateY(-10px)}
+.pc .tile.me,.pc .chip.leg{cursor:grab}
+.pc #field{padding:4px 40px;--rowMax:230px}
+.pc .t-hot::after{display:none}
+.pc #lines{left:40px;right:40px;width:calc(100% - 80px)}
+.pc .strip{margin:2px 40px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="sil" viewBox="0 0 48 30"><path d="M3 20h42l-5 8H9z" fill="currentColor"/><path d="M16 3v17M31 1v19" stroke="currentColor" stroke-width="1.6"/><path d="M17 4c6 3 6 9 0 13zM32 2c7 4 7 11 0 16z" fill="currentColor" opacity=".5"/></symbol>
+  <symbol id="i-sails" viewBox="0 0 20 20"><path d="M9 2v16M9 3l7 12H9zM8 6L3 14h5" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
+  <symbol id="i-guns" viewBox="0 0 20 20"><circle cx="6" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11l9-6" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-crew" viewBox="0 0 20 20"><circle cx="10" cy="6" r="3.4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3.5 18c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 20 20"><path d="M10 2c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4 3-6 1 2 2 2 3 2 0-3-1-5 0-7z" fill="currentColor"/></symbol>
+  <symbol id="i-soul" viewBox="0 0 20 20"><path d="M8 2h4v4l4 6a5 5 0 0 1-12 0l4-6z" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-star" viewBox="0 0 20 20"><path d="M10 2l2.4 5.3 5.6.6-4.2 3.8 1.2 5.6L10 14.5l-5 2.8 1.2-5.6L2 7.9l5.6-.6z" fill="currentColor"/></symbol>
+  <symbol id="i-card" viewBox="0 0 20 20"><rect x="4" y="2" width="12" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 20 20"><path d="M7 4L3 8l4 4M3 8h9a5 5 0 0 1 0 10H8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-log" viewBox="0 0 20 20"><path d="M4 5h12M4 10h12M4 15h8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 20 20"><circle cx="4" cy="10" r="1.8" fill="currentColor"/><circle cx="10" cy="10" r="1.8" fill="currentColor"/><circle cx="16" cy="10" r="1.8" fill="currentColor"/></symbol>
+</defs></svg>
+<div class="app" id="app">
+  <header id="top"></header>
+  <div class="strip" id="estrip"></div>
+  <section id="field">
+    <svg id="lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <line x1="25" y1="20" x2="25" y2="80"/><line x1="75" y1="20" x2="75" y2="80"/>
+      <line class="diag" x1="25" y1="20" x2="75" y2="80"/><line class="diag" x1="75" y1="20" x2="25" y2="80"/>
+    </svg>
+    <div class="row" id="rowE"></div>
+    <div class="mid" id="mid"></div>
+    <div class="row" id="rowO"></div>
+  </section>
+  <div class="strip" id="ostrip"></div>
+  <div id="coach" aria-live="polite"></div>
+  <div id="handWrap"><div id="handTabs"></div><div id="hand"></div></div>
+  <footer id="bar">
+    <button class="soft journal" id="logBtn" type="button" data-k="nav"><svg><use href="#i-log"/></svg>Журнал</button>
+    <button class="soft" id="undoBtn" type="button" data-k="button" style="display:none"><svg><use href="#i-undo"/></svg></button>
+    <button id="endBtn" type="button" data-k="button"></button>
+  </footer>
+  <aside id="side"><h4>ЖУРНАЛ</h4><div class="log" id="sideLog"></div><div class="memo" id="sideMemo"></div></aside>
+  <aside id="right"><div id="calc"></div><div id="cardInfo"></div><div id="keys"></div></aside>
+</div>
+<svg id="arrows" aria-hidden="true"></svg>
+<div id="inc" data-drop="inc"></div>
+<div id="ghost"></div>
+<div id="peek"></div>
+<div id="tip"></div>
+<div id="modal"><div class="box" id="modalBox"></div></div>
+<section id="sheet"><div class="grip" id="grip"><span></span></div><div class="tabs" id="sheetTabs"></div><div class="body" id="sheetBody"></div></section>
+<div id="seaBig"></div>
+<div id="banner"></div>
+<div id="gfinger"></div>
+<div id="ptr"></div>
+<script>
+'use strict';
+const Q = new URLSearchParams(location.search);
+const PC = Q.has('pc') ? Q.get('pc') === '1' : innerWidth >= 900;
+const CASE = Q.get('case') || '';
+const R2 = Q.get('r2') === '1';
+const LOCAL = CASE === 'local';
+const TWO = CASE === 'two';
+const SUNK = CASE === 'sunk';
+const SPEED = Math.max(0.25, +(Q.get('speed') || 1));
+const AT = Q.get('at') || '';
+const SHOW = Q.get('show') || '';
+const $ = s => document.querySelector(s);
+const ms = v => v / SPEED;
+const wait = t => new Promise(r => setTimeout(r, ms(t)));
+const EV = window.__ev = [];
+function ev(type, detail) { EV.push({ t: Math.round(performance.now()), type, detail: detail || '' }); }
+
+// ---------- data (copied from data/game-data.json) ----------
+const C = (id, name, type, cost, big, text, extra) => Object.assign({ id, name, type, cost, big, text }, extra || {});
+const CARDS = {
+  yadra: C('yadra', 'Ядра', 'ЗАРЯД', 0, '+1 урон', 'Этот Залп наносит +1 урон. План: +2 урона вместо +1.', { dmg: 1 }),
+  plotnik: C('plotnik', 'Плотник', 'РЕМОНТ', 0, '+2 своему', 'Восстановите 2 клетки на любых шкалах своего корабля (можно разделить).', { repair: 2 }),
+  grab: C('grab', 'Ограбление банка', 'ПРИКАЗ', 0, 'Порох врага — ваш', 'Заберите 1 Порох из Трюма противника в свой Трюм.', { rob: 1 }),
+  knip: C('knip', 'Книппели', 'ЗАРЯД', 0, 'по Парусам', 'Этот Залп бьёт по Парусам цели, а не по Корпусу.', { track: 'sails' }),
+  sails: C('sails', 'Чёрные паруса в ночи', 'РЕАКЦИЯ', 0, 'отмена Залпа', 'Отмените Залп по «Жемчужине», если он идёт по диагонали. План: отмените любой Залп по «Жемчужине».'),
+  fire: C('fire', 'Греческий огонь', 'ЗАРЯД', 1, '+1 и Пожар', 'Этот Залп наносит +1 урон и ставит на цель Пожар.', { dmg: 1, setFire: 1 }),
+  grape: C('grape', 'Картечь', 'ЗАРЯД', 0, 'по Команде', 'Этот Залп бьёт по Команде цели, а не по Корпусу.', { track: 'crew' }),
+  ransom: C('ransom', 'Выкуп за пленников', 'ПРИКАЗ', 0, '+2 Пороха', 'Положите 2 Пороха в Трюм.', { powder: 2 }),
+  cover: C('cover', 'Прикрыть бортом', 'РЕАКЦИЯ', 0, 'урон на себя', 'Сыграйте, когда противник объявил Залп по союзнику. Залп попадает в ваш корабль, урон −1.'),
+};
+const LEG = {
+  pearl: C('L-pearl', 'Джек ускользает', 'РЕАКЦИЯ', 2, 'не тонет', 'Сыграйте, когда «Жемчужина» должна утонуть. Вместо этого её Корпус становится 2, и ваша команда бесплатно меняет корабли местами. Не считается в лимит Парусов.', { when: 'только когда «Жемчужина» должна утонуть' }),
+  revenge: C('L-revenge', 'Корабль в бутылке', 'ПРИКАЗ', 3, 'потопить слабого', 'Вражеский корабль с Корпусом 3 или меньше тонет. Это не Залп.', { when: 'нужен враг с Корпусом 3 или меньше и 3 Пороха' }),
+  dutch: C('L-dutch', 'Кракен', 'ПРИКАЗ', 0, '4 Корпус + 2 Команды', 'Потратьте 3 Души. Нанесите вражескому кораблю 4 урона по Корпусу и 2 урона по Команде. Это не Залп.'),
+  endeavour: C('L-endeavour', 'Армада Компании', 'ПРИКАЗ', 2, '2 + 1 всем врагам', 'Каждый вражеский корабль получает 2 урона по Корпусу и 1 урон по Парусам. Это не Залп.'),
+};
+const SEA = { name: 'Туман', when: 'Весь раунд', big: 'только напротив', text: 'Залпы по диагонали невозможны.' };
+const S = window.__state = {
+  round: 2, phase: 'intro', hold: { p: 2, c: 4 }, cap: 8,
+  cols: { pearl: 0, revenge: 1, dutch: 0, endeavour: 1 },
+  ships: {
+    pearl: { id: 'pearl', name: 'Жемчужина', full: '«Чёрная жемчужина»', team: 'p', hull: 7, sails: 3, guns: 2, crew: 3, start: { hull: 9, sails: 3, guns: 2, crew: 3 }, fires: 0, salvo: false, played: 0, hand: 4,
+      abil: ['Безумный план: до 2 карт в Планы рубашкой вверх; Реакцию из Плана можно вскрыть сверх Парусов.', 'Быстрее ветра: Перестроение Пиратов не стоит Пороха.'] },
+    revenge: { id: 'revenge', name: 'Месть', full: '«Месть королевы Анны»', team: 'p', hull: 10, sails: 2, guns: 3, crew: 3, start: { hull: 11, sails: 2, guns: 3, crew: 3 }, fires: 0, salvo: false, played: 0, hand: 4,
+      abil: ['Греческий огонь: ваши карты ставят Пожары на врагов (до 3).', 'Меч Тритона: раз в ход за 1 Порох поменяйте вражеские корабли местами.'] },
+    dutch: { id: 'dutch', name: 'Голландец', full: '«Летучий голландец»', team: 'c', hull: 9, sails: 3, guns: 2, crew: 3, start: { hull: 11, sails: 3, guns: 2, crew: 3 }, fires: 1, souls: 2, salvo: false, played: 0, hand: 4,
+      abil: ['Вечная служба: Души за урон по Команде врага (до 5).', 'Погружение: вместо Залпа уйти под воду до своего следующего хода.'] },
+    endeavour: { id: 'endeavour', name: 'Индевор', full: '«Индевор»', team: 'c', hull: 9, sails: 1, guns: 3, crew: 2, start: { hull: 12, sails: 1, guns: 3, crew: 2 }, fires: 0, salvo: false, played: 0, hand: 5,
+      abil: ['Казна Компании: за 2 Пороха ещё одна карта сверх Команды.', 'Сердце Дейви Джонса: прикажите «Голландцу» дать ещё один Залп.'] },
+  },
+  hands: { pearl: ['yadra', 'plotnik', 'grab', 'knip'], revenge: ['fire', 'grape', 'ransom', 'cover'] },
+  plans: [{ id: 'sails', committed: true }],
+  active: 'pearl', sold: {}, passed: {}, regroupDone: false, maneuverDone: false,
+  firstTarget: null, firstShooter: null, jointUsed: false,
+  ready: { me: false, ally: false }, status: {}, aim: {}, legend2: R2 ? 2 : 0, legend2Used: false,
+  reactUsed: 0, log: ['Раунд I: «Месть» подожгла «Голландца» (Пожар 1).', 'Раунд I: Компания: Залпы по «Жемчужине» (−2) и «Мести» (−1).', 'Конец хода Пиратов (раунд I): «Жемчужина» положила 1 карту в План.'],
+  seen: {}, busy: false, endPlate: null, incoming: null, done: false,
+};
+const ME = 'pearl', ALLY = 'revenge', ENEMIES = ['dutch', 'endeavour'];
+if (SUNK) { Object.assign(S.ships.revenge, { hull: 0, sunk: true }); S.status.revenge = 'капитан у вас на борту'; }
+if (TWO) S.mine = ['pearl', 'revenge']; else S.mine = ['pearl'];
+const isMine = id => S.mine.includes(id);
+const allyOf = id => id === 'pearl' ? 'revenge' : 'pearl';
+const colOf = id => S.cols[id];
+const nm = id => '«' + S.ships[id].name + '»';
+const handOf = id => S.hands[id];
+
+const INFO = {
+  hull: 'Корпус — прочность. Корпус 0 — корабль тонет.', guns: 'Пушки — урон Залпа. Напротив — в полную силу, по диагонали −1.',
+  sails: 'Паруса — сколько Реакций корабль может сыграть в ход противника.', crew: 'Команда — сколько карт корабль может сыграть в свой ход.',
+  fire: 'Пожар: в начале хода своей команды −1 Корпус за каждый. Потушить — бросить любую карту на огонь (сброс 1 карты).',
+  souls: 'Души «Голландца»: за урон по Команде врага, до 5.', cards: 'Карт в руке у этого корабля.',
+  holdp: 'Трюм Пиратов: общий Порох команды. +3 каждый ход, не больше 8. Залп стоит 1. Сюда бросают карту, чтобы продать: +1 Порох (раз в ход).',
+  holdc: 'Трюм Компании: их Порох. «Ограбление банка» тянут сюда.',
+  salvo: 'Этот корабль уже дал Залп в этот ход (1 за ход).',
+  leg2: 'Легенда команды («Правила 2.0», не обязательно): +1 заряд в начале хода команды и за каждые 3 потерянных Корпуса. 3 — слабая версия, 5 — полная. Сыграть: тянуть на свой корабль.',
+};
+
+// ---------- small helpers ----------
+const el = id => document.getElementById(id);
+function addLog(t) { S.log.push(t); renderLog(); }
+function setCoach(html, kind) { const c = el('coach'); c.innerHTML = html; c.className = kind || ''; if (kind === 'flash') { void c.offsetWidth; } }
+function centerOf(node) { const r = node.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r }; }
+const tileEl = id => document.querySelector('.tile[data-ship="' + id + '"]');
+function float(node, text) { if (!node) return; const c = centerOf(node); const f = document.createElement('div'); f.className = 'float'; f.textContent = text; f.style.left = c.x + 'px'; f.style.top = c.y + 'px'; document.body.appendChild(f); setTimeout(() => f.remove(), 1700); }
+function banner(t) { const b = el('banner'); b.textContent = t; b.classList.remove('on'); void b.offsetWidth; b.classList.add('on'); }
+function plural(n, a, b, c) { n = Math.abs(n) % 100; const n1 = n % 10; if (n > 10 && n < 20) return c; if (n1 > 1 && n1 < 5) return b; if (n1 === 1) return a; return c; }
+
+// ---------- rules used by this scene ----------
+function volleyCalc(sh, tg, cardId) {
+  const a = S.ships[sh], t = S.ships[tg], card = cardId && CARDS[cardId];
+  const opp = colOf(sh) === colOf(tg);
+  const r = { ok: false, sh, tg, card: cardId, dmg: 0, track: 'Корпус', parts: [], joint: false };
+  if (S.phase !== 'actions') { r.why = 'не ваш ход'; return r; }
+  if (S.busy) { r.why = 'ждём ответа'; return r; }
+  if (a.sunk) { r.why = 'утонул'; return r; }
+  if (a.salvo) { r.why = 'Залп уже дан'; return r; }
+  if (!opp) { r.why = 'Туман: только напротив'; return r; }
+  if (S.hold.p < 1) { r.why = 'нет Пороха'; return r; }
+  if (card && a.played >= a.crew) { r.why = 'лимит Команды'; return r; }
+  if (card && card.cost > S.hold.p - 1) { r.why = 'не хватает Пороха'; return r; }
+  r.dmg = a.guns; r.parts.push('Пушки ' + a.guns);
+  if (card && card.dmg) { r.dmg += card.dmg; r.parts.push('+' + card.dmg + ' ' + card.name); }
+  if (card && card.track === 'sails') r.track = 'Паруса';
+  if (card && card.track === 'crew') r.track = 'Команда';
+  if (!S.jointUsed && S.firstTarget === tg && S.firstShooter && S.firstShooter !== sh) { r.dmg += 1; r.parts.push('+1 вместе'); r.joint = true; }
+  r.ok = true;
+  const key = r.track === 'Корпус' ? 'hull' : r.track === 'Паруса' ? 'sails' : 'crew';
+  const from = t[key], to = Math.max(0, from - r.dmg);
+  r.short = '−' + r.dmg + ' ' + r.track + (r.joint ? ' · вместе +1' : '');
+  r.long = 'Залп ' + nm(sh) + (card ? ' + ' + card.name : '') + ' по ' + nm(tg) + ': ' + r.parts.join(' ') + ' = <b>−' + r.dmg + ' ' + r.track + ' (' + from + '→' + to + ')</b>. Порох −' + (1 + (card ? card.cost : 0)) + '. Компания может ответить.';
+  return r;
+}
+function regroupInfo(sh) {
+  const other = allyOf(sh), o = S.ships[other];
+  const r = { ok: false };
+  if (S.phase !== 'actions' || S.busy) { r.why = 'не сейчас'; return r; }
+  if (R2 && !S.maneuverDone && S.firstShooter && !S.ships[ME].salvo && S.firstShooter !== sh) {
+    r.ok = true; r.kind = 'maneuver'; r.lbl = 'Манёвр между Залпами · бесплатно'; r.long = 'Манёвр («Правила 2.0»): корабли меняются местами бесплатно, раз в ход, между двумя Залпами.'; return r;
+  }
+  if (S.regroupDone) { r.why = 'Перестроение уже было'; return r; }
+  if (o.sunk) { r.ok = true; r.kind = 'move'; r.lbl = 'Перейти на пустое место · бесплатно'; r.long = nm(sh) + ' перейдёт на пустое место (Перестроение, пока «Жемчужина» на плаву — бесплатно).'; return r; }
+  if (S.ships[sh].sails === 0 || o.sails === 0) { r.why = 'Паруса 0'; return r; }
+  const vs = ENEMIES.find(e => colOf(e) === colOf(other));
+  r.ok = true; r.kind = 'regroup'; r.lbl = 'Поменяться местами · бесплатно';
+  r.long = 'Перестроение: ' + nm(sh) + ' и ' + nm(other) + ' меняются местами, ' + nm(sh) + ' встанет напротив ' + nm(vs) + '. Бесплатно, пока «Жемчужина» на плаву. Раз в ход.';
+  return r;
+}
+// All drop targets for a selection. Each: {drop, ok, lbl, long, act}
+function targetsFor(sel) {
+  const T = [];
+  if (!sel) return T;
+  if (S.phase === 'react') {
+    if (sel.kind === 'plans') {
+      const ok = S.incoming && S.incoming.to === 'pearl' && !S.incoming.answered;
+      const lbl = 'Отменить Залп · План, сверх Парусов';
+      T.push({ drop: 'inc', ok, lbl, long: '«Чёрные паруса в ночи» из Плана: отменить Залп ' + nm(S.incoming.from) + ' по «Жемчужине». Сверх Парусов, Порох не нужен.', act: { t: 'react' } });
+      T.push({ drop: 'ship:pearl', ok, lbl, long: '', act: { t: 'react' } });
+    }
+    return T;
+  }
+  if (sel.kind === 'card') {
+    const card = CARDS[sel.id], owner = sel.owner, sh = S.ships[owner];
+    for (const e of ENEMIES) {
+      if (card.type === 'ЗАРЯД') { const v = volleyCalc(owner, e, card.id); T.push({ drop: 'ship:' + e, ok: v.ok, lbl: v.ok ? v.short : v.why, long: v.long, act: { t: 'volley', sh: owner, tg: e, card: card.id } }); }
+      else T.push({ drop: 'ship:' + e, ok: false, lbl: 'не Заряд', quiet: true });
+    }
+    const crewLeft = sh.played < sh.crew;
+    if (card.repair) {
+      const ok = crewLeft && sh.hull < sh.start.hull; const to = Math.min(sh.start.hull, sh.hull + card.repair);
+      T.push({ drop: 'ship:' + owner, ok, lbl: ok ? 'Ремонт +' + (to - sh.hull) + ' Корпус (' + sh.hull + '→' + to + ')' : (crewLeft ? 'Корпус полный' : 'лимит Команды'), long: 'Ремонт «Плотником»: Корпус ' + sh.hull + '→' + to + '. Карта сыграна (' + (sh.played + 1) + ' из ' + sh.crew + ').', act: { t: 'repair', card: card.id, sh: owner } });
+    } else if (card.type === 'ЗАРЯД' && !sh.salvo) {
+      T.push({ drop: 'ship:' + owner, ok: true, lbl: 'Зарядить · потом цель', long: 'Заряд ляжет на стрелку ' + nm(owner) + '. Потом выберите цель.', act: { t: 'charge', card: card.id, sh: owner } });
+    }
+    const al = allyOf(owner), alS = S.ships[al];
+    if (!TWO && !alS.sunk) {
+      const ok = !S.passed[owner];
+      T.push({ drop: 'ship:' + al, ok, lbl: ok ? 'Передать союзнику' : 'уже передавали', long: 'Передать «' + card.name + '» в руку ' + nm(al) + '. Раз в ход.', act: { t: 'pass', card: card.id, sh: owner } });
+    }
+    { const ok = !S.sold[owner] && S.hold.p < S.cap;
+      T.push({ drop: 'hold:p', ok, lbl: ok ? 'Продать: +1 Порох (' + S.hold.p + '→' + (S.hold.p + 1) + ')' : 'уже продавали', long: 'Продать «' + card.name + '»: сбросить, Трюм ' + S.hold.p + '→' + (S.hold.p + 1) + '. Раз в ход.', act: { t: 'sell', card: card.id, sh: owner } }); }
+    if (card.rob) { const ok = crewLeft && S.hold.c > 0;
+      T.push({ drop: 'hold:c', ok, lbl: ok ? 'Забрать 1 Порох' : 'лимит Команды', long: '«Ограбление банка»: Трюм Компании ' + S.hold.c + '→' + (S.hold.c - 1) + ', ваш ' + S.hold.p + '→' + (S.hold.p + 1) + '.', act: { t: 'rob', card: card.id, sh: owner } }); }
+    if (card.powder) { const ok = crewLeft;
+      T.push({ drop: 'field', ok, lbl: ok ? 'Сыграть: +' + card.powder + ' Пороха' : 'лимит Команды', long: '«' + card.name + '»: Трюм ' + S.hold.p + '→' + Math.min(8, S.hold.p + card.powder) + '.', act: { t: 'order', card: card.id, sh: owner } }); }
+    if (owner === 'pearl') { const n = S.plans.length; const ok = n < 2;
+      T.push({ drop: 'plans', ok, lbl: ok ? 'В План · рубашкой' : 'Планы полны', long: 'Положить «' + card.name + '» в План «Жемчужины» (до 2). Ляжет рубашкой в конце хода; до «Ход окончен» можно вернуть.', act: { t: 'plan', card: card.id } }); }
+  }
+  if (sel.kind === 'ship') {
+    const sh = sel.id;
+    for (const e of ENEMIES) { const v = volleyCalc(sh, e, sel.charge); T.push({ drop: 'ship:' + e, ok: v.ok, lbl: v.ok ? v.short : v.why, long: v.long, act: { t: 'volley', sh, tg: e, card: sel.charge } }); }
+    const g = regroupInfo(sh); const al = allyOf(sh);
+    T.push({ drop: 'ship:' + al, ok: g.ok, lbl: g.ok ? g.lbl : g.why, long: g.long, act: { t: g.kind || 'regroup', sh } });
+  }
+  if (sel.kind === 'legend2') {
+    const n = S.legend2;
+    for (const s of S.mine.concat(TWO ? [] : [ALLY])) { if (S.ships[s].sunk) continue;
+      const ok = n >= 3 && !S.legend2Used && S.phase === 'actions';
+      T.push({ drop: 'ship:' + s, ok, lbl: ok ? (n >= 5 ? 'Легенда: полная' : 'Легенда: слабая') : (n < 3 ? 'нужно 3 заряда' : 'не сейчас'), long: 'Командная Легенда (' + n + ' из 5): «в этот ход на выстрелы ' + nm(s) + ' нельзя ответить»' + (n >= 5 ? ' и +1' : '') + '. Числа — предварительные.', act: { t: 'legend2', sh: s } }); }
+  }
+  return T;
+}
+
+// ---------- rendering ----------
+function stepsHTML() {
+  const order = ['Море', 'Порох', 'Добор', 'Действия', 'Конец'];
+  const cur = { intro: 0, sea: 0, powder: 1, draw: 2, actions: 3, endwait: 4 }[S.phase];
+  if (cur === undefined) return '';
+  return order.map((t, i) => i === cur ? '<b class="' + (S.stepPulse ? 'pulse' : '') + '">' + t + '</b>' : '<i class="' + (i < cur ? 'done' : '') + '"></i>').join('');
+}
+function renderTop() {
+  const who = S.done ? 'Раунд III' : (S.phase === 'enemy' || S.phase === 'react') ? 'Раунд II · Ход Компании' : 'Раунд II · Ваш ход';
+  el('top').innerHTML = '<span class="ttl">' + who + '</span><span class="steps">' + stepsHTML() + '</span>' +
+    '<button class="menu" id="menuBtn" type="button" data-k="nav" aria-label="Меню"><svg><use href="#i-menu"/></svg></button>';
+  el('menuBtn').onclick = openMenu;
+}
+function pips(n) { let h = '<span class="pips">'; for (let i = 0; i < 8; i++) h += '<i class="' + (i < n ? 'on' : '') + '"></i>'; return h + '</span>'; }
+function renderStrips() {
+  const hc = S.hold.c;
+  el('estrip').innerHTML = '<span>Компания</span><span class="hold" data-drop="hold:c" data-info="holdc">Трюм <b>' + hc + '</b>' + pips(hc) + '</span>' +
+    '<span class="chip" style="margin-left:auto" data-info="cards"><svg class="ic"><use href="#i-card"/></svg>' + (S.ships.dutch.hand + S.ships.endeavour.hand) + '</span>';
+  let o = '<span>Пираты</span><span class="hold" data-drop="hold:p" data-info="holdp">Трюм <b>' + S.hold.p + '</b>' + pips(S.hold.p) + '</span>';
+  const g = S.regroupDone ? 'Перестроение было' : (R2 && S.firstShooter && !S.maneuverDone && !S.ships[ME].salvo) ? 'Манёвр: можно' : '';
+  if (g) o += '<span class="chip dash">' + g + '</span>';
+  if (R2) { const n = S.legend2; o += '<span class="chip leg" style="margin-left:auto" data-src="legend2" data-info="leg2" data-drop-none><svg class="ic"><use href="#i-star"/></svg>Легенда <span class="dots">' + '●'.repeat(n) + '○'.repeat(5 - n) + '</span></span>'; }
+  el('ostrip').innerHTML = o;
+}
+function tileHTML(id) {
+  const s = S.ships[id], mine = isMine(id), ally = !mine && s.team === 'p';
+  const role = mine ? 'Вы' : ally ? 'Союзник' : '';
+  const st = S.status[id] || '';
+  if (s.sunk) return '<div class="hd"><svg class="sil"><use href="#sil"/></svg><b>' + s.name + '</b><span class="role">' + role + '</span></div>' +
+    '<div class="status" style="white-space:normal">Утонула. Место пустое.</div><div class="status" style="white-space:normal">Капитан «Мести» у вас на борту: 1 карта за «Жемчужину» в ход, 1 Реакция сверх Парусов.</div>';
+  let b = '';
+  if (s.fires) b += '<span class="b" data-info="fire"><svg class="ic"><use href="#i-fire"/></svg>' + s.fires + '</span>';
+  if (s.souls) b += '<span class="b" data-info="souls"><svg class="ic"><use href="#i-soul"/></svg>' + s.souls + '</span>';
+  b += '<span class="b" data-legend="' + id + '"><svg class="ic"><use href="#i-star"/></svg></span>';
+  if (!mine) b += '<span class="b" data-info="cards"><svg class="ic"><use href="#i-card"/></svg>' + s.hand + '</span>';
+  if (s.team === 'p' && !s.sunk) b += '<span class="b">карт ' + s.played + '/' + s.crew + '</span>';
+  if (s.salvo) b += '<span class="salvoMark" data-info="salvo">Залп дан</span>';
+  return '<div class="hd"><svg class="sil"><use href="#sil"/></svg><b>' + s.name + '</b>' + (role ? '<span class="role">' + role + '</span>' : '') + '</div>' +
+    '<div class="hullrow" data-info="hull"><span class="n">' + s.hull + '</span><span class="of">/' + s.start.hull + '</span><span class="bar"><i style="width:' + (100 * s.hull / s.start.hull) + '%"></i></span></div>' +
+    '<div class="stats"><span data-info="guns"><svg class="ic"><use href="#i-guns"/></svg>' + s.guns + '</span><span data-info="sails"><svg class="ic"><use href="#i-sails"/></svg>' + s.sails + '</span><span data-info="crew"><svg class="ic"><use href="#i-crew"/></svg>' + s.crew + '</span></div>' +
+    '<div class="badges">' + b + '</div>' + (st ? '<div class="status ' + (S.live && S.live[id] ? 'live' : '') + '">' + st + '</div>' : '');
+}
+function renderTiles() {
+  for (const [row, ids] of [['rowE', ENEMIES], ['rowO', ['pearl', 'revenge']]]) {
+    const box = el(row);
+    for (const id of ids) {
+      let t = tileEl(id);
+      if (!t) { t = document.createElement('div'); t.className = 'tile'; t.dataset.ship = id; t.dataset.drop = 'ship:' + id; box.appendChild(t); }
+      const s = S.ships[id];
+      t.classList.toggle('me', isMine(id)); t.classList.toggle('sunk', !!s.sunk);
+      if (isMine(id) && !s.sunk) t.dataset.src = 'ship:' + id; else delete t.dataset.src;
+      t.style.setProperty('--col', colOf(id));
+      const h = tileHTML(id); if (t._h !== h) { t.innerHTML = h; t._h = h; }
+    }
+  }
+  el('mid').innerHTML = '<span class="sea" data-info="sea" data-peek="sea">' + SEA.name + ' <small>только напротив</small></span>';
+  el('lines').classList.add('fog');
+}
+function cardHTML(id, cls) { const c = CARDS[id]; return '<div class="card ' + (cls || '') + '" data-card="' + id + '"><span class="ty">' + c.type + '</span><span class="cost">' + c.cost + '</span><span class="nm">' + c.name + '</span><span class="bg">' + c.big + '</span><span class="why"></span></div>'; }
+function renderHand() {
+  if (drag) return;
+  const owner = S.active, list = handOf(owner);
+  const react = S.phase === 'react';
+  let h = '';
+  list.forEach((id, i) => {
+    let cls = '', why = '';
+    const sel = S.sel && S.sel.kind === 'card' && S.sel.id === id ? ' sel' : '';
+    if (react) { cls = 'off'; why = 'не Реакция'; }
+    else if (S.phase !== 'actions') { cls = 'off'; why = 'не ваш ход'; }
+    if (S.sel && S.sel.kind === 'ship' && CARDS[id].type === 'ЗАРЯД' && !S.sel.charge) cls = 'ready';
+    if (S.sel && S.sel.kind === 'ship' && S.sel.charge === id) cls = 'sel';
+    h += cardHTML(id, cls + sel).replace('class="why"></span>', 'class="why">' + why + '</span>').replace('data-card=', 'data-src="card:' + id + '" data-idx="' + (i + 1) + '" data-card=');
+  });
+  if (owner === 'pearl') {
+    const n = S.plans.length, canReact = react && S.incoming && S.incoming.to === 'pearl' && !S.incoming.answered;
+    const cls = canReact ? (S.sel && S.sel.kind === 'plans' ? 'sel' : 'ready') : '';
+    h += '<div class="plans ' + cls + '" data-drop="plans" ' + (canReact ? 'data-src="plans"' : '') + ' data-peek="plans" data-idx="5"><span class="back"></span>План ' + n + '/2' + (canReact ? '<b>ответить</b>' : '') + '</div>';
+  }
+  const key = h; if (el('hand')._h !== key) { el('hand').innerHTML = h; el('hand')._h = key; }
+  if (TWO) el('handTabs').innerHTML = S.mine.map(s => '<span data-tab="' + s + '" class="' + (S.active === s ? 'on' : '') + '">Рука ' + S.ships[s].name + ' · ' + handOf(s).length + '</span>').join('');
+}
+function renderLog() {
+  const h = S.log.slice().reverse().map(t => '<p>' + t + '</p>').join('');
+  el('sideLog').innerHTML = h;
+  if (el('sheet').classList.contains('on') && sheetTab === 'log') el('sheetBody').innerHTML = '<div class="log">' + h + '</div>';
+}
+const MEMO = '<h4>Ход команды</h4><p>1 Порох +3 (сам) · 2 Добор до 5 (сам) · 3 Действия · 4 «Ход окончен» (оба игрока).</p>' +
+  '<h4>Всё делается тягой или двумя касаниями: что → куда</h4>' +
+  '<p><b>Залп</b> — свой корабль на врага. <b>С Зарядом</b> — карту на врага (или на свой корабль, потом цель).</p>' +
+  '<p><b>Перестроение</b> — свой корабль на союзника. <b>Продать</b> — карту на свой Трюм. <b>Передать</b> — карту на союзника.</p>' +
+  '<p><b>В План</b> — на стопку Планов. <b>Ремонт</b> — на свой корабль. <b>Потушить</b> — любую карту на огонь. <b>Ответ</b> в ход врага — карту на его стрелку.</p>' +
+  '<p>Долгое нажатие — прочитать. Отпустил мимо — ничего не случилось.</p>' +
+  (PC ? '<h4>Клавиши</h4><p><kbd>1</kbd>–<kbd>5</kbd> карта · <kbd>Q</kbd> свой корабль · <kbd>Tab</kbd> цель · <kbd>Enter</kbd> сыграть · <kbd>Пробел</kbd> ход окончен · <kbd>Esc</kbd>/правая кнопка — отмена</p>' : '');
+function renderEnd() {
+  const b = el('endBtn'); let t = '', cls = '', dis = false;
+  if (S.endPlate) { t = (S.endPlate.warn ? S.endPlate.warn + ' · ' : '') + 'Отменить'; cls = 'undo'; }
+  else if (S.done) { t = 'Раунд III'; cls = 'wait'; dis = true; }
+  else if (S.phase === 'react' && S.incoming && !S.incoming.answered) { t = 'Не отвечать'; }
+  else if (S.phase === 'react' || S.phase === 'enemy') { t = 'Ход Компании'; cls = 'wait'; dis = true; }
+  else if (S.phase === 'endwait') { t = 'Ждём «Месть»…'; cls = 'wait'; dis = true; }
+  else if (S.phase !== 'actions') { t = 'Ход окончен'; cls = 'wait'; dis = true; }
+  else if (S.busy) { t = 'Ждём ответа Компании…'; cls = 'wait'; dis = true; }
+  else { t = 'Ход окончен'; if (nothingLeft()) cls = 'glow'; }
+  b.className = cls; b.disabled = dis;
+  b.innerHTML = t + (S.endPlate ? '<span class="prog" id="prog"></span>' : '') + (cls === 'glow' ? '<span class="sub">больше нечего делать</span>' : '') + (S.phase === 'endwait' ? '<span class="sub">ход кончится, когда нажмут оба</span>' : '');
+  if (S.endPlate) { const p = el('prog'); p.style.transition = 'none'; const left = Math.max(0, S.endPlate.until - performance.now()); p.style.transform = 'scaleX(' + (left / ms(3000)) + ')'; requestAnimationFrame(() => { p.style.transition = 'transform ' + left + 'ms linear'; p.style.transform = 'scaleX(0)'; }); }
+  const u = el('undoBtn'); u.style.display = LOCAL ? '' : 'none'; u.disabled = !undoStack.length;
+}
+function nothingLeft() { return S.ships[ME].salvo && (S.sold[ME] || S.hold.p < 1) && !S.busy; }
+function render() { renderTop(); renderStrips(); renderTiles(); renderHand(); renderEnd(); renderArrows(); renderRight(); applyTargets(); }
+function renderRight() {
+  if (!PC) return;
+  el('keys').innerHTML = '<kbd>1</kbd>–<kbd>5</kbd> карта · <kbd>Q</kbd> свой корабль<br><kbd>Tab</kbd> следующая цель · <kbd>Enter</kbd> сыграть<br><kbd>Пробел</kbd> «Ход окончен» · <kbd>Esc</kbd> или правая кнопка — отмена<br>Наведение — итог, долгое нажатие не нужно';
+}
+function setCalc(html) { if (PC) el('calc').innerHTML = '<div class="h">ИТОГ</div>' + (html || '<span style="color:var(--ink3)">Наведите карту или свой корабль на цель — здесь будет расчёт.</span>'); }
+function setCardInfo(id) {
+  if (!PC) return; const box = el('cardInfo');
+  if (!id) { box.innerHTML = '<div class="h" style="font-size:11px;color:var(--ink3);font-weight:700">КАРТА</div><span style="color:var(--ink3)">Наведите на карту — полный текст.</span>'; return; }
+  const c = CARDS[id] || LEG[id]; box.innerHTML = '<div style="font-size:11px;color:var(--ink3);font-weight:700">' + c.type + ' · Порох ' + c.cost + '</div><b style="font-size:16px">' + c.name + '</b><div style="font-weight:800;margin:4px 0">' + c.big + '</div>' + c.text;
+}
+
+// ---------- arrows ----------
+function arrowPath(a, b, bend) {
+  const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy) || 1;
+  const k = bend == null ? Math.min(40, len * .18) : bend; const cx = mx - dy / len * k, cy = my + dx / len * k;
+  const ang = Math.atan2(b.y - cy, b.x - cx), h = 16;
+  const p1 = (b.x - h * Math.cos(ang - .45)) + ',' + (b.y - h * Math.sin(ang - .45)), p2 = (b.x - h * Math.cos(ang + .45)) + ',' + (b.y - h * Math.sin(ang + .45));
+  return { d: 'M' + a.x + ',' + a.y + ' Q' + cx + ',' + cy + ' ' + b.x + ',' + b.y, head: b.x + ',' + b.y + ' ' + p1 + ' ' + p2, mid: { x: .25 * a.x + .5 * cx + .25 * b.x, y: .25 * a.y + .5 * cy + .25 * b.y } };
+}
+let liveArrow = null; // {from:{x,y}, to:{x,y}, cls}
+function renderArrows() {
+  const svg = el('arrows'); let h = '';
+  const add = (a, b, cls) => { const p = arrowPath(a, b); h += '<path class="' + cls + '" d="' + p.d + '"/>' + (cls === 'enemy' ? '<path class="enemy2" d="' + p.d + '"/>' : '') + '<polygon class="head ' + cls + '" points="' + p.head + '"/>'; return p; };
+  for (const [from, to] of Object.entries(S.aim)) { const a = tileEl(from), b = tileEl(to); if (a && b) add(edge(a, b), edge(b, a), S.ships[from].team === 'p' ? 'ally' : 'enemy'); }
+  const inc = el('inc');
+  if (S.incoming && !S.incoming.done) {
+    const a = tileEl(S.incoming.from), b = tileEl(S.incoming.to); const p = add(edge(a, b), edge(b, a), 'enemy');
+    inc.style.left = p.mid.x + 'px'; inc.style.top = p.mid.y + 'px'; inc.classList.add('on');
+    inc.textContent = S.incoming.answered ? (S.incoming.cancelled ? 'Залп отменён' : '−' + S.incoming.dmg + ' Корпус') : nm(S.incoming.from) + ' → вы: −' + S.incoming.dmg + ' Корпус';
+  } else inc.classList.remove('on');
+  if (liveArrow) add(liveArrow.from, liveArrow.to, liveArrow.cls || 'mine');
+  svg.innerHTML = h;
+}
+function edge(a, b) { const A = centerOf(a), B = centerOf(b); const dy = B.y - A.y; return { x: A.x + (B.x - A.x) * .12, y: A.y + Math.sign(dy) * A.r.height * .42 }; }
+
+// ---------- targets highlight ----------
+let curTargets = [], hotDrop = null, focusIdx = -1;
+function dropEl(drop) { if (drop === 'inc') return el('inc'); if (drop === 'field') return el('field'); return document.querySelector('[data-drop="' + drop + '"]'); }
+function applyTargets() {
+  document.querySelectorAll('.t-ok,.t-no,.t-hot,.t-focus').forEach(n => n.classList.remove('t-ok', 't-no', 't-hot', 't-focus', 'quiet'));
+  const sel = S.sel || (drag && drag.src);
+  curTargets = sel ? targetsFor(sel) : [];
+  for (const t of curTargets) { const n = dropEl(t.drop); if (!n) continue; if (t.drop === 'field' && !t.ok) continue;
+    n.classList.add(t.ok ? 't-ok' : 't-no'); if (t.quiet) n.classList.add('quiet'); n.dataset.lbl = t.lbl || ''; if (hotDrop === t.drop) n.classList.add('t-hot'); }
+  if (focusIdx >= 0) { const ok = curTargets.filter(t => t.ok); const t = ok[focusIdx % ok.length]; if (t) dropEl(t.drop).classList.add('t-focus'); }
+}
+function hitDrop(x, y) {
+  const stack = document.elementsFromPoint(x, y);
+  for (const n of stack) { const d = n.closest && n.closest('[data-drop]'); if (d) { const t = curTargets.find(t => t.drop === d.dataset.drop); if (t && !(t.drop === 'field' && !t.ok)) return t; } }
+  // magnet: nearest ok target within 22 px
+  let best = null, bd = 22;
+  for (const t of curTargets) { if (!t.ok) continue; const n = dropEl(t.drop); if (!n || t.drop === 'field') continue; const r = n.getBoundingClientRect();
+    const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), d = Math.hypot(dx, dy); if (d < bd) { bd = d; best = t; } }
+  return best;
+}
+
+// ---------- coach (one line, what to do now) ----------
+function defaultCoach() {
+  if (S.done) return 'Ход Компании окончен. Дальше — Раунд III. <b>Конец показа</b>: обновите страницу, чтобы начать снова.';
+  if (S.phase === 'react') return S.incoming && !S.incoming.answered ? '<b>' + nm(S.incoming.from) + ' стреляет в «Жемчужину»: −' + S.incoming.dmg + ' Корпус.</b> Ответить — тяните поднятый План на стрелку. Или «Не отвечать».' : 'Ход Компании…';
+  if (S.phase === 'enemy') return 'Ход Компании. Если выстрелят в вас — карты для ответа поднимутся сами.';
+  if (S.phase === 'endwait') return 'Вы закончили ход. Ждём, когда «Ход окончен» нажмёт союзник.';
+  if (S.phase !== 'actions') return '';
+  if (S.busy) return 'Залп объявлен. <b>Ждём ответа Компании…</b>';
+  const me = S.ships[ME];
+  if (!me.salvo) return S.firstShooter ? '«Месть» бьёт ' + nm(S.firstTarget) + ' — <b>стреляйте туда же: +1</b>. Тяните свой корабль к врагу или карту-Заряд на врага.' : 'Ваш ход. <b>Залп</b> — тяните свой корабль к врагу. Карту — тяните, куда она нужна. Или коснитесь: что, потом куда.';
+  if (nothingLeft()) return 'Больше нечего делать — нажмите <b>«Ход окончен»</b>.';
+  return 'Залп дан. Можно: <b>продать карту</b> (на Трюм), <b>Перестроение</b> (свой корабль на союзника), карты. Потом «Ход окончен».';
+}
+function refreshCoach() { if (!S.sel && !drag && !S.coachHold) setCoach(defaultCoach()); }
+
+// ---------- first-time hints: a ghost finger shows the gesture once ----------
+async function ghostDemo(fromNode, toNode, text, key) {
+  if (Q.get('hints') === '0' || S.seen[key] || !fromNode || !toNode) return;
+  S.seen[key] = true; ev('hint', key);
+  S.coachHold = true; setCoach(text, 'warn');
+  const g = el('gfinger'); g.style.display = 'block'; S.ghostOn = true;
+  for (let rep = 0; rep < 2 && S.ghostOn; rep++) {
+    const a = centerOf(fromNode), b = centerOf(toNode); const t0 = performance.now(), dur = 1100;
+    await new Promise(res => { function step(now) { const k = Math.min(1, (now - t0) / dur), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      const x = a.x + (b.x - a.x) * e, y = a.y + (b.y - a.y) * e; g.style.left = x + 'px'; g.style.top = y + 'px'; liveArrowGhost(a, { x, y });
+      if (k < 1 && S.ghostOn) requestAnimationFrame(step); else res(); } requestAnimationFrame(step); });
+    await wait(450);
+  }
+  stopGhost(); setTimeout(() => { S.coachHold = false; refreshCoach(); }, ms(2600));
+}
+function liveArrowGhost(a, b) { if (drag) return; liveArrow = { from: a, to: b, cls: 'ally' }; renderArrows(); }
+function stopGhost() { if (!S.ghostOn) return; S.ghostOn = false; el('gfinger').style.display = 'none'; liveArrow = null; renderArrows(); }
+
+// ---------- selection ----------
+function setSel(sel) {
+  S.sel = sel; focusIdx = -1; hotDrop = null; ev('select', sel ? sel.kind + ':' + (sel.id || '') + (sel.charge ? '+' + sel.charge : '') : 'none');
+  renderHand(); applyTargets();
+  if (!sel) { liveArrow = null; renderArrows(); setCalc(''); refreshCoach(); return; }
+  if (sel.kind === 'ship') {
+    setCoach('<b>' + nm(sel.id) + (sel.charge ? ' + ' + CARDS[sel.charge].name : '') + '</b>: коснитесь врага — Залп' + (sel.charge ? '' : ', союзника — Перестроение') + '. ' + (sel.charge ? '' : 'Заряд — коснитесь карты. ') + 'Отмена — коснитесь корабля ещё раз.');
+  } else if (sel.kind === 'card') {
+    setCoach('<b>' + CARDS[sel.id].name + '</b>: коснитесь цели с подписью. Отмена — коснитесь карты ещё раз.');
+  } else if (sel.kind === 'plans') setCoach('<b>План «Чёрные паруса»</b>: коснитесь стрелки врага или «Жемчужины» — Залп отменён.');
+  else if (sel.kind === 'legend2') setCoach('<b>Легенда команды</b>: коснитесь своего корабля, который её сыграет.');
+}
+function parseSrc(src) {
+  const [k, id] = src.split(':');
+  if (k === 'card') return { kind: 'card', id, owner: S.active };
+  if (k === 'ship') return { kind: 'ship', id };
+  if (k === 'plans') return { kind: 'plans' };
+  if (k === 'legend2') return { kind: 'legend2' };
+  return null;
+}
+function canStart(src) {
+  if (S.done || S.endPlate) return false;
+  if (S.phase === 'react') return src.kind === 'plans';
+  if (S.phase !== 'actions' || S.busy) return false;
+  if (src.kind === 'plans') return false;
+  return true;
+}
+
+// ---------- pointer: drag, tap, long press ----------
+let P = null, drag = null;
+const app = el('app');
+function pointerKind(e) { const n = e.target.closest && e.target.closest('[data-k]'); return n ? n.dataset.k : (e.target.closest && e.target.closest('[data-src]') ? 'object' : 'table'); }
+document.addEventListener('contextmenu', e => { e.preventDefault(); if (S.sel || drag) { cancelAll(); ev('cancel', 'right'); } });
+document.addEventListener('pointerdown', e => {
+  stopGhost();
+  if (e.button === 2) return;
+  if (e.target.closest('button') || e.target.closest('#modal') || e.target.closest('#sheet') || e.target.closest('#peek .act')) return;
+  const srcN = e.target.closest('[data-src]');
+  P = { x0: e.clientX, y0: e.clientY, t0: performance.now(), srcN, target: e.target, moved: false, long: false };
+  const peekN = e.target.closest('[data-card],[data-ship],[data-peek],[data-legend]');
+  if (peekN) P.timer = setTimeout(() => { if (P && !P.moved) { P.long = true; showPeek(peekN); } }, 450);
+});
+document.addEventListener('pointermove', e => {
+  if (!P) { if (PC) hover(e); return; }
+  const dx = e.clientX - P.x0, dy = e.clientY - P.y0;
+  if (!P.moved && Math.hypot(dx, dy) > 9) {
+    P.moved = true; clearTimeout(P.timer);
+    if (P.long) { hidePeek(); }
+    if (P.srcN && P.x0 > 14 && P.x0 < innerWidth - 14) { const src = parseSrc(P.srcN.dataset.src); if (src && canStart(src)) startDrag(src, P.srcN, e); else if (src) explainBlocked(src); }
+  }
+  if (drag) moveDrag(e.clientX, e.clientY);
+});
+document.addEventListener('pointerup', e => {
+  if (!P) return; clearTimeout(P.timer);
+  const p = P; P = null;
+  if (p.long) { hidePeek(); return; }
+  if (drag) { endDrag(e.clientX, e.clientY); return; }
+  if (!p.moved) onTap(e.clientX, e.clientY, p.target);
+});
+document.addEventListener('pointercancel', () => { if (P) clearTimeout(P.timer); P = null; if (drag) endDrag(-1, -1); hidePeek(); });
+
+function startDrag(src, node, e) {
+  drag = { src, node }; S.sel = null; ev('drag-start', src.kind + ':' + (src.id || ''));
+  if (src.kind === 'card' || src.kind === 'plans') {
+    const id = src.kind === 'card' ? src.id : 'sails';
+    const g = el('ghost'); g.innerHTML = cardHTML(id); g.style.display = 'block'; node.classList.add('lift');
+  }
+  applyTargets(); moveDrag(e.clientX, e.clientY);
+}
+function moveDrag(x, y) {
+  const g = el('ghost');
+  const t = hitDrop(x, y);
+  if (drag.src.kind === 'card' || drag.src.kind === 'plans') { const small = !!t; g.classList.toggle('small', small); const off = PC ? 0 : (small ? 46 : 80); g.style.left = (x - (small && !PC ? 30 : 0)) + 'px'; g.style.top = (y - off) + 'px'; }
+  const hd = t ? t.drop : null;
+  if (hd !== hotDrop) { hotDrop = hd; applyTargets(); }
+  // arrow: from own ship for volleys / regroup
+  let from = null, to = { x, y };
+  if (drag.src.kind === 'ship') from = tileEl(drag.src.id);
+  if (t && t.act && t.act.t === 'volley' && t.ok) { from = tileEl(t.act.sh); }
+  if (drag.src.kind === 'plans' && t && t.ok) from = null;
+  if (t && t.ok && t.drop.startsWith('ship:')) { const c = centerOf(tileEl(t.drop.slice(5))); to = { x: c.x, y: c.y }; }
+  if (from) { const a = centerOf(from); liveArrow = { from: { x: a.x, y: a.y - (drag.src.kind === 'ship' ? 0 : 0) }, to, cls: 'mine' }; } else liveArrow = null;
+  renderArrows();
+  if (t) { setCoach(t.ok ? t.long + ' <b>Отпустите — сделать.</b>' : 'Нельзя: ' + t.lbl + '.'); setCalc(t.ok ? t.long : 'Нельзя: ' + t.lbl); }
+  else setCoach(drag.src.kind === 'ship' ? 'Тяните к врагу — Залп, к союзнику — Перестроение. Отпустите мимо — отмена.' : 'Тяните на цель с подписью. Отпустите мимо — карта вернётся.');
+}
+function endDrag(x, y) {
+  const d = drag; drag = null; el('ghost').style.display = 'none'; if (d.node) d.node.classList.remove('lift');
+  const t = x < 0 ? null : hitDrop(x, y); hotDrop = null; liveArrow = null;
+  if (t && t.ok) { ev('drop', t.drop + ' ' + t.act.t); perform(t, d.src); }
+  else { ev('drop-miss', t ? t.drop + ' (' + t.lbl + ')' : 'nothing'); if (t) { setCoach('Нельзя: ' + t.lbl + '.', 'flash'); S.coachHold = true; setTimeout(() => { S.coachHold = false; refreshCoach(); }, ms(2200)); } else refreshCoach(); }
+  S.sel = null; el('hand')._h = ''; render(); setCalc('');
+}
+function onTap(x, y, target) {
+  const tab = target.closest('[data-tab]'); if (tab) { S.active = tab.dataset.tab; S.sel = null; el('hand')._h = ''; render(); return; }
+  if (S.sel) {
+    const t = hitDrop(x, y);
+    const srcN = target.closest('[data-src]');
+    if (t && t.ok && !(srcN && S.sel.kind === 'card' && srcN.dataset.src === 'card:' + S.sel.id)) { ev('tap-target', t.drop + ' ' + t.act.t); const sel = S.sel; S.sel = null; perform(t, sel); render(); return; }
+    if (srcN) {
+      const s = parseSrc(srcN.dataset.src);
+      if (S.sel.kind === 'ship' && s.kind === 'card' && CARDS[s.id].type === 'ЗАРЯД') { S.sel.charge = S.sel.charge === s.id ? null : s.id; setSel(S.sel); return; }
+      if (s.kind === S.sel.kind && s.id === S.sel.id) { ev('cancel', 'same'); setSel(null); return; }
+      if (canStart(s)) { setSel(s); return; }
+    }
+    if (t && !t.ok) { setCoach('Нельзя: ' + t.lbl + '.', 'flash'); ev('tap-blocked', t.drop + ' ' + t.lbl); return; }
+    ev('cancel', 'empty'); setSel(null); return;
+  }
+  const info = target.closest('[data-info]'); const srcN = target.closest('[data-src]');
+  const leg = target.closest('[data-legend]');
+  if (leg) { showLegend(leg.dataset.legend); return; }
+  if (info && (!srcN || target.closest('.badges,.stats,.hullrow,.hold,.chip'))) {
+    const k = info.dataset.info; ev('info', k);
+    if (k === 'sea') { setCoach('<b>Карта моря «Туман»</b> (весь раунд): Залпы по диагонали невозможны — бьют только напротив.'); }
+    else setCoach(INFO[k] || ''); S.coachHold = true; clearTimeout(S.coachT); S.coachT = setTimeout(() => { S.coachHold = false; refreshCoach(); }, ms(5000));
+    if (!srcN || srcN.dataset.src === 'legend2') return;
+  }
+  if (srcN) { const s = parseSrc(srcN.dataset.src); if (s && canStart(s)) { setSel(s); return; } if (s) { explainBlocked(s); return; } }
+  const plans = target.closest('.plans'); if (plans) { showPeek(plans); setTimeout(hidePeek, ms(2600)); return; }
+  const ship = target.closest('.tile'); if (ship) { const s = S.ships[ship.dataset.ship]; setCoach('<b>' + s.full + '</b>: Корпус ' + s.hull + '/' + s.start.hull + ', Пушки ' + s.guns + ', Паруса ' + s.sails + ', Команда ' + s.crew + '. Долгое нажатие — всё о корабле.'); ev('info', 'ship ' + s.id); }
+}
+function explainBlocked(s) {
+  ev('blocked', s.kind);
+  let w = 'Сейчас не ваш ход.'; if (S.busy) w = 'Подождите: Компания решает, отвечать ли.'; if (S.phase === 'react') w = 'Сейчас ответить можно только Планом «Чёрные паруса» — он поднят.'; if (S.endPlate) w = 'Ход заканчивается — нажмите «Отменить», чтобы продолжить.';
+  setCoach(w, 'flash');
+}
+function cancelAll() { if (drag) { drag.node && drag.node.classList.remove('lift'); el('ghost').style.display = 'none'; drag = null; } liveArrow = null; hotDrop = null; setSel(null); render(); }
+
+// ---------- PC hover: result on hover ----------
+function hover(e) {
+  const tip = el('tip');
+  const cardN = e.target.closest && e.target.closest('[data-card]');
+  if (!S.sel) { if (cardN && cardN.closest('#hand')) setCardInfo(cardN.dataset.card); else if (!e.target.closest('#right')) setCardInfo(null);
+    const sh = e.target.closest && e.target.closest('.tile.me'); if (sh && S.phase === 'actions') { tip.style.display = 'block'; tip.innerHTML = 'Тяните или кликните — Залп / Перестроение'; tip.style.left = (e.clientX + 16) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; } else tip.style.display = 'none'; return; }
+  const t = hitDrop(e.clientX, e.clientY); const hd = t ? t.drop : null;
+  if (hd !== hotDrop) { hotDrop = hd; applyTargets(); }
+  if (t) { tip.style.display = 'block'; tip.innerHTML = t.ok ? '<b>' + t.lbl + '</b><br>клик — сделать' : 'Нельзя: ' + t.lbl; tip.style.left = Math.min(innerWidth - 290, e.clientX + 16) + 'px'; tip.style.top = (e.clientY + 14) + 'px'; setCalc(t.ok ? t.long : 'Нельзя: ' + t.lbl);
+    const from = S.sel.kind === 'ship' ? S.sel.id : (t.act && t.act.t === 'volley' ? t.act.sh : null);
+    if (from && t.ok && t.drop.startsWith('ship:')) { const a = centerOf(tileEl(from)), b = centerOf(tileEl(t.drop.slice(5))); liveArrow = { from: a, to: b, cls: 'mine' }; } else liveArrow = null; renderArrows(); }
+  else { tip.style.display = 'none'; setCalc(''); if (S.sel.kind === 'ship') { const a = centerOf(tileEl(S.sel.id)); liveArrow = { from: a, to: { x: e.clientX, y: e.clientY }, cls: 'mine' }; } else liveArrow = null; renderArrows(); }
+}
+document.addEventListener('keydown', e => {
+  if (!PC && !Q.has('keys')) return;
+  if (el('modal').classList.contains('on')) { if (e.key === 'Escape') closeModal(); return; }
+  const k = e.code;
+  if (k === 'Escape') { ev('key', 'Esc'); cancelAll(); return; }
+  if (/^Digit[1-5]$/.test(k)) { const n = +k.slice(5); const node = document.querySelector('#hand [data-idx="' + n + '"]'); ev('key', String(n)); if (node && node.dataset.src) { const s = parseSrc(node.dataset.src); if (canStart(s)) { if (S.sel && S.sel.kind === 'ship' && s.kind === 'card' && CARDS[s.id].type === 'ЗАРЯД') { S.sel.charge = s.id; setSel(S.sel); } else setSel(s); setCardInfo(s.id || 'sails'); } else explainBlocked(s); } e.preventDefault(); return; }
+  if (k === 'KeyQ' || k === 'KeyW') { const id = k === 'KeyQ' ? S.mine[0] : S.mine[1]; ev('key', k); if (id && canStart({ kind: 'ship', id })) setSel({ kind: 'ship', id }); return; }
+  if (k === 'Tab') { e.preventDefault(); if (!S.sel) return; const ok = curTargets.filter(t => t.ok); if (!ok.length) return; focusIdx = (focusIdx + (e.shiftKey ? -1 : 1) + ok.length) % ok.length; const t = ok[focusIdx]; hotDrop = null; applyTargets(); setCalc(t.long); setCoach(t.long + ' <b>Enter — сделать.</b>'); ev('key', 'Tab ' + t.drop);
+    const from = S.sel.kind === 'ship' ? S.sel.id : (t.act.t === 'volley' ? t.act.sh : null); if (from && t.drop.startsWith('ship:')) { liveArrow = { from: centerOf(tileEl(from)), to: centerOf(tileEl(t.drop.slice(5))), cls: 'mine' }; renderArrows(); } return; }
+  if (k === 'Enter') { if (!S.sel) return; const ok = curTargets.filter(t => t.ok); const t = ok[focusIdx]; if (t) { ev('key', 'Enter ' + t.drop); const sel = S.sel; S.sel = null; perform(t, sel); render(); } e.preventDefault(); return; }
+  if (k === 'Space') { e.preventDefault(); ev('key', 'Space'); if (!el('endBtn').disabled) el('endBtn').click(); return; }
+});
+
+// ---------- peek (long press) ----------
+function showPeek(node) {
+  const p = el('peek'); let h = '';
+  if (node.dataset.card) { const c = CARDS[node.dataset.card]; h = '<div class="ty">' + c.type + ' · Порох ' + c.cost + '</div><h3>' + c.name + '</h3><div class="big">' + c.big + '</div><p>' + c.text + '</p>'; }
+  else if (node.dataset.ship) { const s = S.ships[node.dataset.ship]; const L = LEG[s.id]; h = '<div class="ty">КОРАБЛЬ</div><h3>' + s.full + '</h3><p>Корпус ' + s.hull + '/' + s.start.hull + ' · Пушки ' + s.guns + ' · Паруса ' + s.sails + ' · Команда ' + s.crew + '</p>' + s.abil.map(a => '<p>' + a + '</p>').join('') + '<p><b>Легенда «' + L.name + '»</b>: ' + L.text + '</p>'; }
+  else if (node.dataset.peek === 'sea') h = '<div class="ty">КАРТА МОРЯ · ' + SEA.when.toUpperCase() + '</div><h3>' + SEA.name + '</h3><div class="big">' + SEA.big + '</div><p>' + SEA.text + '</p>';
+  else if (node.dataset.peek === 'plans') h = '<div class="ty">ПЛАНЫ «ЖЕМЧУЖИНЫ» · ' + S.plans.length + ' из 2</div>' + S.plans.map(p => '<p><b>' + CARDS[p.id].name + '</b> — ' + (p.committed ? 'лежит рубашкой' : 'положен в этот ход, ляжет в конце хода') + '</p>').join('') + '<p>Реакцию из Плана можно вскрыть сверх Парусов.</p>';
+  else if (node.dataset.legend) { showLegend(node.dataset.legend); return; }
+  ev('peek', node.dataset.card || node.dataset.ship || node.dataset.peek || '');
+  p.innerHTML = h; p.style.display = 'block';
+}
+function hidePeek() { el('peek').style.display = 'none'; }
+function showLegend(id) {
+  const L = LEG[id], s = S.ships[id], mine = isMine(id); ev('legend', id);
+  const p = el('peek'); p.innerHTML = '<div class="ty">ЛЕГЕНДА ' + nm(id).toUpperCase() + ' · ' + L.type + ' · Порох ' + L.cost + '</div><h3>' + L.name + '</h3><div class="big">' + L.big + '</div><p>' + L.text + '</p>' +
+    (mine ? '<div class="why">Сыграть сейчас нельзя: ' + (L.when || 'не сейчас') + '. Когда станет можно, здесь будет кнопка «Сыграть Легенду» и вопрос «Точно?» — раз за игру.</div>' : '') + '<div class="act"><button class="no" type="button" data-k="nav" id="peekClose">Понятно</button></div>';
+  p.style.display = 'block'; el('peekClose').onclick = hidePeek;
+}
+
+// ---------- actions ----------
+let undoStack = [];
+function snap() { if (LOCAL) undoStack.push(JSON.stringify({ hold: S.hold, cols: S.cols, ships: S.ships, hands: S.hands, plans: S.plans, sold: S.sold, passed: S.passed, regroupDone: S.regroupDone, maneuverDone: S.maneuverDone })); }
+function removeCard(owner, id) { const h = handOf(owner); const i = h.indexOf(id); if (i >= 0) h.splice(i, 1); el('hand')._h = ''; }
+async function perform(t, sel) {
+  const a = t.act; S.sel = null; hotDrop = null; focusIdx = -1;
+  el('tip').style.display = 'none'; setCalc('');
+  ev('act', a.t + (a.card ? ' ' + a.card : '') + (a.tg ? ' → ' + a.tg : ''));
+  if (a.t === 'volley') { undoStack = []; return volley(a.sh, a.tg, a.card); }
+  if (a.t === 'charge') { setSel({ kind: 'ship', id: a.sh, charge: a.card }); return; }
+  if (a.t === 'legend2') { return confirmBox('Сыграть Легенду команды?', 'Раз за игру. Сыграет ' + nm(a.sh) + ': в этот ход на её выстрелы нельзя ответить. Заряды обнулятся.', () => { S.legend2 = 0; S.legend2Used = true; S.status[a.sh] = 'Легенда: на Залпы нельзя ответить'; addLog('Пираты: Легенда команды — ' + nm(a.sh) + '.'); ev('done', 'legend2'); render(); }); }
+  snap();
+  const o = a.sh;
+  if (a.t === 'sell') { removeCard(o, a.card); S.hold.p = Math.min(8, S.hold.p + 1); S.sold[o] = true; addLog(nm(o) + ' продала «' + CARDS[a.card].name + '»: Трюм +1 (' + S.hold.p + ').'); float(document.querySelector('[data-drop="hold:p"]'), '+1'); }
+  if (a.t === 'pass') { removeCard(o, a.card); S.passed[o] = true; S.ships[allyOf(o)].hand++; addLog(nm(o) + ' передала карту ' + nm(allyOf(o)) + '.'); S.status[allyOf(o)] = 'получила карту от вас'; }
+  if (a.t === 'plan') { removeCard('pearl', a.card); S.plans.push({ id: a.card, committed: false }); addLog('«Жемчужина» положила карту в План.'); }
+  if (a.t === 'repair') { removeCard(o, a.card); const s = S.ships[o]; const to = Math.min(s.start.hull, s.hull + 2); float(tileEl(o), '+' + (to - s.hull)); s.hull = to; s.played++; addLog(nm(o) + ': Плотник, Корпус ' + to + '.'); }
+  if (a.t === 'rob') { removeCard(o, a.card); S.hold.c--; S.hold.p = Math.min(8, S.hold.p + 1); S.ships[o].played++; addLog(nm(o) + ': Ограбление банка — 1 Порох из Трюма Компании.'); float(document.querySelector('[data-drop="hold:c"]'), '−1'); float(document.querySelector('[data-drop="hold:p"]'), '+1'); }
+  if (a.t === 'order') { removeCard(o, a.card); S.hold.p = Math.min(8, S.hold.p + 2); S.ships[o].played++; addLog(nm(o) + ': «' + CARDS[a.card].name + '», +2 Пороха.'); }
+  if (a.t === 'regroup' || a.t === 'maneuver' || a.t === 'move') {
+    const x = colOf('pearl'); S.cols.pearl = S.cols.revenge; S.cols.revenge = x;
+    if (a.t === 'maneuver') S.maneuverDone = true; else S.regroupDone = true;
+    const vs = ENEMIES.find(e => colOf(e) === colOf(a.sh));
+    addLog((a.t === 'maneuver' ? 'Манёвр' : a.t === 'move' ? 'Перестроение на пустое место' : 'Перестроение') + ': ' + nm(a.sh) + ' теперь напротив ' + nm(vs) + ' (бесплатно).');
+    if (!TWO && !SUNK) S.status.revenge = 'видит: вы поменялись местами';
+    setTimeout(() => { setCoach(nm(a.sh) + ' теперь напротив ' + nm(vs) + '.' + (LOCAL ? ' Передумали — ↶.' : ''), 'flash'); S.coachHold = true; setTimeout(() => { S.coachHold = false; refreshCoach(); }, ms(2600)); }, 10);
+  }
+  ev('done', a.t); render(); refreshCoach();
+  if (a.t === 'sell' && !S.ships[ME].salvo) {}
+}
+async function volley(sh, tg, card) {
+  const v = volleyCalc(sh, tg, card); if (!v.ok) return;
+  const a = S.ships[sh], t = S.ships[tg];
+  S.hold.p -= 1 + (card ? CARDS[card].cost : 0); a.salvo = true;
+  if (card) { removeCard(sh, card); a.played++; }
+  if (!S.firstTarget) { S.firstTarget = tg; S.firstShooter = sh; }
+  if (v.joint) S.jointUsed = true;
+  S.busy = true; S.aim[sh] = tg; S.status[ME] = 'Залп по ' + nm(tg) + ' объявлен';
+  addLog(nm(sh) + ': Залп' + (card ? ' + «' + CARDS[card].name + '»' : '') + ' по ' + nm(tg) + '.');
+  render(); setCoach('Залп объявлен: ' + v.parts.join(' ') + ' = −' + v.dmg + '. <b>Ждём ответа Компании…</b>');
+  await wait(1300);
+  delete S.aim[sh]; S.busy = false;
+  const key = v.track === 'Корпус' ? 'hull' : v.track === 'Паруса' ? 'sails' : 'crew';
+  const from = t[key]; t[key] = Math.max(0, from - v.dmg);
+  float(tileEl(tg), '−' + v.dmg + (v.joint ? ' · вместе +1' : ''));
+  S.status[ME] = 'Залп: ' + nm(tg) + ' −' + v.dmg + (v.joint ? ' (вместе +1 получен)' : '');
+  addLog('Компания не ответила. ' + v.parts.join(' ') + ' = ' + v.dmg + ' по ' + v.track + '. ' + t.name + ': ' + from + ' → ' + t[key] + '.');
+  ev('done', 'volley ' + tg + ' -' + v.dmg + (v.joint ? ' joint' : ''));
+  render(); setCoach(nm(tg) + ' −' + v.dmg + ' ' + v.track + (v.joint ? ' — <b>совместный залп +1 получен</b>' : '') + '. ' + (S.regroupDone ? '' : 'Дальше можно Перестроение, продать карту или «Ход окончен».'), 'flash');
+  S.coachHold = true; setTimeout(() => { S.coachHold = false; refreshCoach(); }, ms(3200));
+  if (sh === ME && !TWO && !SUNK) setTimeout(() => { if (!S.ready.ally) { S.ready.ally = true; S.status.revenge = 'нажала «Ход окончен»'; render(); } }, ms(5000));
+  if (!S.regroupDone) setTimeout(() => ghostDemo(tileEl(ME), tileEl(allyOf(ME)), 'Перестроение: <b>тяните свой корабль на союзника</b> — поменяетесь местами (бесплатно). Уйдёте из-под удара «Индевора».', 'regroup'), ms(3400));
+}
+
+// ---------- end of turn: one button, 3 s to cancel ----------
+el('endBtn').addEventListener('click', () => {
+  stopGhost();
+  if (S.endPlate) { clearTimeout(S.endPlate.t); S.endPlate = null; ev('end-cancel'); addLog('«Ход окончен» отменён.'); render(); refreshCoach(); return; }
+  if (S.phase === 'react' && S.incoming && !S.incoming.answered) { ev('react-skip'); answer(false); return; }
+  if (S.phase !== 'actions' || S.busy) return;
+  cancelAll();
+  const warn = !S.ships[ME].salvo && S.hold.p > 0 ? 'Залп не дан' : '';
+  ev('end-press', warn);
+  S.endPlate = { until: performance.now() + ms(3000), warn, t: setTimeout(endTurnNow, ms(3000)) };
+  setCoach(warn ? '<b>Залп не дан, в Трюме ' + S.hold.p + ' Пороха.</b> Ход закончится через 3 с — «Отменить», если передумали.' : 'Ход закончится через 3 с. Передумали — «Отменить».', 'warn');
+  render();
+});
+function endTurnNow() {
+  S.endPlate = null; S.ready.me = true; ev('end-final');
+  S.plans.forEach(p => p.committed = true); undoStack = [];
+  addLog('«Жемчужина»: ход окончен.' + (S.plans.some(p => !p.committed) ? '' : ''));
+  if (TWO || SUNK || S.ready.ally) { enemyTurn(); return; }
+  S.phase = 'endwait'; render(); refreshCoach();
+  setTimeout(() => { S.ready.ally = true; S.status.revenge = 'нажала «Ход окончен»'; enemyTurn(); }, ms(1600));
+}
+el('undoBtn').addEventListener('click', () => { const s = undoStack.pop(); if (!s) return; Object.assign(S, JSON.parse(s)); ev('undo'); addLog('↶ Отменено последнее действие.'); el('hand')._h = ''; render(); refreshCoach(); });
+
+// ---------- ally (second player online; here a script) ----------
+async function allyScript() {
+  if (TWO || SUNK) return;
+  const live = S.live = { revenge: true };
+  S.status.revenge = 'смотрит карты'; render(); await wait(900);
+  S.status.revenge = 'целится в «Индевор»'; S.aim.revenge = 'endeavour'; render(); await wait(1300);
+  delete S.aim.revenge; const R = S.ships.revenge, E = S.ships.endeavour;
+  S.hold.p -= 1; R.salvo = true; S.firstTarget = 'endeavour'; S.firstShooter = 'revenge';
+  E.hull -= 3; float(tileEl('endeavour'), '−3');
+  addLog('«Месть»: Залп по «Индевору». Пушки 3 = 3 по Корпусу. Индевор: 9 → 6.');
+  S.status.revenge = 'Залп по «Индевору» −3'; render(); await wait(1200);
+  S.hold.p -= 1; const x = S.cols.dutch; S.cols.dutch = S.cols.endeavour; S.cols.endeavour = x;
+  addLog('«Месть»: Меч Тритона (1 Порох) — «Индевор» и «Голландец» поменялись местами. «Индевор» напротив «Жемчужины».');
+  S.status.revenge = 'Меч Тритона: враги поменялись'; render(); await wait(1100);
+  live.revenge = false; S.status.revenge = 'бьёт «Индевор» · туда же +1'; render(); refreshCoach();
+  ghostDemo(tileEl(ME), tileEl('endeavour'), '<b>Залп: тяните свой корабль к врагу.</b> С Зарядом — тяните карту прямо на врага. «Месть» уже бьёт «Индевор» — туда же +1.', 'volley');
+}
+
+// ---------- enemy turn and the answer ----------
+let answerRes = null;
+async function enemyTurn() {
+  S.phase = 'enemy'; S.sel = null; render(); banner('Ход Компании'); refreshCoach(); ev('phase', 'enemy');
+  for (const s of ['pearl', 'revenge']) { S.ships[s].salvo = false; }
+  S.status.revenge = SUNK ? S.status.revenge : ''; S.status.pearl = '';
+  await wait(1400);
+  S.hold.c = Math.min(8, S.hold.c + 3); const D = S.ships.dutch; D.hull -= D.fires; float(tileEl('dutch'), '−' + D.fires + ' Пожар');
+  addLog('Компания: +3 Пороха (' + S.hold.c + '). Пожар: «Голландец» −1 Корпус (' + D.hull + ').'); render(); await wait(1300);
+  if (colOf('endeavour') !== colOf('pearl')) {
+    S.hold.c -= 1; const x = S.cols.dutch; S.cols.dutch = S.cols.endeavour; S.cols.endeavour = x; S.status.endeavour = 'Перестроение';
+    addLog('Компания: Перестроение (1 Порох). «Индевор» напротив «Жемчужины».'); render(); await wait(1300);
+  }
+  S.status.endeavour = 'целится в «Жемчужину»'; S.aim.endeavour = 'pearl'; render(); await wait(1200);
+  delete S.aim.endeavour; S.hold.c -= 1; S.ships.endeavour.salvo = true; S.status.endeavour = 'Залп по «Жемчужине»';
+  S.incoming = { from: 'endeavour', to: 'pearl', dmg: 3 }; S.phase = 'react';
+  if (!TWO && !SUNK) { S.status.revenge = 'думает, ответить ли…'; S.live = { revenge: true }; }
+  addLog('«Индевор» объявил Залп по «Жемчужине»: Пушки 3 = 3 по Корпусу.'); ev('phase', 'react');
+  el('hand')._h = ''; render(); refreshCoach(); banner('Враг стреляет — ответить?');
+  setTimeout(() => { if (S.phase === 'react' && !S.incoming.answered) ghostDemo(document.querySelector('.plans'), el('inc'), '<b>Ответить: тяните поднятый План на стрелку.</b> Или «Не отвечать».', 'react'); }, ms(1500));
+  setTimeout(() => { if (!TWO && !SUNK) { S.status.revenge = 'не отвечает'; S.live = {}; render(); } }, ms(2600));
+  const cancelled = await new Promise(r => answerRes = r);
+  await wait(900);
+  S.incoming.done = true;
+  const P = S.ships.pearl;
+  if (cancelled) { addLog('«Жемчужина» вскрыла План «Чёрные паруса в ночи»: Залп «Индевора» отменён.'); }
+  else { const from = P.hull; P.hull = Math.max(0, P.hull - 3); float(tileEl('pearl'), '−3'); addLog('Пираты не ответили. «Жемчужина»: ' + from + ' → ' + P.hull + '.'); }
+  render(); await wait(1300);
+  const other = ENEMIES.find(e => e !== 'endeavour'); const vs = ['pearl', 'revenge'].find(s => colOf(s) === colOf(other));
+  if (!S.ships[vs].sunk) { S.aim[other] = vs; render(); await wait(1000); delete S.aim[other]; const V = S.ships[vs]; const f = V.hull; V.hull -= 2; float(tileEl(vs), '−2');
+    addLog('«Голландец»: Залп по ' + nm(vs) + ' (' + (vs === 'pearl' ? 'вы не ответили: Реакций нет' : '«Месть» не ответила') + '). ' + f + ' → ' + V.hull + '.'); S.status.dutch = 'Залп по ' + nm(vs) + ' −2'; render(); await wait(1300); }
+  S.done = true; S.phase = 'done'; ev('phase', 'done'); addLog('Компания: ход окончен. Раунд III.'); render(); refreshCoach(); banner('Раунд III');
+}
+function answer(play) {
+  if (!S.incoming || S.incoming.answered) return;
+  S.incoming.answered = true; S.incoming.cancelled = play; S.sel = null;
+  if (play) { S.plans.shift(); S.reactUsed++; float(el('inc'), 'Залп отменён'); ev('done', 'react'); }
+  el('hand')._h = ''; render();
+  setCoach(play ? '<b>Залп «Индевора» отменён</b> Планом «Чёрные паруса в ночи».' : 'Вы не ответили: −3 Корпус «Жемчужине».', 'flash'); S.coachHold = true; setTimeout(() => { S.coachHold = false; refreshCoach(); }, ms(2600));
+  answerRes && answerRes(play);
+}
+// react action
+const _perform = perform;
+perform = async function (t, sel) { if (t.act && t.act.t === 'react') { ev('act', 'react'); answer(true); return; } return _perform(t, sel); };
+
+// ---------- menu, modal, sheet ----------
+function confirmBox(title, text, yes) {
+  const m = el('modal'); el('modalBox').innerHTML = '<h3>' + title + '</h3><p>' + text + '</p><div class="act"><button type="button" data-k="button" id="mNo">Нет</button><button type="button" class="yes" data-k="button" id="mYes">Да</button></div>';
+  m.classList.add('on'); el('mNo').onclick = closeModal; el('mYes').onclick = () => { closeModal(); yes(); }; ev('confirm', title);
+}
+function closeModal() { el('modal').classList.remove('on'); }
+function openMenu() {
+  const m = el('modal'); ev('menu');
+  el('modalBox').innerHTML = '<h3>Меню</h3><p>Подсказки: включены (первая партия).<br>Скорость показа, звук — здесь же.</p><div class="act" style="flex-direction:column"><button type="button" data-k="nav" id="mMemo">Памятка</button><button type="button" data-k="button" id="mGive">Сдаться…</button><button type="button" class="yes" data-k="nav" id="mBack">Назад</button></div>';
+  m.classList.add('on'); el('mBack').onclick = closeModal; el('mMemo').onclick = () => { closeModal(); openSheet('memo'); };
+  el('mGive').onclick = () => confirmBox('Сдаться?', 'Партия закончится победой Компании. Это нельзя отменить.', () => { addLog('Пираты сдались (показ: ничего не происходит).'); });
+}
+let sheetTab = 'log';
+function openSheet(tab) {
+  sheetTab = tab || sheetTab; const s = el('sheet'); s.classList.add('on'); ev('sheet', sheetTab);
+  el('sheetTabs').innerHTML = '<span data-st="log" class="' + (sheetTab === 'log' ? 'on' : '') + '">Журнал</span><span data-st="memo" class="' + (sheetTab === 'memo' ? 'on' : '') + '">Памятка</span>';
+  el('sheetBody').innerHTML = sheetTab === 'log' ? '<div class="log">' + S.log.slice().reverse().map(t => '<p>' + t + '</p>').join('') + '</div>' : '<div class="memo">' + MEMO + '</div>';
+  el('sheetTabs').querySelectorAll('[data-st]').forEach(n => n.onclick = () => openSheet(n.dataset.st));
+}
+el('logBtn').onclick = () => openSheet('log');
+el('grip').onclick = () => el('sheet').classList.remove('on');
+{ let y0 = null; el('sheet').addEventListener('pointerdown', e => { if (e.target.closest('.grip,.tabs')) y0 = e.clientY; }); el('sheet').addEventListener('pointerup', e => { if (y0 != null && e.clientY - y0 > 40) el('sheet').classList.remove('on'); y0 = null; }); }
+
+// ---------- pointer overlay for videos ----------
+if (SHOW) {
+  const p = el('ptr'); p.className = SHOW; p.style.display = 'block';
+  if (SHOW === 'cursor') p.innerHTML = '<svg viewBox="0 0 24 24" width="24" height="24"><path d="M3 2l15 9-6.5 1.5L15 20l-3 1.5-3.5-7.5L3 18z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>';
+  addEventListener('pointermove', e => { p.style.left = e.clientX + 'px'; p.style.top = e.clientY + 'px'; }, true);
+  addEventListener('pointerdown', e => { p.style.left = e.clientX + 'px'; p.style.top = e.clientY + 'px'; p.classList.add('down'); }, true);
+  addEventListener('pointerup', () => p.classList.remove('down'), true);
+}
+
+// ---------- start ----------
+async function intro() {
+  S.phase = 'sea'; render(); refreshCoach(); ev('phase', 'sea');
+  const big = el('seaBig'); big.innerHTML = '<div class="ty">РАУНД II · КАРТА МОРЯ · ' + SEA.when.toUpperCase() + '</div><h2>' + SEA.name + '</h2><div class="big">' + SEA.big + '</div><p>' + SEA.text + '</p>';
+  big.classList.add('on'); setCoach('Раунд II. Карта моря открылась сама: <b>«Туман» — Залпы только напротив.</b>');
+  await wait(2000); big.classList.add('go'); await wait(500); big.classList.remove('on', 'go');
+  addLog('Раунд II: карта моря «Туман» — весь раунд Залпы по диагонали невозможны.');
+  S.phase = 'powder'; S.stepPulse = true; render();
+  const h = document.querySelector('[data-drop="hold:p"]').getBoundingClientRect();
+  for (let i = 0; i < 3; i++) { const c = document.createElement('div'); c.className = 'coin'; c.style.left = (innerWidth / 2 - 9) + 'px'; c.style.top = '40%'; document.body.appendChild(c);
+    setTimeout(() => { c.style.transform = 'translate(' + (h.left + 30 + i * 9 - innerWidth / 2) + 'px,' + (h.top + 8 - innerHeight * .4) + 'px)'; }, 30 + i * 120); setTimeout(() => c.remove(), 1100 + i * 120); }
+  await wait(900); S.hold.p += 3; addLog('Пираты: +3 Пороха (Трюм ' + S.hold.p + ').'); if (R2) { S.legend2 = Math.min(5, S.legend2 + 1); addLog('Легенда команды: +1 заряд (' + S.legend2 + ').'); }
+  render(); setCoach('<b>Порох +3 → Трюм ' + S.hold.p + '.</b> Порох — общие деньги команды: Залп стоит 1, карта с монетой — сколько на ней.');
+  await wait(1700);
+  S.phase = 'draw'; render(); await wait(500);
+  S.phase = 'actions'; render(); refreshCoach(); ev('phase', 'actions'); banner('Ваш ход · Действия');
+  setTimeout(() => { S.stepPulse = false; }, 2000);
+  allyScript();
+}
+if (PC) { app.classList.add('pc'); el('right').prepend(el('coach')); el('right').appendChild(el('bar')); el('sideMemo').innerHTML = '<div class="memo">' + MEMO + '</div>'; }
+if (TWO) app.classList.add('two');
+setCalc(''); setCardInfo(null); renderLog();
+if (TWO) { S.status = {}; }
+addEventListener('resize', () => renderArrows());
+(async () => {
+  if (AT === 'actions' || AT === 'enemy') {
+    S.hold.p = 5; S.phase = 'actions';
+    if (!TWO && !SUNK) { S.hold.p = 3; S.ships.revenge.salvo = true; S.firstTarget = 'endeavour'; S.firstShooter = 'revenge'; S.ships.endeavour.hull = 6; S.cols.dutch = 1; S.cols.endeavour = 0; S.status.revenge = 'бьёт «Индевор» · туда же +1'; }
+    if (R2) S.legend2 = 3;
+    S.seen.volley = true;
+    render(); refreshCoach();
+    if (AT === 'enemy') { S.seen.regroup = true; S.ships.pearl.salvo = true; S.ships.endeavour.hull = 2; S.jointUsed = true; removeCard('pearl', 'yadra'); S.ready.ally = true; S.status.revenge = 'нажала «Ход окончен»'; render(); enemyTurn(); }
+    return;
+  }
+  await intro();
+})();
+</script>
+</body></html>
