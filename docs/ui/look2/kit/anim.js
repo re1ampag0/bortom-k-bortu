@@ -66,8 +66,8 @@
     s.querySelectorAll('.hull-track i').forEach((c, i) => c.classList.toggle('on', i < v));
   }
   // a damage plate centred over a point (CSS: translate -50%); b = a box → over its top middle
-  function pill(txt, b, at, cls = '', y) {
-    const p = html('fx-pill ' + cls, txt, b.cx, y == null ? b.y - 8 : y); layer.appendChild(p); p.dataset.fxTouched = 1;
+  function pill(txt, b, at, cls = '', y, icon) {
+    const p = html('fx-pill ' + cls, (icon ? window.LOOKKIT.ic(icon) : '') + txt, b.cx, y == null ? b.y - 8 : y); layer.appendChild(p); p.dataset.fxTouched = 1;
     anim(p, [{ opacity: 0, transform: 'translateY(8px) scale(.6)' }, { opacity: 1, transform: 'translateY(-6px) scale(1.12)', offset: .25 }, { opacity: 1, transform: 'translateY(-10px) scale(1)', offset: .8 }, { opacity: 0, transform: 'translateY(-22px) scale(1)' }], 1700, at);
   }
   function shake(el, at, k = 6) { el.dataset.fxTouched = 1; anim(el, [0, -k, k * .8, -k * .6, k * .4, -k * .2, 0].map(x => ({ transform: `translateX(${x}px)` })), 420, at, 'linear'); }
@@ -126,7 +126,7 @@
     });
     const hitAll = 260 + 2 * 90 + 680;
     shake(ship('endeavour').querySelector('.ship-stage'), hitAll - 160, 7);
-    pill('−3 Корпус', to, hitAll - 80, 'fx-pill--hit', to.y + to.h * .12);
+    pill('−3 Корпус', to, hitAll - 80, 'fx-pill--hit', to.y + to.h * .12, 'hull');
     rollHull('endeavour', 10, 7, hitAll);
     return hitAll + 2400;
   }
@@ -144,7 +144,7 @@
       smoke(x, y - 20 * K, 4, at + 300, true, 50 * K, 36);
       for (let e = 0; e < 4; e++) { const em = st(S.ember, 5 * K, 5 * K, x, y); layer.appendChild(em); anim(em, [{ opacity: 1, transform: 'translate(0,0)' }, { opacity: 0, transform: `translate(${R((Math.random() - .3) * 40)}px,${R(-50 - Math.random() * 40)}px)` }], 1100, at + 400 + e * 420, 'ease-out'); }
     });
-    pill('Пожар −1', b, 500, 'fx-pill--fire', b.y + b.h * .12); rollHull('dutch', 8, 7, 700);
+    pill('−1 Корпус', b, 500, 'fx-pill--fire', b.y + b.h * .12, 'fire'); rollHull('dutch', 8, 7, 700);
     const t0 = 2200;
     pill('Тонет', b, t0, 'fx-pill--hit', b.y + b.h * .12); rollHull('dutch', 7, 0, t0 + 300, 110);
     later(t0 + 2500, () => { // the state after: the plate goes out and is stamped «На дне»
@@ -182,12 +182,16 @@
     // the Armada: a line of small Company ships crosses the horizon, balls rain on both Pirate ships
     const t1 = 3200, src = window.LOOKKIT.shipSrc('endeavour', false);
     const eb = box(ship('endeavour').querySelector('.ship-stage')), mb = box(ship('pearl').querySelector('.ship-stage')), lane = (eb.y + eb.h + mb.y) / 2;
-    const w = 92 * K, gap = w * .82, bandH = w * .78;
-    const band = html('fx-band', S.band || '', 0, lane - bandH * .38); band.style.cssText += `;width:${R(W)}px;height:${R(bandH)}px`; layer.appendChild(band);
+    // the Armada: three Company ships, the near one bigger, rocking, cross a band of water; the sea card steps back meanwhile
+    const w = 92 * K, bandH = w * .95, seaC = root.querySelector('.sea');
+    if (seaC) { seaC.dataset.fxTouched = 1; anim(seaC, [{ opacity: 1 }, { opacity: .14, offset: .1 }, { opacity: .14, offset: .9 }, { opacity: 1 }], 3600, t1 - 300, 'ease-in-out'); }
+    const band = html('fx-band', S.band || '', 0, lane - bandH * .45); band.style.cssText += `;width:${R(W)}px;height:${R(bandH)}px`; layer.appendChild(band);
     anim(band, [{ opacity: 0, transform: 'scaleY(.2)' }, { opacity: 1, transform: 'scaleY(1)', offset: .12 }, { opacity: 1, transform: 'scaleY(1)', offset: .88 }, { opacity: 0, transform: 'scaleY(.6)' }], 3300, t1 - 300, 'ease-out');
-    const travel = W + w + 4 * gap + 20;
-    for (let i = 0; i < 5; i++) { const im = document.createElement('img'); im.src = src; im.className = 'fx-st fx-armada'; im.style.cssText = `left:${R(-w - i * gap)}px;top:${R(lane - w * .42 + (i % 2 ? -6 : 6) * K)}px;width:${R(w)}px`; layer.appendChild(im);
-      anim(im, [{ transform: 'translateX(0)' }, { transform: `translateX(${R(travel)}px)` }], 3000, t1, 'linear'); }
+    [[.7, -.18, 0], [.92, .02, 260], [1.25, .24, 520]].forEach(([k, dy, at], i) => { // far → near
+      const ww = w * k, im = document.createElement('img'); im.src = src; im.className = 'fx-st fx-armada';
+      im.style.cssText = `left:${R(-ww)}px;top:${R(lane + dy * bandH - ww * .62)}px;width:${R(ww)}px;z-index:${i + 1}`; layer.appendChild(im);
+      const travel = W + ww + 10, kf = Array.from({ length: 9 }, (_, j) => { const t = j / 8; return { transform: `translate(${R(travel * t)}px,${R(Math.sin(t * Math.PI * 3 + i) * 2.5 * k)}px) rotate(${R(Math.sin(t * Math.PI * 3 + i + .8) * 1.6)}deg)` }; });
+      anim(im, kf, 3300, t1 + at, 'linear'); });
     ships.forEach(({ k, b, h }, si) => {
       for (let j = 0; j < 3; j++) { const at = t1 + 500 + si * 200 + j * 160, x = b.cx + (j - 1) * b.w * .2, y = b.y + b.h * .7;
         const ball = st(S.ball, 13 * K, 13 * K, x - 40, y - 160); layer.appendChild(ball);
@@ -197,8 +201,8 @@
         smoke(x, y - 6, 1, at + 480, true, 40 * K, 18); }
       const hit = t1 + 500 + si * 200 + 2 * 160 + 420;
       shake(ship(k).querySelector('.ship-stage'), hit - 200, 6);
-      pill('−2 Корпус', b, hit - 100, 'fx-pill--hit', b.y + b.h * .1);
-      const sails = box(ship(k).querySelector('.st--sails')); pill('−1 Паруса', sails, hit + 260, 'fx-pill--sails');
+      pill('−2 Корпус', b, hit - 100, 'fx-pill--hit', b.y - 14, 'hull');
+      pill('−1 Паруса', b, hit + 260, 'fx-pill--hit', b.y + 40, 'sails'); // stacked under the Hull plate, the same red
       const s0 = window.LOOKKIT.SHIPS[k]; rollHull(k, s0.hull, s0.hull - 2, hit);
       later(hit + 360, () => { const n = ship(k).querySelector('.st--sails b'); n.textContent = s0.sails - 1; n.dataset.fxTouched = 1; anim(n, [{ transform: 'scale(1.5)' }, { transform: 'scale(1)' }], 300, 0); });
     });

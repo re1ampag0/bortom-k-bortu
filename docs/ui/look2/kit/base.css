@@ -367,13 +367,17 @@ h1, h2, p, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: none; }
 /* the cost of an action: a tag on the corner of the button (phone), «1 Порох» in a row (PC) */
 .btn .cost { display: inline-flex; align-items: center; gap: 2px; }
 .btn .cost .ic { width: 14px; height: 14px; }
-.btn .cost span { margin-left: 2px; }
+.btn .cost span { display: none; }
+.fx-pill .ic { width: .9em; height: .9em; margin-right: 4px; vertical-align: -.1em; }
 .sea-deck-s { display: none; }
 @media (max-width: 700px) {
   .actions .btn { position: relative; overflow: visible; }
-  .actions .btn .cost { display: inline-flex; position: absolute; top: -7px; right: -5px; padding: 1px 4px 1px 2px; border-radius: 9px; font-size: 11px; line-height: 1; background: #20170a; color: #fff; box-shadow: 0 0 0 1.5px currentColor; }
+  .actions .btn { min-height: 52px; }
+  .actions .btn .cost { display: inline-flex; margin-top: 1px; font-size: 10px; line-height: 1; opacity: .9; }
   .actions .btn .cost span { display: none; }
-  .actions .btn .cost .ic { width: 12px; height: 12px; }
+  .actions .btn .cost .ic { width: 11px; height: 11px; }
+  .ro-card .card-big { display: -webkit-box !important; -webkit-line-clamp: 1; font-size: 9px; }
+  .ro-card .card-name { -webkit-line-clamp: 2; font-size: 11px; }
   .hull-max { font-size: 10px; }
   /* hand cards on a phone: type, the name in two lines without hyphens, the essence in two lines; the full text is on the big card */
   .card-name { hyphens: manual; -webkit-hyphens: manual; overflow-wrap: normal; word-break: normal; -webkit-line-clamp: 2; }

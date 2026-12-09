@@ -31,3 +31,16 @@
     after(root) { root.querySelectorAll('.ship-img, .menu-ship, .win-ship').forEach(i => { const r = i.cloneNode(); r.className = i.className.replace(/(ship-img|menu-ship|win-ship)/, '$1 refl'); r.alt = ''; i.after(r); }); }
   };
 })();
+// the animation skin of «Порох и закат»: the reference fire and splinters as they are; powder smoke blue-grey and lit
+// from the west; every shot and hit throws a warm light on its neighbours; the Legend is a title card under sun rays.
+(function () {
+  const R = n => Math.round(n * 10) / 10;
+  window.LOOK.anim = {
+    glow: '<defs><radialGradient id="cnGl"><stop offset="0" stop-color="#ffd9a0" stop-opacity=".55"/><stop offset=".35" stop-color="#ffa860" stop-opacity=".22"/><stop offset="1" stop-color="#ff7a3a" stop-opacity="0"/></radialGradient></defs><circle r="50" fill="url(#cnGl)"/>',
+    smoke: '<defs><radialGradient id="cnSm" cx=".36" cy=".34" r=".64"><stop offset="0" stop-color="#fff1dc"/><stop offset=".45" stop-color="#c9c4c8" stop-opacity=".88"/><stop offset=".8" stop-color="#7c8494" stop-opacity=".45"/><stop offset="1" stop-color="#4c5466" stop-opacity="0"/></radialGradient></defs><circle r="48" fill="url(#cnSm)"/>',
+    smokeDark: '<defs><radialGradient id="cnSd" cx=".36" cy=".34" r=".64"><stop offset="0" stop-color="#a89890"/><stop offset=".5" stop-color="#4e4a52" stop-opacity=".85"/><stop offset="1" stop-color="#22222c" stop-opacity="0"/></radialGradient></defs><circle r="48" fill="url(#cnSd)"/>',
+    rays: Array.from({ length: 18 }, (_, i) => { const a = i * Math.PI / 9 + .1, w = i % 3 ? .05 : .09; return `<path d="M0 0L${R(Math.cos(a - w) * 50)} ${R(Math.sin(a - w) * 50)}L${R(Math.cos(a + w) * 50)} ${R(Math.sin(a + w) * 50)}Z" fill="#ffd9a0" opacity="${i % 3 ? .18 : .34}"/>`; }).join('') + '<circle r="10" fill="#fff6e0" opacity=".6"/>',
+    seal: '<defs><radialGradient id="cnSe" cx=".4" cy=".34"><stop offset="0" stop-color="#ffe9c0"/><stop offset=".5" stop-color="#f2b86a"/><stop offset="1" stop-color="#7a4418"/></radialGradient></defs><circle r="44" fill="#0b141b" stroke="url(#cnSe)" stroke-width="4"/><circle r="36" fill="none" stroke="#f2b86a" stroke-width="1" stroke-dasharray="2 3"/><path d="M-22 10L-16 -14L-6 0L0 -22L6 0L16 -14L22 10Z" fill="url(#cnSe)"/><path d="M-24 16H24" stroke="url(#cnSe)" stroke-width="4"/>',
+    band: '<svg viewBox="0 0 400 100" preserveAspectRatio="none" width="100%" height="100%"><defs><linearGradient id="cnBd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3550" stop-opacity="0"/><stop offset=".3" stop-color="#5b4c68" stop-opacity=".85"/><stop offset=".55" stop-color="#18303c" stop-opacity=".95"/><stop offset="1" stop-color="#0f222c" stop-opacity="0"/></linearGradient></defs><rect width="400" height="100" fill="url(#cnBd)"/><path d="M0 56H400" stroke="#ffd9a0" stroke-opacity=".55" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>'
+  };
+})();
