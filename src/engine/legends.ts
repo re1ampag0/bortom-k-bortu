@@ -14,6 +14,7 @@ import {
   type Ctx,
 } from './state';
 import { paidSteps } from './cards';
+import { legendRefusal } from './survival';
 import { payCardCost, requireSeat, useCardPlay } from './turn';
 
 export function playLegend(ctx: Ctx, seat: string, target?: string): void {
@@ -23,6 +24,8 @@ export function playLegend(ctx: Ctx, seat: string, target?: string): void {
   const code = `${seat}-Л`;
   const card = cardByCode(data, code);
   if (card.type !== 'ПРИКАЗ') throw new RuleError(`«${card.name}» играется, когда корабль должен утонуть`);
+  const early = legendRefusal(s);
+  if (early) throw new RuleError(early);
   const ops = card.fx.ops ?? [];
   const needsTarget = ops.some((op) => op[0] === 'bottle' || (op[0] === 'dmg' && op[1] === 'any'));
   const targets: string[] = [];

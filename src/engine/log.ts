@@ -239,6 +239,18 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       case 'pumped':
         push(`С ${name(e.ship)} откачали воду.`, 'action');
         break;
+      // The window «Живучесть» (bot games only).
+      case 'burning':
+        push(`${name(e.ship)} горит и тонет: последний бой до конца хода своей команды.`);
+        break;
+      case 'towed':
+        push(`${name(e.by)} берёт ${name(e.ship)} на буксир: корабль остаётся на плаву.`, 'action');
+        break;
+      case 'struck':
+        push(`${SIDE_NAME[e.side]} спускают флаг.`, 'end');
+        break;
+      case 'prize':
+        break;
       case 'covered':
         push(`${name(e.seat)} прикрывает союзника: Залп по ${name(e.target)} попадёт в него.`, 'action');
         break;

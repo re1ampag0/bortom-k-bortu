@@ -18,6 +18,7 @@ import {
 } from './state';
 import type { Side, Track } from './types';
 import { hullRoom, noteHullLost, noteSunk } from './rules2';
+import { survSink } from './survival';
 
 /**
  * Deals n damage to a track. Damage the track cannot take (it is at its minimum) goes to the Hull
@@ -77,6 +78,8 @@ export function sinkOrJack(ctx: Ctx, code: string): void {
 /** B3 «Пробоина» (bot games only): at Hull 0 the ship drifts instead of sinking; otherwise it sinks. */
 export function sinkOrDrift(ctx: Ctx, code: string): void {
   const ship = getShip(ctx.s, code);
+  // The window «Живучесть»: «Взять на буксир», «Последний бой» (bot games only).
+  if (ctx.s.redesign?.survival && survSink(ctx, code)) return;
   if (ctx.s.redesign?.breach && !ship.adrift && !ship.sunk) {
     ship.adrift = true;
     ship.tracks.hull = 0;
@@ -97,7 +100,7 @@ function canEscape(ctx: Ctx, code: string): boolean {
 /** Restores up to n on a track, never above the starting value (RULES.md 3.7, 11.3). Returns what was restored. */
 export function restore(ctx: Ctx, code: string, track: Track, n: number): number {
   const ship = getShip(ctx.s, code);
-  if (n <= 0 || ship.sunk) return 0;
+  if (n <= 0 || ship.sunk || ship.burning) return 0;
   const got = Math.min(n, startValue(ctx.data, code, track) - ship.tracks[track]);
   if (got <= 0) return 0;
   ship.tracks[track] += got;

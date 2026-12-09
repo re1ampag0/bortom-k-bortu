@@ -87,6 +87,8 @@ export interface PlayOptions {
   legends?: boolean;
   /** Rules of the redesign proposal (docs/ideas/redesign.md); off by default. */
   redesign?: Redesign;
+  /** The window «Живучесть» (scripts/sim-survival.ts): every applied action with its events. Changes nothing. */
+  onEvents?: (before: GameState, action: Action | null, events: GameEvent[], after: GameState) => void;
 }
 
 /** One game of two bot teams. Throws on anything but a refused bot move (RuleError). */
@@ -103,6 +105,7 @@ export function playGame(
   let state = created.state;
   // The first round starts inside createGame: the Pirates' first Hold is among its events.
   record(data, stats, state, null, created.events);
+  options.onEvents?.(state, null, created.events, state);
   onState?.(state);
   let actions = 0;
 
@@ -112,6 +115,7 @@ export function playGame(
     const r = applyAction(state, action, data);
     state = r.state;
     record(data, stats, before, action, r.events);
+    options.onEvents?.(before, action, r.events, state);
     onState?.(state);
   };
   /** Bots answer every pending decision. */
