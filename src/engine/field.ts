@@ -132,7 +132,7 @@ export function moveRefusal(ctx: Ctx, side: Side, code: string, to: number, pear
   if (pearlStep) {
     if (f.pearl !== 'extra' || !pearl) return 'Свой шаг есть только у «Жемчужины»';
     if (s.turn.bfPearl) return '«Жемчужина» уже сделала свой шаг';
-  } else if (movesLeft(s) <= 0) return 'Манёвр — один раз за ход';
+  } else if (movesLeft(s) + (seaKey(ctx) === 'wind' ? 1 : 0) <= 0) return 'Манёвр — один раз за ход («Попутный ветер» — два)';
   if (f.beforeVolley && (s.turn.firstTarget !== null || Object.values(s.turn.volleys).some((n) => n > 0))) return 'Манёвр — до первого Залпа команды';
   const far = Math.abs(to - ship.pos);
   const other = shipAt(s, side, to);

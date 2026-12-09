@@ -9,7 +9,7 @@ import { inReach, partner, rangeOf } from '../src/engine/field';
 import { playGame } from '../src/engine/sim/sim';
 import type { Action, GameState, Redesign } from '../src/engine/state';
 import type { FieldRules } from '../src/engine/field';
-import { brokenInvariants } from './helpers';
+import { brokenInvariants, setSea } from './helpers';
 
 const data = loadGameData(raw);
 
@@ -62,6 +62,16 @@ describe('Д «Поле в три колонки»', () => {
     expect(() => applyAction(r, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: 0 }, data)).toThrow(/один раз/);
     const v = { ...s, turn: { ...s.turn, firstTarget: 'И' } };
     expect(() => applyAction(v, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'Ж', to: 2 }, data)).toThrow(/до первого Залпа/);
+  });
+});
+
+describe('Д: «Попутный ветер» — два Манёвра', () => {
+  it('the second Manoeuvre is allowed only under «Попутный ветер»', () => {
+    const s = setSea(game(GRID), 'wind');
+    Object.assign(s.ships.Ж, { pos: 0 });
+    Object.assign(s.ships.М, { pos: 1 });
+    const r = act(act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: 2 }), { type: 'bfMove', side: 'ПИРАТЫ', ship: 'Ж', to: 1 });
+    expect([r.ships.Ж.pos, r.ships.М.pos]).toEqual([1, 2]);
   });
 });
 

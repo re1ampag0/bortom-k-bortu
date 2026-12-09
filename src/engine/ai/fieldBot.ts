@@ -122,7 +122,7 @@ export function fieldMoves(s: GameState, data: GameData, side: Side, enemy: Side
   if (!f || f.kind !== 'grid3' || sea(s) === 'calm') return [];
   if (mid && f.beforeVolley) return [];
   const used = s.turn.bfMoves ?? 0;
-  const teamLeft = used < (f.moves ?? 1);
+  const teamLeft = used < (f.moves ?? 1) + (sea(s) === 'wind' ? 1 : 0);
   const pearlLeft = f.pearl === 'extra' && !s.turn.bfPearl && alive(s, side).some((x) => hasAbility(data, x, ABILITY.fasterThanWind));
   if (!teamLeft && !pearlLeft) return [];
   const cols0 = colsOf(s);
