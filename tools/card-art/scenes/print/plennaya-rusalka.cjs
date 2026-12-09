@@ -80,7 +80,7 @@ function mermaid(u, L) {
   // ——— the far arm: from behind her back down to the hand flat on the stone beside her ———
   const fSh = [81, 71.4], fEl = [75.2, 86], fWr = [71.6, 100.2];
   const ft = dim(tone, .3);
-  const fh = H.hand3(u, { at: fWr, a: 182, s: 1.05, m: -1, roll: 62, pitch: 0, pose: 'open', spread: 3, flex: [[2, 2, 0], [2, 2, 0], [2, 2, 0], [2, 2, 0]], tone: ft, light: [.8, -.5], sw: .26 });
+  const fh = H.hand3(u, { ref: false, at: fWr, a: 182, s: 1.05, m: -1, roll: 62, pitch: 0, pose: 'open', spread: 3, flex: [[2, 2, 0], [2, 2, 0], [2, 2, 0], [2, 2, 0]], tone: ft, light: [.8, -.5], sw: .26 });
   o += `<ellipse cx="${f(fWr[0] - 4.6)}" cy="${f(fWr[1] + 1.6)}" rx="6.4" ry="1.2" fill="#0a0404" opacity=".5"/>`;
   o += fh.back;
   o += H.cloth(u, { spine: [fSh, lerp2(fSh, fEl, .5), fEl, lerp2(fEl, fWr, .5), fWr], w: [5, 4.4, 3.7, 3.1, 2.7], tone: ft, lit: -1, folds: false, rim: RIMC, rimSide: -1, rimOp: .45, capA: true });
