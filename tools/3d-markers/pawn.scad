@@ -12,13 +12,15 @@ corner = 1.4;    // corner radius
 chamfer = 0.5;   // top edge chamfer
 icon_scale = 1.0; // the icons are drawn to fit an 8.4 mm square
 magnet = false;  // true: a pocket underneath for a 6 x 2 mm round magnet (glue it in)
+part = "all";    // "all" | "icon": the icon alone — the second colour for a multicolour printer
 magnet_d = 6.3;
 magnet_h = 2.1;
 
 $fn = 40;
 module rsquare(s, r) { offset(r = r) square(s - 2 * r, center = true); }
 
-difference() {
+if (part == "icon") translate([0, 0, base_h - 0.01]) linear_extrude(icon_h + 0.01) scale(icon_scale) track_icon(kind);
+else difference() {
   union() {
     hull() {
       linear_extrude(base_h - chamfer) rsquare(side, corner);
