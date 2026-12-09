@@ -1,0 +1,332 @@
+/* Neutral layout shared by every look (the same places and sizes, so only the look differs).
+   Phone ≤ 700 px: one column. PC: table in the middle, sea and log on the right, hand along the bottom.
+   Styles only paint: colours, materials, light, type, ship pictures, decor. */
+@font-face { font-family: 'Alegreya'; font-weight: 500; src: url(../../proto/assets/fonts/alegreya-cyrillic-500-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Alegreya'; font-weight: 500; src: url(../../proto/assets/fonts/alegreya-latin-500-normal.woff2) format('woff2'); unicode-range: U+0000-03FF, U+2000-206F; }
+@font-face { font-family: 'Alegreya'; font-weight: 500; font-style: italic; src: url(../../proto/assets/fonts/alegreya-cyrillic-500-italic.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Alegreya'; font-weight: 500; font-style: italic; src: url(../../proto/assets/fonts/alegreya-latin-500-italic.woff2) format('woff2'); unicode-range: U+0000-03FF, U+2000-206F; }
+@font-face { font-family: 'Alegreya'; font-weight: 700; src: url(../../proto/assets/fonts/alegreya-cyrillic-700-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Alegreya'; font-weight: 700; src: url(../../proto/assets/fonts/alegreya-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-03FF, U+2000-206F; }
+@font-face { font-family: 'Alegreya'; font-weight: 800; src: url(../../proto/assets/fonts/alegreya-cyrillic-800-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Alegreya'; font-weight: 800; src: url(../../proto/assets/fonts/alegreya-latin-800-normal.woff2) format('woff2'); unicode-range: U+0000-03FF, U+2000-206F; }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 500; src: url(../../proto/assets/fonts/alegreya-sans-cyrillic-500-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 500; src: url(../../proto/assets/fonts/alegreya-sans-latin-500-normal.woff2) format('woff2'); unicode-range: U+0000-03FF, U+2000-206F; }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 700; src: url(../../proto/assets/fonts/alegreya-sans-cyrillic-700-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Alegreya Sans'; font-weight: 700; src: url(../../proto/assets/fonts/alegreya-sans-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-03FF, U+2000-206F; }
+@font-face { font-family: 'Alegreya SC'; font-weight: 700; src: url(../../proto/assets/fonts/alegreya-sc-cyrillic-700-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Alegreya SC'; font-weight: 700; src: url(../../proto/assets/fonts/alegreya-sc-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-03FF, U+2000-206F; }
+@font-face { font-family: 'Alegreya SC'; font-weight: 800; src: url(../../proto/assets/fonts/alegreya-sc-cyrillic-800-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Alegreya SC'; font-weight: 800; src: url(../../proto/assets/fonts/alegreya-sc-latin-800-normal.woff2) format('woff2'); unicode-range: U+0000-03FF, U+2000-206F; }
+@font-face { font-family: 'Old Standard TT'; font-weight: 400; src: url(../../proto/assets/fonts/old-standard-tt-cyrillic-400-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+@font-face { font-family: 'Old Standard TT'; font-weight: 400; src: url(../../proto/assets/fonts/old-standard-tt-latin-400-normal.woff2) format('woff2'); unicode-range: U+0000-03FF, U+2000-206F; }
+@font-face { font-family: 'Old Standard TT'; font-weight: 700; src: url(../../proto/assets/fonts/old-standard-tt-cyrillic-700-normal.woff2) format('woff2'); unicode-range: U+0400-04FF; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { overflow: hidden; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+h1, h2, p, ol, ul { margin: 0; padding: 0; } ol, ul { list-style: none; }
+.ic { width: 1em; height: 1em; flex: none; display: inline-block; vertical-align: middle; overflow: visible; }
+
+.game { position: relative; width: 100vw; height: 100vh; height: 100dvh; overflow: hidden; isolation: isolate; }
+.decor { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.decor--back { z-index: 0; }
+.decor--front { z-index: 20; }
+.game > :not(.decor) { position: relative; z-index: 2; }
+
+/* ——— phone: one column ——— */
+.game:not(.screen-menu):not(.screen-win) {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 56px auto minmax(0, 1fr) auto auto 72px;
+  grid-template-areas: "top" "enemy" "sea" "mine" "hand" "bar";
+  padding: 0 12px;
+}
+.top { grid-area: top; display: grid; grid-template-columns: 84px 1fr 84px; align-items: center; gap: 6px; }
+.round { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 6px; align-items: baseline; line-height: 1; justify-content: start; }
+.round-l { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; grid-column: 1 / 3; }
+.round-n { font-size: 22px; }
+.round-pips { display: inline-flex; gap: 3px; align-self: center; }
+.round-pips i { width: 6px; height: 6px; display: block; }
+.turn { justify-self: center; display: flex; flex-direction: column; align-items: center; line-height: 1.05; text-align: center; }
+.turn-who { font-size: 21px; }
+.turn-sub { font-size: 12px; margin-top: 2px; }
+.top-btns { justify-self: end; display: flex; }
+.top-rules { display: none; }
+.btn-icon { min-width: 44px; min-height: 44px; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 11px; }
+.btn-icon .ic { width: 26px; height: 26px; }
+
+.fleet { display: grid; min-width: 0; }
+.fleet--enemy { grid-area: enemy; grid-template-areas: "head" "ships"; }
+.fleet--mine { grid-area: mine; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "ships ships" "head actions"; align-items: center; column-gap: 6px; }
+.fleet-head { grid-area: head; display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; min-width: 0; }
+.side-name { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; display: inline-flex; align-items: center; gap: 6px; }
+.side-flag { width: 10px; height: 14px; display: inline-block; flex: none; }
+.ships { grid-area: ships; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+.actions { grid-area: actions; display: flex; gap: 6px; }
+.fleet--mine .fleet-head { justify-content: flex-start; }
+.fleet--mine .fleet-head .side-name { display: none; }
+
+.ship { position: relative; display: grid; grid-template-rows: auto auto; min-width: 0; }
+.plaque { position: absolute; top: 2px; left: 2px; z-index: 3; display: inline-flex; align-items: center; gap: 5px; max-width: calc(100% - 4px); padding: 2px 8px 2px 2px; }
+.pl-ava { width: 22px; height: 22px; display: inline-grid; place-items: center; font-size: 12px; flex: none; }
+.pl-text { display: grid; line-height: 1; min-width: 0; }
+.pl-name { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pl-seat { display: none; font-size: 10px; }
+.pl-ready .ic { width: 16px; height: 16px; }
+.ship-stage { position: relative; aspect-ratio: 600 / 360; }
+.ship-water, .ship-shadow { position: absolute; }
+.ship-water { inset: auto 0 0 0; height: 30%; }
+.ship-shadow { inset: auto 6% 4% 6%; height: 14%; }
+.ship-img { position: absolute; left: 0; width: 100%; bottom: 0; height: auto; display: block; }
+.badges { position: absolute; right: 2px; top: 2px; display: flex; flex-direction: column; align-items: flex-end; gap: 3px; z-index: 3; }
+.badge { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; line-height: 1; padding: 2px 6px 2px 3px; }
+.badge .ic { width: 20px; height: 20px; }
+.badge--legend { padding: 2px; }
+.badge--legend .ic { width: 24px; height: 24px; }
+.ship-info { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; align-items: center; padding: 3px 4px 0; }
+.hull { display: flex; align-items: baseline; line-height: .9; }
+.hull-ic { display: none; }
+.hull-n { font-size: 34px; }
+.hull-max { font-size: 14px; }
+.ship-meta { min-width: 0; display: grid; gap: 4px; }
+.ship-name { font-size: 14px; line-height: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hull-track { display: flex; gap: 2px; height: 6px; }
+.hull-track i { flex: 1; }
+.stats { display: flex; gap: 9px; }
+.st { display: inline-flex; align-items: center; gap: 2px; font-size: 15px; line-height: 1; }
+.st .ic { width: 18px; height: 18px; }
+
+.hold { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; min-width: 0; }
+.hold-l { display: inline-flex; align-items: center; gap: 4px; letter-spacing: .06em; text-transform: uppercase; }
+.hold-ic { width: 20px; height: 20px; }
+.hold-slots { display: inline-flex; gap: 2px; }
+.pw { width: 12px; height: 14px; display: inline-block; }
+.hold-n { font-size: 13px; white-space: nowrap; }
+.hold-n b { font-size: 18px; }
+.fleet--mine .hold-l > span { display: none; }
+
+.side { display: contents; }
+.log { display: none; }
+.sea { grid-area: sea; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 64px; }
+.sea-card { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.sea-frame { width: 46px; height: 64px; flex: none; position: relative; overflow: hidden; }
+.sea-art { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sea-text { display: grid; line-height: 1.1; }
+.sea-k { font-size: 11px; letter-spacing: .06em; text-transform: uppercase; }
+.sea-name { font-size: 22px; }
+.sea-rule { font-size: 13px; }
+.sea-deck { display: grid; justify-items: center; line-height: 1; flex: none; }
+.sea-deck-n { font-size: 20px; }
+.sea-deck-l { font-size: 10px; max-width: 64px; text-align: center; }
+
+/* the Reaction window */
+.react { grid-area: sea; align-self: center; z-index: 6 !important; display: grid; gap: 6px; padding: 10px 12px 12px; }
+.react-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.react-k { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.react-k .ic { width: 18px; height: 18px; }
+.react-timer { position: relative; width: 34px; height: 34px; display: grid; place-items: center; font-size: 14px; }
+.react-timer svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.react-timer circle { fill: none; stroke-width: 3; }
+.react-duel { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 6px; }
+.rd-ship { display: grid; justify-items: center; gap: 0; font-size: 12px; line-height: 1.1; min-width: 0; }
+.rd-ship img { width: 100%; max-width: 108px; height: auto; display: block; }
+.rd-arrow { position: relative; min-width: 70px; display: grid; place-items: center; }
+.rd-dmg { display: grid; justify-items: center; line-height: .9; }
+.rd-dmg b { font-size: 34px; }
+.rd-dmg small { font-size: 11px; }
+.react-terms { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.term { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; padding: 3px 8px; white-space: nowrap; }
+.term .ic { width: 16px; height: 16px; }
+.react-offer { display: grid; grid-template-columns: 56px 1fr; grid-template-rows: auto 1fr; column-gap: 10px; align-items: start; }
+.ro-k { grid-column: 1 / 3; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; margin-bottom: 4px; }
+.ro-card { position: relative; grid-row: 2; }
+.ro-card .card { height: 74px; grid-template-rows: 30px auto; }
+.ro-card .card-art { height: 30px; }
+.ro-card .card-body { padding: 2px 3px; }
+.ro-card .card-name { font-size: 9px; }
+.ro-card .card-big, .ro-card .card-type { display: none !important; }
+.ro-from { position: absolute; left: 50%; bottom: -7px; translate: -50% 0; font-size: 9px; padding: 1px 5px; white-space: nowrap; }
+.ro-text { font-size: 13px; line-height: 1.3; align-self: center; }
+
+.btn { min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; white-space: nowrap; }
+.btn .ic { width: 22px; height: 22px; }
+.btn small { font-size: 11px; opacity: .9; }
+.actions .btn { min-height: 44px; padding: 0 10px; flex-direction: row; }
+.actions .btn small { display: none; }
+.actions .act-swap span { font-size: 0; } .actions .act-swap span::before { content: 'Перестр.'; font-size: 14px; }
+.btn[disabled] { opacity: .45; cursor: default; }
+
+.hand { grid-area: hand; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; padding: 8px 0 4px; }
+.card { position: relative; display: grid; grid-template-rows: 46px auto; min-width: 0; height: 124px; overflow: hidden; }
+.card-frame { position: relative; overflow: hidden; }
+.card-art { width: 100%; height: 46px; object-fit: cover; display: block; }
+.card-body { display: grid; align-content: start; gap: 2px; padding: 4px 5px; min-width: 0; }
+.card-type { font-size: 9.5px; letter-spacing: .08em; text-transform: uppercase; }
+.card-name { font-size: 12.5px; line-height: 1.05; hyphens: auto; overflow-wrap: anywhere; }
+.card-big { font-size: 11px; line-height: 1.1; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card-cost { position: absolute; top: 3px; right: 3px; display: inline-flex; align-items: center; gap: 1px; font-size: 13px; }
+.card-cost .ic { width: 15px; height: 15px; }
+.card.is-picked { transform: translateY(-10px); }
+.card.is-off { opacity: .45; }
+
+.bar { grid-area: bar; display: flex; align-items: center; gap: 4px; padding-bottom: env(safe-area-inset-bottom); }
+.bar-main { margin-left: auto; min-width: 0; flex: 1 1 auto; max-width: 230px; min-height: 54px; font-size: 18px; }
+.bar-main .ic { width: 24px; height: 24px; }
+.bar-skip { margin-left: auto; }
+.bar-skip + .bar-main { margin-left: 0; min-width: 130px; }
+
+/* the card sheet */
+.scrim { position: absolute; inset: 0; z-index: 30; }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; z-index: 31; display: grid; gap: 12px; padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); max-height: 82%; }
+.sheet-grip { justify-self: center; width: 44px; height: 5px; border-radius: 3px; }
+.sheet-card { justify-self: center; width: min(300px, 80vw); }
+.sheet-hint { font-size: 15px; line-height: 1.35; text-align: center; }
+.sheet-btns { display: grid; grid-template-columns: 1fr 1.4fr; gap: 10px; margin-top: 10px; }
+.sheet-btns .btn { min-height: 54px; font-size: 17px; }
+.bigcard { display: grid; overflow: hidden; position: relative; }
+.bigcard-frame { position: relative; overflow: hidden; }
+.bigcard-art { width: 100%; aspect-ratio: 5 / 3; object-fit: cover; display: block; }
+.bigcard-body { display: grid; gap: 6px; padding: 12px 16px 16px; position: relative; }
+.bigcard-name { font-size: 26px; line-height: 1; }
+.bigcard-big { font-size: 18px; }
+.bigcard-text { font-size: 15px; line-height: 1.35; }
+.bigcard-flavor { font-size: 13px; font-style: italic; }
+.bigcard-cost { position: absolute; top: -22px; right: 12px; display: inline-flex; align-items: center; gap: 4px; padding: 6px 10px; font-size: 13px; }
+.bigcard-cost .ic { width: 22px; height: 22px; }
+.bigcard-cost b { font-size: 22px; }
+
+/* the menu and the victory */
+.screen-menu, .screen-win { display: grid; padding: 0 20px 26px; }
+.screen-menu { grid-template-rows: 1fr auto auto auto; }
+.screen-win { grid-template-rows: minmax(0, 1fr) auto auto auto auto; gap: 12px; }
+.menu, .win { display: contents; }
+.menu-scene, .win-scene { position: relative; min-height: 0; }
+.menu-ship, .win-ship { position: absolute; height: auto; }
+.menu-ship--a { width: 78%; right: -12%; top: 16%; }
+.menu-ship--b { width: 96%; left: -14%; bottom: 0; }
+.menu-title { text-align: center; padding: 8px 0 22px; }
+.menu-k { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; }
+.menu-title h1 { font-size: 46px; line-height: .95; margin-top: 6px; }
+.menu-nav { display: grid; gap: 10px; }
+.menu-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.menu-nav .btn { min-height: 54px; font-size: 18px; }
+.nav-ic { width: 24px !important; height: 24px !important; }
+.menu-foot { text-align: center; font-size: 12px; margin-top: 16px; letter-spacing: .08em; }
+.win-ship--a { width: 70%; left: -6%; bottom: 8%; }
+.win-ship--b { width: 82%; right: -10%; bottom: 0; }
+.win-title { text-align: center; display: grid; justify-items: center; gap: 4px; }
+.win-k { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; }
+.win-title h1 { font-size: 56px; line-height: .95; }
+.win-side { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; letter-spacing: .12em; text-transform: uppercase; }
+.win-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.win-stats li { display: grid; grid-template-columns: 28px 1fr; grid-template-rows: auto auto; column-gap: 6px; align-items: center; padding: 6px 8px; }
+.win-stats li .ic { width: 28px; height: 28px; grid-row: 1 / 3; }
+.win-stats li span { font-size: 11px; letter-spacing: .04em; }
+.win-stats li b { font-size: 18px; line-height: 1.05; }
+.win-stats li:nth-child(3) b { font-size: 14px; }
+.win-best { display: flex; align-items: center; gap: 10px; padding: 6px 10px; }
+.win-best span:last-child { display: grid; line-height: 1.15; } .win-best small { font-size: 11px; } .win-best b { font-size: 14px; }
+.win-best .pl-ava { width: 32px; height: 32px; font-size: 15px; }
+.win-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.win-nav .btn { min-height: 52px; font-size: 17px; }
+.win-nav .btn--accent { grid-column: 1 / 3; min-height: 56px; font-size: 19px; }
+
+/* ——— PC ——— */
+@media (min-width: 701px) {
+  .game:not(.screen-menu):not(.screen-win) {
+    grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: 72px 1fr 1fr 222px;
+    grid-template-areas: "top top" "enemy side" "mine side" "hand bar";
+    padding: 0 28px; column-gap: 28px;
+  }
+  .top { grid-template-columns: 220px 1fr 220px; }
+  .round { grid-template-columns: auto auto auto; align-items: baseline; }
+  .round-l { grid-column: auto; font-size: 13px; } .round-n { font-size: 28px; }
+  .round-pips i { width: 8px; height: 8px; }
+  .top-rules { display: inline-flex; }
+  .turn-who { font-size: 30px; } .turn-sub { font-size: 14px; }
+  .fleet { grid-template-columns: 210px minmax(0, 1fr); column-gap: 20px; align-items: center; }
+  .fleet--enemy { grid-template-areas: "head ships"; }
+  .fleet--mine { grid-template-columns: 210px minmax(0, 1fr); grid-template-areas: "head ships" "actions ships"; align-content: center; }
+  .fleet-head { flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; }
+  .fleet--mine .fleet-head { align-self: end; }
+  .fleet--mine .fleet-head .side-name { display: inline-flex; }
+  .fleet--mine .hold-l > span { display: inline; }
+  .actions { flex-direction: column; align-self: start; margin-top: 14px; }
+  .actions .btn { justify-content: flex-start; min-height: 46px; }
+  .actions .btn small { display: inline; margin-left: auto; }
+  .actions .act-swap span { font-size: inherit; } .actions .act-swap span::before { content: none; }
+  .side-name { font-size: 16px; }
+  .hold { flex-wrap: wrap; } .pw { width: 17px; height: 20px; }
+  .ships { gap: 30px; max-width: 880px; }
+  .ship-stage { aspect-ratio: 600 / 330; max-height: 236px; }
+  .plaque { padding-right: 12px; gap: 8px; }
+  .pl-ava { width: 30px; height: 30px; font-size: 15px; }
+  .pl-name { font-size: 15px; } .pl-seat { display: block; }
+  .badge { font-size: 17px; } .badge .ic { width: 24px; height: 24px; } .badge--legend .ic { width: 30px; height: 30px; }
+  .hull-n { font-size: 48px; } .hull-max { font-size: 18px; }
+  .ship-name { font-size: 19px; } .st { font-size: 18px; } .st .ic { width: 22px; height: 22px; }
+  .hull-track { height: 8px; }
+  .side { display: flex; flex-direction: column; grid-area: side; gap: 16px; padding: 18px 0; min-height: 0; }
+  .sea { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 12px; }
+  .sea-card { flex-direction: column; align-items: stretch; gap: 12px; }
+  .sea-frame { width: 100%; height: 210px; }
+  .sea-name { font-size: 32px; } .sea-rule { font-size: 16px; } .sea-k { font-size: 12px; }
+  .sea-deck { flex-direction: row; gap: 8px; justify-content: flex-start; align-items: baseline; }
+  .sea-deck-l { max-width: none; font-size: 13px; }
+  .log { display: grid; grid-template-rows: auto 1fr; min-height: 0; overflow: hidden; flex: 1; }
+  .log-head { display: flex; align-items: center; gap: 8px; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; padding: 10px 14px; }
+  .log-head .ic { width: 24px; height: 24px; } .log-head small { margin-left: auto; letter-spacing: .04em; text-transform: none; font-size: 13px; }
+  .log-list { overflow: hidden; display: grid; align-content: start; }
+  .log-row { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: center; padding: 7px 14px; }
+  .log-row .ic { width: 24px; height: 24px; }
+  .log-row span { display: grid; line-height: 1.2; } .log-row b { font-size: 14px; } .log-row small { font-size: 13px; }
+  .react { grid-area: enemy / enemy / mine / enemy; align-self: center; justify-self: center; width: 600px; padding: 16px 22px 20px; gap: 10px; }
+  .react-k { font-size: 14px; } .react-k .ic { width: 22px; height: 22px; }
+  .rd-ship img { max-width: 170px; } .rd-ship { font-size: 15px; }
+  .rd-dmg b { font-size: 52px; } .rd-dmg small { font-size: 13px; }
+  .rd-arrow { min-width: 140px; }
+  .term { font-size: 15px; padding: 4px 10px; } .term .ic { width: 20px; height: 20px; }
+  .react-offer { grid-template-columns: 96px 1fr; }
+  .ro-card .card { height: 128px; grid-template-rows: 54px auto; } .ro-card .card-art { height: 54px; }
+  .ro-card .card-name { font-size: 13px; } .ro-from { font-size: 11px; }
+  .ro-text { font-size: 16px; }
+  .hand { grid-template-columns: repeat(5, 152px); gap: 14px; padding: 12px 0 18px; align-content: end; }
+  .card { height: 192px; grid-template-rows: 90px auto; }
+  .card-art { height: 90px; }
+  .card-type { font-size: 11px; } .card-name { font-size: 17px; } .card-big { font-size: 14px; }
+  .card-body { padding: 8px 10px; gap: 4px; }
+  .card-cost { font-size: 16px; top: 6px; right: 6px; } .card-cost .ic { width: 19px; height: 19px; }
+  .card.is-picked { transform: translateY(-16px); }
+  .bar { flex-wrap: wrap; justify-content: flex-end; align-content: end; padding-bottom: 22px; gap: 8px; }
+  .bar-main { width: 100%; max-width: none; min-height: 66px; font-size: 23px; order: -1; }
+  .bar-skip { margin-left: 0; order: -1; width: 100%; }
+  .bar-skip + .bar-main { order: -2; }
+  .bar-log { display: none; }
+  .sheet { left: auto; right: 28px; top: 50%; bottom: auto; translate: 0 -50%; width: 780px; max-height: none; grid-template-columns: 360px 1fr; align-items: center; column-gap: 30px; padding: 30px; }
+  .sheet-grip { display: none; }
+  .sheet-card { width: 360px; }
+  .sheet-hint { text-align: left; font-size: 18px; }
+  .screen-menu, .screen-win { grid-template-columns: minmax(0, 1fr) 470px; padding: 0 80px 0 0; column-gap: 48px; }
+  .screen-menu { grid-template-rows: 1fr auto auto 1fr; grid-template-areas: "scene ." "scene title" "scene nav" "scene foot"; }
+  .menu-scene, .win-scene { grid-area: scene; }
+  .menu-title { grid-area: title; text-align: left; }
+  .menu-title h1 { font-size: 78px; }
+  .menu-nav { grid-area: nav; }
+  .menu-foot { grid-area: foot; text-align: left; align-self: start; }
+  .menu-ship--a { width: 56%; right: 2%; top: 14%; }
+  .menu-ship--b { width: 72%; left: 4%; bottom: 6%; }
+  .screen-win { grid-template-rows: 1fr auto auto auto auto 1fr; grid-template-areas: "scene ." "scene title" "scene stats" "scene best" "scene nav" "scene ."; row-gap: 18px; }
+  .win-title { grid-area: title; justify-items: start; text-align: left; } .win-title h1 { font-size: 96px; }
+  .win-stats { grid-area: stats; } .win-best { grid-area: best; } .win-nav { grid-area: nav; }
+  .win-stats li { padding: 10px 12px; } .win-stats li .ic { width: 34px; height: 34px; } .win-stats li { grid-template-columns: 34px 1fr; }
+  .win-stats li span { font-size: 13px; } .win-stats li b { font-size: 24px; } .win-stats li:nth-child(3) b { font-size: 17px; }
+  .win-ship--a { width: 62%; left: 2%; bottom: 14%; } .win-ship--b { width: 72%; right: 0; bottom: 4%; }
+}
+
+@media (max-width: 700px) {
+  .card-name { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .card-big { -webkit-line-clamp: 1; }
+}
+.game > .scrim { position: absolute; z-index: 30; }
+.game > .sheet { position: absolute; z-index: 31; }
+.menu > *, .win > * { position: relative; z-index: 2; }

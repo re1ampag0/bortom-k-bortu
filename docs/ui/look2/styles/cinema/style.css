@@ -1,0 +1,167 @@
+/* 1 · Порох и закат — a living sea at sunset; a HUD of smoked glass with gold edges and corner brackets */
+.look-cinema { --hz: 23%; --pir: #ff6b4a; --com: #7cbcff; --gold: #f2b86a; --gold2: #ffd9a0; --ink: #f7f1e6; --dim: #d6cbbd;
+  --glass: linear-gradient(180deg, #16222cdd, #0b141bea); --edge: linear-gradient(90deg, transparent, #f2b86ab0 18%, #ffd9a0 50%, #f2b86ab0 82%, transparent);
+  font-family: 'Alegreya Sans', sans-serif; color: var(--ink); background: #0b1820; }
+@media (min-width: 701px) { .look-cinema { --hz: 31%; } }
+.look-cinema .decor--back > * { position: absolute; left: 0; right: 0; }
+.look-cinema .cn-sky { top: 0; height: var(--hz); background: linear-gradient(#0f1a2e 0, #26304d 26%, #5b4c68 52%, #b06d62 78%, #f0a86a 100%); }
+.look-cinema .cn-sun { top: 0; height: var(--hz); background: radial-gradient(3.2% 4.5% at 70% 99%, #fffbea, #ffe6b0 55%, transparent 100%), radial-gradient(40% 45% at 70% 100%, #ffd08ad0, #ff9a5a50 45%, transparent 75%); }
+.look-cinema .cn-clouds { top: calc(var(--hz) - 13%); height: 13%; width: 100%; }
+.look-cinema .cn-isles { top: calc(var(--hz) - 3.2%); height: 3.4%; width: 100%; }
+.look-cinema .cn-sea { top: var(--hz); bottom: 0; background: linear-gradient(#a27a72 0, #5f6878 1.5%, #2c4352 7%, #18303c 24%, #0f222c 52%, #091319 100%); }
+.look-cinema .cn-waves { top: var(--hz); bottom: 0; width: 100%; height: calc(100% - var(--hz)); }
+.look-cinema .cn-glit { top: var(--hz); height: 38%; left: 48% !important; right: 12% !important;
+  background: repeating-linear-gradient(180deg, #ffd9a0 0 1.4px, transparent 1.4px 6px); opacity: .5;
+  -webkit-mask-image: radial-gradient(55% 100% at 52% 0, #000, transparent 85%); mask-image: radial-gradient(55% 100% at 52% 0, #000, transparent 85%); }
+.look-cinema .cn-smoke { top: calc(var(--hz) - 6%); height: 52%; width: 100%; }
+.look-cinema .cn-low { bottom: 0; height: 33%; background: linear-gradient(transparent, #060c10d0 38%, #04080bf2); }
+.look-cinema .cn-vig { position: absolute; inset: 0; background: radial-gradient(130% 95% at 50% 42%, transparent 58%, #000000a0); }
+
+/* type */
+.look-cinema .round-n, .look-cinema .turn-who, .look-cinema .hull-n, .look-cinema .hold-n b, .look-cinema .sea-name, .look-cinema .sea-deck-n,
+.look-cinema .rd-dmg b, .look-cinema .bigcard-name, .look-cinema .menu-title h1, .look-cinema .win-title h1, .look-cinema .st b, .look-cinema .badge b,
+.look-cinema .card-cost b, .look-cinema .bigcard-cost b, .look-cinema .win-stats b, .look-cinema .btn, .look-cinema .react-timer b { font-family: 'Oswald', sans-serif; font-weight: 500; }
+.look-cinema .round-l, .look-cinema .side-name, .look-cinema .sea-k, .look-cinema .hold-l, .look-cinema .react-k, .look-cinema .card-type, .look-cinema .ro-k, .look-cinema .menu-k, .look-cinema .win-k, .look-cinema .log-head {
+  font-family: 'Oswald', sans-serif; font-weight: 500; letter-spacing: .16em; color: var(--dim); }
+.look-cinema .turn-sub, .look-cinema .sea-rule, .look-cinema .bigcard-flavor, .look-cinema .menu-foot { font-family: 'Alegreya', serif; font-style: italic; color: #e6dccd; }
+
+/* HUD glass: the panel material with a gold top edge and corner brackets */
+.look-cinema .plaque, .look-cinema .react, .look-cinema .term, .look-cinema .log, .look-cinema .sea, .look-cinema .badge, .look-cinema .sheet, .look-cinema .win-stats li, .look-cinema .win-best {
+  background: var(--glass); box-shadow: inset 0 1px 0 #ffffff14, 0 6px 18px #0008; }
+.look-cinema .react, .look-cinema .sea, .look-cinema .log, .look-cinema .sheet, .look-cinema .win-stats li, .look-cinema .win-best { position: relative; border-radius: 3px; }
+.look-cinema .react::before, .look-cinema .sea::before, .look-cinema .log::before, .look-cinema .sheet::before, .look-cinema .win-best::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: var(--edge); }
+.look-cinema .react::after, .look-cinema .sea::after, .look-cinema .log::after, .look-cinema .sheet::after {
+  content: ''; position: absolute; inset: 4px; pointer-events: none;
+  background: linear-gradient(var(--gold), var(--gold)) 0 0 / 12px 1.5px, linear-gradient(var(--gold), var(--gold)) 0 0 / 1.5px 12px,
+    linear-gradient(var(--gold), var(--gold)) 100% 0 / 12px 1.5px, linear-gradient(var(--gold), var(--gold)) 100% 0 / 1.5px 12px,
+    linear-gradient(var(--gold), var(--gold)) 0 100% / 12px 1.5px, linear-gradient(var(--gold), var(--gold)) 0 100% / 1.5px 12px,
+    linear-gradient(var(--gold), var(--gold)) 100% 100% / 12px 1.5px, linear-gradient(var(--gold), var(--gold)) 100% 100% / 1.5px 12px;
+  background-repeat: no-repeat; opacity: .8; }
+
+/* top */
+.look-cinema .top { border-bottom: 1px solid #ffffff12; }
+.look-cinema .round-n { font-size: 26px; color: #fff; }
+.look-cinema .round-pips i { transform: rotate(45deg); background: #ffffff30; }
+.look-cinema .round-pips i.on { background: var(--gold); } .look-cinema .round-pips i.now { background: #fff; box-shadow: 0 0 8px var(--gold2); }
+.look-cinema .turn-who { font-weight: 700; letter-spacing: .04em; color: #fff; text-shadow: 0 2px 14px #000c; text-transform: uppercase; font-size: 22px; }
+.look-cinema .turn-who::before, .look-cinema .turn-who::after { content: ''; display: inline-block; width: 22px; height: 1.5px; vertical-align: 7px; margin: 0 8px; background: linear-gradient(90deg, transparent, var(--pir)); }
+.look-cinema .turn-who::after { background: linear-gradient(90deg, var(--pir), transparent); }
+.look-cinema .turn--enemy .turn-who::before { background: linear-gradient(90deg, transparent, var(--com)); } .look-cinema .turn--enemy .turn-who::after { background: linear-gradient(90deg, var(--com), transparent); }
+.look-cinema .btn-icon { color: #fff6e8; }
+.look-cinema .btn-icon:active { transform: translateY(1px); opacity: .8; }
+
+/* fleets */
+.look-cinema .side-flag { width: 16px; height: 10px; clip-path: polygon(0 0, 100% 0, 78% 50%, 100% 100%, 0 100%); }
+.look-cinema .fleet--enemy .side-flag { background: var(--com); } .look-cinema .fleet--mine .side-flag { background: var(--pir); }
+.look-cinema .fleet--enemy .side-name { color: #cfe4ff; text-shadow: 0 1px 6px #000; } .look-cinema .fleet--mine .side-name { color: #ffd2c2; }
+.look-cinema .plaque { border-radius: 14px 4px 4px 14px; padding-right: 9px; }
+.look-cinema .pl-ava { border-radius: 50%; font-family: 'Oswald'; color: #0b1820; background: radial-gradient(circle at 35% 30%, #ffe2c4, #ff8a66 60%, #c0452e); box-shadow: 0 0 0 1.5px #0b1820, 0 0 0 2.5px #ff8a66aa; }
+.look-cinema .is-enemy .pl-ava { background: radial-gradient(circle at 35% 30%, #e6f2ff, #7cbcff 60%, #2f6ab0); box-shadow: 0 0 0 1.5px #0b1820, 0 0 0 2.5px #7cbcffaa; }
+.look-cinema .pl-name { color: #fff; font-weight: 700; } .look-cinema .pl-seat { color: var(--dim); }
+.look-cinema .is-selected .plaque { box-shadow: inset 0 0 0 1.5px var(--gold), 0 0 16px #f2b86a66; }
+.look-cinema .ship-img { filter: drop-shadow(0 0 10px #ff9a5a30); }
+.look-cinema .is-mine .ship-img { filter: brightness(1.12) drop-shadow(0 0 12px #ffb06a40); }
+.look-cinema .ship-img.refl { bottom: auto; top: 89.4%; transform: scaleY(-.5); transform-origin: top; opacity: .2; filter: blur(1px); -webkit-mask-image: linear-gradient(#000, transparent 60%); mask-image: linear-gradient(#000, transparent 60%); }
+.look-cinema .ship-shadow { background: radial-gradient(50% 50%, #ffd9a040, transparent 70%); }
+.look-cinema .is-selected .ship-shadow { background: radial-gradient(50% 50%, #ffd9a0a0, #ff9a5a30 50%, transparent 72%); }
+.look-cinema .is-target .ship-shadow { background: radial-gradient(50% 50%, #ff6b4ab0, transparent 72%); }
+.look-cinema .is-acting .ship-shadow { background: radial-gradient(50% 50%, #7cbcffb0, transparent 72%); }
+.look-cinema .ship-info { border-top: 1px solid #ffffff1c; padding-top: 5px; }
+.look-cinema .is-enemy .ship-info { background: linear-gradient(#0b18208c, transparent); }
+.look-cinema .hull-n { color: #fff; text-shadow: 0 2px 10px #000; letter-spacing: -.01em; }
+.look-cinema .hull-max { color: var(--dim); font-family: 'Oswald'; }
+.look-cinema .ship-name { color: #fff; font-family: 'Oswald'; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; font-size: 13px; }
+.look-cinema .hull-track { padding: 1.5px; background: #00000070; box-shadow: inset 0 0 0 1px #ffffff22; }
+.look-cinema .hull-track i { background: #ffffff1a; transform: skewX(-18deg); }
+.look-cinema .is-mine .hull-track i.on { background: linear-gradient(#ffb7a0, var(--pir)); box-shadow: 0 0 6px #ff6b4a88; }
+.look-cinema .is-enemy .hull-track i.on { background: linear-gradient(#d8ecff, var(--com)); box-shadow: 0 0 6px #7cbcff88; }
+.look-cinema .st { color: #fff; } .look-cinema .st .ic { color: #fff6e8; }
+.look-cinema .badge { border-radius: 12px; color: #fff; }
+.look-cinema .badge--fire { box-shadow: inset 0 0 0 1px #ff7a3a99, 0 0 12px #ff7a3a55; }
+.look-cinema .badge--souls { box-shadow: inset 0 0 0 1px #9fe6d299, 0 0 12px #9fe6d244; }
+.look-cinema .badge--legend { border-radius: 50%; box-shadow: inset 0 0 0 1.5px #ffc95e, 0 0 14px #ffc95e88; }
+
+/* Hold: little kegs that glow */
+.look-cinema .hold-l, .look-cinema .hold-n { color: var(--dim); } .look-cinema .hold-n b { color: #fff; }
+.look-cinema .pw { border-radius: 3px 3px 3px 3px / 5px 5px 5px 5px; background: #ffffff14; box-shadow: inset 0 0 0 1px #ffffff26; }
+.look-cinema .pw.on { background: linear-gradient(90deg, #6e3e1c, #d98a3e 45%, #8a4f22); box-shadow: inset 0 3px 0 -1.5px #2a160a, inset 0 -3px 0 -1.5px #2a160a, 0 0 6px #ffb06a60; }
+
+/* sea card */
+.look-cinema .sea { padding: 8px 12px 8px 8px; border-radius: 3px; }
+.look-cinema .sea-frame { border-radius: 2px; box-shadow: 0 0 0 1px #f2b86a99, 0 4px 10px #000a; }
+.look-cinema .sea-name { color: #fff; font-weight: 700; letter-spacing: .02em; }
+.look-cinema .sea-deck-n { color: #fff; } .look-cinema .sea-deck-l { color: var(--dim); }
+
+/* buttons */
+.look-cinema .btn { border-radius: 3px; text-transform: uppercase; letter-spacing: .08em; font-weight: 500; position: relative; }
+.look-cinema .btn--accent { color: #1b0f06; background: linear-gradient(#ffe0a6, #f5b25e 46%, #e08a3e 54%, #f3a85a); box-shadow: 0 0 0 1px #5a2c0c, inset 0 1px 0 #fff6, 0 6px 22px #ff9a4a55; text-shadow: 0 1px 0 #ffe8c088; }
+.look-cinema .btn--accent:active, .look-cinema .btn--accent.is-pressed { background: linear-gradient(#e0a058, #c97636); box-shadow: 0 0 0 1px #5a2c0c, inset 0 2px 6px #5a2c0c99; transform: translateY(1px); }
+.look-cinema .btn--quiet { color: #fff6e8; background: linear-gradient(#ffffff10, #ffffff04), #0b141bcc; box-shadow: inset 0 0 0 1px #f2b86a70, inset 0 1px 0 #ffffff1c; }
+.look-cinema .btn--quiet:active, .look-cinema .btn--quiet.is-pressed { background: #f2b86a30; box-shadow: inset 0 0 0 1px var(--gold); }
+.look-cinema .btn[disabled] { opacity: 1; color: #ffffff70; background: #0b141b99; box-shadow: inset 0 0 0 1px #ffffff24; }
+.look-cinema .btn[disabled] .ic { opacity: .45; }
+.look-cinema .btn small { font-family: 'Alegreya Sans'; text-transform: none; letter-spacing: 0; color: var(--gold2); }
+.look-cinema .bar-main { font-size: 19px; font-weight: 700; }
+
+/* hand */
+.look-cinema .card { border-radius: 4px; background: linear-gradient(#1b2a35, #0d161d); box-shadow: 0 0 0 1px #000, inset 0 0 0 1px #f2b86a55, 0 8px 18px #000c; }
+.look-cinema .card::after { content: ''; position: absolute; left: 0; right: 0; top: 46px; height: 2px; background: var(--ty, var(--gold)); box-shadow: 0 0 8px var(--ty, var(--gold)); }
+.look-cinema .card--order { --ty: #f2b86a; } .look-cinema .card--charge { --ty: #ff6b4a; } .look-cinema .card--reaction { --ty: #7cbcff; } .look-cinema .card--repair { --ty: #78e0a0; }
+.look-cinema .card-art { filter: saturate(.85) contrast(1.05); }
+.look-cinema .card-type { color: var(--ty); letter-spacing: .12em; }
+.look-cinema .card-name { color: #fff; font-family: 'Oswald'; font-weight: 500; font-size: 12px; letter-spacing: .02em; }
+.look-cinema .card-big { color: #e6dccd; }
+.look-cinema .card-cost { color: #fff; background: #0b141bd8; border-radius: 10px; padding: 1px 5px 1px 2px; box-shadow: inset 0 0 0 1px #f2b86a80; }
+.look-cinema .card.is-picked { box-shadow: 0 0 0 1px #000, inset 0 0 0 1.5px var(--gold2), 0 0 22px #ffb06a80; }
+.look-cinema .card.is-playable { box-shadow: 0 0 0 1px #000, inset 0 0 0 1.5px #7cbcff, 0 0 16px #7cbcff70; }
+.look-cinema .card.is-off { opacity: .4; filter: grayscale(.6); }
+
+/* the Reaction window */
+.look-cinema .react { border-radius: 3px; background: linear-gradient(180deg, #1a2733f2, #0b141bf6); box-shadow: 0 0 0 1px #7cbcff55, 0 16px 40px #000d; }
+.look-cinema .react-k { color: #ffd2c2; } .look-cinema .react-k .ic { color: #fff; }
+.look-cinema .rt-bg { stroke: #ffffff22; } .look-cinema .rt-fg { stroke: var(--gold); stroke-linecap: round; }
+.look-cinema .react-timer b { color: #fff; }
+.look-cinema .rd-ship span { color: #fff; font-family: 'Oswald'; letter-spacing: .04em; }
+.look-cinema .rd-arrow::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 2px; background: linear-gradient(90deg, #7cbcff, #ff6b4a); box-shadow: 0 0 10px #ff6b4a99; }
+.look-cinema .rd-arrow::after { content: ''; position: absolute; right: -2px; top: calc(50% - 6px); border: 6px solid transparent; border-left: 9px solid #ff6b4a; border-right: 0; }
+.look-cinema .rd-dmg { position: relative; background: #0b141b; padding: 2px 10px 4px; box-shadow: 0 0 0 1px #ff6b4a; border-radius: 3px; }
+.look-cinema .rd-dmg b { color: #fff; } .look-cinema .rd-dmg small { color: #ffb7a0; }
+.look-cinema .term { border-radius: 2px; color: #fff; box-shadow: inset 0 0 0 1px #ffffff24; }
+.look-cinema .term--plus { box-shadow: inset 0 0 0 1px #ff6b4a99; } .look-cinema .term--res { box-shadow: inset 0 0 0 1px #f2b86a99; }
+.look-cinema .ro-k { color: #cfe4ff; } .look-cinema .ro-from { background: #7cbcff; color: #08131c; border-radius: 2px; font-weight: 700; }
+.look-cinema .ro-text { color: #f1e9dd; } .look-cinema .ro-text b { color: #fff; }
+.look-cinema .ro-card .card { box-shadow: 0 0 0 1px #000, inset 0 0 0 1.5px #7cbcff, 0 0 18px #7cbcffa0; }
+
+/* log */
+.look-cinema .log-head { color: var(--gold2); border-bottom: 1px solid #ffffff14; }
+.look-cinema .log-row { border-bottom: 1px solid #ffffff0d; color: #fff; } .look-cinema .log-row small { color: var(--dim); }
+.look-cinema .log-row:first-child { background: linear-gradient(90deg, #f2b86a22, transparent); }
+
+/* sheet and big card */
+.look-cinema .scrim { background: #03070acc; }
+.look-cinema .sheet { border-radius: 10px 10px 0 0; background: linear-gradient(#18242ef8, #0b141bfc); }
+.look-cinema .sheet-grip { background: #ffffff40; }
+.look-cinema .sheet-hint { color: #efe6d8; } .look-cinema .sheet-hint b { color: var(--gold2); font-size: 1.15em; }
+.look-cinema .bigcard { border-radius: 6px; background: linear-gradient(#1c2b36, #0c151c); box-shadow: 0 0 0 1px #000, inset 0 0 0 1.5px #f2b86a99, 0 20px 50px #000; }
+.look-cinema .bigcard-frame::after { content: ''; position: absolute; inset: auto 0 0 0; height: 40%; background: linear-gradient(transparent, #0c151c); }
+.look-cinema .bigcard-name { color: #fff; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; }
+.look-cinema .bigcard-big { color: var(--gold2); font-family: 'Oswald'; font-weight: 500; letter-spacing: .04em; }
+.look-cinema .bigcard-text { color: #efe6d8; } .look-cinema .bigcard-text b { color: #fff; }
+.look-cinema .bigcard-flavor { color: #c9bfb1; border-top: 1px solid #ffffff1a; padding-top: 6px; }
+.look-cinema .bigcard-cost { color: #fff; background: #0b141b; border-radius: 20px; box-shadow: inset 0 0 0 1.5px var(--gold), 0 4px 12px #000; }
+
+/* menu and victory */
+.look-cinema.screen-menu, .look-cinema.screen-win { --hz: 44%; }
+.look-cinema .menu-ship.refl, .look-cinema .win-ship.refl { bottom: auto; transform: scaleY(-.45); transform-origin: top; opacity: .2; -webkit-mask-image: linear-gradient(#000, transparent 60%); mask-image: linear-gradient(#000, transparent 60%); }
+.look-cinema .menu-ship--b.refl { top: 100%; } .look-cinema .menu-ship--a.refl { display: none; } .look-cinema .win-ship.refl { display: none; }
+.look-cinema .menu-ship--b, .look-cinema .win-ship { filter: brightness(1.1) drop-shadow(0 0 16px #ffb06a40); }
+.look-cinema .menu-title h1, .look-cinema .win-title h1 { color: #fff; font-weight: 700; text-transform: uppercase; letter-spacing: .02em; text-shadow: 0 4px 26px #000, 0 0 40px #ff9a5a55; }
+.look-cinema .menu-k, .look-cinema .win-k { color: var(--gold2); }
+.look-cinema .menu-title h1::after { content: ''; display: block; height: 2px; margin: 12px auto 0; width: 60%; background: var(--edge); }
+.look-cinema .win-title h1 { background: linear-gradient(#fff 40%, #ffd9a0); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.look-cinema .win-side { color: #ffd2c2; } .look-cinema .win-side .side-flag { background: var(--pir); }
+.look-cinema .win-stats li .ic { color: #fff6e8; } .look-cinema .win-stats li span { color: var(--dim); } .look-cinema .win-stats li b { color: #fff; }
+.look-cinema .win-best .pl-ava { border-radius: 50%; display: grid; place-items: center; color: #0b1820; background: radial-gradient(circle at 35% 30%, #ffe2c4, #ff8a66 60%, #c0452e); font-family: 'Oswald'; }
+.look-cinema .win-best small { color: var(--dim); } .look-cinema .win-best b { color: #fff; }
+.look-cinema.screen-win .decor--front { background: radial-gradient(50% 40% at 30% 30%, #ffc07a30, transparent); }
