@@ -95,6 +95,8 @@ export interface TurnState {
   heartUsed: boolean;
   /** Ships that dived instead of their Volley this turn. */
   dived: string[];
+  /** Ships that gave any Volley this turn, extra ones from cards too: they do not dive (14.8). Absent in old saves. */
+  fired?: string[];
   /** «Поднять флаги!»: extra damage of the team's Volleys this turn. */
   volleyBonus: number;
   /** «Строй линии»: the team's Volleys have no diagonal penalty this turn. */
@@ -535,6 +537,7 @@ export function newTurn(): TurnState {
     treasuryUsed: false,
     heartUsed: false,
     dived: [],
+    fired: [],
     volleyBonus: 0,
     noDiag: false,
     marks: {},

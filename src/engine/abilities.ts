@@ -36,7 +36,8 @@ export function dive(ctx: Ctx, code: string): void {
   const ship = abilityShip(ctx, code, ABILITY.dive);
   const name = shipName(ctx.data, code);
   if (ship.submerged || s.turn.dived.includes(code)) throw new RuleError(`${name} уже под водой`);
-  if ((s.turn.volleys[code] ?? 0) > 0 || (s.turn.heartUsed && isHeartShip(ctx, ship))) {
+  // Any Volley of this turn: its own, by «Сердце Дейви Джонса», or one a card gives («Всплытие») — 14.8.
+  if ((s.turn.volleys[code] ?? 0) > 0 || s.turn.fired?.includes(code) || (s.turn.heartUsed && isHeartShip(ctx, ship))) {
     throw new RuleError(`${name} уже дал Залп в этот ход`);
   }
   if (ship.lastDive === s.round - 1) throw new RuleError(`${name} не уходит под воду два своих хода подряд`);

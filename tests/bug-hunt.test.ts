@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction } from '../src/engine/engine';
 import { RuleError } from '../src/engine/state';
-import { act, data, give, newGame, passTo } from './helpers';
+import { act, cardIn, data, declineAll, give, newGame, passTo, turnOf } from './helpers';
 
 describe('a ship code that is not a ship (bug hunt №3)', () => {
   it('«__proto__» as a target is refused and pollutes nothing', () => {
@@ -23,5 +23,20 @@ describe('a ship code that is not a ship (bug hunt №3)', () => {
     // The game goes on.
     s = act(s, { type: 'endTurn', side: 'ПИРАТЫ' }).state;
     expect(s.active).toBe('КОМПАНИЯ');
+  });
+});
+
+describe('«Погружение» after a Volley given by a card (bug hunt №6)', () => {
+  it('the Dutchman that fired the Volley of «Всплытие» does not go under water this turn (14.8: «ещё не давал Залп»)', () => {
+    let s = turnOf('КОМПАНИЯ', { Г: ['Всплытие'] });
+    s.teams['КОМПАНИЯ'].powder = 8;
+    s = declineAll(act(s, { type: 'playCard', seat: 'Г', card: cardIn(s, 'Г', 'Всплытие'), target: 'М' }).state);
+    expect(s.ships['М'].tracks.hull).toBeLessThan(data.ships.find((x) => x.code === 'М')!.hull);
+    expect(() => applyAction(s, { type: 'dive', ship: 'Г' }, data)).toThrow('уже дал Залп');
+  });
+
+  it('without a Volley the dive is allowed', () => {
+    const s = turnOf('КОМПАНИЯ', {});
+    expect(act(s, { type: 'dive', ship: 'Г' }).state.ships['Г'].submerged).toBe(true);
   });
 });
