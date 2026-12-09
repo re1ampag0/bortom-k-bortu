@@ -17,6 +17,7 @@ import { cardByCode, type Action, type GameState } from '../src/engine/state';
 import { HIDDEN } from '../src/engine/view';
 import type { ClientMsg, GameInfo, RoomInfo, RoomSettings, ServerMsg } from '../src/net/protocol';
 import { startServer, type GameServer } from '../server/index';
+import { refusal as permissionRefusal } from '../server/permissions';
 import { Table, liveOffers } from '../server/table';
 import { seaCards } from '../src/engine/data';
 import { DEFAULT_ROOM_SETTINGS } from '../src/net/protocol';
@@ -971,5 +972,23 @@ describe('bug hunt: odd messages of a client', () => {
     expect(({} as Record<string, unknown>).player).toBeUndefined();
     expect(({} as Record<string, unknown>).bot).toBeUndefined();
     expect(c.errors.every((e) => e === 'Нет такого корабля' || e === 'Это не ваше место')).toBe(true);
+  });
+});
+
+describe('bug hunt: whose cards', () => {
+  it('№7: the player of the Endeavour orders «Сердце Дейви Джонса» but may not spend a Charge from the hand of the Dutchman’s player', () => {
+    let s = createGame(data, { seed: 5, sea: false, positions: { ПИРАТЫ: ['Ж', 'М'], КОМПАНИЯ: ['И', 'Г'] } }).state;
+    s = applyAction(s, { type: 'endTurn', side: 'ПИРАТЫ' }, data).state;
+    const card = [...s.ships['Г'].deck, ...s.ships['Г'].hand].find((c) => cardByCode(data, c).type === 'ЗАРЯД')!;
+    s.ships['Г'].deck = s.ships['Г'].deck.filter((c) => c !== card);
+    if (!s.ships['Г'].hand.includes(card)) s.ships['Г'].hand.push(card);
+    const ctx = { bots: new Set<string>(), offers: [] };
+    const heart = (extra: object) => ({ type: 'volley', ship: 'Г', target: 'М', heart: true, charge: card, ...extra }) as Action;
+    expect(permissionRefusal(s, data, ['И'], heart({}), false, ctx)).toBe('Заряд — только из своей руки');
+    expect(permissionRefusal(s, data, ['И'], heart({ chargeFrom: 'Г' }), false, ctx)).toBe('Заряд — только из своей руки');
+    // Without a Charge, or when one person plays both ships, or the Dutchman is a bot — allowed.
+    expect(permissionRefusal(s, data, ['И'], { type: 'volley', ship: 'Г', target: 'М', heart: true }, false, ctx)).toBeNull();
+    expect(permissionRefusal(s, data, ['И', 'Г'], heart({}), false, ctx)).toBeNull();
+    expect(permissionRefusal(s, data, ['И'], heart({}), false, { bots: new Set(['Г']), offers: [] })).toBeNull();
   });
 });
