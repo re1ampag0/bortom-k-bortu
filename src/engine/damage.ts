@@ -29,6 +29,8 @@ import { survSink } from './survival';
 export function dealDamage(ctx: Ctx, code: string, track: Track, n: number, src: string | null = null): number {
   const ship = getShip(ctx.s, code);
   if (track === 'crew' && seaKey(ctx) === 'moon') n -= ctx.data.rules.seaMoon;
+  // The window «Живучесть», «Последний бой» (bot games only): a burning ship takes damage on its Guns only, or none.
+  if (ship.burning && !ship.sunk) return 0;
   if (n <= 0 || ship.sunk || ship.tracks.hull <= 0) return 0;
   // Runs of December 2026, B1: a ship loses at most `hullCap` Hull in one enemy turn (bot games only).
   const room = hullRoom(ctx.s, ship);
@@ -187,7 +189,9 @@ export function checkGameOver(ctx: Ctx): boolean {
       ? sides.filter((side) => teamShips(s, side).some((x) => x.sunk))
       : sides.filter((side) => aliveShips(s, side).length === 0);
   if (lost.length === 0) return false;
-  s.winner = lost.length === 2 ? 'НИЧЬЯ' : otherSide(lost[0]);
+  // The window «Живучесть», «Последний бой» (bot games only): the enemy has only burning ships left — a draw.
+  const burnt = lost.length === 1 && s.redesign?.survival?.lastStand && aliveShips(s, otherSide(lost[0])).every((x) => x.burning);
+  s.winner = lost.length === 2 || burnt ? 'НИЧЬЯ' : otherSide(lost[0]);
   ctx.events.push({ type: 'gameOver', winner: s.winner, reason: 'sunk' });
   return true;
 }

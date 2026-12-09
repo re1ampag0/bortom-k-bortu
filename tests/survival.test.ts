@@ -58,6 +58,39 @@ describe('«Последний бой»', () => {
   });
 });
 
+describe('«Последний бой» after the first review', () => {
+  const G = R({ lastStand: { volley: 1, gunsOnly: true } });
+
+  it('a Volley at a burning ship hits only its Guns', () => {
+    let s = companyTurn(G, 2);
+    s = actDeclining(s, { type: 'volley', ship: 'И', target: 'Ж' }).state;
+    const guns = s.ships.Ж.tracks.guns;
+    s = actDeclining(s, { type: 'volley', ship: 'Г', target: 'Ж' }).state;
+    expect(s.ships.Ж.tracks.guns).toBeLessThan(guns);
+    expect(s.ships.Ж.tracks.hull).toBe(0);
+    expect(s.ships.Ж.sunk).toBe(false);
+  });
+
+  it('a burning Dutchman gets no Volley from «Сердце Дейви Джонса»', () => {
+    const s = turnOf('КОМПАНИЯ', {}, { redesign: G });
+    s.ships.Г.burning = true;
+    s.ships.Г.tracks.hull = 0;
+    expect(() => act(s, { type: 'volley', ship: 'Г', target: 'М', heart: true })).toThrow(RuleError);
+  });
+
+  it('the last ship sinks while every enemy ship burns: a draw', () => {
+    let s = companyTurn(G, 2);
+    s.ships.М.sunk = true;
+    s.ships.Г.sunk = true;
+    s.ships.И.burning = true;
+    s.ships.И.tracks.hull = 0;
+    s = actDeclining(s, { type: 'volley', ship: 'И', target: 'Ж' }).state;
+    expect(s.ships.Ж.burning).toBe(true);
+    s = act(s, { type: 'endTurn', side: 'КОМПАНИЯ' }).state;
+    expect(s.winner).toBe('НИЧЬЯ');
+  });
+});
+
 describe('«Сближение»', () => {
   const APP = R({ approach: { rounds: 1, volley: 1, noJoint: true, legendFrom: 2 } });
 

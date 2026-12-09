@@ -342,6 +342,10 @@ export function weightedChooser(o: WeightedOptions): Chooser {
 export interface MatchResult {
   winner: Side | 'НИЧЬЯ';
   rounds: number;
+  /** The window «Живучесть»: the round of the first ship sunk (0 — none), team turns, turns begun with one ship. */
+  firstSink: number;
+  turns: number;
+  lone: number;
 }
 
 /** One game: each side's turn starts with its chooser (null — the base bot alone); answers are the base bots'. */
@@ -355,11 +359,17 @@ export function playMatch(
   const rng = createRng(seed ^ 0x51ed270b);
   const mem = newBotMemory(seed ^ 0x2545f491);
   let s = settle(start, data, mem);
+  let firstSink = 0;
+  let turns = 0;
+  let lone = 0;
   for (let i = 0; i < MAX_TURNS && !s.winner; i++) {
+    turns++;
+    if (Object.values(s.ships).filter((x) => x.side === s.active && !x.sunk && !x.adrift).length === 1) lone++;
     const c = choosers[s.active];
     const plan = c ? c(s, data, rng) : BASE_PLAN(off[s.active]);
     s = playTurn(s, data, plan, mem);
+    if (!firstSink && Object.values(s.ships).some((x) => x.sunk)) firstSink = s.round;
   }
-  return { winner: s.winner ?? 'НИЧЬЯ', rounds: s.round };
+  return { winner: s.winner ?? 'НИЧЬЯ', rounds: s.round, firstSink, turns, lone };
 }
 

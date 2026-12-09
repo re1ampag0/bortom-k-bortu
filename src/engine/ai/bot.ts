@@ -7,7 +7,7 @@
 // estimates, not rule numbers: those come from GameData.
 import { legend3Bot } from './legend3Bot';
 import { l3VolleyMod } from '../legend3';
-import { jointAllowed, legendRefusal, survTerms, volleysAllowed } from '../survival';
+import { jointAllowed, legendRefusal, survTerms, untargetable, volleysAllowed } from '../survival';
 import { coverCost, coverRefusal, legalReactions } from '../reactions';
 import { captainCan, charges, holdDamage, holdRefusal, hullRoom, sideCoverCost, sideCoverRefusal } from '../rules2';
 import { regroupPrice, regroupRefusal } from '../turn';
@@ -163,7 +163,9 @@ export class View {
 
   /** Value of n damage to a track of the target (sim.py AI.dmg_value). */
   dmgValue(tgt: ShipState, track: Track, n: number, src: ShipState | null): number {
-    if (n <= 0 || tgt.sunk || tgt.burning) return 0;
+    if (n <= 0 || tgt.sunk) return 0;
+    // The window «Живучесть», «Последний бой»: a burning ship can only lose its Guns (with `gunsOnly`) before its last turn.
+    if (tgt.burning) return untargetable(this.s, tgt) || tgt.side === this.s.active ? 0 : Math.min(n, tgt.tracks.guns) * 1.0;
     if (track === 'crew' && this.sea() === 'moon') n -= this.data.rules.seaMoon;
     // Runs of December 2026: B1 the Hull a ship may still lose this turn; a sinking wins (B1) or leads (B2) the game.
     const cap = hullRoom(this.s, tgt);
@@ -274,7 +276,7 @@ export class TurnBot extends View {
   }
 
   enemies(): ShipState[] {
-    return this.alive(this.enemy).filter((x) => !x.submerged && !x.burning);
+    return this.alive(this.enemy).filter((x) => !x.submerged && !(x.burning && untargetable(this.s, x)));
   }
 
   allyOf(ship: ShipState): ShipState | null {

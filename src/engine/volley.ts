@@ -24,7 +24,7 @@ import {
 import { discard, findCard, payCardCost, requireSeat, useCardPlay } from './turn';
 import { gainGlory, swordBlockCheck } from './rules2';
 import { l3Aim, l3Declare, l3Fire, l3Hit, l3TargetRefusal } from './legend3';
-import { jointAllowed, survAimed, survPrize, survTerms, volleysAllowed } from './survival';
+import { burningDamage, jointAllowed, payGuard, survAimed, survPrize, untargetable, survTerms, volleysAllowed } from './survival';
 import type { Fx } from './types';
 
 export interface VolleyOrder {
@@ -68,6 +68,7 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
     const commander = teamShips(s, shooter.side).find((x) => x.code !== shooter.code && hasAbility(data, x, ABILITY.heart));
     if (!commander) throw new RuleError('Дополнительный Залп по «Сердцу Дейви Джонса» отдаёт «Индевор» на плаву');
     if (s.turn.heartUsed) throw new RuleError('«Сердце Дейви Джонса» — раз в ход');
+    if (shooter.burning) throw new RuleError('Горящий корабль не платит Командой: «Сердце Дейви Джонса» ему не отдать');
   } else if (s.turn.volleys[shooter.code] >= (s.redesign?.survival ? volleysAllowed(s, data, shooter.code) : params.volleysPerTurn)) {
     throw new RuleError(`${name} уже дал Залп в этот ход`);
   }
@@ -177,7 +178,7 @@ function volleyTargets(ctx: Ctx, shooter: ShipState, target: string, fx: Fx): st
   if (t.side === shooter.side) throw new RuleError('Целью Залпа может быть только вражеский корабль');
   if (t.sunk) throw new RuleError('Этот корабль уже утонул');
   if (t.submerged) throw new RuleError('Корабль под водой нельзя выбрать целью');
-  if (t.burning) throw new RuleError('Этот корабль уже горит и тонет: по нему не стреляют');
+  if (t.burning && untargetable(ctx.s, t)) throw new RuleError('Этот корабль уже горит и тонет: по нему не стреляют');
   const fog = seaKey(ctx) === 'fog';
   if (fog && t.pos !== shooter.pos) throw new RuleError('Туман: Залпы по диагонали невозможны');
   // Runs 3, item A: «Линия баталии» in full (bot games only).
@@ -238,7 +239,9 @@ export function aim(ctx: Ctx, v: VolleyState, code: string): void {
   if (shield) v.adjust.push({ what: 'Сомкнуть строй', n: -shield, src: { kind: 'reaction', card: 'shield' } });
   // The window «Живучесть» (bot games only): «Сближение», «Раненый зверь», «Перекрёстный огонь», «Последний бой».
   if (s.redesign?.survival) {
-    v.adjust.push(...survTerms(s, shooter, target, v.both));
+    const st = survTerms(s, shooter, target, v.both);
+    v.adjust.push(...st);
+    if (st.some((t) => t.what === 'Раненый зверь' && t.n < 0)) payGuard(ctx, target);
     survAimed(s, v.shooter, v.both);
   }
   setJoint(ctx, v);
@@ -351,7 +354,9 @@ export function volleyStep(ctx: Ctx, step: Step): void {
       ctx.events.push({ type: 'hit', ship: v.shooter, target: v.target, damage, track: v.track, terms: volleyTerms(ctx, v) });
       // Runs 3, item A: «Резерв флота», «Фрегат Компании», «Сомкнуть строй» (bot games only).
       if (s.redesign?.legend3 && l3Hit(ctx, v, damage)) return;
-      const dealt = dealDamage(ctx, v.target, v.track, damage, v.shooter);
+      // The window «Живучесть», «Последний бой»: a Volley at a burning ship hits its Guns only (bot games only).
+      const hit = getShip(s, v.target);
+      const dealt = hit.burning ? burningDamage(ctx, hit, damage) : dealDamage(ctx, v.target, v.track, damage, v.shooter);
       if (s.redesign?.survival?.prize) survPrize(ctx, v.shooter, v.target, dealt, (side, n) => addPowder(ctx, side, n, 'card'));
       return;
     }

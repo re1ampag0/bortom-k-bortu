@@ -103,6 +103,8 @@ export function playCard(ctx: Ctx, seat: string, card: string, params: CardParam
   if (c.type === 'РЕМОНТ' && ship.blockaded) throw new RuleError('Корабль под «Блокадой» не может разыгрывать Ремонт');
 
   const ops = planFx(c.fx, fromPlan).ops ?? [];
+  // The window «Живучесть», «Последний бой» (bot games only): a burning ship pays no Crew.
+  if (ship.burning && ops.some((op) => op[0] === 'lose_crew')) throw new RuleError('Горящий корабль не платит Командой');
   const res: CardResolution = {
     card,
     seat,

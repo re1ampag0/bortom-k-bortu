@@ -95,6 +95,10 @@ if (mode === 'match') {
   let pirates = 0;
   let n = 0;
   let rounds = 0;
+  let sinkSum = 0;
+  let sinkN = 0;
+  let turnsAll = 0;
+  let loneAll = 0;
   const started = Date.now();
   const seeds = labSeeds(seed, games).filter((_, i) => i % parts === part);
   for (const gs of seeds) {
@@ -102,12 +106,18 @@ if (mode === 'match') {
     const r = playMatch(data, start, choosers, offs, gs);
     n++;
     rounds += r.rounds;
+    if (r.firstSink) {
+      sinkSum += r.firstSink;
+      sinkN++;
+    }
+    turnsAll += r.turns;
+    loneAll += r.lone;
     if (r.winner === 'ПИРАТЫ') pirates++;
     else if (r.winner === 'НИЧЬЯ') pirates += 0.5;
   }
   const p = pirates / n;
   const out = { config: cfgName, pirates: pSpec, company: cSpec, games: n, pirateWins: pirates, rounds: rounds / n, seconds: (Date.now() - started) / 1000, choices, legendRounds };
-  console.log(`== ${cfgName}${arg('l3', '') ? ` [${arg('l3', '')}]` : ''}: Пираты ${pSpec} против Компании ${cSpec}, ${n} партий, seed ${seed}, часть ${part}/${parts}: Пираты ${f(p * 100)} % ±${f(ci(p, n))}, раундов ${f(rounds / n)}, ${f(out.seconds, 0)} с`);
+  console.log(`== ${cfgName}${arg('l3', '') ? ` [${arg('l3', '')}]` : ''}: Пираты ${pSpec} против Компании ${cSpec}, ${n} партий, seed ${seed}, часть ${part}/${parts}: Пираты ${f(p * 100)} % ±${f(ci(p, n))}, раундов ${f(rounds / n)}, первое потопление ${f(sinkSum / Math.max(1, sinkN))}, одиночных ходов ${f((loneAll / Math.max(1, turnsAll)) * 100)} %, ${f(out.seconds, 0)} с`);
   fs.writeFileSync(`report/smart/match-${cfgName.replace(':', '_')}${arg('l3', '') ? '-t' : ''}-${pSpec.replace(/[/:.]/g, '_')}-${cSpec.replace(/[/:.]/g, '_')}-s${seed}-p${part}of${parts}.json`, JSON.stringify(out, null, 1));
 } else if (mode === 'evolve') {
   // Each genome (weights) plays `games` games as the Pirates and as the Company against the base bot, on the same seeds;

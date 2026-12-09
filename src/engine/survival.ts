@@ -21,9 +21,13 @@ export interface SurvivalRules {
    * if the Hull went to 0 in it): it acts as usual, takes no more damage, cannot be repaired or chosen as a target. Then
    * it sinks. With `volley` its Volleys in that turn deal so much more.
    */
-  lastStand?: { volley: number };
-  /** «Раненый зверь»: a ship with Hull ≤ `hull`: Volleys at it −`guard` while its ally is afloat; its own Volleys +`fury`. */
-  wounded?: { hull: number; guard: number; fury: number };
+  lastStand?: { volley: number; gunsOnly?: boolean };
+  /**
+   * «Раненый зверь»: a ship with Hull ≤ `hull`: Volleys at it −`guard` while its ally is afloat; its own Volleys +`fury`.
+   * With `cost` the ally covers it by choice: `cost` Powder and one Reaction of the ally (its Sails), Volley by Volley;
+   * in bot games the ally always covers when it can.
+   */
+  wounded?: { hull: number; guard: number; fury: number; cost?: number };
   /**
    * «Перекрёстный огонь»: no joint volley. The second ship of the team (once a turn) deals +`split` if it fires at the
    * other enemy than the team's first target, and −`focus` if at the same one.
@@ -65,8 +69,7 @@ export function survTerms(s: GameState, shooter: ShipState, target: ShipState, b
   const flag = (what: string, n: number) => out.push({ what, n, src: { kind: 'flags' } });
   if (r.approach && approachNow(s) && r.approach.volley) flag('Сближение', -r.approach.volley);
   if (r.wounded) {
-    const allyAfloat = aliveShips(s, target.side).some((x) => x.code !== target.code && !x.burning);
-    if (r.wounded.guard && target.tracks.hull <= r.wounded.hull && allyAfloat) flag('Раненый зверь', -r.wounded.guard);
+    if (r.wounded.guard && target.tracks.hull <= r.wounded.hull && guardAlly(s, target)) flag('Раненый зверь', -r.wounded.guard);
     if (r.wounded.fury && shooter.tracks.hull <= r.wounded.hull) flag('Раненый зверь', r.wounded.fury);
   }
   if (r.lastStand?.volley && shooter.burning) flag('Последний бой', r.lastStand.volley);
@@ -76,6 +79,31 @@ export function survTerms(s: GameState, shooter: ShipState, target: ShipState, b
     if (target.code === t.firstTarget && r.crossfire.focus) flag('Перекрёстный огонь', -r.crossfire.focus);
   }
   return out;
+}
+
+/** «Раненый зверь»: the ally that covers the target now (afloat, not burning, not under water; with `cost` — can pay). */
+export function guardAlly(s: GameState, target: ShipState): ShipState | undefined {
+  const w = rules(s)?.wounded;
+  if (!w) return undefined;
+  const ally = aliveShips(s, target.side).find((x) => x.code !== target.code && !x.burning && !x.submerged);
+  if (!ally || !w.cost) return ally;
+  if (s.teams[target.side].powder < w.cost) return undefined;
+  if ((s.turn.reactions[ally.code] ?? 0) >= ally.tracks.sails) return undefined;
+  if (s.turn.noReact.includes(ally.code) || s.turn.noReactTeam) return undefined;
+  return ally;
+}
+
+/** «Раненый зверь» with a price: the covering ally pays when the Volley is declared (bot games: always when it can). */
+export function payGuard(ctx: Ctx, target: ShipState): void {
+  const { s } = ctx;
+  const w = rules(s)?.wounded;
+  if (!w?.cost || !w.guard || target.tracks.hull > w.hull) return;
+  const ally = guardAlly(s, target);
+  if (!ally) return;
+  s.teams[target.side].powder -= w.cost;
+  ctx.events.push({ type: 'powderSpent', side: target.side, amount: w.cost, reason: 'reaction' });
+  s.turn.reactions[ally.code] = (s.turn.reactions[ally.code] ?? 0) + 1;
+  ctx.events.push({ type: 'guarded', ship: ally.code, target: target.code });
 }
 
 /** Marks the crossfire used when the second ship's Volley is declared. */
@@ -103,8 +131,18 @@ export function volleysAllowed(s: GameState, data: GameData, code: string): numb
 }
 
 /** A ship that cannot be chosen as a target: it burns in «Последний бой». */
-export function untargetable(ship: ShipState): boolean {
-  return !!ship.burning;
+export function untargetable(s: GameState, ship: ShipState): boolean {
+  return !!ship.burning && !rules(s)?.lastStand?.gunsOnly;
+}
+
+/** «Последний бой» with `gunsOnly`: any damage to a burning ship goes to its Guns (nothing else). Returns the damage. */
+export function burningDamage(ctx: Ctx, ship: ShipState, n: number): number {
+  if (!rules(ctx.s)?.lastStand?.gunsOnly || n <= 0) return 0;
+  const take = Math.min(n, ship.tracks.guns);
+  if (take <= 0) return 0;
+  ship.tracks.guns -= take;
+  ctx.events.push({ type: 'damage', ship: ship.code, track: 'guns', amount: take, toHull: 0 });
+  return take;
 }
 
 /**
@@ -118,7 +156,10 @@ export function survSink(ctx: Ctx, code: string): boolean {
   const ship = getShip(s, code);
   if (ship.sunk) return false;
   if (r.tow && !ship.burning && tow(ctx, ship)) return true;
-  if (r.lastStand && !ship.burning) {
+  // A ship that took a Volley for the ally («Прикрыть бортом») and burns from it sinks at once.
+  const v = s.volley;
+  const covered = !!v && v.target === code && v.adjust.some((t) => t.src?.kind === 'reaction' && isRedirect(ctx.data, t.src.card));
+  if (r.lastStand && !ship.burning && !covered) {
     ship.burning = true;
     ship.tracks.hull = 0;
     ship.fires = 0;
@@ -126,6 +167,15 @@ export function survSink(ctx: Ctx, code: string): boolean {
     return true;
   }
   return false;
+}
+
+/** «Прикрыть бортом» and other cards that take a Volley for the ally. */
+function isRedirect(data: GameData, card: string): boolean {
+  try {
+    return cardByCode(data, card).fx.r === 'redirect';
+  } catch {
+    return false;
+  }
 }
 
 function tow(ctx: Ctx, ship: ShipState): boolean {
@@ -153,6 +203,7 @@ function tow(ctx: Ctx, ship: ShipState): boolean {
     ctx.events.push({ type: 'damage', ship: ally.code, track: 'hull', amount: rule.allyHull, toHull: 0 });
   }
   ship.tracks.hull = Math.min(rule.hull, shipData(data, ship.code).hull);
+  ship.fires = 0;
   sv.towed = [...(sv.towed ?? []), key];
   ctx.events.push({ type: 'towed', ship: ship.code, by: ally.code });
   return true;

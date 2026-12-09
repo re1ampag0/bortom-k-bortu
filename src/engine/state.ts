@@ -646,7 +646,8 @@ export type GameEvent =
   | { type: 'burning'; ship: string }
   | { type: 'towed'; ship: string; by: string }
   | { type: 'struck'; side: Side }
-  | { type: 'prize'; side: Side; target: string };
+  | { type: 'prize'; side: Side; target: string }
+  | { type: 'guarded'; ship: string; target: string };
 
 /** A move the rules forbid. The message is shown to the player. */
 export class RuleError extends Error {

@@ -50,6 +50,16 @@ export const CONFIGS: Record<string, Config> = {
   setLastWound: { name: 'Набор 09.12 + Последний бой + Раненый зверь (≤4)', off: TRICK, redesign: { ...SET_0912, survival: { lastStand: { volley: 0 }, wounded: { hull: 4, guard: 1, fury: 0 } } } },
   setLastApp1: { name: 'Набор 09.12 + Последний бой + Сближение (Залпы −1)', off: TRICK, redesign: { ...SET_0912, survival: { lastStand: { volley: 0 }, approach: { rounds: 1, volley: 1 } } } },
   setTowApp: { name: 'Набор 09.12 + Буксир + Сближение', off: TRICK, redesign: { ...SET_0912, survival: { tow: { hull: 2, allyHull: 2, powder: 0, cards: 0, per: 'team' }, approach: { rounds: 1, volley: 1, noJoint: true, legendFrom: 2 } } } },
+  // ---- After the first review: the burning ship can be disarmed; the wounded ship is covered by the ally's choice.
+  lastG: { name: 'Последний бой (+1), горящего можно бить только по Пушкам', redesign: { survival: { lastStand: { volley: 1, gunsOnly: true } } } },
+  lastG0: { name: 'Последний бой (без +1), горящего можно бить только по Пушкам', redesign: { survival: { lastStand: { volley: 0, gunsOnly: true } } } },
+  woundC: { name: 'Раненый зверь: союзник прикрывает огнём (Корпус ≤4, 1 Порох + 1 Реакция союзника, −1)', redesign: { survival: { wounded: { hull: 4, guard: 1, fury: 0, cost: 1 } } } },
+  lastGWoundC: { name: 'Последний бой (+1, по Пушкам) + Раненый зверь (прикрыть огнём за 1 Порох)', redesign: { survival: { lastStand: { volley: 1, gunsOnly: true }, wounded: { hull: 4, guard: 1, fury: 0, cost: 1 } } } },
+  lastGApp1: { name: 'Последний бой (+1, по Пушкам) + Сближение (Залпы −1 в 1-м раунде)', redesign: { survival: { lastStand: { volley: 1, gunsOnly: true }, approach: { rounds: 1, volley: 1 } } } },
+  towApp1: { name: 'Буксир + Сближение (только Залпы −1)', redesign: { survival: { tow: { hull: 2, allyHull: 2, powder: 0, cards: 0, per: 'team' }, approach: { rounds: 1, volley: 1 } } } },
+  setLastG: { name: 'Набор 09.12 + Последний бой (+1, по Пушкам)', off: TRICK, redesign: { ...SET_0912, survival: { lastStand: { volley: 1, gunsOnly: true } } } },
+  setLastGWoundC: { name: 'Набор 09.12 + Последний бой (+1, по Пушкам) + прикрыть огнём', off: TRICK, redesign: { ...SET_0912, survival: { lastStand: { volley: 1, gunsOnly: true }, wounded: { hull: 4, guard: 1, fury: 0, cost: 1 } } } },
+  setLastGApp1: { name: 'Набор 09.12 + Последний бой (+1, по Пушкам) + Сближение', off: TRICK, redesign: { ...SET_0912, survival: { lastStand: { volley: 1, gunsOnly: true }, approach: { rounds: 1, volley: 1 } } } },
   two: { name: 'Две команды у пушек: одинокий корабль с капитаном союзника даёт 2 Залпа', redesign: { survival: { twoCrews: { volleys: 2 } } } },
 };
 

@@ -251,6 +251,9 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         break;
       case 'prize':
         break;
+      case 'guarded':
+        push(`${name(e.ship)} прикрывает огнём ${name(e.target)}: Залп −1.`, 'action');
+        break;
       case 'covered':
         push(`${name(e.seat)} прикрывает союзника: Залп по ${name(e.target)} попадёт в него.`, 'action');
         break;
