@@ -13,7 +13,8 @@ import { applyAction } from '../engine';
 import { l3Kind, l3n } from '../legend3';
 import { charges } from '../rules2';
 import { createRng, type Rng } from '../rng';
-import { RuleError, aliveShips, otherSide, startValue, type Action, type GameState } from '../state';
+import { RuleError, aliveShips, otherSide, startValue, type Action, type Ctx, type GameState } from '../state';
+import { inReach, moveRefusal } from '../field';
 import type { GameData, Side } from '../types';
 import { botAnswer, botTurn, newBotMemory, TurnBot, type BotFeedback, type BotMemory, type BotOff } from './bot';
 
@@ -210,6 +211,7 @@ export function plans(state: GameState, data: GameData, baseOff: BotOff, rng: Rn
     for (const x of shooters) {
       for (const e of enemies) {
         if (bot.sea() === 'fog' && e.pos !== x.pos) continue;
+        if (!inReach(state, x, e)) continue;
         volleys.push({ label: `залп ${SHORT[x.code]}→${SHORT[e.code]}${e.pos === x.pos ? '' : ' (диаг.)'}`, action: { type: 'volley', ship: x.code, target: e.code } });
       }
     }
@@ -221,7 +223,16 @@ export function plans(state: GameState, data: GameData, baseOff: BotOff, rng: Rn
       out.push({ label: [l.label, v.label].filter(Boolean).join(', ') || 'база', prefix, off: l.off });
     }
   }
-  if (aliveShips(state, side).length === 2) out.push({ label: 'перестроиться сразу', prefix: [{ type: 'regroup', side }], off: baseOff });
+  // Window «Поле боя»: every single Manoeuvre on the field (then the base bot plays on, moving no more unless it may).
+  if (state.redesign?.field) {
+    for (const x of aliveShips(state, side)) {
+      for (const to of [x.pos - 1, x.pos + 1, x.pos - 2, x.pos + 2]) {
+        if (to < 0 || to > 2) continue;
+        const a: Action = { type: 'bfMove', side, ship: x.code, to };
+        if (!moveRefusal({ s: state, data, events: [] } as unknown as Ctx, side, x.code, to)) out.push({ label: `сдвиг ${SHORT[x.code]}→${to}`, prefix: [a], off: baseOff });
+      }
+    }
+  } else if (aliveShips(state, side).length === 2) out.push({ label: 'перестроиться сразу', prefix: [{ type: 'regroup', side }], off: baseOff });
   out.push({ label: 'Меч «жадно»', prefix: [], off: new Set([...baseOff, 'eager:sword']) });
   out.push({ label: 'Перестроение «жадно»', prefix: [], off: new Set([...baseOff, 'eager:regroup']) });
   // Keep the base plan and a random sample of the rest.
