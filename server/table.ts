@@ -5,7 +5,7 @@ import { applyAction, createGame, type GameOptions } from '../src/engine/engine'
 import { decider } from '../src/engine/hints';
 import { describe, rewind, type LogLine } from '../src/engine/log';
 import { makeRecord, matchTotals, type MatchRecord, type MatchSetup, type SideTotals } from '../src/engine/match';
-import { ABILITY, RuleError, hasAbility, seatShip, seatsOf, type Action, type GameEvent, type GameState } from '../src/engine/state';
+import { ABILITY, RuleError, seatShip, seatsOf, type Action, type GameEvent, type GameState } from '../src/engine/state';
 import type { GameData, Side } from '../src/engine/types';
 import { HIDDEN, eventsFor, viewFor, type Viewer } from '../src/engine/view';
 import type { ChargeOffer, GameInfo, LastSeen, RoomSettings, Seat } from '../src/net/protocol';
@@ -217,7 +217,9 @@ export class Table {
       if (on) this.ready.add(seat);
       else this.ready.delete(seat);
     }
-    if (on && plans && seats.some((x) => hasAbility(this.data, s.ships[x], ABILITY.madPlan))) this.plans = plans;
+    // The player of the Black Pearl (afloat or not): the Plans of this press, or none — not the Plans of an earlier one.
+    const pearl = this.data.ships.find((x) => x.abilities.some((a) => a.name === ABILITY.madPlan))?.code;
+    if (pearl && seats.includes(pearl)) this.plans = on ? cleanPlans(plans) : null;
     this.changed();
     return null;
   }
@@ -269,12 +271,17 @@ export class Table {
     this.timer = setTimeout(() => {
       this.timer = null;
       if (this.disposed) return;
+      // An exception here would escape the timer and stop the whole server, every room with it: it is logged instead.
       try {
-        fn();
+        try {
+          fn();
+        } catch (e) {
+          if (!(e instanceof RuleError)) throw e;
+        }
+        this.changed();
       } catch (e) {
-        if (!(e instanceof RuleError)) throw e;
+        console.error(`Ошибка стола: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
       }
-      this.changed();
     }, ms);
   }
 
@@ -339,7 +346,13 @@ export class Table {
       return;
     }
     const plans = this.plans ?? Object.values(this.shipBots).find((r) => r.plans)?.plans;
-    this.apply({ type: 'endTurn', side, plans }, 'human');
+    try {
+      this.apply({ type: 'endTurn', side, plans }, 'human');
+    } catch (e) {
+      // Plans chosen earlier may be impossible now (the Pearl sank, a card left the hand): the turn ends without them.
+      if (!(e instanceof RuleError) || !plans?.length) throw e;
+      this.apply({ type: 'endTurn', side }, 'human');
+    }
     this.drive();
   }
 
@@ -383,6 +396,12 @@ export class Table {
       gen.error = e.message;
     }
   }
+}
+
+/** Plans from a client's «Ход окончен»: a list of card codes, at most 2 (the engine checks the rest), or null. */
+function cleanPlans(plans: unknown): string[] | null {
+  if (!Array.isArray(plans) || plans.length === 0) return null;
+  return plans.filter((x): x is string => typeof x === 'string').slice(0, 2);
 }
 
 /**

@@ -17,7 +17,9 @@ import { cardByCode, type Action, type GameState } from '../src/engine/state';
 import { HIDDEN } from '../src/engine/view';
 import type { ClientMsg, GameInfo, RoomInfo, RoomSettings, ServerMsg } from '../src/net/protocol';
 import { startServer, type GameServer } from '../server/index';
-import { liveOffers } from '../server/table';
+import { Table, liveOffers } from '../server/table';
+import { seaCards } from '../src/engine/data';
+import { DEFAULT_ROOM_SETTINGS } from '../src/net/protocol';
 import raw from './fixtures/game-data.v0.3.json';
 import { data } from './helpers';
 
@@ -891,5 +893,60 @@ describe('game server: presets and the admin password (E9c)', () => {
     expect(notJson.status).toBe(400);
     expect((await notJson.json()).error).toContain('это не JSON');
     expect((await (await call(srv.port, 'GET', '/presets')).json()).presets).toEqual([]);
+  });
+});
+
+// ——— Bug hunt of December 2026 (docs/review/bugs-2026-12.md) ———
+
+describe('bug hunt: the end of the turn on the server', () => {
+  const settings = { ...DEFAULT_ROOM_SETTINGS };
+  const fast = { bot: [0, 0] as [number, number], pause: [0, 0] as [number, number] };
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  it('№2: the Pearl sinks after her player pressed «Ход окончен» with Plans — the turn still ends', () => {
+    const t = new Table(data, { seed: 1, positions: { ПИРАТЫ: ['Ж', 'М'], КОМПАНИЯ: ['И', 'Г'] }, sea: true }, settings, [], fast, () => {});
+    const s = t.state;
+    expect(s.pending).toBeNull();
+    s.sea!.current = seaCards(data).find((c) => c.key === 'reefs')!.code;
+    s.ships['Ж'].tracks.hull = 1;
+    s.teams['ПИРАТЫ'].powder = 0;
+    expect(t.setReady(['Ж'], true, [s.ships['Ж'].hand[0]])).toBeNull();
+    expect(t.act({ type: 'regroup', side: 'ПИРАТЫ' })).toBeNull();
+    expect(t.state.ships['Ж'].sunk).toBe(true);
+    expect(() => t.setReady(['М'], true)).not.toThrow();
+    expect(t.state.active).toBe('КОМПАНИЯ');
+    t.dispose();
+  });
+
+  it('№1, №13: Plans that are not in the hand or not a list do not stop the turn or crash the server through a bot timer', async () => {
+    const uncaught: unknown[] = [];
+    const handler = (e: unknown) => uncaught.push(e);
+    process.on('uncaughtException', handler);
+    try {
+      for (const plans of [['Ж-99', 'Ж-98', 'Ж-97'], 'Ж-01', { length: 1 }, [null]]) {
+        const t = new Table(data, { seed: 1, positions: { ПИРАТЫ: ['Ж', 'М'], КОМПАНИЯ: ['И', 'Г'] }, sea: false }, settings, ['М', 'И', 'Г'], fast, () => {});
+        expect(() => t.setReady(['Ж'], true, plans as unknown as string[])).not.toThrow();
+        for (let i = 0; i < 40 && t.state.active === 'ПИРАТЫ' && t.state.round === 1; i++) await wait(5);
+        expect(t.state.active === 'КОМПАНИЯ' || t.state.round > 1, JSON.stringify(plans)).toBe(true);
+        t.dispose();
+      }
+    } finally {
+      process.off('uncaughtException', handler);
+    }
+    expect(uncaught.map(String)).toEqual([]);
+  });
+
+  it('№5: a game restored after a restart of the server goes on: the bots of the Company move', async () => {
+    const options = { seed: 3, positions: { ПИРАТЫ: ['Ж', 'М'], КОМПАНИЯ: ['И', 'Г'] } as const, sea: false };
+    const t = new Table(data, { ...options, positions: { ...options.positions } }, settings, ['И', 'Г'], fast, () => {});
+    t.setReady(['Ж', 'М'], true);
+    const record = t.record();
+    t.dispose();
+    expect(t.state.active).toBe('КОМПАНИЯ');
+    const restored = new Table(data, { ...options, positions: { ...options.positions } }, settings, record.bots, fast, () => {}, record);
+    const n = restored.actions.length;
+    for (let i = 0; i < 40 && restored.actions.length === n; i++) await wait(5);
+    expect(restored.actions.length).toBeGreaterThan(n);
+    restored.dispose();
   });
 });
