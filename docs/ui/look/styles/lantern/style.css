@@ -1,0 +1,100 @@
+/* 4 · Ночь и фонари — light is the resource */
+.look-lantern { --night: #0a1022; --lamp: #ffc56a; --moon: #c9d8f0; --pir: #ff7a52; --com: #8fc2ff;
+  font-family: 'Alegreya Sans', sans-serif; color: #d9e2f2; background: var(--night); }
+.look-lantern .decor--back > div { position: absolute; inset: 0; }
+.look-lantern .ln-sky { background:
+  radial-gradient(1.2px 1.2px at 12% 6%, #fff, transparent), radial-gradient(1px 1px at 34% 3%, #fffc, transparent), radial-gradient(1.4px 1.4px at 58% 9%, #fff, transparent),
+  radial-gradient(1px 1px at 76% 4%, #fffa, transparent), radial-gradient(1px 1px at 90% 12%, #fff, transparent), radial-gradient(1px 1px at 22% 14%, #fff8, transparent),
+  linear-gradient(#060a18 0, #0d1630 22%, #14203e 30%, #0b1328 31%, #081022 60%, #050915 100%); }
+.look-lantern .ln-moon { background: radial-gradient(circle at 74% 31%, #f4f7ff 0 16px, #c9d8f055 18px, #c9d8f018 50px, transparent 120px); }
+@media (min-width: 701px) { .look-lantern .ln-moon { background: radial-gradient(circle at 62% 6%, #f4f7ff 0 22px, #c9d8f055 24px, #c9d8f018 60px, transparent 140px); } .look-lantern .ln-path { left: 56% !important; right: 30% !important; top: 31% !important; } }
+.look-lantern .ln-path { left: 62% !important; right: 14% !important; top: 33% !important; bottom: 46% !important; background: repeating-linear-gradient(#c9d8f0 0 1px, transparent 1px 6px); opacity: .25; mask-image: linear-gradient(#000, transparent); -webkit-mask-image: linear-gradient(#000, transparent); }
+.look-lantern .ln-fog { background: radial-gradient(70% 8% at 30% 31%, #8fa6d026, transparent), radial-gradient(60% 6% at 80% 60%, #8fa6d018, transparent); }
+.look-lantern .ln-warm { background: radial-gradient(80% 30% at 50% 74%, #ff9a4a1e, transparent 70%); }
+.look-lantern.screen-enemy .ln-warm { background: radial-gradient(80% 30% at 50% 22%, #8fc2ff1a, transparent 70%); }
+.look-lantern .decor--front { background: radial-gradient(130% 100% at 50% 45%, transparent 55%, #000000a0); }
+
+.look-lantern .round-l, .look-lantern .side-name, .look-lantern .sea-k, .look-lantern .ship-who, .look-lantern .hold-l, .look-lantern .prompt-k, .look-lantern .card-type { font-weight: 700; letter-spacing: .14em; }
+.look-lantern .round-l { color: #8a9bc0; } .look-lantern .round-n { font-family: 'Alegreya'; font-weight: 800; color: var(--moon); }
+.look-lantern .turn-who { font-family: 'Alegreya'; font-weight: 800; font-size: 24px; color: var(--lamp); text-shadow: 0 0 14px #ff9a4a, 0 0 2px #ffdc9a; }
+.look-lantern .turn--enemy .turn-who { color: var(--com); text-shadow: 0 0 14px #4a8aff; }
+.look-lantern .turn-sub { color: #8a9bc0; }
+.look-lantern .btn-icon { color: #c9d8f0; }
+.look-lantern .side-flag { width: 8px; height: 8px; border-radius: 50%; }
+.look-lantern .fleet--enemy .side-flag { background: var(--com); box-shadow: 0 0 8px var(--com); }
+.look-lantern .fleet--mine .side-flag { background: var(--lamp); box-shadow: 0 0 8px #ff9a4a; }
+.look-lantern .fleet--enemy .side-name { color: var(--com); } .look-lantern .fleet--mine .side-name { color: var(--lamp); }
+
+/* ships: dark hulls, lit lanterns, a lamp pool on the water */
+.look-lantern .ship-stage::before { content: ''; position: absolute; left: 0; right: 0; bottom: -4%; height: 30%; background: radial-gradient(closest-side, #8fc2ff14, transparent); }
+.look-lantern .is-mine .ship-stage::before { background: radial-gradient(closest-side, #ffb46a2a, transparent); }
+.look-lantern .ship-shadow { display: none; }
+.look-lantern .ship-img { filter: brightness(1.12) contrast(1.05); }
+.look-lantern .ship-who { color: #8a9bc0; } .look-lantern .is-mine .ship-who { color: var(--lamp); }
+.look-lantern .hull-n { font-family: 'Alegreya'; font-weight: 800; color: #eaf1ff; text-shadow: 0 0 12px #8fc2ff90; }
+.look-lantern .is-mine .hull-n { color: #fff1d6; text-shadow: 0 0 12px #ff9a4a, 0 0 1px #fff; }
+.look-lantern .hull-max { color: #8a9bc0; font-weight: 700; }
+.look-lantern .ship-name { font-family: 'Alegreya'; font-weight: 800; color: #e6ecf8; }
+.look-lantern .hull-track i { background: #ffffff18; border-radius: 3px; }
+.look-lantern .is-enemy .hull-track i.on { background: #8fc2ff; box-shadow: 0 0 5px #4a8aff; }
+.look-lantern .is-mine .hull-track i.on { background: #ffc56a; box-shadow: 0 0 5px #ff9a4a; }
+.look-lantern .st { color: #e6ecf8; font-weight: 700; } .look-lantern .st .ic { color: #8a9bc0; }
+.look-lantern .ship-fire { color: #ff9a4a; text-shadow: 0 0 8px #ff6a00; font-weight: 700; }
+.look-lantern .ship.is-selected .ship-stage::after, .look-lantern .ship.is-acting .ship-stage::after { content: ''; position: absolute; left: 50%; bottom: -2px; width: 60%; height: 2px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, var(--lamp), transparent); box-shadow: 0 0 10px var(--lamp); }
+.look-lantern .ship.is-acting .ship-stage::after { background: linear-gradient(90deg, transparent, var(--com), transparent); box-shadow: 0 0 10px var(--com); }
+
+/* Hold: little lamps, lit = Powder */
+.look-lantern .pw { width: 12px; height: 15px; border-radius: 6px 6px 3px 3px; background: #1a2440; box-shadow: inset 0 0 0 1px #3a4a70; }
+.look-lantern .pw.on { background: radial-gradient(circle at 50% 60%, #fff4d0, #ffc56a 40%, #e07a2a); box-shadow: 0 0 9px #ff9a4a, inset 0 0 0 1px #ffdc9a; }
+.look-lantern .hold--company .pw.on { background: radial-gradient(circle at 50% 60%, #fff, #a8d0ff 40%, #4a8aff); box-shadow: 0 0 9px #4a8aff; }
+.look-lantern .hold-l { color: #8a9bc0; } .look-lantern .hold-n { color: #8a9bc0; } .look-lantern .hold-n b { color: #fff1d6; }
+.look-lantern .hold-ic { color: #8a9bc0; }
+
+/* sea card: a porthole */
+.look-lantern .sea-art { width: 62px; height: 62px; border-radius: 50%; box-shadow: 0 0 0 3px #1a2440, 0 0 0 4px #c9d8f066, 0 0 24px #8fc2ff40; }
+.look-lantern .sea-k { color: #8fc2ff; } .look-lantern .sea-name { font-family: 'Alegreya'; font-weight: 800; color: #eaf1ff; }
+.look-lantern .sea-rule { color: #b9c6de; }
+.look-lantern .sea-deck-n { color: #eaf1ff; font-family: 'Alegreya'; font-weight: 800; } .look-lantern .sea-deck-l { color: #8a9bc0; }
+
+/* buttons */
+.look-lantern .btn--quiet { color: #e6ecf8; font-weight: 700; border-radius: 12px; background: #ffffff0c; box-shadow: inset 0 0 0 1px #ffffff26; }
+.look-lantern .btn--quiet .ic { color: var(--lamp); }
+.look-lantern .btn--accent { color: #2a1404; font-weight: 700; font-size: 18px; border-radius: 14px; background: radial-gradient(120% 160% at 50% 0, #fff0c8, #ffc56a 45%, #f09040); box-shadow: 0 0 0 1px #ffdc9a, 0 0 30px #ff9a4a90, 0 0 80px #ff9a4a40; }
+
+/* hand: dark cards with a round window */
+.look-lantern .card { background: linear-gradient(#141c34, #0c1226); border-radius: 12px; box-shadow: inset 0 0 0 1px #ffffff1c; grid-template-rows: 54px auto; justify-items: center; text-align: center; }
+.look-lantern .card-art { width: 50px; height: 50px !important; border-radius: 50%; margin-top: 6px; box-shadow: 0 0 0 2px #0a1022, 0 0 0 3px #ffffff40; }
+.look-lantern .card--charge .card-art { box-shadow: 0 0 0 2px #0a1022, 0 0 0 3px #ff9a4a, 0 0 14px #ff9a4a60; }
+.look-lantern .card--order .card-art { box-shadow: 0 0 0 2px #0a1022, 0 0 0 3px #b9a0ff, 0 0 14px #b9a0ff50; }
+.look-lantern .card--reaction .card-art { box-shadow: 0 0 0 2px #0a1022, 0 0 0 3px #8fc2ff, 0 0 14px #8fc2ff50; }
+.look-lantern .card-body { justify-items: center; padding: 4px 4px; }
+.look-lantern .card-type { color: #8a9bc0; font-size: 8.5px; } .look-lantern .card-name { color: #fff1d6; font-weight: 700; } .look-lantern .card-big { color: #b9c6de; }
+.look-lantern .card-cost { color: #2a1404; background: #ffc56a; border-radius: 99px; padding: 0 5px; font-weight: 700; box-shadow: 0 0 8px #ff9a4a; }
+.look-lantern .card-cost .ic { display: none; }
+.look-lantern .card.is-picked { box-shadow: inset 0 0 0 1px #ffdc9a, 0 0 22px #ff9a4a70; }
+
+.look-lantern .prompt { background: #0a1022e8; border-radius: 16px; box-shadow: inset 0 0 0 1px #8fc2ff70, 0 0 40px #4a8aff40; text-align: center; }
+.look-lantern .prompt-k { color: var(--com); } .look-lantern .prompt b { color: #eaf1ff; font-family: 'Alegreya'; }
+.look-lantern .bar .btn-icon span { color: #8a9bc0; }
+
+.look-lantern .scrim { background: #03060fc8; }
+.look-lantern .sheet { background: #0c1328; border-radius: 24px 24px 0 0; box-shadow: 0 -1px 0 #ffffff20, 0 -30px 60px #ff9a4a14; }
+.look-lantern .sheet-grip { background: #ffffff40; }
+.look-lantern .bigcard { background: linear-gradient(#141c34, #0c1226); border-radius: 18px; box-shadow: inset 0 0 0 1px #ffffff20; justify-items: center; text-align: center; padding-top: 16px; }
+.look-lantern .bigcard-art { width: 150px; height: 150px; border-radius: 50%; aspect-ratio: 1; box-shadow: 0 0 0 4px #0a1022, 0 0 0 5px #b9a0ff, 0 0 30px #b9a0ff60; }
+.look-lantern .bigcard-name { font-family: 'Alegreya'; font-weight: 800; color: #fff1d6; } .look-lantern .bigcard-big { color: var(--lamp); }
+.look-lantern .bigcard-text { color: #d9e2f2; } .look-lantern .bigcard-flavor { color: #8a9bc0; font-family: 'Alegreya'; }
+.look-lantern .bigcard .card-type { color: #b9a0ff; }
+.look-lantern .bigcard-cost { position: static; justify-self: center; background: #ffc56a; color: #2a1404; border-radius: 99px; font-weight: 700; box-shadow: 0 0 12px #ff9a4a; }
+.look-lantern .sheet-hint { color: #b9c6de; }
+
+.look-lantern .menu-title h1 { font-family: 'Alegreya'; font-weight: 800; color: #fff1d6; text-shadow: 0 0 24px #ff9a4a90; }
+.look-lantern .menu-k { color: #8fc2ff; font-weight: 700; }
+.look-lantern .menu-foot { color: #8a9bc0; }
+@media (min-width: 701px) {
+  .look-lantern .card { grid-template-rows: 100px auto; } .look-lantern .card-art { width: 88px; height: 88px !important; margin-top: 10px; }
+  .look-lantern .card-type { font-size: 11px; }
+  .look-lantern .sea-art { width: 260px; height: 260px; justify-self: center; align-self: center; }
+  .look-lantern .sea-card { align-items: center; text-align: center; } .look-lantern .sea-deck { justify-content: center; }
+  .look-lantern .turn-who { font-size: 32px; }
+}

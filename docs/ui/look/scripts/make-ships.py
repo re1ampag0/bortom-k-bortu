@@ -28,3 +28,16 @@ for f in sorted(glob.glob(os.path.join(src, '*.png'))):
         paper = Image.new('RGBA', im.size, (243, 233, 210, 255)); blk = Image.new('RGBA', im.size, (26, 20, 16, 255))
         out_im.paste(paper, mask=a); out_im.paste(blk, mask=Image.composite(ink, Image.new('L', im.size, 0), a))
         save(out_im, name.replace('-day', '-ink'))
+
+# toy (arcade): the day ship with a fat white outline and a thin dark one outside it
+for f in sorted(glob.glob(os.path.join(out, '*-day*.webp'))):  # (glob of the outputs)
+    im = Image.open(f).convert('RGBA'); W, H = im.size
+    cut = Image.new('L', im.size, 255); cut.paste(0, (0, int(H * .9), W, H))  # no foam under the waterline
+    im.putalpha(Image.composite(im.getchannel('A'), Image.new('L', im.size, 0), cut))
+    a = im.getchannel('A').point(lambda v: 255 if v > 90 else 0).filter(ImageFilter.MinFilter(5)).filter(ImageFilter.MaxFilter(5))  # no rigging in the outline
+    w1 = a.filter(ImageFilter.MaxFilter(9)); w2 = w1.filter(ImageFilter.MaxFilter(5))
+    base = Image.new('RGBA', im.size, (0, 0, 0, 0))
+    base.paste(Image.new('RGBA', im.size, (12, 40, 64, 255)), mask=w2)
+    base.paste(Image.new('RGBA', im.size, (255, 255, 255, 255)), mask=w1)
+    base.alpha_composite(im)
+    save(base, os.path.basename(f)[:-5].replace('-day', '-toy'))
