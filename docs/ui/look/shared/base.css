@@ -110,7 +110,7 @@ h1, h2, p { margin: 0; }
 .btn { min-height: 44px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 15px; white-space: nowrap; }
 .btn .ic { width: 18px; height: 18px; }
 .btn small { font-size: 11px; opacity: .85; }
-.actions .btn { min-height: 40px; padding: 0 10px; flex-direction: row; }
+.actions .btn { min-height: 44px; padding: 0 10px; flex-direction: row; }
 .actions .btn small { display: none; }
 .actions .act-swap span { font-size: 0; } .actions .act-swap span::before { content: 'Перестр.'; font-size: 14px; }
 .fleet--mine .hold-l { font-size: 0; gap: 0; } .fleet--mine .hold-l .ic { font-size: 12px; }
@@ -234,3 +234,10 @@ h1, h2, p { margin: 0; }
   .card-name { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .card-big { -webkit-line-clamp: 1; }
 }
+
+/* overlays and the menu: above the decor, out of the grid */
+.game > .scrim { position: absolute; z-index: 30; }
+.game > .sheet { position: absolute; z-index: 31; }
+.menu > * { position: relative; z-index: 2; }
+@media (min-width: 701px) { .prompt { grid-area: sea; align-self: end; justify-self: stretch; margin-bottom: 24px; } }
+@media (min-width: 701px) { .game > .sheet { top: 50%; bottom: auto; translate: 0 -50%; } }

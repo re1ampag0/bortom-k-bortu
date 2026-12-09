@@ -58,7 +58,7 @@
 .look-chart .btn--quiet { color: var(--chalk); letter-spacing: .06em; border: 1px solid #7fd1c870; border-radius: 2px; background: #0b222880; }
 .look-chart .btn--quiet .ic { color: var(--brass); }
 .look-chart .btn--accent { color: #fff; font-family: 'Old Standard TT'; font-weight: 700; letter-spacing: .03em; border-radius: 2px;
-  background: var(--pir); box-shadow: inset 0 0 0 1px #0b2228, inset 0 0 0 2px #ffffff70, 0 6px 16px #0008; }
+  background: #b8321f; box-shadow: inset 0 0 0 1px #0b2228, inset 0 0 0 2px #ffffff70, 0 6px 16px #0008; }
 
 /* hand: chart cards with corner ticks */
 .look-chart .card { background: #0b2228; border: 1px solid #7fd1c860; border-radius: 2px; grid-template-rows: 46px auto; }
@@ -71,7 +71,7 @@
 .look-chart .card-cost .ic { display: none; }
 .look-chart .card.is-picked { border-color: var(--brass); box-shadow: 0 0 0 1px var(--brass); }
 
-.look-chart .prompt { background: #0b2228f0; border: 1px solid var(--com); text-align: center; }
+.look-chart .prompt { background: #0b2228; border: 1px solid var(--com); text-align: center; }
 .look-chart .prompt-k { color: var(--com); } .look-chart .prompt b { font-family: 'Old Standard TT'; }
 .look-chart .bar .btn-icon span { color: var(--line); letter-spacing: .06em; }
 
@@ -97,5 +97,5 @@
   .look-chart .turn-who { font-size: 30px; } .look-chart .turn-sub { font-size: 12px; }
 }
 
-.look-chart .is-mine .ship-img { filter: brightness(1.3) drop-shadow(0 0 1px #ffe2a8) drop-shadow(0 0 1px #ffe2a8) drop-shadow(0 0 12px #ffb46a70); }
+.look-chart .menu-ship--b, .look-chart .is-mine .ship-img { filter: brightness(1.3) drop-shadow(0 0 1px #ffe2a8) drop-shadow(0 0 1px #ffe2a8) drop-shadow(0 0 12px #ffb46a70); }
 .look-chart .top { background: linear-gradient(#0b2228, #0b2228e0 70%, transparent); margin: 0 -12px; padding: 0 12px; }
