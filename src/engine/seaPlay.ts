@@ -9,7 +9,7 @@
 // in its cell and next to it; a ship next to a fort (or in it) raises its team's flag instead of its Volley.
 import { addPowder, pay } from './damage';
 import { seaMapFile } from './seaMaps';
-import { canEnter, mapOf, reachable, reachBetween, seaNumbers, type SeaMap, type SeaRules } from './seaMap';
+import { canEnter, fireReach, mapOf, reachable, reachBetween, seaNumbers, type SeaMap, type SeaRules } from './seaMap';
 import {
   ABILITY,
   RuleError,
@@ -49,9 +49,20 @@ export function seaMapOf(s: GameState): SeaMap {
  */
 export const SEA_GAME_RULES: Omit<SeaRules, 'map'> = { fortIdleOwner: true, far: 2, moveFire: 1, moveFireClose: true, fogReach: 1 };
 
+/**
+ * The rules of the hex variant «Клетки» (window «Поле и мир 2», docs/rules-2/sea-map.md): one hex — one zone, so
+ * «в упор» is the same cell, «на дистанции» — 1–2 cells; a move of up to 2 cells (chosen by bot runs, see the doc).
+ */
+export const HEX_GAME_RULES: Omit<SeaRules, 'map'> = { ...SEA_GAME_RULES, far: 2, steps: 2 };
+
+/** Whether the map is a grid of hexes («Клетки»), not zones. */
+export function isHexMap(id: string): boolean {
+  return seaMapFile(id).grid === 'hex';
+}
+
 /** The redesign flag of a game on the sea map (the setup option «Морская карта»): the main game plus the map. */
 export function seaGameRedesign(map: string): Redesign {
-  return { field: { kind: 'sea', oars: 1, beforeVolley: true, sea: { ...SEA_GAME_RULES, map } } };
+  return { field: { kind: 'sea', oars: 1, beforeVolley: true, sea: { ...(isHexMap(map) ? HEX_GAME_RULES : SEA_GAME_RULES), map } } };
 }
 
 /** A zone as the log names it: its label on the chart, else its kind («Риф», «Открытое море»). */
@@ -60,18 +71,21 @@ export function seaZoneName(s: GameState, zone: number): string {
   return c ? (c.label ?? ZONE_KIND[c.type] ?? 'Море') : 'Море';
 }
 
-const ZONE_KIND: Partial<Record<string, string>> = { sea: 'Открытое море', reef: 'Риф', shoal: 'Мель', current: 'Течение', fog: 'Туман', fort: 'Форт' };
+const ZONE_KIND: Partial<Record<string, string>> = { sea: 'Открытое море', reef: 'Риф', shoal: 'Мель', current: 'Течение', fog: 'Туман', fort: 'Форт', wind: 'Попутный ветер', bay: 'Бухта' };
 
-/** The start zones of a team on the map (indexes); only zone maps are played (SeaRules.near). */
+/**
+ * The start zones of a team on the map (indexes). Zone maps and hex grids («Клетки»: a hex is a zone, several ships may
+ * share it, so «в упор» stays «the same cell») are played; squares are not.
+ */
 export function seaStartsOf(id: string, side: Side): number[] {
   const file = seaMapFile(id);
-  if (file.grid !== 'zones') throw new Error(`The sea map «${id}» is a ${file.grid} grid: only zone maps are played`);
+  if (file.grid === 'square') throw new Error(`The sea map «${id}» is a square grid: only zones and hexes are played`);
   return mapOf(file).starts[side];
 }
 
-/** «в упор» (0), «на дистанции» (1), out of reach (2) between two ships on the sea map. */
+/** «в упор» (0), «на дистанции» (1), out of reach (2) of a Volley of `a` at `b` on the sea map (a bay shields `b`). */
 export function seaReach(s: GameState, a: ShipState, b: ShipState): 0 | 1 | 2 {
-  return reachBetween(seaMapOf(s), seaRulesOf(s)!, a.pos, b.pos);
+  return fireReach(seaMapOf(s), seaRulesOf(s)!, a.pos, b.pos);
 }
 
 /** The cells the ship may go to now (with the reefs on the way and the Powder), its own cell left out. */
@@ -82,7 +96,9 @@ export function seaMoves(ctx: Ctx, code: string): Map<number, { steps: number; r
   const ship = getShip(s, code);
   const oars = s.redesign!.field!.oars;
   const sails = ship.tracks.sails;
-  let steps = n.steps + (seaKey(ctx) === 'wind' ? 1 : 0) + (isPearl(ctx, ship) ? n.pearlSteps : 0);
+  // «Попутный ветер» (a cell of «Клетки»): a ship that starts its move there goes one cell farther.
+  const tailwind = seaMapOf(s).cells[ship.pos]?.type === 'wind' ? 1 : 0;
+  let steps = n.steps + (seaKey(ctx) === 'wind' ? 1 : 0) + (isPearl(ctx, ship) ? n.pearlSteps : 0) + tailwind;
   let price = 0;
   if (sails <= 0) {
     if (oars === undefined) return new Map();

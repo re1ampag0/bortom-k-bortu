@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { botAnswer, botTurn, newBotMemory, type BotFeedback } from '../../engine/ai/bot';
 import { applyAction, createGame } from '../../engine/engine';
 import { canEnter, mapOf } from '../../engine/seaMap';
-import { fortFor, seaMoves, seaReach } from '../../engine/seaPlay';
+import { fortFor, isHexMap, seaMoves, seaReach } from '../../engine/seaPlay';
 import { movePreview, shipMoveLines } from '../../engine/movePreview';
 import { RuleError, seaCardByCode, type Action, type GameState, type ShipState } from '../../engine/state';
 import type { GameData, Side } from '../../engine/types';
@@ -18,9 +18,12 @@ import { SeaChart, SeaLegend } from './SeaChart';
 import { LOOT_RULE, SEA_ON_MAP, SHORT, ZONE_NAME, ZONE_RULE, whyVolley } from './texts';
 import './seamap.css';
 
-const VARIANT = 'zK';
 const OFF = new Set(['trick:regroup']);
 const MAP_IDS = ['open-sea', 'archipelago', 'fort-strait'];
+/** «Клетки» (window «Поле и мир 2»): the hex grids, one hex — one zone. */
+const HEX_IDS = ['hex-windward'];
+/** The rules of a real game: zones (zK) or «Клетки» (hK). */
+const variantOf = (map: string) => (isHexMap(map) ? 'hK' : 'zK');
 const VISIBLE = new Set(['bfMove', 'sword', 'volley', 'seaFort']);
 const REACH = ['в упор', '−1', 'нет'];
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -55,7 +58,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
   const [hasMyMap, setHasMyMap] = useState(false);
   const [side, setSide] = useState<Side>('ПИРАТЫ');
   const [seed, setSeed] = useState(() => 1 + Math.floor(Math.random() * 100000));
-  const [s, setS] = useState<GameState>(() => createGame(data, { seed, redesign: seaRedesign(VARIANT, mapId) }).state);
+  const [s, setS] = useState<GameState>(() => createGame(data, { seed, redesign: seaRedesign(variantOf(mapId), mapId) }).state);
   const [pick, setPick] = useState<Pick>({ k: 'none' });
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -81,7 +84,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
     setMapId(m);
     setSide(sd);
     setSeed(nextSeed);
-    setS(createGame(data, { seed: nextSeed, redesign: seaRedesign(VARIANT, m) }).state);
+    setS(createGame(data, { seed: nextSeed, redesign: seaRedesign(variantOf(m), m) }).state);
     setPick({ k: 'none' });
     setLog([]);
     setNote(null);
@@ -242,6 +245,11 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
           {[...MAP_IDS, ...(hasMyMap ? ['my-map'] : [])].map((id) => (
             <button key={id} type="button" role="tab" aria-selected={!editing && id === mapId} className="seamap-tab" onClick={() => (setEditing(false), restart(id, side))}>
               {id === 'my-map' ? 'Моя карта' : seaMapFile(id).name}
+            </button>
+          ))}
+          {HEX_IDS.map((id) => (
+            <button key={id} type="button" role="tab" aria-selected={!editing && id === mapId} className="seamap-tab" title={seaMapFile(id).name} onClick={() => (setEditing(false), restart(id, side))}>
+              Клетки
             </button>
           ))}
           <button

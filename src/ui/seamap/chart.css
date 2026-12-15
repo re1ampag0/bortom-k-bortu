@@ -34,6 +34,8 @@
 .sm-hex.sm-fog { fill: #d8dad2; }
 .sm-hex.sm-current { fill: #bfd3cf; }
 .sm-hex.sm-fort { fill: #d6cfbd; }
+.sm-hex.sm-wind { fill: #d3e0d9; }
+.sm-hex.sm-bay { fill: #c6d6cc; }
 .sm-hex.sm-can { fill: var(--sm-can); }
 @supports (fill: color-mix(in srgb, red 25%, blue)) {
   .sm-hex.sm-can { fill: color-mix(in srgb, var(--sm-focus) 25%, var(--sm-sea)); }

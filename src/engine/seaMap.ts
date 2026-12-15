@@ -11,9 +11,13 @@
 // keeps working unchanged.
 import type { Side } from './types';
 
-export type CellType = 'sea' | 'island' | 'reef' | 'shoal' | 'current' | 'fog' | 'fort' | 'wreck' | 'cove' | 'deep';
+export type CellType = 'sea' | 'island' | 'reef' | 'shoal' | 'current' | 'fog' | 'fort' | 'wreck' | 'cove' | 'deep' | 'wind' | 'bay';
 
-export const CELL_TYPES: CellType[] = ['sea', 'island', 'reef', 'shoal', 'current', 'fog', 'fort', 'wreck', 'cove', 'deep'];
+/**
+ * 'wind' and 'bay' — the cells of the hex variant «Клетки» (window «Поле и мир 2»): «Попутный ветер» — a ship that
+ * starts its move here goes one cell farther; «Бухта» — a Volley «в упор» at a ship in a bay counts as «на дистанции» (−1).
+ */
+export const CELL_TYPES: CellType[] = ['sea', 'island', 'reef', 'shoal', 'current', 'fog', 'fort', 'wreck', 'cove', 'deep', 'wind', 'bay'];
 
 /** One zone of a zone map: its type, the zones next to it, the centre for the screen and print. */
 export interface SeaZoneFile {
@@ -217,7 +221,13 @@ export function loadMap(file: SeaMapFile): SeaMap {
     }
     return d;
   });
-  return { id: file.id, name: file.name, grid: file.grid, w: file.w, h: file.h, cells, adj, dist, starts, islands: file.islands ?? [], notes: file.notes };
+  const out: SeaMap = { id: file.id, name: file.name, grid: file.grid, w: file.w, h: file.h, cells, adj, dist, starts, islands: file.islands ?? [], notes: file.notes };
+  if (file.grid === 'hex') {
+    // «Клетки»: one cell — one zone; the screen draws each water cell as its own hex and the islands as land.
+    out.hexes = cells.map((c) => (c.type === 'island' ? [] : [[c.x, c.y]]));
+    out.land = cells.filter((c) => c.type === 'island').map((c) => [c.x, c.y]);
+  }
+  return out;
 }
 
 /**
@@ -325,6 +335,15 @@ export function reachBetween(map: SeaMap, r: SeaRules, a: number, b: number): 0 
   if (d <= near) return 0;
   const fog = map.cells[a]?.type === 'fog' || map.cells[b]?.type === 'fog';
   return d <= (fog ? Math.min(far, near + (r.fogReach ?? 0)) : far) ? 1 : 2;
+}
+
+/**
+ * The reach of a Volley from the cell `from` at a ship in the cell `to`: as `reachBetween`, but «в упор» at a ship in a
+ * bay counts as «на дистанции» (the hex variant's «Бухта»).
+ */
+export function fireReach(map: SeaMap, r: SeaRules, from: number, to: number): 0 | 1 | 2 {
+  const reach = reachBetween(map, r, from, to);
+  return reach === 0 && map.cells[to]?.type === 'bay' ? 1 : reach;
 }
 
 /** Whether a ship with `sails` Sails now may stand in the cell. */

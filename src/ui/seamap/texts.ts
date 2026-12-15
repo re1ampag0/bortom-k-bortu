@@ -14,6 +14,8 @@ export const ZONE_NAME: Record<CellType, string> = {
   wreck: 'Обломки',
   cove: 'Бухта',
   deep: 'Глубина',
+  wind: 'Попутный ветер',
+  bay: 'Бухта',
 };
 
 export const ZONE_RULE: Record<CellType, string> = {
@@ -27,6 +29,8 @@ export const ZONE_RULE: Record<CellType, string> = {
   wreck: 'Кто кончил ход здесь, забирает жетон: 2 Пороха.',
   cove: 'Бухта (не на этих картах).',
   deep: 'Глубина (не на этих картах).',
+  wind: 'Корабль, который начинает ход здесь, идёт на 1 клетку дальше.',
+  bay: 'По кораблю в бухте в упор бьют как с дистанции (−1).',
 };
 
 export const LOOT_RULE = 'Обломки: кто кончил ход здесь, забирает жетон — 2 Пороха в Трюм.';

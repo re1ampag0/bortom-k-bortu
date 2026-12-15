@@ -4,6 +4,7 @@
 // editor is registered on its own device (the demo, the editor's runs), never on the server.
 import archipelago from '../../data/maps/archipelago.json' with { type: 'json' };
 import fortStrait from '../../data/maps/fort-strait.json' with { type: 'json' };
+import hexWindward from '../../data/maps/hex-windward.json' with { type: 'json' };
 import openSea from '../../data/maps/open-sea.json' with { type: 'json' };
 import { createRng } from './rng';
 import type { SeaMapFile } from './seaMap';
@@ -14,6 +15,8 @@ export const SEA_MAPS: Record<string, SeaMapFile> = {
   'open-sea': openSea as SeaMapFile,
   archipelago: archipelago as SeaMapFile,
   'fort-strait': fortStrait as SeaMapFile,
+  // «Клетки» (window «Поле и мир 2»): a grid of hexes, one hex — one zone; id «hex-<name>».
+  'hex-windward': hexWindward as unknown as SeaMapFile,
 };
 
 /** Random maps that hold the norm in 1000 bot games (scripts/sea-map-random.ts, variant zK). */

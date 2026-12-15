@@ -67,6 +67,8 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
   const st = useMemo(() => staticLayer(map), [map]);
   const { w, h } = st;
   const picking = !!can && can.size > 0;
+  // «Клетки» (a hex grid): a cell is one hex, so the icons sit inside it and the tokens shrink when ships share it.
+  const grid = map.grid === 'hex';
   const scale = big ? 1.4 : 1;
   const byZone = new Map<number, ShipState[]>();
   for (const x of [...ships].sort((a, b) => SHIP_ORDER.indexOf(a.code) - SHIP_ORDER.indexOf(b.code))) {
@@ -74,7 +76,13 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
   }
   const placeOf = (x: ShipState) => {
     const list = byZone.get(x.pos) ?? [];
-    return slot(st.centres[x.pos], list.indexOf(x), list.length, big ? 20 : 14);
+    return slot(st.centres[x.pos], list.indexOf(x), list.length, grid ? 8.5 : big ? 20 : 14);
+  };
+  /** The token scale of a ship: on a hex grid one ship fills its cell, two or more share it. */
+  const scaleOf = (x: ShipState) => {
+    if (!grid) return scale;
+    const n = byZone.get(x.pos)?.length ?? 1;
+    return n <= 1 ? 0.95 : n === 2 ? 0.62 : 0.5;
   };
   return (
     <svg className={`sm-chart${picking ? ' sm-picking' : ''} ${p.className ?? ''}`} viewBox={`-6 -6 ${w + 12} ${h + 12}`} role="img" aria-label={p.label}>
@@ -112,7 +120,23 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
           (st.outline[z] ?? []).map(([a, b, c, d], i) => <line key={`o${z}-${i}`} x1={a} y1={b} x2={c} y2={d} className="sm-can-edge" />),
         )}
       {map.cells.map((c, z) => {
+        if (c.type === 'island') return null;
         const [cx, cy] = st.centres[z];
+        if (grid) {
+          // Inside the hex: the icon in the upper half (smaller), the wreck token in the lower half.
+          return (
+            <g key={`z${z}`} pointerEvents="none">
+              <g transform={`translate(${cx} ${cy - 8}) scale(0.62) translate(${-cx} ${-cy})`}>
+                <ZoneIcon type={c.type} x={cx} y={cy} to={c.to === null ? null : st.centres[c.to]} from={[cx, cy]} owner={cells?.fort[z]} />
+              </g>
+              {cells?.loot.includes(z) && (
+                <g transform={`translate(${cx} ${cy + 9}) scale(0.7) translate(${-cx} ${-cy})`}>
+                  <Chest x={cx} y={cy} />
+                </g>
+              )}
+            </g>
+          );
+        }
         return (
           <g key={`z${z}`} pointerEvents="none">
             <ZoneIcon type={c.type} x={cx} y={cy - 22} to={c.to === null ? null : st.centres[c.to]} from={[cx, cy]} owner={cells?.fort[z]} />
@@ -129,7 +153,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
         .filter((x) => !x.sunk && marked?.has(x.code))
         .map((x) => {
           const [tx, ty] = placeOf(x);
-          return <circle key={`t${x.code}`} cx={tx} cy={ty} r={17 * scale} className="sm-target" />;
+          return <circle key={`t${x.code}`} cx={tx} cy={ty} r={17 * scaleOf(x)} className="sm-target" />;
         })}
       {ships
         .filter((x) => !x.sunk)
@@ -137,6 +161,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
           const [px, py] = placeOf(x);
           const pir = x.side === 'ПИРАТЫ';
           const r = reach?.[x.code];
+          const k = scaleOf(x);
           return (
             <g
               key={x.code}
@@ -145,7 +170,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
               data-ship={x.code}
               onClick={p.onShip ? () => p.onShip!(x.code) : undefined}
             >
-              <g transform={scale === 1 ? undefined : `scale(${scale})`}>
+              <g transform={k === 1 ? undefined : `scale(${k})`}>
                 <circle r={20} className="sm-hit" />
                 <circle r={16} className="sm-ring" />
                 <circle r={12.5} className={pir ? 'sm-disc-p' : 'sm-disc-c'} />
@@ -232,6 +257,24 @@ export function ZoneIcon({ type, x, y, to, from, owner }: { type: string; x: num
         </g>
       );
     }
+    case 'wind':
+      // «Попутный ветер»: two gusts and an arrowhead (the way the ship goes farther).
+      return (
+        <g className="sm-ico">
+          <path d={`M${x - 12},${y - 3} q5,-4 10,0 t10,0 M${x - 9},${y + 4} q5,-4 10,0`} />
+          <path d={`M${x + 8},${y - 6} l4,3 l-4,3`} />
+        </g>
+      );
+    case 'bay':
+      // «Бухта»: an anchor (a sheltered anchorage).
+      return (
+        <g className="sm-ico">
+          <circle cx={x} cy={y - 7} r={2} />
+          <line x1={x} y1={y - 5} x2={x} y2={y + 7} />
+          <line x1={x - 4} y1={y - 2} x2={x + 4} y2={y - 2} />
+          <path d={`M${x - 8},${y + 2} q1,6 8,5 q7,1 8,-5`} />
+        </g>
+      );
     case 'fort':
       return (
         <g className="sm-ico-fort">
