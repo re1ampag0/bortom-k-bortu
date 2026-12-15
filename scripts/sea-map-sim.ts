@@ -6,7 +6,8 @@
 import { readFileSync } from 'node:fs';
 import raw from '../data/game-data.json';
 import { loadGameData } from '../src/engine/data';
-import { mapOf } from '../src/engine/seaMap';
+import { inReach } from '../src/engine/field';
+import { mapOf, seaNumbers } from '../src/engine/seaMap';
 import { labData, labSeeds } from '../src/engine/sim/lab';
 import { playGame, SIDES } from '../src/engine/sim/sim';
 import type { GameState } from '../src/engine/state';
@@ -41,6 +42,8 @@ let shipsSeen = 0;
 const cellTurns = map.cells.map(() => 0);
 const cellEntries = map.cells.map(() => 0);
 const counts: Record<string, number> = {};
+// Why a ship ended its turn with no target: by round and by reason (far / fog / only a burning enemy left).
+const why: Record<string, number> = {};
 const t0 = Date.now();
 for (const s of labSeeds(seed, games)) {
   let key = '';
@@ -48,7 +51,10 @@ for (const s of labSeeds(seed, games)) {
   const atFort: Record<string, number> = {};
   const own: Record<string, number> = {};
   const was: Record<string, number> = {};
+  let last: GameState | null = null;
   const onState = (st: GameState) => {
+    const prev = last;
+    last = st;
     for (const x of Object.values(st.ships)) {
       if (!x.sunk && was[x.code] !== undefined && was[x.code] !== x.pos) cellEntries[x.pos]++;
       was[x.code] = x.pos;
@@ -57,6 +63,7 @@ for (const s of labSeeds(seed, games)) {
     const k = `${st.round}:${st.active}`;
     if (k === key || st.winner) return;
     key = k;
+    if (prev) noTargetWhy(prev);
     turns++;
     const ships = Object.values(st.ships).filter((x) => x.side === st.active && !x.sunk);
     if (ships.filter((x) => !x.adrift).length === 1) lone++;
@@ -85,6 +92,19 @@ for (const s of labSeeds(seed, games)) {
     for (const [k, n] of Object.entries(c)) if (k.startsWith('act:') || k === 'sword' || k.startsWith('swap:')) counts[`${side}.${k}`] = (counts[`${side}.${k}`] ?? 0) + n;
   }
 }
+function noTargetWhy(st: GameState): void {
+  const side = st.active;
+  const foes = Object.values(st.ships).filter((x) => x.side !== side && !x.sunk && !x.submerged);
+  for (const x of Object.values(st.ships)) {
+    if (x.side !== side || x.sunk || x.submerged || x.tracks.guns === 0) continue;
+    if (foes.some((e) => inReach(st, x, e))) continue;
+    const r = st.round === 1 ? 'р1' : st.round === 2 ? 'р2' : 'р3+';
+    const fog = foes.some((e) => (map.dist[x.pos]?.[e.pos] ?? 99) <= seaNumbers(redesign.field!.sea!).far);
+    const reason = foes.every((e) => e.burning) ? 'горит' : fog ? 'туман' : 'далеко';
+    why[`${r} ${reason}`] = (why[`${r} ${reason}`] ?? 0) + 1;
+  }
+}
+
 const p = wins.ПИРАТЫ / games;
 const z = 1.96;
 const lo = (p + (z * z) / (2 * games) - z * Math.sqrt((p * (1 - p)) / games + (z * z) / (4 * games * games))) / (1 + (z * z) / games);
@@ -95,6 +115,7 @@ console.log(`${SEA_VARIANTS[variant].name} · карта «${map.name}» · ${ga
 console.log(`Пираты ${f(p * 100)} % (${f(lo * 100)}–${f(hi * 100)}), Компания ${f((wins.КОМПАНИЯ / games) * 100)} %, ничьи ${f((wins.НИЧЬЯ / games) * 100)} %`);
 console.log(`Раундов ${f(rounds / games, 2)}; первое потопление в раунде ${f(sinkGames ? sinkSum / sinkGames : 0, 2)} (во 2-м или раньше ${f(sinkGames ? (sinkEarly / sinkGames) * 100 : 0, 0)} %); ходов одним кораблём ${f((lone / turns) * 100)} %`);
 console.log(`Корабль кончает ход без цели: ${f((noTarget / Math.max(1, shipTurns)) * 100)} % ходов; «стою в форте» (≥ 80 % ходов в клетке форта): ${f((fortCamp / Math.max(1, shipsSeen)) * 100)} % кораблей`);
+console.log(`Без цели — почему (на 100 ходов кораблей): ${Object.entries(why).sort().map(([k, n]) => `${k} ${f((n / Math.max(1, shipTurns)) * 100)}`).join(' · ')}`);
 console.log(`Клетки (доля ходов корабля в клетке): ${map.cells.map((c, i) => `${c.id}:${c.type}${c.loot ? '+добыча' : ''} ${f((cellTurns[i] / total) * 100)}`).join(' · ')}`);
 console.log(`Заходы в клетку за партию: ${map.cells.map((c, i) => `${c.id} ${f(cellEntries[i] / games, 2)}`).join(' · ')}`);
 const by = Object.entries(counts).filter(([, n]) => n > 0).map(([k, n]) => `${k} ${f(n / games, 2)}`);

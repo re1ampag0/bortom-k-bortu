@@ -15,7 +15,7 @@ import { hexCorners, hexPoints, mapSize, neighbour, slot, zoneCentre, R } from '
 import { LOOT_RULE, SEA_ON_MAP, SHORT, ZONE_NAME, ZONE_RULE, whyVolley } from './texts';
 import './seamap.css';
 
-const VARIANT = 'zJ';
+const VARIANT = 'zK';
 const OFF = new Set(['trick:regroup']);
 const SHIP_COLOR: Record<string, string> = { Ж: '#26221F', М: '#8A2E1C', И: '#9C7A2C', Г: '#2C6658' };
 const MAP_IDS = ['open-sea', 'archipelago', 'fort-strait'];

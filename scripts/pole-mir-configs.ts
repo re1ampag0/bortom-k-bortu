@@ -33,6 +33,7 @@ export const SEA_VARIANTS: Record<string, { name: string; rules: Omit<SeaRules, 
   zJ: { name: 'Зоны: дальность 2 + «подошёл в упор — с хода −1»', rules: { fortIdleOwner: true, far: 2, moveFire: 1, moveFireClose: true } },
   zJ0: { name: 'zJ до финального Критика (флаг с 1-го раунда, «Меч» тянет к своим)', rules: { fortIdleOwner: true, far: 2, moveFire: 1, moveFireClose: true, fortFrom: 1, swordToOwn: true } },
   zJ2: { name: 'zJ + флаг над фортом со 2-го раунда (правка Критика, не взята)', rules: { fortIdleOwner: true, far: 2, moveFire: 1, moveFireClose: true, fortFrom: 2 } },
+  zK: { name: 'zJ + мягкий туман: в туман и из тумана — в упор и из соседней зоны (−1)', rules: { fortIdleOwner: true, far: 2, moveFire: 1, moveFireClose: true, fogReach: 1 } },
   zD: { name: 'Зоны: один корабль команды + «с хода» −1', rules: { fortIdleOwner: true, teamMoves: 1, moveFire: 1 } },
 };
 

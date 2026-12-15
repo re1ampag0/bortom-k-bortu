@@ -112,6 +112,8 @@ export interface SeaRules {
   teamMoves?: number;
   /** A fort fires only while no ship of its owner is next to it (critic: no camping at the fort); an unowned fort is silent. */
   fortIdleOwner?: boolean;
+  /** Fog: how many zones beyond «в упор» a Volley still reaches into / out of fog («на дистанции»); default 0. */
+  fogReach?: number;
   /** Critic: «Меч Тритона» may pull an enemy into reach «в упор» of the sword's own team (default: no). */
   swordToOwn?: boolean;
   /** The first round a flag may go up over a fort (default 1; the critic's «from round 2» cost the Pirates 2–4 points). */
@@ -318,7 +320,7 @@ export function reachBetween(map: SeaMap, r: SeaRules, a: number, b: number): 0 
   const d = map.dist[a]?.[b] ?? Infinity;
   if (d <= near) return 0;
   const fog = map.cells[a]?.type === 'fog' || map.cells[b]?.type === 'fog';
-  return !fog && d <= far ? 1 : 2;
+  return d <= (fog ? Math.min(far, near + (r.fogReach ?? 0)) : far) ? 1 : 2;
 }
 
 /** Whether a ship with `sails` Sails now may stand in the cell. */

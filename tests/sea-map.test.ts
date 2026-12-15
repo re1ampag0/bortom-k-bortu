@@ -15,7 +15,7 @@ import { brokenInvariants } from './helpers';
 
 const data = loadGameData(raw);
 
-function game(map = 'archipelago', variant = 'zJ'): GameState {
+function game(map = 'archipelago', variant = 'zK'): GameState {
   const s = structuredClone(createGame(data, { seed: 1, redesign: seaRedesign(variant, map) }).state);
   s.active = 'ПИРАТЫ';
   s.teams.ПИРАТЫ.powder = 6;
