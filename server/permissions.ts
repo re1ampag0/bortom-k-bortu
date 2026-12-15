@@ -49,10 +49,13 @@ export function refusal(state: GameState, data: GameData, seats: readonly Seat[]
     case 'stance':
     case 'legend2':
     case 'legend3':
-    case 'bfMove':
     case 'bfHook':
-    case 'seaFort':
       return 'Этого действия нет в основной игре';
+    // Window «Поле и мир»: a game on the sea map (RoomSettings.seaMap) — a player moves and raises the flag with own ships.
+    case 'bfMove':
+    case 'seaFort':
+      if (state.redesign?.field?.kind !== 'sea') return 'Этого действия нет в основной игре';
+      return mine(action.ship) && action.side === side ? turnAction() : NOT_YOURS;
     case 'dive':
     case 'sword':
     case 'treasury':

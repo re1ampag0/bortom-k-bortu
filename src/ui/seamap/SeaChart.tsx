@@ -1,0 +1,255 @@
+// Window «Поле и мир»: the drawing of a sea map with its ships (docs/rules-2/sea-map.md) — one component for the demo
+// «?seaMap» and for the table of a real game (ui/game/SeaMapSheet.tsx). It only draws and reports taps: what may be done
+// is decided by the caller from the real state (the engine), the picture follows the state it is given. Own SVG only.
+import { memo, useMemo } from 'react';
+import type { CellType, SeaMap } from '../../engine/seaMap';
+import type { GameState, ShipState } from '../../engine/state';
+import type { Side } from '../../engine/types';
+import { hexCorners, hexPoints, mapSize, neighbour, slot, zoneCentre, R } from './geometry';
+import { ZONE_NAME } from './texts';
+import './chart.css';
+
+export interface SeaChartProps {
+  map: SeaMap;
+  ships: readonly ShipState[];
+  cells?: GameState['seaCells'];
+  /** The ship picked by the player (ring in --focus). */
+  selected?: string | null;
+  /** Zones to tap now (a move, the Sword): framed; the others fade. */
+  can?: ReadonlySet<number>;
+  /** The zone tapped to read about it. */
+  zone?: number | null;
+  /** Ships framed as possible targets (dashed ring). */
+  marked?: ReadonlySet<string>;
+  /** Short labels next to ships (reach of the selected ship: «в упор», «−1», «нет»). */
+  reach?: Readonly<Record<string, { text: string; ok: boolean }>>;
+  /** Bigger tokens (a phone): 32 px and a 44 px hit area at the usual width of the map. */
+  big?: boolean;
+  label: string;
+  onZone?: (zone: number) => void;
+  onShip?: (code: string) => void;
+  className?: string;
+}
+
+type Seg = [number, number, number, number];
+
+/** What does not change while a game goes on: hexes, land, borders, coasts, the outline of each zone. */
+function staticLayer(map: SeaMap) {
+  const at = new Map<string, number>();
+  (map.hexes ?? []).forEach((hexes, z) => hexes.forEach(([x, y]) => at.set(`${x},${y}`, z)));
+  const borders: Seg[] = [];
+  const coasts: Seg[] = [];
+  const outline: Seg[][] = map.cells.map(() => []);
+  (map.hexes ?? []).forEach((hexes, z) =>
+    hexes.forEach(([x, y]) => {
+      const corners = hexCorners(x, y);
+      for (let k = 0; k < 6; k++) {
+        const [nx, ny] = neighbour(x, y, k);
+        const other = at.get(`${nx},${ny}`);
+        if (other === z) continue;
+        const [p, q] = [corners[k], corners[(k + 1) % 6]];
+        const seg: Seg = [p[0], p[1], q[0], q[1]];
+        outline[z].push(seg);
+        // Each border between two zones once (from the lower zone index).
+        if (other === undefined) coasts.push(seg);
+        else if (other > z) borders.push(seg);
+      }
+    }),
+  );
+  const centres = map.cells.map((_, z) => zoneCentre(map, z));
+  return { borders, coasts, outline, centres, ...mapSize(map) };
+}
+
+const SHIP_ORDER = ['Ж', 'М', 'И', 'Г'];
+
+export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
+  const { map, ships, cells, selected = null, can, zone = null, marked, reach, big = false } = p;
+  const st = useMemo(() => staticLayer(map), [map]);
+  const { w, h } = st;
+  const picking = !!can && can.size > 0;
+  const scale = big ? 1.4 : 1;
+  const byZone = new Map<number, ShipState[]>();
+  for (const x of [...ships].sort((a, b) => SHIP_ORDER.indexOf(a.code) - SHIP_ORDER.indexOf(b.code))) {
+    if (!x.sunk) byZone.set(x.pos, [...(byZone.get(x.pos) ?? []), x]);
+  }
+  const placeOf = (x: ShipState) => {
+    const list = byZone.get(x.pos) ?? [];
+    return slot(st.centres[x.pos], list.indexOf(x), list.length, big ? 20 : 14);
+  };
+  return (
+    <svg className={`sm-chart${picking ? ' sm-picking' : ''} ${p.className ?? ''}`} viewBox={`-6 -6 ${w + 12} ${h + 12}`} role="img" aria-label={p.label}>
+      <defs>
+        <pattern id="sm-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="6" className="sm-hatch" />
+        </pattern>
+      </defs>
+      <rect x={-6} y={-6} width={w + 12} height={h + 12} className="sm-frame" rx="6" />
+      {(map.hexes ?? []).flatMap((hexes, z) =>
+        hexes.map(([x, y]) => (
+          <polygon
+            key={`h${x},${y}`}
+            points={hexPoints(x, y, R + 0.6)}
+            className={`sm-hex sm-${map.cells[z].type}${can?.has(z) ? ' sm-can' : ''}${zone === z ? ' sm-sel' : ''}`}
+            data-zone={z}
+            onClick={p.onZone ? () => p.onZone!(z) : undefined}
+          />
+        )),
+      )}
+      {(map.land ?? []).map(([x, y]) => (
+        <g key={`l${x},${y}`} pointerEvents="none">
+          <polygon points={hexPoints(x, y, R + 0.6)} className="sm-land" />
+          <polygon points={hexPoints(x, y, R + 0.6)} fill="url(#sm-hatch)" />
+        </g>
+      ))}
+      {st.borders.map(([a, b, c, d], i) => (
+        <line key={`b${i}`} x1={a} y1={b} x2={c} y2={d} className="sm-border" />
+      ))}
+      {st.coasts.map(([a, b, c, d], i) => (
+        <line key={`c${i}`} x1={a} y1={b} x2={c} y2={d} className="sm-coast" />
+      ))}
+      {can &&
+        [...can].flatMap((z) =>
+          (st.outline[z] ?? []).map(([a, b, c, d], i) => <line key={`o${z}-${i}`} x1={a} y1={b} x2={c} y2={d} className="sm-can-edge" />),
+        )}
+      {map.cells.map((c, z) => {
+        const [cx, cy] = st.centres[z];
+        return (
+          <g key={`z${z}`} pointerEvents="none">
+            <ZoneIcon type={c.type} x={cx} y={cy - 22} to={c.to === null ? null : st.centres[c.to]} from={[cx, cy]} owner={cells?.fort[z]} />
+            {cells?.loot.includes(z) && <Chest x={cx + 16} y={cy - 22} />}
+            {c.label && (
+              <text x={cx} y={cy + 32} className="sm-label">
+                {c.label}
+              </text>
+            )}
+          </g>
+        );
+      })}
+      {ships
+        .filter((x) => !x.sunk && marked?.has(x.code))
+        .map((x) => {
+          const [tx, ty] = placeOf(x);
+          return <circle key={`t${x.code}`} cx={tx} cy={ty} r={17 * scale} className="sm-target" />;
+        })}
+      {ships
+        .filter((x) => !x.sunk)
+        .map((x) => {
+          const [px, py] = placeOf(x);
+          const pir = x.side === 'ПИРАТЫ';
+          const r = reach?.[x.code];
+          return (
+            <g
+              key={x.code}
+              className={`sm-ship${selected === x.code ? ' sm-ship-sel' : ''}${x.submerged ? ' sm-under' : ''}`}
+              style={{ transform: `translate(${px}px, ${py}px)` }}
+              data-ship={x.code}
+              onClick={p.onShip ? () => p.onShip!(x.code) : undefined}
+            >
+              <g transform={scale === 1 ? undefined : `scale(${scale})`}>
+                <circle r={20} className="sm-hit" />
+                <circle r={16} className="sm-ring" />
+                <circle r={12.5} className={pir ? 'sm-disc-p' : 'sm-disc-c'} />
+                <text className={`sm-ship-letter ${pir ? 'p' : 'c'}`} y={4}>
+                  {x.code}
+                </text>
+                <g transform="translate(13 -12)">
+                  <circle r={7.5} className="sm-hull-badge" />
+                  <text className="sm-ship-hull" y={3.2}>
+                    {x.tracks.hull}
+                  </text>
+                </g>
+                {r && (
+                  <g className={`sm-reach${r.ok ? '' : ' sm-reach-no'}`} transform="translate(0 25)">
+                    <rect x={-17} y={-8} width={34} height={13} rx={3} />
+                    <text y={2.5}>{r.text}</text>
+                  </g>
+                )}
+              </g>
+            </g>
+          );
+        })}
+    </svg>
+  );
+});
+
+/** The legend: the special zones of this map, each with its icon (the plain sea has none). */
+export function SeaLegend({ map }: { map: SeaMap }) {
+  const types = [...new Set(map.cells.map((c) => c.type))].filter((t) => t !== 'sea' && t !== 'island') as CellType[];
+  const loot = map.cells.some((c) => c.loot);
+  if (types.length === 0 && !loot) return null;
+  return (
+    <ul className="sm-legend" aria-label="Обозначения">
+      {types.map((t) => (
+        <li key={t}>
+          <svg viewBox="-14 -9 28 18" aria-hidden>
+            <ZoneIcon type={t} x={0} y={0} to={[12, 0]} from={[0, 0]} />
+          </svg>
+          {ZONE_NAME[t]}
+        </li>
+      ))}
+      {loot && (
+        <li>
+          <svg viewBox="-14 -9 28 18" aria-hidden>
+            <Chest x={0} y={0} />
+          </svg>
+          Обломки (2 Пороха)
+        </li>
+      )}
+    </ul>
+  );
+}
+
+/** The icon of a zone type: own SVG, in the manner of the print kit's engraved marks; none on the plain sea. */
+export function ZoneIcon({ type, x, y, to, from, owner }: { type: string; x: number; y: number; to: [number, number] | null; from: [number, number]; owner?: Side }) {
+  switch (type) {
+    case 'reef':
+      return <path className="sm-ico" d={`M${x - 12},${y + 5} l4,-9 l4,9 l4,-9 l4,9 l4,-9 l4,9`} />;
+    case 'shoal':
+      return (
+        <g className="sm-ico-dots">
+          {[-9, -3, 3, 9].map((dx, i) => (
+            <circle key={i} cx={x + dx} cy={y + (i % 2 ? -3 : 3)} r={1.8} />
+          ))}
+        </g>
+      );
+    case 'fog':
+      return <path className="sm-ico" d={`M${x - 12},${y - 4} q6,-5 12,0 t12,0 M${x - 12},${y + 3} q6,-5 12,0 t12,0`} />;
+    case 'current': {
+      if (!to) return null;
+      const dx = to[0] - from[0];
+      const dy = to[1] - from[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      const ax = x - ux * 12;
+      const ay = y - uy * 12;
+      const bx = x + ux * 12;
+      const by = y + uy * 12;
+      return (
+        <g className="sm-ico">
+          <line x1={ax} y1={ay} x2={bx} y2={by} />
+          <path d={`M${bx},${by} L${bx - ux * 7 - uy * 5},${by - uy * 7 + ux * 5} M${bx},${by} L${bx - ux * 7 + uy * 5},${by - uy * 7 - ux * 5}`} />
+        </g>
+      );
+    }
+    case 'fort':
+      return (
+        <g className="sm-ico-fort">
+          <path d={`M${x - 8},${y + 8} v-12 h3 v3 h3 v-3 h4 v3 h3 v-3 h3 v12 z`} />
+          {owner && <path d={`M${x},${y - 4} v-10 l8,3 l-8,3`} className={owner === 'ПИРАТЫ' ? 'sm-flag-p' : 'sm-flag-c'} />}
+        </g>
+      );
+    default:
+      return null;
+  }
+}
+
+export function Chest({ x, y }: { x: number; y: number }) {
+  return (
+    <g className="sm-ico-chest">
+      <rect x={x - 6} y={y - 3} width={12} height={8} rx={1} />
+      <path d={`M${x - 6},${y - 3} q6,-6 12,0`} />
+      <line x1={x} y1={y - 1} x2={x} y2={y + 2} />
+    </g>
+  );
+}

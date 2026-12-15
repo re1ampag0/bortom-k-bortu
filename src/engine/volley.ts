@@ -295,7 +295,8 @@ export function volleyTerms(ctx: Ctx, v: VolleyState): Term[] {
   // Both sides of «Залп с обоих бортов» ignore the diagonal (18.11); some cards and «Мальстрём» remove the penalty (10.6).
   if (v.diagonal && !v.both && !fx.no_diag && !v.seaNoDiag && !v.lineNoDiag) {
     const n = 'fixed' in params.diagDamage ? params.diagDamage.fixed - v.guns : params.diagDamage.offset;
-    terms.push({ what: 'диагональ', n, src: { kind: 'diag' } });
+    // Window «Поле и мир»: on the sea map the same −1 is «на дистанции» (another zone in reach).
+    terms.push({ what: isSea(ctx.s) ? 'дистанция' : 'диагональ', n, src: { kind: 'diag' } });
   }
   // Window «Поле и мир»: «с хода» — a ship that moved this turn fires weaker.
   const moveFire = isSea(ctx.s) ? (seaRulesOf(ctx.s)!.moveFire ?? 0) : 0;

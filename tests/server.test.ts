@@ -10,7 +10,8 @@ import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { choiceFor } from '../src/engine/cards';
 import { applyAction, createGame } from '../src/engine/engine';
-import { decider, playOptions, volleyTargets } from '../src/engine/hints';
+import { decider, playOptions, tryAction, volleyTargets } from '../src/engine/hints';
+import { seaMapOf } from '../src/engine/seaPlay';
 import type { MatchRecord } from '../src/engine/match';
 import { replay } from '../src/engine/match';
 import { cardByCode, type Action, type GameState } from '../src/engine/state';
@@ -417,6 +418,12 @@ describe('game server', () => {
     const [a, b] = all;
     expect(a.room!.settings.seaMap).toBe('fort-strait');
     expect(a.view.redesign?.field?.sea?.map).toBe('fort-strait');
+    // The player of the Pearl moves her on the map; the enemy sees her new zone.
+    const to = seaMapOf(a.view).cells.findIndex((_, z) => tryAction(a.view, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'Ж', to: z }, data).ok);
+    expect(to).toBeGreaterThanOrEqual(0);
+    a.act({ type: 'bfMove', side: 'ПИРАТЫ', ship: 'Ж', to });
+    await b.until(() => b.view.ships['Ж'].pos === to, 'ход по карте у противника');
+    expect(a.refused).toEqual([]);
     for (const c of all) {
       c.auto = true;
       c.autoplay();
@@ -1007,6 +1014,21 @@ describe('bug hunt: odd messages of a client', () => {
     expect(({} as Record<string, unknown>).player).toBeUndefined();
     expect(({} as Record<string, unknown>).bot).toBeUndefined();
     expect(c.errors.every((e) => e === 'Нет такого корабля' || e === 'Это не ваше место')).toBe(true);
+  });
+});
+
+describe('«Морская карта»: who may move a ship on the map', () => {
+  it('own ships only, only in a game on the sea map', () => {
+    const ctx = { bots: new Set<string>(), offers: [] };
+    const sea = createGame(data, { seed: 5, seaMap: 'fort-strait' }).state;
+    const move = { type: 'bfMove', side: 'ПИРАТЫ', ship: 'Ж', to: 0 } as const;
+    expect(permissionRefusal(sea, data, ['Ж'], move, false, ctx)).toBeNull();
+    expect(permissionRefusal(sea, data, ['М'], move, false, ctx)).toBe(permissionRefusal(sea, data, ['М'], { type: 'sword', ship: 'Ж' }, false, ctx));
+    expect(permissionRefusal(sea, data, ['И'], move, false, ctx)).not.toBeNull();
+    expect(permissionRefusal(sea, data, ['Ж'], { type: 'seaFort', side: 'ПИРАТЫ', ship: 'Ж' }, false, ctx)).toBeNull();
+    expect(permissionRefusal(sea, data, ['Ж'], { type: 'bfHook', side: 'ПИРАТЫ', ship: 'Ж', target: 'И' }, false, ctx)).toBe('Этого действия нет в основной игре');
+    const plain = createGame(data, { seed: 5 }).state;
+    expect(permissionRefusal(plain, data, ['Ж'], move, false, ctx)).toBe('Этого действия нет в основной игре');
   });
 });
 
