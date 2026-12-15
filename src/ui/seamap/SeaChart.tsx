@@ -8,7 +8,7 @@ import type { Side } from '../../engine/types';
 import { hexCorners, hexPoints, mapSize, neighbour, slot, zoneCentre, R } from './geometry';
 import { ZONE_NAME } from './texts';
 import { useLookV3 } from '../look/look';
-import { V3_MARGIN, V3Defs, V3Label, V3Land, V3Rhumbs, V3Rose, V3Sheet, V3Soundings, V3ZoneMarks, coastLoops, labelPlaces, rosePlace } from './chartV3';
+import { V3Chest, V3ZoneIcon, V3_MARGIN, V3Defs, V3Label, V3Land, V3Rhumbs, V3Rose, V3Sheet, V3Soundings, V3ZoneMarks, coastLoops, labelPlaces, rosePlace } from './chartV3';
 import './chart.css';
 import './chart-v3.css';
 
@@ -75,6 +75,8 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
   const loops = useMemo(() => (v3 ? coastLoops(map) : []), [map, v3]);
   const rose = useMemo(() => rosePlace(map, w, h), [map, w, h]);
   const labelAt = useMemo(() => (v3 ? labelPlaces(map) : []), [map, v3]);
+  const Icon = v3 ? V3ZoneIcon : ZoneIcon;
+  const ChestIcon = v3 ? V3Chest : Chest;
   const M = V3_MARGIN;
   const picking = !!can && can.size > 0;
   // «Клетки» (a hex grid): a cell is one hex, so the icons sit inside it and the tokens shrink when ships share it.
@@ -134,7 +136,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
         )),
       )}
       {v3 && <V3Rhumbs id={uid} w={w} h={h} at={rose.at} />}
-      {v3 && <V3Soundings map={map} />}
+      {v3 && <V3Soundings map={map} labels={labelAt} rose={rose} />}
       {v3 && <V3ZoneMarks map={map} />}
       {v3 && <V3Land id={uid} loops={loops} />}
       {!v3 && (map.land ?? []).map(([x, y]) => (
@@ -162,11 +164,11 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
           return (
             <g key={`z${z}`} pointerEvents="none">
               <g transform={`translate(${cx} ${cy - 8}) scale(0.62) translate(${-cx} ${-cy})`}>
-                <ZoneIcon type={c.type} x={cx} y={cy} to={c.to === null ? null : st.centres[c.to]} from={[cx, cy]} owner={cells?.fort[z]} />
+                <Icon type={c.type} x={cx} y={cy} to={c.to === null ? null : st.centres[c.to]} from={[cx, cy]} owner={cells?.fort[z]} />
               </g>
               {cells?.loot.includes(z) && (
                 <g transform={`translate(${cx} ${cy + 9}) scale(0.7) translate(${-cx} ${-cy})`}>
-                  <Chest x={cx} y={cy} />
+                  <ChestIcon x={cx} y={cy} />
                 </g>
               )}
             </g>
@@ -174,8 +176,8 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
         }
         return (
           <g key={`z${z}`} pointerEvents="none">
-            <ZoneIcon type={c.type} x={cx} y={cy - 22} to={c.to === null ? null : st.centres[c.to]} from={[cx, cy]} owner={cells?.fort[z]} />
-            {cells?.loot.includes(z) && <Chest x={cx + 16} y={cy - 22} />}
+            <Icon type={c.type} x={cx} y={cy - 22} to={c.to === null ? null : st.centres[c.to]} from={[cx, cy]} owner={cells?.fort[z]} />
+            {cells?.loot.includes(z) && <ChestIcon x={cx + 16} y={cy - 22} />}
             {c.label && v3 && labelAt[z] && <V3Label x={labelAt[z]![0]} y={labelAt[z]![1]} text={c.label} />}
             {c.label && !v3 && (
               <text x={cx} y={cy + 32} className="sm-label">
@@ -258,6 +260,9 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
 
 /** The legend: the special zones of this map, each with its icon (the plain sea has none). */
 export function SeaLegend({ map }: { map: SeaMap }) {
+  const v3 = useLookV3();
+  const Icon = v3 ? V3ZoneIcon : ZoneIcon;
+  const ChestIcon = v3 ? V3Chest : Chest;
   const types = [...new Set(map.cells.map((c) => c.type))].filter((t) => t !== 'sea' && t !== 'island') as CellType[];
   const loot = map.cells.some((c) => c.loot);
   if (types.length === 0 && !loot) return null;
@@ -266,7 +271,7 @@ export function SeaLegend({ map }: { map: SeaMap }) {
       {types.map((t) => (
         <li key={t}>
           <svg viewBox="-14 -9 28 18" aria-hidden>
-            <ZoneIcon type={t} x={0} y={0} to={[12, 0]} from={[0, 0]} />
+            <Icon type={t} x={0} y={0} to={[12, 0]} from={[0, 0]} />
           </svg>
           {ZONE_NAME[t]}
         </li>
@@ -274,7 +279,7 @@ export function SeaLegend({ map }: { map: SeaMap }) {
       {loot && (
         <li>
           <svg viewBox="-14 -9 28 18" aria-hidden>
-            <Chest x={0} y={0} />
+            <ChestIcon x={0} y={0} />
           </svg>
           Обломки (2 Пороха)
         </li>

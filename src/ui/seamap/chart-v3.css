@@ -25,13 +25,13 @@
 
 /* The water: the zones are washes over the parchment, kinds by tint; borders dotted like old boundary lines */
 .sm-v3 .sm-hex { fill: #9fb6ad; fill-opacity: 0.16; }
-.sm-v3 .sm-hex.sm-reef { fill: #b98d4f; fill-opacity: 0.22; }
-.sm-v3 .sm-hex.sm-shoal { fill: #d6b878; fill-opacity: 0.3; }
-.sm-v3 .sm-hex.sm-fog { fill: #f7f1e2; fill-opacity: 0.6; }
-.sm-v3 .sm-hex.sm-current { fill: #5f8f8a; fill-opacity: 0.22; }
-.sm-v3 .sm-hex.sm-fort { fill: #a07a48; fill-opacity: 0.2; }
-.sm-v3 .sm-hex.sm-wind { fill: #7fa7a0; fill-opacity: 0.2; }
-.sm-v3 .sm-hex.sm-bay { fill: #4f7f78; fill-opacity: 0.26; }
+.sm-v3 .sm-hex.sm-reef { fill: #b0603e; fill-opacity: 0.26; }
+.sm-v3 .sm-hex.sm-shoal { fill: #d9b05c; fill-opacity: 0.48; }
+.sm-v3 .sm-hex.sm-fog { fill: #fbf7ec; fill-opacity: 0.78; }
+.sm-v3 .sm-hex.sm-current { fill: #4f8a84; fill-opacity: 0.32; }
+.sm-v3 .sm-hex.sm-fort { fill: #8f6a3c; fill-opacity: 0.3; }
+.sm-v3 .sm-hex.sm-wind { fill: #6f9fb4; fill-opacity: 0.3; }
+.sm-v3 .sm-hex.sm-bay { fill: #3f746c; fill-opacity: 0.36; }
 .sm-v3 .sm-hex.sm-can { fill: var(--c3-gold); fill-opacity: 0.42; }
 .sm-v3 .sm-hex.sm-sel { fill: var(--c3-gold); fill-opacity: 0.6; }
 .sm-v3.sm-picking .sm-hex:not(.sm-can) { opacity: 1; fill-opacity: 0.05; }
@@ -62,12 +62,15 @@
 .sm-v3 .v3c-wline-3 { opacity: 0.15; }
 .sm-v3 .v3c-shore { fill: none; stroke: #b08a52; stroke-width: 4; opacity: 0.45; }
 .sm-v3 .v3c-coast { fill: none; stroke: var(--c3-ink); stroke-width: 1.5; stroke-linejoin: round; }
-.sm-v3 .v3c-hill-line { fill: #f6ecd4; fill-opacity: 0.6; stroke: var(--c3-ink); stroke-width: 0.7; stroke-linecap: round; }
+.sm-v3 .v3c-hill-line { fill: #f6ecd4; fill-opacity: 0.92; stroke: var(--c3-ink); stroke-width: 0.7; stroke-linecap: round; }
 .sm-v3 .v3c-hill-hatch { fill: none; stroke: var(--c3-ink); stroke-width: 0.45; stroke-linecap: round; }
+.sm-v3 .v3c-hill-lit { fill: none; stroke: var(--c3-ink); stroke-width: 0.3; stroke-linecap: round; opacity: 0.55; }
+.sm-v3 .v3c-palm-trunk { fill: none; stroke: var(--c3-ink); stroke-width: 0.75; stroke-linecap: round; }
+.sm-v3 .v3c-palm-frond { fill: none; stroke: #3f4a26; stroke-width: 0.6; stroke-linecap: round; }
 .sm-v3 .v3c-hill-foot { fill: none; stroke: var(--c3-ink-soft); stroke-width: 0.35; opacity: 0.7; }
 
 /* Marks of the zones */
-.sm-v3 .v3c-sounding { font-family: var(--v3-font-num, 'Old Standard TT', serif); font-size: 5.2px; font-style: italic; fill: var(--c3-ink-soft); opacity: 0.6; text-anchor: middle; }
+.sm-v3 .v3c-sounding { font-family: var(--v3-font-num, 'Old Standard TT', serif); font-size: 6px; font-style: italic; fill: var(--c3-ink-soft); opacity: 0.72; text-anchor: middle; }
 .sm-v3 .v3c-stipple { fill: var(--c3-ink); opacity: 0.6; }
 .sm-v3 .v3c-reef-cross { fill: none; stroke: var(--c3-ink); stroke-width: 0.7; stroke-linecap: round; opacity: 0.75; }
 .sm-v3 .v3c-fog-line { fill: none; stroke: #8a8577; stroke-width: 0.8; stroke-linecap: round; opacity: 0.55; }
@@ -98,3 +101,35 @@
 .sm-v3 .v3c-token-sel { fill: none; stroke: none; }
 .sm-v3 .sm-ship-sel .v3c-token-sel { stroke: var(--c3-focus); stroke-width: 3.2; }
 .sm-v3 .sm-target { stroke: var(--c3-red); }
+
+/* Engraved zone icons (V3ZoneIcon) and the wreck chest */
+.v3i { stroke-linecap: round; stroke-linejoin: round; }
+.v3i .v3i-rock { fill: #cbb48a; stroke: var(--c3-ink, #2a1c0c); stroke-width: 1.1; }
+.v3i .v3i-hatch { fill: none; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.5; }
+.v3i .v3i-hair { fill: none; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.55; opacity: 0.8; }
+.v3i .v3i-faint { opacity: 0.45; }
+.v3i .v3i-limit { fill: #e3c27e; fill-opacity: 0.35; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.7; stroke-dasharray: 0.4 1.8; }
+.v3i .v3i-dots circle { fill: var(--c3-ink, #2a1c0c); }
+.v3i .v3i-fog-1 { fill: none; stroke: #6f6a5c; stroke-width: 1.8; }
+.v3i .v3i-fog-2 { fill: none; stroke: #6f6a5c; stroke-width: 1.2; opacity: 0.8; }
+.v3i .v3i-fog-3 { fill: none; stroke: #6f6a5c; stroke-width: 0.8; opacity: 0.65; }
+.v3i .v3i-shaft { fill: none; stroke: var(--c3-ink, #2a1c0c); stroke-width: 1.5; }
+.v3i .v3i-feather { fill: none; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.8; }
+.v3i .v3i-head-lit { fill: #f4e8cc; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.8; }
+.v3i .v3i-head-dark { fill: var(--c3-ink, #2a1c0c); stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.8; }
+.v3i .v3i-cloud { fill: #f8f0dc; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.9; }
+.v3i .v3i-gust { fill: none; stroke: var(--c3-ink, #2a1c0c); stroke-width: 1; }
+.v3i .v3i-ring { fill: none; stroke: var(--c3-ink, #2a1c0c); stroke-width: 1.1; }
+.v3i .v3i-stock { fill: #7a5530; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.6; }
+.v3i .v3i-shank { fill: #3a2a18; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.5; }
+.v3i .v3i-arms { fill: none; stroke: var(--c3-ink, #2a1c0c); stroke-width: 1.7; }
+.v3i .v3i-wall { fill: #d9c29a; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.9; }
+.v3i .v3i-gate { fill: var(--c3-ink, #2a1c0c); }
+.v3i .v3i-flag { stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.6; }
+.v3i .v3i-flag-p { fill: var(--c3-red, #8a2e1c); }
+.v3i .v3i-flag-c { fill: #2d4f7a; }
+.v3i .v3i-chest-front { fill: #b07a3a; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.8; }
+.v3i .v3i-chest-side { fill: #6e4a22; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.8; }
+.v3i .v3i-chest-lid { fill: #c9924a; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.8; }
+.v3i .v3i-band { fill: none; stroke: #2a1c0c; stroke-width: 1; }
+.v3i .v3i-lock { fill: #e2b75c; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.5; }

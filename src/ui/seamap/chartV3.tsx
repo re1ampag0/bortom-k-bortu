@@ -266,10 +266,10 @@ export function V3Land({ id, loops }: { id: string; loops: { loop: P[]; hexes: P
     const centres = l.hexes.map(([x, y]) => hexCentre(x, y));
     // One hill per land hex, a little off the centre; a lone hex gets a small one.
     centres.forEach(([x, y], i) => {
-      const s = (l.hexes.length === 1 ? 0.75 : 1) * (0.85 + hash(x, y, 7) * 0.35);
+      const s = (l.hexes.length === 1 ? 1.05 : 1) * (0.9 + hash(x, y, 7) * 0.25);
       const dx = (hash(x, y, 8) - 0.5) * 6;
       const dy = (hash(x, y, 9) - 0.5) * 4;
-      hills.push(<Hill key={`${li}-${i}`} x={x + dx} y={y + dy + 3} s={s} />);
+      hills.push(<Range key={`${li}-${i}`} x={x + dx} y={y + dy + 3} s={s} k={hash(x, y, 10)} />);
     });
   });
   return (
@@ -287,43 +287,113 @@ export function V3Land({ id, loops }: { id: string; loops: { loop: P[]; hexes: P
   );
 }
 
-/** An engraved hill: a soft peak, the lit side plain, the shaded side hatched, a foot line. */
-function Hill({ x, y, s }: { x: number; y: number; s: number }) {
-  const w = 9 * s;
-  const h = 8 * s;
-  const hatch = [0.25, 0.45, 0.65, 0.85].map((t) => {
-    const px = x + w * t * 0.9;
-    const top = y - h * (1 - t * 0.95);
-    return `M${r1(px - 0.6)} ${r1(top + 0.8)}L${r1(px + 0.4)} ${r1(y - 0.3)}`;
-  });
+/**
+ * An engraved range on a land hex, as the hills of the print chart: a main peak with one or two lower peaks behind it
+ * (drawn first, so the nearer one covers them), shaded sides hatched (light from the upper left), and tufts of wood at
+ * the foot.
+ */
+function Range({ x, y, s, k }: { x: number; y: number; s: number; k: number }) {
+  const side = k > 0.5 ? 1 : -1;
+  const peaks: [number, number, number][] = [
+    [x + side * 8.5 * s, y - 1.2, 0.62 * s],
+    ...(k > 0.25 ? ([[x - side * 7.5 * s, y - 0.6, 0.5 * s]] as [number, number, number][]) : []),
+    [x, y, s],
+  ];
+  // Palms at the foot, leaning away from the wind (to the right), on the side away from the lower peak.
+  const palms: P[] = [
+    [x - side * 11 * s, y + 3.4],
+    [x - side * 7.5 * s, y + 4.6],
+  ].filter((_, i) => i === 0 || hash(x, y, 15) > 0.45) as P[];
   return (
     <g className="v3c-hill">
+      {peaks.map(([px, py, ps], i) => (
+        <Hill key={i} x={px} y={py} s={ps} />
+      ))}
+      {palms.map(([tx, ty], i) => (
+        <Palm key={`p${i}`} x={tx} y={ty} s={0.9 + 0.2 * i} />
+      ))}
+    </g>
+  );
+}
+
+/** A small engraved palm: a leaning trunk with ring marks and a crown of drooping fronds. */
+function Palm({ x, y, s }: { x: number; y: number; s: number }) {
+  const tx = x + 2.2 * s;
+  const ty = y - 7 * s;
+  const fronds = [
+    [-4.6, 1.8],
+    [-3, -1.6],
+    [0.6, -2.4],
+    [3.6, -0.6],
+    [4.4, 2.4],
+  ].map(([dx, dy]) => `M${r1(tx)} ${r1(ty)}q${r1(dx * 0.5 * s)} ${r1((dy - 2.2) * s * 0.5)} ${r1(dx * s)} ${r1(dy * s)}`);
+  return (
+    <g className="v3c-palm">
+      <path d={`M${r1(x)} ${r1(y)}q${r1(0.4 * s)} ${r1(-4 * s)} ${r1(2.2 * s)} ${r1(-7 * s)}`} className="v3c-palm-trunk" />
+      <path d={fronds.join('')} className="v3c-palm-frond" />
+      <path d={`M${r1(x - 1.6 * s)} ${r1(y + 0.4)}h${r1(3.4 * s)}`} className="v3c-hill-foot" />
+    </g>
+  );
+}
+
+/** An engraved hill: a soft peak, the lit side plain, the shaded side hatched, a foot line. */
+function Hill({ x, y, s }: { x: number; y: number; s: number }) {
+  const w = 9.5 * s;
+  const h = 9 * s;
+  const hatch = [0.12, 0.26, 0.4, 0.54, 0.68, 0.82].map((t) => {
+    const px = x + w * t * 0.92;
+    const top = y - h * (1 - t * 0.95);
+    return `M${r1(px - 0.7)} ${r1(top + 0.7)}L${r1(px + 0.5)} ${r1(y - 0.3)}`;
+  });
+  // A few short strokes on the lit side, near the crest: the form without a shadow.
+  const lit = [0.3, 0.55].map((t) => {
+    const px = x - w * t * 0.7;
+    const top = y - h * (1 - t * 0.9);
+    return `M${r1(px)} ${r1(top + 1.2)}l-0.6 ${r1(h * 0.22)}`;
+  });
+  return (
+    <g>
       <path d={`M${r1(x - w)} ${r1(y)} Q${r1(x - w * 0.35)} ${r1(y - h * 0.9)} ${r1(x)} ${r1(y - h)} Q${r1(x + w * 0.4)} ${r1(y - h * 0.85)} ${r1(x + w)} ${r1(y)}`} className="v3c-hill-line" />
       <path d={hatch.join('')} className="v3c-hill-hatch" />
+      <path d={lit.join('')} className="v3c-hill-lit" />
       <path d={`M${r1(x - w * 1.1)} ${r1(y + 0.6)}H${r1(x + w * 1.15)}`} className="v3c-hill-foot" />
     </g>
   );
 }
 
-/** Soundings: small depth numbers in the open water, away from the zone centres (icons, labels, tokens) and borders. */
-export function V3Soundings({ map }: { map: SeaMap }) {
+/**
+ * Soundings: depth figures in italic over the open water, as on the print chart — shallow (1–4) on shoals and reefs,
+ * deep (8–47) elsewhere. Kept clear of each zone's centre (its icon and ships), its label and the wind rose; not in
+ * currents, fog and forts, whose own marks fill them. Zone maps only: a hex cell is all centre.
+ */
+export function V3Soundings({ map, labels, rose }: { map: SeaMap; labels: (P | null)[]; rose: { at: P; r: number } }) {
+  if (map.grid === 'hex') return null;
   const out: JSX.Element[] = [];
-  const hexZone = new Map<string, number>();
-  (map.hexes ?? []).forEach((hs, z) => hs.forEach(([x, y]) => hexZone.set(`${x},${y}`, z)));
+  const clear: P[] = [];
+  map.cells.forEach((c, z) => {
+    if (c.type === 'island' || !(map.hexes?.[z]?.length)) return;
+    const [x, y] = zoneCentre(map, z);
+    clear.push([x, y], [x - 20, y], [x + 20, y], [x, y - 22], [x, y + 14]);
+  });
+  const boxes = labels.flatMap((l, z) => {
+    if (!l || !map.cells[z].label) return [];
+    const lw = Math.max(30, map.cells[z].label!.length * 4.6 + 12) + 8;
+    return [[l[0] - lw / 2 - 4, l[1] - 13, l[0] + lw / 2 + 4, l[1] + 8]];
+  });
   (map.hexes ?? []).forEach((hs, z) => {
-    if (map.grid === 'hex' || !hs.length) return;
-    const c = zoneCentre(map, z);
+    const kind = map.cells[z].type;
+    if (kind === 'current' || kind === 'fog' || kind === 'fort' || kind === 'island') return;
     hs.forEach(([x, y]) => {
-      const [px, py] = hexCentre(x, y);
-      if (Math.hypot(px - c[0], py - c[1]) < 2.2 * R) return;
-      for (let k = 0; k < 6; k++) {
-        const [nx, ny] = neighbour(x, y, k);
-        if (hexZone.get(`${nx},${ny}`) !== z) return;
-      }
-      if (hash(x, y, 11) > 0.55) return;
-      const deep = map.cells[z].type === 'shoal' || map.cells[z].type === 'reef' ? 1 + Math.floor(hash(x, y, 12) * 4) : 8 + Math.floor(hash(x, y, 12) * 40);
+      if (hash(x, y, 11) > 0.5) return;
+      const [cx, cy] = hexCentre(x, y);
+      const px = r1(cx + (hash(x, y, 13) - 0.5) * 12);
+      const py = r1(cy + (hash(x, y, 14) - 0.5) * 10);
+      if (clear.some(([a, b]) => Math.hypot(a - px, b - py) < 17)) return;
+      if (boxes.some((b) => px > b[0] && px < b[2] && py > b[1] && py < b[3])) return;
+      if (Math.hypot(rose.at[0] - px, rose.at[1] - py) < rose.r + 8) return;
+      const deep = kind === 'shoal' || kind === 'reef' ? 1 + Math.floor(hash(x, y, 12) * 4) : 8 + Math.floor(hash(x, y, 12) * 40);
       out.push(
-        <text key={`${x},${y}`} x={r1(px + (hash(x, y, 13) - 0.5) * 8)} y={r1(py + 2)} className="v3c-sounding">
+        <text key={`${x},${y}`} x={px} y={r1(py + 2)} className="v3c-sounding">
           {deep}
         </text>,
       );
@@ -415,13 +485,16 @@ export function rosePlace(map: SeaMap, w: number, h: number): { at: P; r: number
   map.cells.forEach((c, z) => {
     if (c.type === 'island' || !(map.hexes?.[z]?.length)) return;
     const [x, y] = zoneCentre(map, z);
-    if (map.grid === 'hex') return keep.push([x, y]);
+    // A hex cell: its ships at the centre, its icon above, the wreck below.
+    // A hex cell: its icon above the centre, the wreck below; a plain sea cell has neither, so the rose may lie there
+    // (the ships are drawn over it).
+    if (map.grid === 'hex') return c.type === 'sea' && !c.loot ? undefined : keep.push([x, y], [x, y - 8], [x - 8, y - 8], [x + 8, y - 8], [x, y + 9]);
     keep.push([x, y], [x - 20, y], [x + 20, y], [x, y - 22], [x, y + 33], [x - 30, y + 33], [x + 30, y + 33]);
   });
   // The land with its water-lines (about 1.2 hex out to sea) stays clear too.
   for (const [x, y] of landHexes(map)) {
     const [cx, cy] = hexCentre(x, y);
-    keep.push([cx, cy - 20], [cx, cy + 20], [cx - 20, cy], [cx + 20, cy]);
+    keep.push([cx, cy], [cx, cy - 20], [cx, cy + 20], [cx - 20, cy], [cx + 20, cy]);
   }
   const rMax = Math.min(w, h) * 0.14;
   let best = { at: [w - rMax, rMax] as P, clear: -1 };
@@ -432,7 +505,7 @@ export function rosePlace(map: SeaMap, w: number, h: number): { at: P; r: number
       if (clear > best.clear) best = { at: [x, y], clear };
     }
   }
-  return { at: best.at, r: Math.max(16, Math.min(rMax, best.clear * 0.95)) };
+  return { at: best.at, r: Math.max(map.grid === 'hex' ? 10 : 16, Math.min(rMax, best.clear * 0.95)) };
 }
 
 /**
@@ -469,4 +542,145 @@ export function labelPlaces(map: SeaMap): (P | null)[] {
     blocks.push([x - lw / 2, y - 9, x + lw / 2, y + 4]);
     return best!.p;
   });
+}
+
+/**
+ * The zone icons of the new look, engraved as the marks of the print chart: thick and thin lines, hatching on the
+ * shaded side (light from the upper left), fills of parchment and ink. Same size and place as the old icons.
+ */
+export function V3ZoneIcon({ type, x, y, to, from, owner }: { type: string; x: number; y: number; to: [number, number] | null; from: [number, number]; owner?: 'ПИРАТЫ' | 'КОМПАНИЯ' }) {
+  const f = (n: number) => r1(n);
+  switch (type) {
+    case 'reef': {
+      // Three rocks awash: lit faces plain, shaded faces hatched, breakers at the foot.
+      const rocks: [number, number, number][] = [[-7, 4.6, 8], [0.5, 5.6, 12], [7.5, 4.4, 7]];
+      return (
+        <g className="v3i v3i-reef">
+          {rocks.map(([dx, w, h], i) => {
+            const bx = x + dx;
+            const by = y + 4;
+            const px = bx - w * 0.15;
+            const py = by - h;
+            const sx = bx + w * 0.45;
+            const sy = by - h * 0.5;
+            const hatch = [0.25, 0.5, 0.75].map((t) => `M${f(px + (sx - px) * t + 0.4)} ${f(py + (sy - py) * t + 0.9)}L${f(px + (bx + w - px) * t * 0.85 + 0.6)} ${f(by - 0.4)}`);
+            return (
+              <g key={i}>
+                <path d={`M${f(bx - w)} ${f(by)}L${f(px)} ${f(py)}L${f(sx)} ${f(sy)}L${f(bx + w)} ${f(by)}Z`} className="v3i-rock" />
+                <path d={hatch.join('')} className="v3i-hatch" />
+              </g>
+            );
+          })}
+          <path d={`M${f(x - 13)} ${f(y + 6.5)}q2.2 -1.8 4.4 0t4.4 0t4.4 0t4.4 0t4.4 0t4.4 0`} className="v3i-hair" />
+          <path d={`M${f(x - 9)} ${f(y + 9)}q2 -1.4 4 0t4 0t4 0t4 0`} className="v3i-hair v3i-faint" />
+        </g>
+      );
+    }
+    case 'shoal': {
+      const dots: JSX.Element[] = [];
+      for (let i = 0; i < 22; i++) {
+        const a = hash(i, 3, 21) * Math.PI * 2;
+        const d = Math.sqrt(hash(i, 4, 22));
+        dots.push(<circle key={i} cx={f(x + Math.cos(a) * d * 11)} cy={f(y + Math.sin(a) * d * 5.5)} r={f(0.45 + (1 - d) * 0.75)} />);
+      }
+      return (
+        <g className="v3i v3i-shoal">
+          <ellipse cx={x} cy={y} rx={13.5} ry={7.5} className="v3i-limit" />
+          <g className="v3i-dots">{dots}</g>
+        </g>
+      );
+    }
+    case 'fog':
+      return (
+        <g className="v3i v3i-fog">
+          <path d={`M${f(x - 13)} ${f(y - 4.5)}q6.5 -4.5 13 0t13 0`} className="v3i-fog-1" />
+          <path d={`M${f(x - 10)} ${f(y + 0.5)}q5 -3.6 10 0t10 0`} className="v3i-fog-2" />
+          <path d={`M${f(x - 12)} ${f(y + 5.5)}q6 -4 12 0t12 0`} className="v3i-fog-3" />
+        </g>
+      );
+    case 'current': {
+      if (!to) return null;
+      const dx = to[0] - from[0];
+      const dy = to[1] - from[1];
+      const len = Math.hypot(dx, dy) || 1;
+      const ux = dx / len;
+      const uy = dy / len;
+      // Along the arrow: t from the tail (−13) to the head (+13); across: a gentle wave.
+      const at = (t: number, s: number): P => [x + ux * t - uy * s, y + uy * t + ux * s];
+      const [ax, ay] = at(-13, 0);
+      const [c1x, c1y] = at(-8, -3.2);
+      const [mx, my] = at(-2.5, 0);
+      const [ex, ey] = at(8.5, 0);
+      const body = `M${f(ax)} ${f(ay)}Q${f(c1x)} ${f(c1y)} ${f(mx)} ${f(my)}T${f(ex)} ${f(ey)}`;
+      const tip = at(14, 0);
+      const l = at(6.5, -4.6);
+      const r = at(6.5, 4.6);
+      const n = at(8.5, 0);
+      const feathers = [-13, -10].map((t) => {
+        const [a, b] = at(t, 0);
+        const [c, d] = at(t - 3, -3.6);
+        const [e, g] = at(t - 3, 3.6);
+        return `M${f(c)} ${f(d)}L${f(a)} ${f(b)}L${f(e)} ${f(g)}`;
+      });
+      return (
+        <g className="v3i v3i-current">
+          <path d={body} className="v3i-shaft" />
+          <path d={feathers.join('')} className="v3i-feather" />
+          <path d={`M${f(tip[0])} ${f(tip[1])}L${f(l[0])} ${f(l[1])}L${f(n[0])} ${f(n[1])}Z`} className="v3i-head-lit" />
+          <path d={`M${f(tip[0])} ${f(tip[1])}L${f(r[0])} ${f(r[1])}L${f(n[0])} ${f(n[1])}Z`} className="v3i-head-dark" />
+        </g>
+      );
+    }
+    case 'wind':
+      // A puff of cloud blowing gusts to the right, the last ending in an arrowhead.
+      return (
+        <g className="v3i v3i-wind">
+          <path d={`M${f(x - 12)} ${f(y + 2)}a3.2 3.2 0 0 1 2.4 -5.6a4 4 0 0 1 7 -0.6a3 3 0 0 1 2.6 5.4z`} className="v3i-cloud" />
+          <path d={`M${f(x - 8)} ${f(y - 1)}q2 -2.2 4 -0.4`} className="v3i-hatch" />
+          <path d={`M${f(x - 1)} ${f(y - 2.5)}q5 -2.5 9 0M${f(x)} ${f(y + 0.8)}q6 -2.5 12 0M${f(x - 2)} ${f(y + 4)}q4 -2 8 0`} className="v3i-gust" />
+          <path d={`M${f(x + 10)} ${f(y - 2)}l3.4 2.8l-3.4 2.8z`} className="v3i-head-dark" />
+        </g>
+      );
+    case 'bay':
+      // An engraved anchor: ring, wooden stock, shank and arms with flukes; shading on the right.
+      return (
+        <g className="v3i v3i-bay">
+          <circle cx={x} cy={f(y - 9)} r={2} className="v3i-ring" />
+          <rect x={f(x - 5.5)} y={f(y - 6.4)} width={11} height={2.2} rx={0.6} className="v3i-stock" />
+          <path d={`M${f(x - 0.9)} ${f(y - 7)}h1.8v13.4h-1.8z`} className="v3i-shank" />
+          <path d={`M${f(x - 8)} ${f(y + 1.5)}q0.8 6 8 5.8q7.2 0.2 8 -5.8`} className="v3i-arms" />
+          <path d={`M${f(x - 8)} ${f(y + 1.5)}l-1.6 2.4l3.6 -0.4zM${f(x + 8)} ${f(y + 1.5)}l1.6 2.4l-3.6 -0.4z`} className="v3i-head-dark" />
+        </g>
+      );
+    case 'fort': {
+      // A bastion: sloped masonry with courses, a tower with merlons, a dark gate; the right face hatched.
+      const courses = [2.5, 5.5].map((dy) => `M${f(x - 10 + (dy / 9) * 1.5)} ${f(y + dy)}H${f(x + 10 - (dy / 9) * 1.5)}`);
+      return (
+        <g className="v3i v3i-fort">
+          <path d={`M${f(x - 11)} ${f(y + 9)}L${f(x - 9.5)} ${f(y - 0.5)}H${f(x + 9.5)}L${f(x + 11)} ${f(y + 9)}Z`} className="v3i-wall" />
+          <path d={courses.join('')} className="v3i-hair" />
+          <path d={`M${f(x + 6)} ${f(y + 0.5)}l1.4 8M${f(x + 8)} ${f(y + 0.5)}l1.4 8`} className="v3i-hatch" />
+          <path d={`M${f(x - 5)} ${f(y - 0.5)}v-7h2v-2h2v2h2v-2h2v2h2v7z`} className="v3i-wall" />
+          <path d={`M${f(x + 3)} ${f(y - 6)}v5.5`} className="v3i-hatch" />
+          <path d={`M${f(x - 2)} ${f(y + 9)}v-3.5a2 2 0 0 1 4 0v3.5z`} className="v3i-gate" />
+          {owner && <path d={`M${f(x)} ${f(y - 9.5)}v-8l7 2.5l-7 2.5`} className={`v3i-flag ${owner === 'ПИРАТЫ' ? 'v3i-flag-p' : 'v3i-flag-c'}`} />}
+        </g>
+      );
+    }
+    default:
+      return null;
+  }
+}
+
+/** The wreck token: a small chest with iron bands and a brass lock, the right face in shade. */
+export function V3Chest({ x, y }: { x: number; y: number }) {
+  return (
+    <g className="v3i v3i-chest">
+      <path d={`M${x - 6} ${y - 2}h10l2 -1.4v7.8l-2 1.6h-10z`} className="v3i-chest-front" />
+      <path d={`M${x + 4} ${y - 2}l2 -1.4v7.8l-2 1.6z`} className="v3i-chest-side" />
+      <path d={`M${x - 6} ${y - 2}q5 -5.6 10 0l2 -1.4q-5 -5.2 -10 -0.2z`} className="v3i-chest-lid" />
+      <path d={`M${x - 3} ${y - 4.4}v10.4M${x + 1.5} ${y - 4.4}v10.4`} className="v3i-band" />
+      <rect x={x - 1.6} y={y - 0.8} width={2.6} height={2.8} rx={0.4} className="v3i-lock" />
+    </g>
+  );
 }
