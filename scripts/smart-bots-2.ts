@@ -20,6 +20,7 @@ import { createRng } from '../src/engine/rng';
 import { SET_0912, charges } from '../src/engine/rules2';
 import { labSeeds } from '../src/engine/sim/lab';
 import { BF_CONFIGS } from './battlefield-configs';
+import { hookLock, inReach } from '../src/engine/field';
 import { aliveShips, type L3Company, type L3Pirates, type Redesign } from '../src/engine/state';
 import type { Side } from '../src/engine/types';
 
@@ -158,6 +159,9 @@ export interface MatchOut {
   /** Window «Боты и баланс»: the turns played, and those of a team with one ship afloat (as «одиночных ходов» of survival.md). */
   turns?: number;
   loneTurns?: number;
+  /** The field: ship-turns, and those ending with no enemy in reach (as team:bf:shipTurns / team:bf:noTarget of sim.ts). */
+  shipTurns?: number;
+  noTarget?: number;
   /** Games where the first ship to sink was a Pirate one. */
   pirateSunkFirst?: number;
   legendBy: Record<string, number>;
@@ -182,6 +186,14 @@ export function runPart(cfgName: string, pSpec: string, cSpec: string, games: nu
     const r = playAgents(data, start, agents, (before, after) => {
       const side = before.active;
       if (aliveShips(before, side).length === 1) lone = true;
+      if (before.redesign?.field && !after.winner) {
+        const own = Object.values(after.ships).filter((x) => x.side === side && !x.sunk && !x.submerged && x.tracks.guns > 0);
+        const foes = Object.values(after.ships).filter((x) => x.side !== side && !x.sunk && !x.submerged);
+        for (const x of own) {
+          out.shipTurns = (out.shipTurns ?? 0) + 1;
+          if (!foes.some((e) => inReach(after, x, e) && hookLock(after, x, e))) out.noTarget = (out.noTarget ?? 0) + 1;
+        }
+      }
       if (`${before.round}:${side}` !== turnKey && !before.winner) {
         turnKey = `${before.round}:${side}`;
         out.turns = (out.turns ?? 0) + 1;
@@ -236,6 +248,8 @@ export function merge(parts: MatchOut[]): MatchOut {
     a.turns = (a.turns ?? 0) + (b.turns ?? 0);
     a.loneTurns = (a.loneTurns ?? 0) + (b.loneTurns ?? 0);
     a.pirateSunkFirst = (a.pirateSunkFirst ?? 0) + (b.pirateSunkFirst ?? 0);
+    a.shipTurns = (a.shipTurns ?? 0) + (b.shipTurns ?? 0);
+    a.noTarget = (a.noTarget ?? 0) + (b.noTarget ?? 0);
     for (const side of Object.keys(b.legendBy)) {
       a.legendBy[side] = (a.legendBy[side] ?? 0) + b.legendBy[side];
       a.legendRound[side] = (a.legendRound[side] ?? 0) + b.legendRound[side];
@@ -247,7 +261,7 @@ export function merge(parts: MatchOut[]): MatchOut {
 
 export function line(o: MatchOut): string {
   const p = o.pirateWins / o.games;
-  return `${o.config}: Пираты ${o.pirates} — Компания ${o.company}, ${o.games} партий: Пираты ${f(p * 100)} % ±${f(ci(p, o.games))}, раундов ${f(o.rounds / o.games)}, первое потопление в ${f(o.firstSink / Math.max(1, o.firstSinkGames))} раунде, ходов одним кораблём ${f((100 * (o.loneTurns ?? 0)) / Math.max(1, o.turns ?? 0))} %, первым тонет пират в ${f((100 * (o.pirateSunkFirst ?? 0)) / Math.max(1, o.firstSinkGames), 0)} %, ${f(o.seconds, 0)} с`;
+  return `${o.config}: Пираты ${o.pirates} — Компания ${o.company}, ${o.games} партий: Пираты ${f(p * 100)} % ±${f(ci(p, o.games))}, раундов ${f(o.rounds / o.games)}, первое потопление в ${f(o.firstSink / Math.max(1, o.firstSinkGames))} раунде, ходов одним кораблём ${f((100 * (o.loneTurns ?? 0)) / Math.max(1, o.turns ?? 0))} %, первым тонет пират в ${f((100 * (o.pirateSunkFirst ?? 0)) / Math.max(1, o.firstSinkGames), 0)} %,${o.shipTurns ? ` без цели ${f((100 * (o.noTarget ?? 0)) / o.shipTurns)} % ходов корабля,` : ''} ${f(o.seconds, 0)} с`;
 }
 
 /** Runs this script in `jobs` processes with --part i/jobs and the same other arguments; returns their outputs. */
