@@ -189,3 +189,36 @@ html[data-look='v3'] .game .hand-head .hand-label {
   position: relative;
   z-index: 1;
 }
+
+/* ——— the bottom bar (phone): an oak rail with a brass edge; «Журнал» and «Правила» are brass-rimmed parchment plates
+   (the same family as the round brass tools), not empty squares ——— */
+@media (max-width: 700px) {
+  html[data-look='v3'] .game > .bottom-bar {
+    background:
+      linear-gradient(180deg, rgba(255, 220, 160, 0.12), rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.3) 100%),
+      var(--v3-tex-wood) 0 0 / 256px 256px,
+      var(--v3-wood-800, #2e1d10);
+    box-shadow:
+      inset 0 1px 0 var(--v3-brass-light, #e2b75c),
+      inset 0 2px 0 rgba(40, 20, 5, 0.8),
+      0 -4px 10px rgba(0, 0, 0, 0.35);
+  }
+  html[data-look='v3'] .game .bottom-bar .tile-ic {
+    border-radius: 6px;
+    background:
+      radial-gradient(ellipse 80% 70% at 30% 25%, rgba(255, 250, 232, 0.7), rgba(255, 250, 232, 0) 70%),
+      var(--v3-tex-parch) 0 0 / 128px 128px,
+      var(--v3-parch-mid, #e2cfa4);
+    box-shadow:
+      inset 0 0 0 1px rgba(40, 20, 5, 0.6),
+      inset 0 0 0 2.5px var(--v3-brass, #c99a44),
+      inset 0 0 0 3.5px rgba(40, 20, 5, 0.55),
+      1.5px 2px 0 rgba(0, 0, 0, 0.45);
+  }
+  html[data-look='v3'] .game .bottom-bar .btn.tile {
+    font-family: var(--v3-font-sc, var(--font-sc));
+    letter-spacing: 0.04em;
+    color: var(--v3-text-on-dark, #f3e6c8);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
+  }
+}
