@@ -1,7 +1,7 @@
 // The start screen in the new look «Каюта капитана» (?look=v3, ⚙ «Новый вид (проба)»), wave 2.
 // The same harbour scene and the same buttons (and test ids) as Start.tsx, framed as the captain's cabin: the sea
 // through the stern window, the modes on the captain's desk lit by a lantern from the top left.
-// Two variants for the art director: «a» — orders on parchment pinned to the desk, «b» — oak plaques in brass.
+// The modes are orders on parchment pinned to the desk (variant «a»; the oak plaques «b» lost in art round 1).
 import type { ReactNode } from 'react';
 import { Icon, MenuScene, MenuSurface, Flourish } from '../menus/Menus';
 import { useMenuLayout } from '../menus/layout';
@@ -14,10 +14,6 @@ const rig = import.meta.glob('../game/art/rig/{deck-lantern,deck-cannon,deck-bal
 }) as Record<string, string>;
 const prop = (name: string) => rig[`../game/art/rig/${name}.svg`];
 
-/** The variant shown: «?v3menu=b» for the second one (only while the art director compares them). */
-export function menuVariant(): 'a' | 'b' {
-  return typeof location !== 'undefined' && new URLSearchParams(location.search).get('v3menu') === 'b' ? 'b' : 'a';
-}
 
 export interface V3Mode {
   id: string;
@@ -59,7 +55,7 @@ function Arrow() {
 /** A card of a mode: a parchment order (a) or an oak plaque (b). The face is clipped; the shadow is its own layer. */
 function ModeCard({ mode, index }: { mode: V3Mode; index: number }) {
   return (
-    <button className="v3-mode" data-testid={mode.id} data-i={index} onClick={mode.go}>
+    <button className="v3-mode" data-testid={mode.id} data-i={index} data-primary={mode.id === 'quick-bots' || undefined} onClick={mode.go}>
       <span className="v3-mode-shadow" aria-hidden="true" />
       <span className="v3-mode-face">
         <span className="v3-mode-medal">
@@ -146,9 +142,8 @@ export function StartV3({
   sheets: ReactNode;
 }) {
   const phone = useMenuLayout().mode === 'phone';
-  const variant = menuVariant();
   return (
-    <MenuSurface kind="main" className={`menus-start v3-start v3-menu-${variant}`}>
+    <MenuSurface kind="main" className={`menus-start v3-start v3-menu-a`}>
       <main className="v3-cabin">
         <section className="v3-hero">
           <MenuScene name="Main" />

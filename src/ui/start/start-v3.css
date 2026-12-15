@@ -1,6 +1,6 @@
 /* The start screen «Каюта капитана» (StartV3.tsx). Only for ?look=v3; colours, fonts and shadows — src/ui/look/tokens.css.
    One light: the lantern at the top left of the desk. Shadows fall right and down. Laptop: a stage of 1366×660 (the menu
-   scales it); phone: a column. Variant a — parchment orders on the desk; variant b — oak plaques in brass. */
+   scales it); phone: a column. The modes are parchment orders pinned to the desk. */
 
 .v3-start {
   --v3-post: 22px;
@@ -379,91 +379,6 @@
   outline-offset: 4px;
 }
 
-/* Variant b — oak plaques in brass: a brass bezel, a sunk oak panel, an engraved brass name plate with screws. */
-.v3-menu-b .v3-tack {
-  display: none;
-}
-.v3-menu-b .v3-mode-shadow {
-  border-radius: 14px;
-  background: rgba(8, 4, 1, 0.55);
-  transform: translate(5px, 7px);
-}
-.v3-menu-b .v3-mode-face {
-  border-radius: 14px;
-  padding: 16px 20px 14px 16px;
-  color: var(--v3-text-on-dark);
-  background:
-    linear-gradient(160deg, rgba(255, 210, 140, 0.16), rgba(255, 210, 140, 0) 45%),
-    var(--v3-tex-grain) -120px -60px / 360px 360px,
-    var(--v3-wood-600);
-  /* brass bezel (two rings), then the bevel of the sunk panel: lit top left, shaded bottom right */
-  box-shadow:
-    inset 0 0 0 2px #7a5418,
-    inset 0 0 0 4px #e2b75c,
-    inset 0 0 0 6px #b8893a,
-    inset 0 0 0 7px #5c3a12,
-    inset 9px 9px 0 0 rgba(0, 0, 0, 0.28),
-    inset -8px -8px 0 0 rgba(255, 210, 150, 0.06),
-    inset 10px 12px 18px rgba(0, 0, 0, 0.45);
-}
-/* rivets in the bezel corners */
-.v3-menu-b .v3-mode-face::before {
-  content: '';
-  position: absolute;
-  inset: 3px;
-  border-radius: 12px;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 8px 8px, #fff3c8 0 1.3px, #7a5418 1.8px 2.9px, transparent 3.3px),
-    radial-gradient(circle at calc(100% - 8px) 8px, #fff3c8 0 1.3px, #7a5418 1.8px 2.9px, transparent 3.3px),
-    radial-gradient(circle at 8px calc(100% - 8px), #fff3c8 0 1.3px, #7a5418 1.8px 2.9px, transparent 3.3px),
-    radial-gradient(circle at calc(100% - 8px) calc(100% - 8px), #fff3c8 0 1.3px, #7a5418 1.8px 2.9px, transparent 3.3px);
-}
-.v3-menu-b .v3-mode-plate {
-  justify-self: start;
-  max-width: 100%;
-  padding: 5px 18px 6px;
-  border-radius: 4px;
-  background:
-    radial-gradient(circle at 7px 50%, #fff3c8 0 1px, #5c3a12 1.6px 2.4px, transparent 2.8px),
-    radial-gradient(circle at calc(100% - 7px) 50%, #fff3c8 0 1px, #5c3a12 1.6px 2.4px, transparent 2.8px),
-    repeating-linear-gradient(100deg, rgba(255, 255, 255, 0) 0 3px, rgba(255, 255, 255, 0.07) 3px 4px),
-    var(--v3-brass-plate);
-  box-shadow: var(--v3-bevel), 2px 3px 0 rgba(0, 0, 0, 0.45);
-}
-/* engraved letters: dark cut, a lit lower lip */
-.v3-menu-b .v3-mode-plate b {
-  white-space: nowrap;
-  font-size: var(--v3-fs-lg);
-  color: #3a220e;
-  text-shadow: 0 1px 0 rgba(255, 243, 200, 0.75);
-}
-.v3-menu-b .v3-mode-plate small {
-  color: #5c3a12;
-}
-.v3-menu-b .v3-mode-text {
-  color: var(--v3-text-soft-on-dark);
-  text-shadow: var(--v3-text-shadow);
-}
-.v3-menu-b .v3-mode-cta,
-.v3-menu-b .v3-mode-go {
-  color: var(--v3-title-on-dark);
-  text-shadow: var(--v3-text-shadow);
-  border-top: 1px solid var(--v3-line-on-dark);
-  padding-top: 7px;
-}
-.v3-menu-b .v3-resume-x {
-  color: var(--v3-title-on-dark);
-}
-.v3-menu-b .v3-mode:hover .v3-mode-face,
-.v3-menu-b .v3-mode:focus-visible .v3-mode-face {
-  background-color: var(--v3-wood-500);
-}
-.v3-menu-b .v3-mode:focus-visible {
-  outline: 3px solid var(--v3-focus-on-dark);
-  outline-offset: 4px;
-  border-radius: 14px;
-}
 .v3-mode:active {
   transform: translateY(1px);
 }
@@ -707,10 +622,6 @@
 .v3-start[data-menu-layout='phone'] .v3-mode-plate {
   align-self: center;
 }
-.v3-start[data-menu-layout='phone'] .v3-menu-b .v3-mode-plate,
-.v3-start.v3-menu-b[data-menu-layout='phone'] .v3-mode-plate {
-  padding: 3px 12px 4px;
-}
 .v3-start[data-menu-layout='phone'] .v3-mode-text {
   align-self: start;
   font-size: 14px;
@@ -840,4 +751,207 @@
 }
 .v3-start[data-menu-layout='scene'] .v3-links {
   z-index: 3;
+}
+
+/* ═════ Art round 2 (docs/progress/vid-ekrany.md) ═════ */
+
+/* One light: the lamp of the cabin hangs top left, so the harbour is mirrored and the moon stands top left too.
+   (Only the picture is turned; there is no lettering in the scene.) */
+.v3-hero > .menu-scene {
+  transform: scaleX(-1);
+}
+
+/* The main action — «Против ботов»: the call to act on a bordeaux ribbon. */
+.v3-menu-a .v3-mode[data-primary] .v3-mode-cta {
+  margin: 0 -8px -4px;
+  padding: 6px 12px 7px 14px;
+  border: 0;
+  border-radius: 3px;
+  color: #fff3dd;
+  text-shadow: 0 1px 0 rgba(40, 6, 4, 0.7);
+  background: var(--v3-bordo-grad);
+  box-shadow: inset 1px 1px 0 rgba(255, 210, 180, 0.35), inset -1px -2px 0 rgba(40, 6, 4, 0.5), 2px 3px 0 rgba(60, 20, 10, 0.35);
+}
+
+/* Tacks stand on the paper, not on the desk between the orders. */
+.v3-tack {
+  top: 11px;
+}
+.v3-tack.l {
+  left: 20px;
+}
+.v3-tack.r {
+  right: 20px;
+}
+.v3-mode[data-primary] .v3-tack.r {
+  display: none;
+}
+
+/* Laptop: the chart lifted off the edge of the desk; the version in one line above the «Админка» link */
+.v3-start[data-menu-layout='scene'] .v3-chart {
+  top: 184px;
+  height: 112px;
+  background-position: 0 0, 50% 86%, 0 0, 0 0;
+}
+.v3-start[data-menu-layout='scene'] .v3-version {
+  width: 260px;
+  bottom: 12px;
+}
+.v3-start[data-menu-layout='scene'] .v3-admin-link {
+  display: block;
+  margin-left: auto;
+}
+
+/* ═════ Phone: the main order across, the two others side by side ═════ */
+.v3-start[data-menu-layout='phone'] .v3-modes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px 10px;
+}
+.v3-start[data-menu-layout='phone'] .v3-resume,
+.v3-start[data-menu-layout='phone'] .v3-mode[data-primary] {
+  grid-column: 1 / -1;
+}
+.v3-start[data-menu-layout='phone'] .v3-mode[data-primary] {
+  height: 100px;
+}
+.v3-start[data-menu-layout='phone'] .v3-mode[data-primary] .v3-mode-cta {
+  margin: 0;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  align-self: center;
+}
+.v3-start[data-menu-layout='phone'] .v3-mode[data-primary] .v3-mode-face {
+  grid-template-columns: 58px minmax(0, 1fr) 34px;
+}
+.v3-start[data-menu-layout='phone'] .v3-mode:not([data-primary]):not(.v3-resume) {
+  height: 70px;
+}
+.v3-start[data-menu-layout='phone'] .v3-mode:not([data-primary]):not(.v3-resume) .v3-mode-face {
+  grid-template-columns: 40px minmax(0, 1fr);
+  grid-template-rows: 1fr;
+  column-gap: 8px;
+  padding: 10px 8px 8px 10px;
+}
+.v3-start[data-menu-layout='phone'] .v3-mode:not([data-primary]):not(.v3-resume) .v3-mode-medal {
+  grid-row: 1;
+  width: 40px;
+  height: 40px;
+  box-shadow: 0 0 0 2px #8a6424, 0 0 0 3px #e2b75c, 0 0 0 4px #7a5418, inset 1px 1px 0 rgba(255, 255, 255, 0.7), 3px 4px 0 4px rgba(0, 0, 0, 0.28);
+}
+.v3-start[data-menu-layout='phone'] .v3-mode:not([data-primary]):not(.v3-resume) .v3-mode-medal > img {
+  width: 28px;
+  height: 28px;
+}
+.v3-start[data-menu-layout='phone'] .v3-mode:not([data-primary]):not(.v3-resume) .v3-mode-plate b {
+  font-size: 16px;
+  line-height: 1.05;
+}
+.v3-start[data-menu-layout='phone'] .v3-mode:not([data-primary]):not(.v3-resume) :is(.v3-mode-text, .v3-mode-cta) {
+  display: none;
+}
+.v3-start[data-menu-layout='phone'] .v3-mode:not([data-primary]):not(.v3-resume) .v3-tack {
+  display: none;
+}
+.v3-start[data-menu-layout='phone'] .v3-mode:not([data-primary]):not(.v3-resume) .v3-mode-face::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  width: 9px;
+  height: 9px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: var(--v3-brass-ring);
+  box-shadow: 1px 2px 0 rgba(0, 0, 0, 0.4);
+}
+/* the version lies on a plank of the deck, not on its seam */
+.v3-start[data-menu-layout='phone'] .v3-version {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  margin: 0;
+  padding: 0;
+}
+.v3-start[data-menu-layout='phone'] .v3-desk {
+  padding-bottom: 26px;
+}
+.v3-start[data-menu-layout='phone'] .v3-deck-props {
+  margin-bottom: -26px;
+  min-height: 0;
+}
+.v3-start[data-menu-layout='phone'] .v3-deck-props > .v3-prop {
+  bottom: 26px;
+}
+
+/* A short phone (375×548 and alike): the whole menu without scrolling — a lower window with less sky,
+   the title without the motto, no deck. */
+@media (max-height: 700px) {
+  .v3-start[data-menu-layout='phone'] .v3-hero {
+    height: calc(min(100vw, 700px) * 300 / 390 + var(--v3-sill) - 76px);
+  }
+  .v3-start[data-menu-layout='phone'] .v3-hero > .menu-scene {
+    top: auto;
+  }
+  .v3-start[data-menu-layout='phone'] .v3-heading {
+    padding-top: 16px;
+  }
+  .v3-start[data-menu-layout='phone'] .v3-heading h1 {
+    font-size: clamp(30px, 9vw, 40px);
+    margin: 4px 0 0;
+  }
+  .v3-start[data-menu-layout='phone'] .v3-heading :is(p, .menu-flourish, svg) {
+    display: none;
+  }
+  .v3-start[data-menu-layout='phone'] .v3-desk {
+    padding-top: 12px;
+    gap: 12px;
+  }
+  .v3-start[data-menu-layout='phone'] .v3-mode[data-primary] {
+    height: 88px;
+  }
+  .v3-start[data-menu-layout='phone'] .v3-mode[data-primary] .v3-mode-text {
+    font-size: 13px;
+  }
+  .v3-start[data-menu-layout='phone'] .v3-links > button {
+    gap: 6px;
+  }
+  .v3-start[data-menu-layout='phone'] .v3-medal {
+    width: 44px;
+    height: 44px;
+  }
+  .v3-start[data-menu-layout='phone'] .v3-medal > img {
+    width: 28px;
+    height: 28px;
+  }
+  .v3-start[data-menu-layout='phone'] .v3-deck-props > .v3-prop {
+    display: none;
+  }
+}
+/* the old phone menu is at least 844px tall and scrolls (menus-fix2.css); the cabin is exactly the screen */
+.v3-start.v3-start.v3-start[data-menu-layout='phone'] > main.v3-cabin {
+  min-height: 100dvh;
+}
+/* …and so is the menu surface (menus/layout.css: max(844px, screen)) */
+body[data-menu-layout] .v3-start.v3-start.v3-start.v3-start[data-menu-layout='phone'] {
+  min-height: var(--app-h, 100dvh);
+}
+/* the desk: plain planks — the nails of the wood texture read as stray tacks between the orders (art round 1) */
+.v3-desk {
+  background:
+    var(--v3-lamp-light),
+    radial-gradient(ellipse 120% 90% at 50% 120%, rgba(0, 0, 0, 0.55), transparent 60%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0.45) 0, rgba(0, 0, 0, 0) 26px),
+    repeating-linear-gradient(180deg, transparent 0 77px, rgba(20, 10, 4, 0.75) 77px 79px, rgba(255, 214, 150, 0.12) 79px 80px),
+    var(--v3-tex-grain) 0 0 / 300px 300px,
+    var(--v3-wood-700);
+}
+@media (max-width: 400px) {
+  .v3-start[data-menu-layout='phone'] .v3-label {
+    font-size: 11.5px;
+    padding: 3px 8px 4px;
+  }
 }
