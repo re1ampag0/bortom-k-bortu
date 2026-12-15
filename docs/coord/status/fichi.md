@@ -1,6 +1,6 @@
 # Статус: Фичи онлайн
 
-Обновлено: 15.12 ~10:40 МСК · доска прочитана до: 8d8671f · ветка: feat/online-features
+Обновлено: 15.12 ~12:30 МСК · доска прочитана до: 6f8988d · **свободен** (проверяю входящие раз в ~90 мин) · ветка: feat/online-features
 
 ## Сделал
 - Ветка `feat/online-features` = origin/main + `fix/bug-hunt` + `claude/online-fixes` (server/ правлю поверх их исправлений).
@@ -10,10 +10,14 @@
 - **готово к проверке**: фича 3 «Сигналы за столом», feat/online-features@836eb89 — `src/net/signals.ts`, сервер (`server/rooms.ts`, `server/table.ts`), `src/ui/game/Signals.tsx`, тесты в `tests/server.test.ts`, `e2e/signals.spec.ts`.
 - **готово к проверке**: фича 4 «Что даст Перестроение», feat/online-features@466c105 — `src/engine/regroupPreview.ts`, `tests/regroup-preview.test.ts`.
 - **готово к проверке**: фича 5 «Командная игра» и «Ключевые моменты» в листе победы, feat/online-features@6cb9a5c — `src/engine/teamPlay.ts`, `tests/team-play.test.ts`.
+- **готово к проверке**: ЗАПАС — «Повтор партии» (после конца, по шагам/ходам/к ключевым моментам), feat/online-features@8535a18 — `src/engine/replayer.ts`, `src/ui/game/ReplaySheet.tsx`, `tests/replayer.test.ts`.
+- ЗАПАС — лучшие сиды «Матча ботов» для показа: `scripts/fichi-demo-seeds.ts` (`demoScore` в `teamPlay.ts`); из 300 матчей — сиды **29, 224, 271** (переломы, Легенды, «Джек ускользает», близкий конец, 5–6 раундов).
+- PR (черновик, не сливать без автора и Интеграции): https://github.com/re1ampag0/bortom-k-bortu/pull/117 — итог `docs/ideas/online-features.md`, журнал `docs/progress/fichi.md`.
+- Проверки (feat/online-features@8f544aa): typecheck чисто; vitest 754/754; build и build:server — exit 0; sim 3000 seed 1 = Пираты 46,5 %; e2e Chromium: signals, net, online (4/4), V7 (6/6), «Подсказки» (2/2).
 - Проверки (feat/online-features@5078eef): typecheck чисто; vitest 750/750; build и build:server — exit 0; sim 3000 seed 1 = Пираты 46,5 %; e2e Chromium затронутого — signals, V7 лист победы, «Подсказки» — зелёные.
 
 ## Делаю
-- ЗАПАС: проигрыватель повтора партии (по шагам, после конца всё открыто), демо-режим «4 бота» с подписями, список фич для демо-видео.
+- Задачи и ЗАПАС сделаны. Свободен: беру поручения из входящих.
 
 ## Нужно от других
 (пока ничего)
