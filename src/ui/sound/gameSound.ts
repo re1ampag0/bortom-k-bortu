@@ -13,7 +13,7 @@ import type { GameState } from '../../engine/state';
 import type { Side } from '../../engine/types';
 import { eventsFor, type Viewer } from '../../engine/view';
 import type { Recent } from '../../net/local';
-import { burstCues, cuesForEvents, SEA_CUES, type SoundCtx } from './events';
+import { burstCues, cuesForEvents, type SoundCtx } from './events';
 import { soundCue, soundScene } from './player';
 import { getSoundSettings } from './settings';
 
@@ -45,7 +45,10 @@ export function useGameSound(p: { recent: Recent[]; version: number; kind: 'loca
     () =>
       onCue((_name, _at, cue) => {
         if (!getSoundSettings().on || !live.current.animated) return;
-        for (const c of clipCues(cue.clip, { k: speedFactor(loadSettings().speed) || 1, mine: mine() })) soundCue(c.id, { delayMs: c.delayMs });
+        const { state } = live.current;
+        const sea = isSea(state) ? seaMapOf(state) : null;
+        const ctx = { k: speedFactor(loadSettings().speed) || 1, mine: mine(), cell: (zone: number) => sea?.cells[zone]?.type ?? null, sails: (ship: string) => state.ships[ship]?.tracks.sails ?? 1 };
+        for (const c of clipCues(cue.clip, ctx)) soundCue(c.id, { delayMs: c.delayMs });
       }),
     [],
   );
@@ -71,11 +74,9 @@ export function useGameSound(p: { recent: Recent[]; version: number; kind: 'loca
     const calls: { id: string; delayMs: number }[] = [];
     fresh.forEach((r, k) => {
       const events = kind === 'local' ? eventsFor(state, viewer, r.events) : r.events;
-      for (const c of cuesForEvents(events, ctx)) {
-        // with the animations, the clips sound (above); the events keep only the sea map
-        if (animated && !SEA_CUES.has(c.id)) continue;
-        calls.push({ id: c.id, delayMs: c.delayMs + k * STAGGER_MS });
-      }
+      // with the animations, the clips sound (above, the sea map included since wave 2): the events only without them
+      if (animated) return;
+      for (const c of cuesForEvents(events, ctx)) calls.push({ id: c.id, delayMs: c.delayMs + k * STAGGER_MS });
     });
     if (fresh.length > 2) {
       // a burst: each sound once, the last ones of the turn win, one after another and short

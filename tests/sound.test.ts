@@ -392,6 +392,29 @@ describe('sounds of the animation clips (onCue of «Анимации»)', () => 
     expect(ids({ kind: 'announce', ev: [] })).toEqual([]);
     expect(ids({ kind: 'fallback', type: 'seaMoved', ev: [] })).toEqual([]);
   });
+  it('wave 2: the sea map, «Последний бой» and the team Legend sound with their own clips, timed inside them', async () => {
+    const { clipCues } = await import('../src/ui/sound/clips');
+    const ctx = { k: 1, mine: ['Ж'], cell: (z: number) => (z === 5 ? 'fog' : null), sails: (s: string) => (s === 'М' ? 0 : 2) };
+    const ids = (c: object, k = ctx) => clipCues(c as never, k).map((x) => x.id);
+    const move = (ship: string, to: number, reason = 'move', hits: object[] = [], loot = 0) =>
+      ({ kind: 'seaMove', side: 'ПИРАТЫ', moves: [{ ship, from: 1, to, reason }], hits, loot, cost: 0, ev: [] });
+    expect(ids(move('Ж', 2))).toEqual(['sea-sail']);
+    expect(ids(move('М', 2))).toEqual(['sea-oars']);
+    expect(ids(move('Ж', 2, 'current'))).toEqual(['sea-current']);
+    expect(ids(move('Ж', 5))).toEqual(['sea-sail', 'sea-fog']);
+    expect(ids(move('Ж', 2, 'move', [{ ship: 'Ж', track: 'hull', amount: 1, toHull: 0 }]))).toEqual(['sea-sail', 'sea-reef']);
+    expect(ids(move('Ж', 2, 'move', [], 2))).toEqual(['sea-sail', 'sea-loot']);
+    // the sail sound starts with the token (480 ms into the clip), scaled by the speed
+    expect(clipCues(move('Ж', 2) as never, { ...ctx, k: 0.5 })[0].delayMs).toBe(240);
+    expect(ids({ kind: 'fort', hits: [{ ship: 'Ж', track: 'hull', amount: 1, toHull: 0 }], ev: [] })).toEqual(['sea-fort', 'hit-hull']);
+    expect(ids({ kind: 'flag', side: 'ПИРАТЫ', ship: 'Ж', ev: [] })).toEqual(['turn-yours']);
+    expect(ids({ kind: 'burning', ship: 'Ж', ev: [] })).toEqual(['fire']);
+    expect(ids({ kind: 'stand', what: 'prize', ship: 'Ж', other: null, side: null, cost: 0, ev: [] })).toEqual(['coins']);
+    expect(ids({ kind: 'teamLegend', side: 'ПИРАТЫ', ship: 'Ж', legend: 'boarding', full: true, target: null, cards: 0, fx: [], hits: [], ev: [] })).toEqual(['legend-armada', 'boarding']);
+    for (const c of [move('Ж', 5), { kind: 'fort', hits: [], ev: [] }, { kind: 'burning', ship: 'Ж', ev: [] }]) {
+      for (const x of clipCues(c as never, ctx)) expect(catalog.cues.map((q) => q.id)).toContain(x.id);
+    }
+  });
 });
 
 describe('a burst of actions (bots at «мгновенно»)', () => {

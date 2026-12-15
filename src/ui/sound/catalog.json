@@ -37,6 +37,6 @@
     { "id": "amb-table", "group": "amb", "channel": "amb", "variants": 1, "dur": 30, "loop": true, "stereo": true, "load": "game", "where": "Фон под столом: море, ветер, скрип палубы, редкие чайки" },
     { "id": "amb-menu", "group": "amb", "channel": "amb", "variants": 1, "dur": 24, "loop": true, "stereo": true, "load": "menu", "where": "Фон в меню: море" },
 
-    { "id": "music-menu", "group": "music", "channel": "music", "variants": 1, "dur": 32, "loop": true, "stereo": true, "load": "menu", "where": "Музыка меню (проба): своя петля, щипковые и тихий гул" }
+    { "id": "music-menu", "group": "music", "channel": "music", "variants": 1, "dur": 32, "barSec": 2, "loop": true, "stereo": true, "load": "menu", "where": "Музыка меню (проба): своя петля, щипковые и тихий гул" }
   ]
 }

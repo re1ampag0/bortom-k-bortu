@@ -120,6 +120,26 @@ export function cuesForEvents(events: readonly GameEvent[], ctx: SoundCtx): CueC
       case 'seaEffect':
         if (e.key === 'loot') add('sea-loot', 250);
         else if (e.key === 'fort') add('sea-fort', 0);
+        else if (e.key === 'fortTaken') add('turn-yours', 0);
+        break;
+      // wave 2, «Последний бой» and the team Legend (the same sounds as their clips, clips.ts)
+      case 'burning':
+        add('fire', 0);
+        break;
+      case 'towed':
+        add('sea-oars', 0);
+        break;
+      case 'guarded':
+        add('card-play', 0);
+        break;
+      case 'prize':
+        add('coins', 0);
+        break;
+      case 'struck':
+        add('turn-end', 0);
+        break;
+      case 'legend3':
+        add('legend-armada', 0);
         break;
       default:
         break;
