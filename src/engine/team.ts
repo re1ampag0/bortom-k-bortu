@@ -14,6 +14,7 @@ import {
 } from './state';
 import type { Side } from './types';
 import { inReach } from './field';
+import { isSea, seaRulesOf } from './seaPlay';
 
 export interface TeamRules {
   /** И1 «Плотники союзнику» (instead of Перестроение): instead of its Volley a ship repairs the ally this much Hull, once a turn. */
@@ -157,6 +158,9 @@ export function squadDamage(ctx: Ctx, shooter: ShipState, target: string): numbe
   const params = shipData(data, ally.code);
   let n = ally.tracks.guns;
   if (ally.pos !== t.pos) n += 'fixed' in params.diagDamage ? params.diagDamage.fixed - ally.tracks.guns : params.diagDamage.offset;
+  // Sea zones: an ally that came point-blank this turn fires «с хода», as its own Volley would (volley.ts).
+  const sea = isSea(s) ? seaRulesOf(s)! : undefined;
+  if (sea?.moveFire && (s.turn.seaMoved ?? []).includes(ally.code) && !(sea.moveFireClose && ally.pos !== t.pos)) n -= sea.moveFire;
   return Math.max(0, n);
 }
 

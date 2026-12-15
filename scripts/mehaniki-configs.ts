@@ -50,9 +50,9 @@ function seaConfigs(): Record<string, MehConfig> {
   const out: Record<string, MehConfig> = {};
   for (const map of ['open-sea', 'fort-strait']) {
     const tag = map === 'open-sea' ? 'Open' : 'Fort';
-    out[`mhSea${tag}`] = { name: `Зоны zJ, ${map}: FULL`, off: OFF, redesign: seaRedesign('zJ', map, FULL) };
-    out[`mhSea${tag}Pair`] = { name: `Зоны zJ, ${map}: флаг 3 + удар из глубины («Голландец», в выстреле)`, off: OFF, redesign: seaRedesign('zJ', map, pair) };
-    out[`mhSea${tag}Squad`] = { name: `Зоны zJ, ${map}: флаг 3 + «Голландец» + «Залп эскадры»`, off: OFF, redesign: seaRedesign('zJ', map, { ...pair, team: { squadron: true } }) };
+    out[`mhSea${tag}`] = { name: `Зоны zK, ${map}: FULL`, off: OFF, redesign: seaRedesign('zK', map, FULL) };
+    out[`mhSea${tag}Pair`] = { name: `Зоны zK, ${map}: флаг 3 + удар из глубины («Голландец», в выстреле)`, off: OFF, redesign: seaRedesign('zK', map, pair) };
+    out[`mhSea${tag}Squad`] = { name: `Зоны zK, ${map}: флаг 3 + «Голландец» + «Залп эскадры»`, off: OFF, redesign: seaRedesign('zK', map, { ...pair, team: { squadron: true } }) };
   }
   return out;
 }
