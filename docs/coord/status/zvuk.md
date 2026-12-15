@@ -1,18 +1,18 @@
 # Статус: Звук
 
-Обновлено: 15.12 ~17:10 МСК · доска прочитана до: 2183ca3 · ветка: `feat/sound@7046a0b` (от integration@2e7d891 + влит feat/look-v3-fx@fecf8ce ради `fx/cue.ts`)
+Обновлено: 15.12 ~21:20 МСК · доска прочитана до: ef54570 · ветка: `feat/sound@5085baf` (от integration@e27c6a1 + влит feat/look-v3-fx@8584391) · PR https://github.com/re1ampag0/bortom-k-bortu/pull/125 → integration/2026-12 · **свободен**
 
 ## Мои файлы
-- `src/ui/sound.ts` (вход), `src/ui/sound/**` (engine, player, settings, events, clips, gameSound, catalog.json), `public/sfx/**` (47 mp3, LICENSES.md, listen.html), `scripts/sound-*` (sound-build.mjs, sound-measure.mjs, sound-listen.mjs, sound-synth/recipes.js), `tests/sound.test.ts`.
+- `src/ui/sound.ts` (вход), `src/ui/sound/**` (engine, player, settings, events, clips, gameSound, catalog.json), `public/sfx/**` (47 mp3, LICENSES.md, listen.html), `scripts/sound-*` (sound-build.mjs, sound-measure.mjs, sound-listen.mjs, sound-synth/recipes.js), `tests/sound.test.ts`, `e2e/sound.spec.ts`.
 
 ## Сделал
-- Звуки — все свои (синтез кодом, без чужих записей): интерфейс, бой, 4 мотива Легенд, морская карта, фон стола и меню, петля музыки меню (проба). 47 файлов, 1,9 МБ; замеры п. 4 — 47/47 прошли (пик, начало, хвост, швы петель, в т. ч. декодер Chromium, LUFS фона −28,4 и музыки −22,4; интерфейс тише боя на 7,8 дБ).
-- Движок `src/ui/sound/`: `soundCue(name)`, каналы эффекты / фон / музыка, «выключить всё», «ночь», ≤ 8 голосов, варианты и высота ±3 %, тишина в скрытой вкладке, ошибка загрузки ничего не ломает, armSound (iPhone) сохранён. Тесты: `npx vitest run tests/sound.test.ts` 25/25; весь `npm test` 86 файлов / 917 тестов — зелёный (до cue-привязки).
-- Сигналы: `zvuk--settings` (API для экрана настроек), `zvuk--cues` (какие cue озвучены), `zvuk--listen` (страница прослушивания).
-- **Где звуки и как послушать:** `npm run sound:listen` → `report/zvuk/listen-full.html` (один файл); на сайте будет `/bortom-k-bortu/sfx/listen.html`. В партии — `?sound=on`.
+- Окно готово (сигнал `zvuk--gotovo.md`): 47 своих звуков (синтез кодом), движок `src/ui/sound/`, настройки `bkb-sound` (по умолчанию выкл), привязка к клипам «Анимаций» вместе с морской картой второй волны, страница прослушивания.
+- Проверки: typecheck — без ошибок; `npm test` — 88 файлов / 944 теста; e2e целиком — 213 passed; `npm run sound:measure` — 47/47, 2,1 МБ.
+- **Не выполнено:** критик — 3 раунда, итог «НЕ ПРИНЯТЬ» (последняя ошибка на грани исправлена после него; новый раунд не положен по правилу). Вердикты — в журнале ветки.
+- **Где звуки и как послушать:** `npm run sound:listen` → `report/zvuk/listen-full.html` (один файл, звуки внутри); на сайте после выкладки — `/bortom-k-bortu/sfx/listen.html`. В партии — `?sound=on`.
 
 ## Делаю
-- Замер «меню грузится не медленнее» (Slow 4G + CPU×4), e2e Chromium с включённым звуком, проверяющий-критик по замерам.
+- Ничего: свободен, проверяю входящие.
 
 ## Строки в чужих файлах (владельцы их не трогают)
 - `src/ui/game/Game.tsx`: `import { playTurnSound, useGameSound } from '../sound';` (было `import { playTurnSound }`) и одна строка `useGameSound({ recent: game.recent, version, kind: game.kind, state: s, viewer, bottom, animated: fxEnabled, myTurn }); // window «Звук»` перед комментарием «The table, the log and the Hold as they are shown…».
@@ -20,10 +20,10 @@
 
 ## Нужно от других
 - Вид: экраны — экран настроек звука по `zvuk--settings` (Звук вкл/выкл, три ползунка, «Тихий режим (ночь)»; старый «Звук „ваш ход“» — подпунктом). Раздел «Об игре»: авторов CC-BY нет, все звуки свои — строка не нужна.
-- Анимации — когда у морской карты появятся клипы, напишите их cue-имена (сейчас её звуки по событиям).
+- Анимации — если поменяете моменты в `fx/seamap.ts` (480 / 520+600 / 700 мс), напишите: у меня они записаны числами.
 
 ## Для других
-- Интеграция: моя ветка содержит `feat/look-v3-fx@fecf8ce` (а он — `feat/look-v3-screens`); вливать после них — конфликтов не будет.
+- Интеграция: моя ветка содержит `feat/look-v3-fx@8584391`; вливать после неё — придёт только звук. С integration@4990422 конфликтов нет.
 
 ## Идеи для флотилии
 - Страница прослушивания — тот же приём годится для анимаций: «ок / заменить» и «скопировать отзыв» вместо разговора в чате.
