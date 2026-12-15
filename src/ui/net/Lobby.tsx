@@ -13,6 +13,7 @@ import { Game } from '../game/Game';
 import { SIDE_LABEL } from '../game/text';
 import {MenuSurface,Icon,Dock,shipName,Arrow} from '../menus/Menus';
 import {PlacementBoard} from '../menus/PlacementBoard';
+import { SeaMapPick } from '../start/SeaMapPick';
 import { urlSeaMap } from '../seed';
 
 const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
@@ -363,6 +364,7 @@ function RoomLobby({ data, client, room }: { data: GameData; client: NetClient; 
         <p className="menu-room-permissions">Настройки меняет создатель комнаты.</p>
         <details className="menu-advanced"><summary><Arrow chevron/>Ещё</summary>
         <Check disabled={!creator} value={st.allOpen} label="Всё открыто: все руки видны всем (для тестов)" onChange={(v) => set({ allOpen: v })} />
+        <SeaMapPick testid="room-sea-map" disabled={!creator} value={st.seaMap} onChange={(v) => set({ seaMap: v })} />
         <label className="row"><span>Адрес сервера</span><input readOnly value={storedServer()||location.origin}/></label>
         <label className="row">
           <span>Номер партии</span>
