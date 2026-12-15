@@ -14,6 +14,7 @@
 //      dropped (sequential halving), so the budget goes to the close calls.
 import { applyAction } from '../engine';
 import { legalReactions } from '../reactions';
+import { seaMapOf } from '../seaPlay';
 import { createRng, type Rng } from '../rng';
 import {
   ABILITY,
@@ -369,6 +370,7 @@ export function turnCandidates(state: GameState, data: GameData, off: BotOff): C
 function fieldCandidates(s: GameState, data: GameData, side: Side, al: ShipState[], enemies: ShipState[], add: (label: string, a: Action) => void): void {
   const f = s.redesign?.field;
   if (!f || f.kind === 'open') return;
+  if (f.kind === 'sea') return seaCandidates(s, data, side, al, enemies, add);
   const cells = [0, 1, 2];
   if (f.kind === 'range' && al[0]) for (const to of cells) add(`дистанция → ${to}`, { type: 'bfMove', side, ship: al[0].code, to });
   for (const x of al) {
@@ -387,6 +389,27 @@ function fieldCandidates(s: GameState, data: GameData, side: Side, al: ShipState
     if (f.kind === 'grid3') for (const e of enemies) for (const to of cells) add(`Меч ${x.code}: ${e.code} → ${to}`, { type: 'sword', ship: x.code, target: e.code, to });
     if (f.kind === 'hook') for (const e of enemies) add(`Меч ${x.code}: ${e.code}`, { type: 'sword', ship: x.code, target: e.code });
     if (f.kind === 'range') for (const to of cells) add(`Меч ${x.code}: дистанция → ${to}`, { type: 'sword', ship: x.code, to });
+  }
+}
+
+/**
+ * Window «Боты и баланс»: the sea map of the window «Поле и мир» (seaPlay.ts, field kind 'sea'): a move of each ship
+ * to every zone up to 3 steps by water, taking the fort instead of the Volley, and the Sword moving an enemy to a zone
+ * next to it. Refused ones (too far, reefs, shoals, the team's limit) are dropped by the search.
+ */
+function seaCandidates(s: GameState, data: GameData, side: Side, al: ShipState[], enemies: ShipState[], add: (label: string, a: Action) => void): void {
+  const map = seaMapOf(s);
+  for (const x of al) {
+    map.dist[x.pos]?.forEach((d, to) => {
+      if (d >= 1 && d <= 3) add(`ход ${x.code} → зона ${to}`, { type: 'bfMove', side, ship: x.code, to });
+    });
+    add(`форт ${x.code}`, { type: 'seaFort', side, ship: x.code });
+    if (!hasAbility(data, x, ABILITY.sword)) continue;
+    for (const e of enemies) {
+      map.dist[e.pos]?.forEach((d, to) => {
+        if (d === 1) add(`Меч ${x.code}: ${e.code} → зона ${to}`, { type: 'sword', ship: x.code, target: e.code, to });
+      });
+    }
   }
 }
 

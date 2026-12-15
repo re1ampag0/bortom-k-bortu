@@ -16,6 +16,7 @@ import { loadGameData } from '../src/engine/data';
 import { applyAction, createGame } from '../src/engine/engine';
 import { createRng } from '../src/engine/rng';
 import { SET_0912 } from '../src/engine/rules2';
+import { seaRedesign } from '../scripts/pole-mir-configs';
 import type { GameState } from '../src/engine/state';
 
 const data = loadGameData(raw);
@@ -131,6 +132,24 @@ describe('smart bots 2: «Наперёд»', () => {
     expect(hook.ok.some((l) => l.startsWith('крюк'))).toBe(true);
     const none = labelsOf(SET_0912);
     expect(none.all.some((l) => /^(манёвр|крюк|рубить|дистанция)/.test(l))).toBe(false);
+  });
+
+  it('sea map (window «Боты и баланс»): moves to zones and taking the fort are among the candidates, some allowed', () => {
+    for (const map of ['open-sea', 'fort-strait']) {
+      const s = createGame(data, { seed: 3, redesign: seaRedesign('zJ', map) }).state;
+      const cs = turnCandidates(s, data, off.ПИРАТЫ);
+      const ok = cs.filter((c) => {
+        try {
+          applyAction(structuredClone(s), c.action, data);
+          return true;
+        } catch (e) {
+          expect((e as Error).name).toBe('RuleError');
+          return false;
+        }
+      });
+      expect(ok.some((c) => c.label.startsWith('ход '))).toBe(true);
+      expect(cs.some((c) => c.label.startsWith('форт '))).toBe(true);
+    }
   });
 
   it('ban (window «Боты и баланс»): a banned kind of action is never picked in the own turn', () => {
