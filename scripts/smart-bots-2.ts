@@ -106,6 +106,17 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
     if (!bare.startsWith('ahead')) throw new Error(`Запрет приёмов — только у «Наперёд»: ${spec}`);
     return aheadBanned(bare, off, side, seed, banned.split('+'), stats);
   }
+  // Window «Боты и баланс», a middle level for the site: «mix<P>:<bot>» — each turn and each answer is played by <bot>
+  // with the chance P %, else by the base bot (mix50:strong).
+  const mix = /^mix(\d+):(.+)$/.exec(spec);
+  if (mix) {
+    const p = Number(mix[1]) / 100;
+    const strong = makeAgent(mix[2], off, side, seed, stats);
+    const weak = baseAgent(off[side], seed);
+    const rng = createRng(seed ^ 0x51ed27);
+    const pick = () => (rng.next() < p ? strong : weak);
+    return { name: spec, turn: (s, d, answer) => pick().turn(s, d, answer), answer: (s, d) => pick().answer(s, d) };
+  }
   if (spec === 'base') return baseAgent(off[side], seed);
   if (spec === 'mc') return chooserAgent('mc', monteCarloChooser({ guesses: 4, limit: 24, off }), seed);
   if (spec === 'w' || spec.startsWith('w:')) {
@@ -147,6 +158,8 @@ export interface MatchOut {
   /** Window «Боты и баланс»: the turns played, and those of a team with one ship afloat (as «одиночных ходов» of survival.md). */
   turns?: number;
   loneTurns?: number;
+  /** Games where the first ship to sink was a Pirate one. */
+  pirateSunkFirst?: number;
   legendBy: Record<string, number>;
   legendRound: Record<string, number>;
   stats: Record<string, AheadStats>;
@@ -174,7 +187,10 @@ export function runPart(cfgName: string, pSpec: string, cSpec: string, games: nu
         out.turns = (out.turns ?? 0) + 1;
         if (aliveShips(before, side).length === 1) out.loneTurns = (out.loneTurns ?? 0) + 1;
       }
-      if (!sinkRound && Object.values(after.ships).some((x) => x.sunk)) sinkRound = before.round;
+      if (!sinkRound && Object.values(after.ships).some((x) => x.sunk)) {
+        sinkRound = before.round;
+        if (Object.values(after.ships).some((x) => x.sunk && x.side === 'ПИРАТЫ')) out.pirateSunkFirst = (out.pirateSunkFirst ?? 0) + 1;
+      }
       // The team Legend: its charges go down only when it is played.
       if (charges(after, side) < charges(before, side)) {
         out.legendBy[side] = (out.legendBy[side] ?? 0) + 1;
@@ -219,6 +235,7 @@ export function merge(parts: MatchOut[]): MatchOut {
     a.lone += b.lone;
     a.turns = (a.turns ?? 0) + (b.turns ?? 0);
     a.loneTurns = (a.loneTurns ?? 0) + (b.loneTurns ?? 0);
+    a.pirateSunkFirst = (a.pirateSunkFirst ?? 0) + (b.pirateSunkFirst ?? 0);
     for (const side of Object.keys(b.legendBy)) {
       a.legendBy[side] = (a.legendBy[side] ?? 0) + b.legendBy[side];
       a.legendRound[side] = (a.legendRound[side] ?? 0) + b.legendRound[side];
@@ -230,7 +247,7 @@ export function merge(parts: MatchOut[]): MatchOut {
 
 export function line(o: MatchOut): string {
   const p = o.pirateWins / o.games;
-  return `${o.config}: Пираты ${o.pirates} — Компания ${o.company}, ${o.games} партий: Пираты ${f(p * 100)} % ±${f(ci(p, o.games))}, раундов ${f(o.rounds / o.games)}, первое потопление в ${f(o.firstSink / Math.max(1, o.firstSinkGames))} раунде, ходов одним кораблём ${f((100 * (o.loneTurns ?? 0)) / Math.max(1, o.turns ?? 0))} %, ${f(o.seconds, 0)} с`;
+  return `${o.config}: Пираты ${o.pirates} — Компания ${o.company}, ${o.games} партий: Пираты ${f(p * 100)} % ±${f(ci(p, o.games))}, раундов ${f(o.rounds / o.games)}, первое потопление в ${f(o.firstSink / Math.max(1, o.firstSinkGames))} раунде, ходов одним кораблём ${f((100 * (o.loneTurns ?? 0)) / Math.max(1, o.turns ?? 0))} %, первым тонет пират в ${f((100 * (o.pirateSunkFirst ?? 0)) / Math.max(1, o.firstSinkGames), 0)} %, ${f(o.seconds, 0)} с`;
 }
 
 /** Runs this script in `jobs` processes with --part i/jobs and the same other arguments; returns their outputs. */

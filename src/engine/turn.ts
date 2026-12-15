@@ -1,5 +1,6 @@
 // Round and turn order, drawing, card limits and free actions (RULES.md 4, 5, 7, 8).
 import { hookTurn } from './field';
+import { holesSellRefusal } from './holes';
 import { isSea, seaEndTurn, seaRoundStart } from './seaPlay';
 import { addPowder, dealDamage, pay, sinkShip } from './damage';
 import { survEndTurn } from './survival';
@@ -271,6 +272,8 @@ export function findCard(ctx: Ctx, seat: string, card: string): { list: string[]
 export function sell(ctx: Ctx, seat: string, card: string): void {
   const holder = requireSeat(ctx, seat);
   if (ctx.s.turn.sold.includes(seat)) throw new RuleError('Продать карту можно один раз за ход');
+  const hole = holesSellRefusal(ctx.s, seat);
+  if (hole) throw new RuleError(hole);
   takeCard(holder.hand, card, 'Этой карты нет на руке');
   ctx.s.turn.sold.push(seat);
   discard(ctx, card);
