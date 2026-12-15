@@ -8,7 +8,7 @@ html[data-look='v3'] .sea-table {
   --vt-mid: 0px;
   --vt-col: 200px;
   /* near: the own row, bigger and darker; far: the other row, smaller and hazier (the depth of the scene) */
-  --vt-near-h: min(calc(var(--vt-mid) * 0.54), calc(var(--vt-col) * 0.98 / 1.375), 230px);
+  --vt-near-h: min(calc(var(--vt-mid) * 0.52), calc(var(--vt-col) * 0.98 / 1.375), 230px);
   --vt-far-h: min(calc(var(--vt-mid) * 0.4), calc(var(--vt-col) * 0.8 / 1.375), 170px);
 }
 /* the ship stands out of its plank (the plank clipped its paper before; the head and the paper keep their own corners) */
@@ -31,17 +31,17 @@ html[data-look='v3'] .v3-boat > img {
 }
 /* the far row hangs under its planks, the bow to the right; the near row stands over its planks */
 html[data-look='v3'] .planks.top .v3-boat {
-  top: calc(100% - var(--vt-far-h) * 0.05);
+  top: calc(100% + 2px);
   height: var(--vt-far-h);
 }
 html[data-look='v3'] .planks.bottom .v3-boat {
-  bottom: calc(100% + 2px - var(--vt-near-h) * 0.16);
+  bottom: calc(100% + 3px);
   height: var(--vt-near-h);
 }
 /* the captain's tab over a bottom plank: the ship gives it room */
 html[data-look='v3'] .planks.bottom .plank[data-captain-on-board] .v3-boat {
-  bottom: calc(100% + 16px - var(--vt-near-h) * 0.16);
-  height: calc(var(--vt-near-h) - 14px);
+  bottom: calc(100% + 18px);
+  height: calc(var(--vt-near-h) - 15px);
 }
 html[data-look='v3'] .sea-table[data-vt-room='tight'] .v3-boat {
   display: none;

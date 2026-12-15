@@ -3,6 +3,7 @@
 // It is a part of the plank (a press on it is a press on the plank: «объект — это и кнопка, и цель»), it shows the
 // displayed state the plank is built from (sunk, under water, fire) and never takes the effects' anchors
 // (data-fx-ship stays on the plank). data-fx-boat marks it for the layer of the effects if they want to aim at the hull.
+// data-art-overlap-ok: it stands outside its plank on purpose (on the water) — art-check counts it as intended.
 import { memo, useMemo } from 'react';
 import { FLAME } from '../art/fire';
 import { boatUrl, wreckUrl } from './boats';
@@ -15,7 +16,7 @@ export const Boat = memo(function Boat({ code, near, sunk, submerged, fires }: {
   const flames = useMemo(() => (v3 && fires > 0 && !sunk ? Array.from({ length: Math.min(3, fires) }, () => FLAME(16, false)).join('') : ''), [v3, fires, sunk]);
   if (!url) return null;
   return (
-    <span className={`v3-boat ${near ? 'near' : 'far'}${sunk ? ' wreck' : ''}${submerged ? ' under' : ''}`} data-fx-boat={code} aria-hidden>
+    <span className={`v3-boat ${near ? 'near' : 'far'}${sunk ? ' wreck' : ''}${submerged ? ' under' : ''}`} data-fx-boat={code} data-art-overlap-ok aria-hidden>
       <img src={url} alt="" draggable={false} decoding="async" />
       {flames && <span className="v3-boat-fire" dangerouslySetInnerHTML={{ __html: flames }} />}
     </span>

@@ -26,6 +26,7 @@ import soulIcon from './art/icons/soul.svg';
 import { TRACK_RULE } from './memo';
 import { Boat } from './v3/Boat';
 import './v3/table-v3.css';
+import { lookV3Now } from './v3/lookV3';
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 const TRACK_LABEL: Record<Track, string> = { hull: 'Корпус', sails: 'Паруса', guns: 'Пушки', crew: 'Команда' };
@@ -590,7 +591,7 @@ function PlankView({
         }
         title={plate ? undefined : 'Подробнее о корабле'}
       >
-      {captainOnBoard&&<span title={`Капитан «${captainName}» на борту`} className="polish-captain-tab" data-testid={`captain-${ship.code}`}>Капитан «{captainName}» на борту</span>}
+      {captainOnBoard&&<span title={`Капитан «${captainName}» на борту`} className="polish-captain-tab" data-testid={`captain-${ship.code}`} data-art-overlap-ok={lookV3Now() ? '' : undefined}>Капитан «{captainName}» на борту</span>}
         <span className="ship-art">
           <span className="ship-pic" dangerouslySetInnerHTML={svg(shipSvg(ship.code, 58, 28, `plank-${ship.code}`))} />
           {phone && ship.fires > 0 && <HeadFire n={ship.fires} />}
