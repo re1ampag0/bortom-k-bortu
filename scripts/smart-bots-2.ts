@@ -136,7 +136,7 @@ function aheadBanned(spec: string, off: Record<Side, BotOff>, side: Side, seed: 
   // A file may hold one set for both sides or one per side.
   const w = (file[side] ?? file) as { weights?: number[]; scale?: number; horizon?: number };
   // The file's numbers, then the command line's (what is given on the command line wins).
-  const cli = { ...(arg('budget', '') ? { budget } : {}), ...(arg('horizon', '') ? { horizon } : {}), ...(arg('answers', '') ? { answers } : {}) };
+  const cli = { ...(arg('budget', '') ? { budget } : {}), ...(arg('horizon', '') ? { horizon } : {}), ...(arg('answers', '') ? { answers } : {}), ...(arg('cands', '') ? { maxCandidates: Number(arg('cands', '')) } : {}) };
   return aheadAgent({ ...AHEAD_DEFAULT, ...w, ...cli, off, stats, ...(ban.length ? { ban } : {}) }, seed, ban.length ? `${spec}^${ban.join('+')}` : spec);
 }
 
@@ -344,7 +344,7 @@ async function tournament(): Promise<void> {
   const cells: [string, string][] = [];
   for (const p of bots) for (const c of bots) if (!only || only.split(';').includes(`${p}|${c}`)) cells.push([p, c]);
   const todo = cells.filter(([p, c]) => arg('fresh', '0') === '1' || !fs.existsSync(`${dir}/${key(p, c)}.json`));
-  const extra = ['horizon', 'budget', 'l3', 'answers'].flatMap((k) => (arg(k, '') ? [`--${k}`, arg(k, '')] : []));
+  const extra = ['horizon', 'budget', 'l3', 'answers', 'cands'].flatMap((k) => (arg(k, '') ? [`--${k}`, arg(k, '')] : []));
   const tasks = todo.flatMap(([p, c]) => Array.from({ length: parts }, (_, i) => ({ p, c, args: ['--mode', 'match', '--config', cfgName, '--pirates', p, '--company', c, '--games', games, '--seed', seed, '--part', `${i}/${parts}`, ...extra] })));
   const started = Date.now();
   console.log(`турнир ${cfgName}: ${todo.length} пар по ${games} партий, ${tasks.length} частей`);
