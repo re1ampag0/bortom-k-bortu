@@ -29,9 +29,16 @@
 [data-look='v3'] .fx-layer .tag.good { color: var(--v3-ok); border-color: var(--v3-ok); }
 [data-look='v3'] .fx-layer .tag.gold { color: var(--v3-brass-deep); border-color: var(--v3-brass-mid); background: radial-gradient(120% 140% at 22% 18%, var(--v3-brass-hi), var(--v3-brass-light) 70%, var(--v3-brass-mid)); }
 [data-look='v3'] .fx-layer .tag.sm { color: var(--v3-text-on-light); }
-[data-look='v3'] .fx-layer .tlegend { border-radius: 4px; border-color: var(--v3-brass-mid); background: radial-gradient(130% 120% at 25% 15%, var(--v3-night-600), var(--v3-night-800) 70%); box-shadow: inset 0 0 0 3px var(--v3-night-900), inset 0 0 0 4px var(--v3-brass-lo), 3px 5px 0 rgba(7, 18, 26, 0.45); }
-[data-look='v3'] .fx-layer .tlegend.p { background: radial-gradient(130% 120% at 25% 15%, var(--v3-wood-600), var(--v3-wood-900) 75%); box-shadow: inset 0 0 0 3px var(--v3-wood-900), inset 0 0 0 4px var(--v3-brass-lo), 3px 5px 0 rgba(23, 13, 7, 0.45); }
-[data-look='v3'] .fx-layer .tlegend .t { font-weight: 700; }
+[data-look='v3'] .fx-layer .tlegend { padding: 9px 22px 11px 52px; border-radius: 3px; border: 1.5px solid var(--v3-parch-edge); color: var(--v3-text-on-light); background: radial-gradient(120% 140% at 22% 18%, var(--v3-parch-hi), var(--v3-parch) 55%, var(--v3-parch-mid)); box-shadow: inset 0 0 0 3px rgba(248, 240, 222, 0.6), inset 0 0 0 4px var(--v3-brass-mid), inset 0 -4px 8px rgba(110, 74, 34, 0.25), 3px 5px 0 rgba(23, 13, 7, 0.4); }
+[data-look='v3'] .fx-layer .tlegend::before { content: ''; position: absolute; left: 10px; top: 50%; width: 32px; height: 32px; margin-top: -16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--v3-bordo-hi), var(--v3-bordo) 45%, var(--v3-bordo-deep)); box-shadow: inset 0 0 0 3px rgba(92, 24, 18, 0.55), inset 0 0 0 5px rgba(180, 70, 58, 0.5), 2px 3px 0 rgba(23, 13, 7, 0.35); }
+[data-look='v3'] .fx-layer .tlegend.c::before { background: radial-gradient(circle at 35% 30%, #4f7f96, var(--v3-night-600) 50%, var(--v3-night-800)); box-shadow: inset 0 0 0 3px rgba(7, 18, 26, 0.5), inset 0 0 0 5px rgba(120, 160, 180, 0.4), 2px 3px 0 rgba(23, 13, 7, 0.35); }
+[data-look='v3'] .fx-layer .tlegend .k { color: var(--v3-bordo); font-weight: 700; }
+[data-look='v3'] .fx-layer .tlegend.c .k { color: var(--v3-night-600); }
+[data-look='v3'] .fx-layer .tlegend .t { font-weight: 700; color: var(--v3-text-on-light); }
+/* step 3 (the new table): a cannonball with a body — light top left, a pale rim on dark water, a shadow; smoke with an
+   engraved hatch instead of a flat disc */
+[data-look='v3'] .fx-layer .ball:not(.fire):not(.hot):not(.gold):not(.ghost):not(.trail) { background: radial-gradient(circle at 32% 28%, #b9ad9c 0, #5a5048 22%, #221d19 62%, #0c0a09); box-shadow: 0 0 0 1.2px rgba(255, 236, 200, 0.5), 2px 3px 2px rgba(0, 0, 0, 0.35); }
+[data-look='v3'] .fx-layer .puff { background: radial-gradient(circle at 38% 34%, rgba(255, 252, 244, 0.95), rgba(226, 216, 198, 0.78) 45%, rgba(160, 150, 136, 0.5) 62%, transparent 72%), repeating-linear-gradient(-40deg, rgba(90, 80, 66, 0.28) 0 1px, transparent 1px 4px); -webkit-mask-image: radial-gradient(circle, #000 55%, transparent 72%); mask-image: radial-gradient(circle, #000 55%, transparent 72%); }
 
 /* game: the frame of a hit comes from the reference table (style.css); .shooter and .targeted are in game.css. */
 /* game: «Под водой» — a class from the displayed state (reference table, style.css), not an animation with 'forwards'. */
@@ -401,6 +408,9 @@
 .smfx-wake.v { width: 12px; height: 2px; margin: -1px 0 0 0; transform-origin: 0 50%; background: rgba(255, 255, 255, 0.85); border-radius: 1px; }
 .smfx-splash { width: 44px; height: 34px; margin: -30px 0 0 -22px; transform-origin: 50% 100%; }
 .smfx-ripple { width: 34px; height: 12px; margin: -6px 0 0 -17px; border-radius: 50%; border: 1.5px solid #fbfdf8; box-shadow: 0 0 0 1px rgba(47, 94, 104, 0.5); }
+.smfx-veil { border-radius: 10px; background: radial-gradient(120% 100% at 25% 15%, rgba(36, 70, 92, 0.96), rgba(13, 28, 39, 0.97)); }
+.smfx-geyser { width: 40px; height: 90px; transform-origin: 0 0; }
+.smfx-hurt { width: 20px; height: 26px; transform-origin: 50% 100%; }
 .smfx-smoke { width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: radial-gradient(rgba(74, 64, 54, 0.85), rgba(110, 98, 84, 0.55) 55%, rgba(110, 98, 84, 0) 72%); }
 .smfx-spray { width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #e9f4f6; box-shadow: 0 0 0 1px rgba(90, 140, 160, 0.45); }
 .splinter.lg { width: 8px; height: 3.5px; background: #6b4422; }

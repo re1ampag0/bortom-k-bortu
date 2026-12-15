@@ -116,7 +116,7 @@ function depthFx(ctx: FxCtx, from: string | null, to: string, t0: number) {
     const a = bx(ctx, fe), sx = a.cx, sy = isTop(ctx, from) ? a.b - 6 : a.y + 6;
     for (let i = 0; i < 3; i++) ring(ctx, sx, sy, t + i * 150, 1.1 + i * 0.35, '#5f8fa6');
     bubbles(ctx, sx - 40, sy, 80, t + 60, ctx.rich ? 14 : 4, 46);
-    smSplash(ctx, sx, sy, t + 420, 1.4);
+    smSplash(ctx, sx, sy, t + 420, 1.4); smGeyser(ctx, sx, sy, t + 360, isTop(ctx, from), 0.9);
     A(ctx, fe, [{ transform: 'translateY(6px) scale(.98)' }, { transform: 'translateY(-4px) scale(1.01)', offset: 0.55 }, { transform: 'none' }], 700, t + 300, 'cubic-bezier(.2,.9,.3,1.2)', 'none');
     t += 820;
     flash(ctx, sx, sy - 4, t, 1);
@@ -126,9 +126,16 @@ function depthFx(ctx: FxCtx, from: string | null, to: string, t0: number) {
   } else for (let i = 0; i < 3; i++) ring(ctx, x, y, t + i * 160, 1.2 + i * 0.35, '#5f8fa6');
   bubbles(ctx, x - 30, y, 60, t, ctx.rich ? 10 : 3, 40);
   smSplash(ctx, x, y, t, 1.4); smSplash(ctx, x - 22, y + 2, t + 90, 1.1); smSplash(ctx, x + 22, y + 2, t + 140, 1.1);
+  smGeyser(ctx, x, y, t + 20, !isTop(ctx, to), 1.1);
   flash(ctx, x, y, t + 20, 1);
   A(ctx, el, [{ transform: 'none' }, { transform: 'translateY(-3px) rotate(.8deg)', offset: 0.3 }, { transform: 'none' }], 500, t, 'ease-out', 'none');
   return t + 900;
+}
+/** A column of water from below: a white column with a dark outline rises from under the plank and falls. */
+function smGeyser(ctx: FxCtx, x: number, y: number, delay: number, up = true, size = 1) {
+  const g = mk(ctx, 'smfx-geyser', 0, 0, '<svg viewBox="0 0 40 90" width="40" height="90"><path d="M20 2 C14 10 16 18 12 26 C8 36 11 50 7 62 C5 72 3 82 2 89 L38 89 C37 82 35 72 33 62 C29 50 32 36 28 26 C24 18 26 10 20 2Z" fill="#fbfdf8" stroke="#2f5e68" stroke-width="1.4" stroke-linejoin="round"/><path d="M17 20 C15 32 16 48 13 66 M24 26 C25 40 23 56 26 74" fill="none" stroke="#9cc3c8" stroke-width="1.3"/><circle cx="9" cy="18" r="2.6" fill="#fbfdf8" stroke="#2f5e68"/><circle cx="31" cy="12" r="2.2" fill="#fbfdf8" stroke="#2f5e68"/><circle cx="27" cy="4" r="1.6" fill="#fbfdf8" stroke="#2f5e68"/></svg>');
+  const tr = (sy: number) => `translate(${x - 20 * size}px,${y - (up ? 90 : 0) * size}px) scale(${size},${up ? sy : -sy})`;
+  A(ctx, g, [{ opacity: 0, transform: tr(0.15) }, { opacity: 1, transform: tr(1.05), offset: 0.3 }, { opacity: 1, transform: tr(0.95), offset: 0.6 }, { opacity: 0, transform: tr(0.4) }], 1100, delay, 'cubic-bezier(.2,.9,.3,1)');
 }
 /** On a narrow screen the Volley's plate covers the gap and the planks: for the team Legend it steps away and then comes back. */
 function plateAside(ctx: FxCtx, boxes: { x: number; r: number; y: number; b: number }[]) {

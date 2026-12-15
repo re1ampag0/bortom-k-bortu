@@ -99,7 +99,7 @@ function depthFx(from, to, t0, run) {
     const a = bx(plank(from)), sx = a.cx, sy = isTop(from) ? a.b - 6 : a.y + 6;
     for (let i = 0; i < 3; i++) ring(sx, sy, t + i * 150, 1.1 + i * 0.35, '#5f8fa6');
     bubbles(sx - 40, sy, 80, t + 60, RICH ? 14 : 4, 46);
-    smSplashBig(sx, sy, t + 420);
+    smSplashBig(sx, sy, t + 420); smGeyser(sx, sy, t + 360, isTop(from), 0.9);
     A(plank(from), [{ transform: 'translateY(6px) scale(.98)' }, { transform: 'translateY(-4px) scale(1.01)', offset: 0.55 }, { transform: 'none' }], 700, t + 300, 'cubic-bezier(.2,.9,.3,1.2)', 'none');
     t += 820;
     flash(sx, sy - 4, t, 1);
@@ -109,9 +109,16 @@ function depthFx(from, to, t0, run) {
   } else for (let i = 0; i < 3; i++) ring(x, y, t + i * 160, 1.2 + i * 0.35, '#5f8fa6');
   bubbles(x - 30, y, 60, t, RICH ? 10 : 3, 40);
   smSplashBig(x, y, t); smSplashBig(x - 22, y + 2, t + 90, 0.8); smSplashBig(x + 22, y + 2, t + 140, 0.8);
+  smGeyser(x, y, t + 20, !isTop(to), 1.1);
   flash(x, y, t + 20, 1);
   A(plank(to), [{ transform: 'none' }, { transform: 'translateY(-3px) rotate(.8deg)', offset: 0.3 }, { transform: 'none' }], 500, t, 'ease-out', 'none');
   return t + 900;
+}
+/** Столб воды снизу: белая колонна с тёмным контуром поднимается из-под планшета и опадает. */
+function smGeyser(x, y, delay, up = true, size = 1) {
+  const g = mk('smfx-geyser', 0, 0, '<svg viewBox="0 0 40 90" width="40" height="90"><path d="M20 2 C14 10 16 18 12 26 C8 36 11 50 7 62 C5 72 3 82 2 89 L38 89 C37 82 35 72 33 62 C29 50 32 36 28 26 C24 18 26 10 20 2Z" fill="#fbfdf8" stroke="#2f5e68" stroke-width="1.4" stroke-linejoin="round"/><path d="M17 20 C15 32 16 48 13 66 M24 26 C25 40 23 56 26 74" fill="none" stroke="#9cc3c8" stroke-width="1.3"/><circle cx="9" cy="18" r="2.6" fill="#fbfdf8" stroke="#2f5e68"/><circle cx="31" cy="12" r="2.2" fill="#fbfdf8" stroke="#2f5e68"/><circle cx="27" cy="4" r="1.6" fill="#fbfdf8" stroke="#2f5e68"/></svg>');
+  const tr = (sy) => `translate(${x - 20 * size}px,${y - (up ? 90 : 0) * size}px) scale(${size},${up ? sy : -sy})`;
+  A(g, [{ opacity: 0, transform: tr(0.15) }, { opacity: 1, transform: tr(1.05), offset: 0.3 }, { opacity: 1, transform: tr(0.95), offset: 0.6 }, { opacity: 0, transform: tr(0.4) }], 1100, delay, 'cubic-bezier(.2,.9,.3,1)');
 }
 /** Столб воды у планшета: белый с тёмным контуром — виден и на светлом столе. */
 function smSplashBig(x, y, delay, size = 1.4) { smSplash(x, y, delay, size); }

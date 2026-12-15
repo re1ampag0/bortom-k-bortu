@@ -12,7 +12,7 @@ import type { ClipPlayer } from './FxLayer';
 import type { FlagClip, FortClip, SeaMoveClip } from './planFx';
 import { weatherHit } from './misc';
 import {
-  A, ABORT, boardH, boardW, burst, clamp, flash, fly, gainKegs, gapBox, hint, mk, payKegs, ring, sideOf, tag, wait,
+  A, ABORT, boardH, boardW, burst, bx, clamp, flash, fly, gainKegs, gapBox, hint, mk, payKegs, ring, sideOf, tag, visible, wait,
   type FxCtx, type Pt,
 } from './primitives';
 
@@ -189,14 +189,22 @@ export function prepareChart(ctx: FxCtx): void {
 }
 
 interface Token { el: HTMLElement; p: Pt; z: number; hull: HTMLElement; right: boolean }
-interface Chart { m: ChartMap; card: HTMLElement; k: number; x0: number; y0: number; cw: number; ch: number; pt: (z: number, i?: number, n?: number) => Pt; icon: (z: number) => Pt; tokens: Record<string, Token> }
+interface Chart { m: ChartMap; card: HTMLElement; k: number; x0: number; y0: number; cw: number; ch: number; pt: (z: number, i?: number, n?: number) => Pt; icon: (z: number) => Pt; veil: HTMLElement | null; cap: Pt; extras: HTMLElement[]; tokens: Record<string, Token> }
 
 /** The chart card at the middle of the table: its place, its scale, chart coordinates → table coordinates. */
 async function chartCard(ctx: FxCtx, m: ChartMap, loot: readonly number[]): Promise<Chart> {
   const { w, h } = smSize(m), P = 14, Wsvg = w + P * 2, Hsvg = h + P * 2;
   const W = boardW(ctx), g = gapBox(ctx);
-  const cw = Math.min(W - 20, 560), k = cw / Wsvg, ch = Hsvg * k;
-  const x0 = (W - cw) / 2, y0 = clamp(g.cy - ch / 2, 4, boardH(ctx) - ch - 4);
+  // the chart lies in the gap; when it does not fit (a short screen) — over the whole sea under a veil, so the planks do
+  // not stick out from under it in pieces; the event's labels — a caption under the chart, not on the ships
+  const fits = Math.min(W - 20, 560) * Hsvg / Wsvg + 30 <= g.h;
+  const pl = [...ctx.board.querySelectorAll('[data-fx-ship]')].filter(visible).map((el) => bx(ctx, el));
+  const fld = fits || !pl.length ? { x: g.x, y: g.y, r: g.x + g.w, b: g.y + g.h } : { x: Math.min(...pl.map((b) => b.x)), y: Math.min(...pl.map((b) => b.y)), r: Math.max(...pl.map((b) => b.r)), b: Math.max(...pl.map((b) => b.b)) };
+  const fh = fld.b - fld.y, fcy = fld.y + fh / 2;
+  const cw = Math.min(W - 20, 560, ((fh - 30) * Wsvg) / Hsvg), k = cw / Wsvg, ch = Hsvg * k;
+  const x0 = (W - cw) / 2, y0 = clamp(fcy - ch / 2 - 12, 4, boardH(ctx) - ch - 4);
+  let veil: HTMLElement | null = null;
+  if (!fits && pl.length) { veil = mk(ctx, 'smfx-veil', 0, 0); veil.style.width = fld.r - fld.x + 8 + 'px'; veil.style.height = fh + 8 + 'px'; A(ctx, veil, [{ opacity: 0, transform: `translate(${fld.x - 4}px,${fld.y - 4}px)` }, { opacity: 1, transform: `translate(${fld.x - 4}px,${fld.y - 4}px)` }], 260, 0, 'ease-out', 'forwards'); }
   const pic = chartImage(m, loot);
   await pic.ready;
   if (ctx.run !== ctx.live()) throw ABORT;
@@ -207,9 +215,11 @@ async function chartCard(ctx: FxCtx, m: ChartMap, loot: readonly number[]): Prom
   const pt = (z: number, i = 0, n = 1): Pt => { const fort = m.cells[z].type === 'fort', [cx0, cy0] = smZoneCentre(m, z), cx = cx0 + (fort ? 27 : 0), cy = cy0 + (fort ? 7 : 0); const d = 12; const off = n <= 1 ? [0, 0] : n === 2 ? [[-d, 0], [d, 0]][i % 2] : [[-d, -d], [d, -d], [-d, d], [d, d]][i % 4]; return { x: x0 + (P + cx + off[0]) * k, y: y0 + (P + cy + off[1]) * k }; };
   A(ctx, card, [{ opacity: 0, transform: `translate(${x0}px,${y0 + 18}px) rotate(-1.2deg) scale(.96)` }, { opacity: 1, transform: `translate(${x0}px,${y0}px) rotate(0deg) scale(1)` }], 380, 0, 'cubic-bezier(.2,.9,.3,1.1)', 'forwards');
   const icon = (z: number): Pt => { const [cx, cy] = smZoneCentre(m, z); return { x: x0 + (P + cx) * k, y: y0 + (P + cy - 4) * k }; };
-  return { m, card, k, x0, y0, cw, ch, pt, icon, tokens: {} };
+  return { m, card, k, x0, y0, cw, ch, pt, icon, veil, cap: { x: W / 2, y: Math.min(y0 + ch + 13, boardH(ctx) - 10) }, extras: [], tokens: {} };
 }
-function chartOut(ctx: FxCtx, C: Chart, delay: number) { A(ctx, C.card, [{ opacity: 1, transform: `translate(${C.x0}px,${C.y0}px)` }, { opacity: 0, transform: `translate(${C.x0}px,${C.y0 + 10}px) scale(.985)` }], 320, delay, 'ease-in', 'forwards'); for (const t of Object.values(C.tokens)) A(ctx, t.el, [{ opacity: 1 }, { opacity: 0 }], 260, delay, 'ease-in', 'forwards'); }
+/** The label of a chart event — a caption under the chart (on parchment), not over the ships and the cells. */
+function capTag(ctx: FxCtx, C: Chart, text: string, delay: number, cls = 'sm', dur = 1200) { return tag(ctx, C.cap.x, C.cap.y, text, delay, cls, dur); }
+function chartOut(ctx: FxCtx, C: Chart, delay: number) { for (const e of C.extras) A(ctx, e, [{ opacity: 1 }, { opacity: 0 }], 260, delay, 'ease-in', 'forwards'); if (C.veil) A(ctx, C.veil, [{ opacity: 1 }, { opacity: 0 }], 320, delay, 'ease-in', 'forwards'); A(ctx, C.card, [{ opacity: 1, transform: `translate(${C.x0}px,${C.y0}px)` }, { opacity: 0, transform: `translate(${C.x0}px,${C.y0 + 10}px) scale(.985)` }], 320, delay, 'ease-in', 'forwards'); for (const t of Object.values(C.tokens)) A(ctx, t.el, [{ opacity: 1 }, { opacity: 0 }], 260, delay, 'ease-in', 'forwards'); }
 
 /** A ship's sticker for a chart token: bow left, the ship's sail, the team's pennant, the hull cut by the waterline, a shadow to the lower right. */
 function smShipSvg(ctx: FxCtx, c: string): string {
@@ -251,6 +261,7 @@ function sailToken(ctx: FxCtx, C: Chart, ship: string, path: number[], t0: numbe
   }
   const kf: Keyframe[] = pts.map((p, i) => { const q = pts[Math.min(i + 1, pts.length - 1)], r0 = pts[Math.max(0, i - 1)]; const dx = (q.x - r0.x) || 1; const lean = Math.max(-7, Math.min(7, dx * 0.06)); return { transform: `translate(${p.x}px,${p.y}px) rotate(${i === 0 || i === pts.length - 1 ? 0 : lean}deg)`, offset: pts.length === 1 ? 0 : i / (pts.length - 1) }; });
   const d = perStep * Math.max(1, pts.length - 1);
+  if (pts.length > 1) smCourse(ctx, C, pts, t0, d);
   // the bow along the course: the sticker faces left, towards the right it is turned (squeezed across — like a turn)
   const goRight = pts[pts.length - 1].x - pts[0].x > 4, goLeft = pts[pts.length - 1].x - pts[0].x < -4;
   if ((goRight && !tk.right) || (goLeft && tk.right)) { const a = tk.right ? -1 : 1; A(ctx, tk.hull, [{ transform: `scaleX(${a})` }, { transform: 'scaleX(.1)', offset: 0.5 }, { transform: `scaleX(${-a})` }], 220, t0, 'ease-in-out', 'forwards'); tk.right = !tk.right; }
@@ -284,19 +295,20 @@ function currentStreams(ctx: FxCtx, C: Chart, from: number, t0: number) {
   return t0 + 520;
 }
 /** A shoal: sand rises from under the keel, the way gets heavy. */
-function shoalSand(ctx: FxCtx, p: Pt, t0: number) { for (let i = 0; i < (ctx.rich ? 6 : 2); i++) { const a = (i / 6) * Math.PI * 2, r = 10 + (i % 2) * 6; const s = mk(ctx, 'smfx-sand', 0, 0); A(ctx, s, [{ opacity: 0, transform: `translate(${p.x}px,${p.y}px) scale(.4)` }, { opacity: 0.9, offset: 0.3 }, { opacity: 0, transform: `translate(${p.x + Math.cos(a) * r}px,${p.y + Math.sin(a) * r * 0.6}px) scale(1.5)` }], 900, t0 + i * 60); } tag(ctx, p.x, p.y - 24, 'Мель', t0 + 100, 'sm', 1100); return t0 + 700; }
+function shoalSand(ctx: FxCtx, C: Chart, p: Pt, t0: number) { for (let i = 0; i < (ctx.rich ? 6 : 2); i++) { const a = (i / 6) * Math.PI * 2, r = 10 + (i % 2) * 6; const s = mk(ctx, 'smfx-sand', 0, 0); A(ctx, s, [{ opacity: 0, transform: `translate(${p.x}px,${p.y}px) scale(.4)` }, { opacity: 0.9, offset: 0.3 }, { opacity: 0, transform: `translate(${p.x + Math.cos(a) * r}px,${p.y + Math.sin(a) * r * 0.6}px) scale(1.5)` }], 900, t0 + i * 60); } capTag(ctx, C, 'Мель', t0 + 100, 'sm', 1100); return t0 + 700; }
 /** Fog: two banks drift over the zone, the token pales — it is seen only near. */
 function fogBanks(ctx: FxCtx, C: Chart, z: number, tk: Token | undefined, t0: number) {
   const p = C.pt(z);
   for (const [dx, dy, s, d0] of [[-16, -4, 1, 0], [14, 6, 0.85, 140]]) { const f = mk(ctx, 'smfx-fog', 0, 0); A(ctx, f, [{ opacity: 0, transform: `translate(${p.x + dx - 30}px,${p.y + dy}px) scale(${s})` }, { opacity: 0.95, offset: 0.45 }, { opacity: 0.85, transform: `translate(${p.x + dx}px,${p.y + dy}px) scale(${s * 1.08})` }], 1100, t0 + d0, 'ease-out', 'forwards'); }
   if (tk) A(ctx, tk.el, [{ opacity: 1 }, { opacity: 0.5 }], 500, t0 + 400, 'ease-in-out', 'forwards');
-  tag(ctx, p.x, p.y - 26, 'Туман', t0 + 200, 'sm', 1100);
+  capTag(ctx, C, 'Туман', t0 + 200, 'sm', 1100);
   return t0 + 1000;
 }
 /** A reef: a blow on the rocks — the token shakes, splinters, a flash. */
-function reefHit(ctx: FxCtx, tk: Token, n: number, t0: number) {
+function reefHit(ctx: FxCtx, C: Chart, tk: Token, n: number, t0: number) {
   const p = tk.p;
-  tag(ctx, p.x, p.y - 24, `Риф: −${n} Корпус`, t0 + 80, 'sm', 1200);
+  capTag(ctx, C, `Риф: −${n} Корпус`, t0 + 80, 'sm', 1400);
+  smHurt(ctx, C, tk, t0 + 120);
   A(ctx, tk.el, [{ transform: `translate(${p.x}px,${p.y}px)` }, { transform: `translate(${p.x - 3}px,${p.y + 1}px) rotate(-6deg)` }, { transform: `translate(${p.x + 3}px,${p.y}px) rotate(5deg)` }, { transform: `translate(${p.x}px,${p.y}px)` }], 320, t0, 'ease-in-out', 'forwards');
   flash(ctx, p.x, p.y + 4, t0, 0.9);
   smSplash(ctx, p.x + 10, p.y - 4, t0 + 40); smSplash(ctx, p.x - 12, p.y - 2, t0 + 150, 0.8);
@@ -310,6 +322,21 @@ export function smSplash(ctx: FxCtx, x: number, y: number, delay: number, size =
   A(ctx, s, [{ opacity: 0, transform: `translate(${x}px,${y}px) scale(${0.3 * size})` }, { opacity: 1, transform: `translate(${x}px,${y}px) scale(${size})`, offset: 0.25 }, { opacity: 0, transform: `translate(${x}px,${y - 8}px) scale(${1.2 * size})` }], 800, delay);
   for (const [d0, op, sc] of [[0, 0.95, 1.9], [160, 0.7, 1.4]]) { if (d0 && !ctx.rich) continue; const r = mk(ctx, 'smfx-ripple', 0, 0); A(ctx, r, [{ opacity: op, transform: `translate(${x}px,${y + 12 * size}px) scale(.3)` }, { opacity: 0, transform: `translate(${x}px,${y + 12 * size}px) scale(${sc * size})` }], 1000, delay + d0); }
 }
+/** A hit on a token: a tongue of fire on the deck holds till the chart goes. */
+function smHurt(ctx: FxCtx, C: Chart, tk: Token, delay: number) {
+  const p = tk.p, fl = mk(ctx, 'smfx-hurt', 0, 0, '<svg viewBox="0 0 20 26" width="20" height="26"><path d="M10 25 C3 23 2 15 6 10 C6 14 8 15 9 14 C8 9 10 4 14 1 C13 6 17 9 17 15 C17 21 14 24 10 25Z" fill="#e2552f" stroke="#7a1f14" stroke-width=".8"/><path d="M10 24 C7 22 7 18 9 15 C10 18 12 18 12 16 C14 19 13 23 10 24Z" fill="#ffd98a"/></svg>');
+  A(ctx, fl, [{ opacity: 0, transform: `translate(${p.x - 6}px,${p.y - 16}px) scale(.3)` }, { opacity: 1, transform: `translate(${p.x - 6}px,${p.y - 16}px) scale(1)`, offset: 0.08 }, { opacity: 0.85, transform: `translate(${p.x - 6}px,${p.y - 17}px) scale(.9,1.08)`, offset: 0.5 }, { opacity: 1, transform: `translate(${p.x - 6}px,${p.y - 16}px) scale(1)` }], 2400, delay, 'ease-in-out', 'forwards');
+  C.extras.push(fl);
+}
+/** The course: in ink over the chart from the token to the zone of arrival, with a head; it goes out after arrival. */
+function smCourse(ctx: FxCtx, C: Chart, pts: Pt[], t0: number, d: number) {
+  const ox = C.x0, oy = C.y0, sv = mk(ctx, 'smfx-course', 0, 0);
+  const pth = pts.map((p, i) => `${i ? 'L' : 'M'}${(p.x - ox).toFixed(1)} ${(p.y - oy + 6).toFixed(1)}`).join(' ');
+  const a = pts[pts.length - 2] || pts[0], b = pts[pts.length - 1], ang = Math.atan2(b.y - a.y, b.x - a.x);
+  const hx = b.x - ox - Math.cos(ang) * 14, hy = b.y - oy + 6 - Math.sin(ang) * 14, h1 = ang + 2.6, h2 = ang - 2.6;
+  sv.innerHTML = `<svg width="${C.cw}" height="${C.ch}" viewBox="0 0 ${C.cw} ${C.ch}"><path d="${pth}" fill="none" stroke="#fffaf0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><path d="${pth}" fill="none" stroke="#3b2414" stroke-width="1.8" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round"/><path d="M${(hx + Math.cos(h1) * 9).toFixed(1)} ${(hy + Math.sin(h1) * 9).toFixed(1)} L${hx.toFixed(1)} ${hy.toFixed(1)} L${(hx + Math.cos(h2) * 9).toFixed(1)} ${(hy + Math.sin(h2) * 9).toFixed(1)}" fill="none" stroke="#3b2414" stroke-width="2" stroke-linecap="round"/></svg>`;
+  A(ctx, sv, [{ opacity: 0, transform: `translate(${ox}px,${oy}px)` }, { opacity: 1, transform: `translate(${ox}px,${oy}px)`, offset: 0.15 }, { opacity: 1, offset: 0.85 }, { opacity: 0, transform: `translate(${ox}px,${oy}px)` }], d + 900, t0 - 300);
+}
 /** Dark powder smoke: a puff grows and goes up with the wind. */
 function smSmoke(ctx: FxCtx, x: number, y: number, delay: number) { const p = mk(ctx, 'smfx-smoke', 0, 0); A(ctx, p, [{ opacity: 0, transform: `translate(${x}px,${y}px) scale(.35)` }, { opacity: 0.9, offset: 0.15 }, { opacity: 0, transform: `translate(${x - 10}px,${y - 18}px) scale(2)` }], 1600, delay); }
 
@@ -320,7 +347,7 @@ function lootFx(ctx: FxCtx, C: Chart, z: number, side: Side, n: number, t0: numb
   A(ctx, open, [{ opacity: 0, transform: `translate(${x - 15}px,${y - 15}px) scale(.8)` }, { opacity: 1, transform: `translate(${x - 15}px,${y - 15}px) scale(1.12)` }], 300, t0, 'cubic-bezier(.2,.9,.3,1.3)', 'forwards');
   ring(ctx, x, y, t0 + 120, 0.8, '#e0a800');
   burst(ctx, 'gold-dust', x, y - 4, t0 + 150, ctx.rich ? 8 : 3, 4, 20, 700, -Math.PI, 0);
-  tag(ctx, x, y - 24, `Обломки: +${n} Пороха`, t0 + 200, 'gold', 1300);
+  capTag(ctx, C, `Обломки: +${n} Пороха`, t0 + 200, 'gold', 1500);
   return gainKegs(ctx, side, n, { x, y }, t0 + 450, false);
 }
 
@@ -333,10 +360,10 @@ async function playSeaMove(c: SeaMoveClip, ctx: FxCtx): Promise<void> {
   const loot = [...new Set([...(ctx.seaMap?.loot ?? []), ...(lootZone >= 0 ? [lootZone] : [])])].sort((a, b) => a - b);
   const C = await chartCard(ctx, m, loot);
   chartTokens(ctx, C, 120);
-  let t = 480;
+  let t = 780;
   const first = c.moves[0];
   hint(ctx, first.reason === 'current' ? 'Течение несёт корабли' : first.reason === 'sword' ? `Меч Тритона толкает ${nick(ctx, first.ship)}` : first.reason === 'jack' ? `${nick(ctx, first.ship)} ускользает` : `${nick(ctx, first.ship)} идёт: ${zoneLabel(C.m, first.to)}`);
-  if (c.cost) { const tk = C.tokens[first.ship]; if (tk) tag(ctx, tk.p.x, tk.p.y - 24, `На вёслах −${c.cost} Пороха`, t - 200, 'sm', 1000); payKegs(ctx, c.side, c.cost, t - 200, false); }
+  if (c.cost) { const tk = C.tokens[first.ship]; if (tk) capTag(ctx, C, `На вёслах −${c.cost} Пороха`, t - 200, 'sm', 1000); payKegs(ctx, c.side, c.cost, t - 200, false); }
   for (const mv of c.moves) {
     const tk = C.tokens[mv.ship];
     if (mv.reason === 'current') t = currentStreams(ctx, C, mv.from, t);
@@ -345,8 +372,8 @@ async function playSeaMove(c: SeaMoveClip, ctx: FxCtx): Promise<void> {
     t = sailToken(ctx, C, mv.ship, path, t, mv.reason === 'current' ? 700 : shoal ? 560 : 420, mv.reason);
     const type = C.m.cells[mv.to].type;
     const hit = c.hits.find((h) => h.ship === mv.ship);
-    if (tk && hit) t = reefHit(ctx, tk, hit.amount + hit.toHull, t);
-    else if (tk && type === 'shoal') t = shoalSand(ctx, tk.p, t);
+    if (tk && hit) t = reefHit(ctx, C, tk, hit.amount + hit.toHull, t);
+    else if (tk && type === 'shoal') t = shoalSand(ctx, C, tk.p, t);
     else if (tk && type === 'fog') t = fogBanks(ctx, C, mv.to, tk, t);
     t += 120;
   }
@@ -366,10 +393,10 @@ async function playFort(c: FortClip, ctx: FxCtx): Promise<void> {
   const fz = C.m.cells.findIndex((x) => x.type === 'fort');
   const f = C.icon(fz >= 0 ? fz : 0);
   hint(ctx, 'Форт стреляет по кораблям у своих стен');
-  let t = 520;
+  let t = 700;
   c.hits.forEach((h, i) => {
     const tk = C.tokens[h.ship];
-    const to = tk ? tk.p : f, t0 = t + i * 380;
+    const to = tk ? tk.p : f, t0 = t + i * 700;
     flash(ctx, f.x, f.y - 6, t0, 1.3); smSmoke(ctx, f.x + 6, f.y - 12, t0 + 40); smSmoke(ctx, f.x - 6, f.y - 14, t0 + 120); smSmoke(ctx, f.x + 1, f.y - 20, t0 + 220);
     // a high arc: the ball goes up over the chart and falls on the ship — by the walls the way is short, the arc makes it seen
     const top = Math.min(f.y, to.y) - 70, path = Array.from({ length: 17 }, (_, j) => { const u = j / 16, v = 1 - u; return { x: v * v * f.x + 2 * u * v * (f.x + to.x) / 2 + u * u * to.x, y: v * v * (f.y - 6) + 2 * u * v * top + u * u * to.y }; });
@@ -377,10 +404,13 @@ async function playFort(c: FortClip, ctx: FxCtx): Promise<void> {
     fly(ctx, ball, path, 620, t0 + 80, { lift: 0.4 });
     if (ctx.rich) for (const [q, op] of [[1, 0.4], [2, 0.22], [3, 0.12]]) { const gh = mk(ctx, 'ball trail', 0, 0); A(ctx, gh, path.map((p, j) => ({ offset: j / (path.length - 1), opacity: j === path.length - 1 ? 0 : op, transform: `translate(${p.x}px,${p.y}px) scale(${1 - q * 0.18})` })), 620, t0 + 80 + q * 30, 'cubic-bezier(.3,0,.75,1)', 'forwards'); }
     flash(ctx, to.x, to.y, t0 + 700, 1.1); smSplash(ctx, to.x + 12, to.y - 4, t0 + 700); burst(ctx, 'splinter lg', to.x, to.y, t0 + 700, ctx.rich ? 9 : 3, 6, 26, 560); smSmoke(ctx, to.x, to.y - 6, t0 + 740);
-    tag(ctx, to.x, to.y - 24, `Форт: −${h.amount + h.toHull} Корпус`, t0 + 740, 'sm', 1100);
+    capTag(ctx, C, `Форт: −${h.amount + h.toHull} Корпус`, t0 + 740, 'sm', 1800);
+    if (tk) smHurt(ctx, C, tk, t0 + 720);
     if (tk) A(ctx, tk.el, [{ transform: `translate(${to.x}px,${to.y}px)` }, { transform: `translate(${to.x + 3}px,${to.y - 1}px) rotate(6deg)` }, { transform: `translate(${to.x}px,${to.y}px)` }], 300, t0 + 700, 'ease-in-out', 'forwards');
   });
-  t += c.hits.length * 380 + 700;
+  // smoke over the walls and over the ship holds — the middle of the clip shows the fort fired and hit
+  if (ctx.rich) for (let k = 0; k < 3; k++) smSmoke(ctx, f.x + (k - 1) * 8, f.y - 14, 700 + 380 * k + c.hits.length * 200);
+  t += c.hits.length * 700 + 1500;
   chartOut(ctx, C, t);
   let end = t + 400;
   for (const h of c.hits) end = Math.max(end, weatherHit(ctx, h, t + 120, '#a3341f') + 700);
@@ -406,7 +436,7 @@ async function playFlag(c: FlagClip, ctx: FxCtx): Promise<void> {
   // it flutters: two frames ready-made, swapped by opacity
   for (let k = 0; k < 4; k++) A(ctx, f2, [{ opacity: 0, transform: top }, { opacity: 1, transform: top, offset: 0.3 }, { opacity: 1, transform: top, offset: 0.7 }, { opacity: 0, transform: top }], 320, 1600 + k * 320, 'linear', 'none');
   ring(ctx, f.x + 18, f.y - 49, 1550, 0.9, pir ? '#2a241d' : '#24465c');
-  tag(ctx, f.x, f.y + 24, `Флаг над фортом: ${pir ? 'Пираты' : 'Компания'}`, 1500, pir ? 'plus' : '', 1500);
+  capTag(ctx, C, `Флаг над фортом: ${pir ? 'Пираты' : 'Компания'}`, 1500, pir ? 'plus' : '', 1500);
   chartOut(ctx, C, 3000);
   A(ctx, pole, [{ opacity: 1 }, { opacity: 0 }], 260, 3000, 'ease-in', 'forwards');
   A(ctx, f1, [{ opacity: 1, transform: top }, { opacity: 0, transform: top }], 260, 3000, 'ease-in', 'forwards');

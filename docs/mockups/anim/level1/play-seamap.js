@@ -162,8 +162,16 @@ async function chartCard(run) {
   const m = window.SEA_MAPS[D.map];
   const { w, h } = smSize(m), P = 14, Wsvg = w + P * 2, Hsvg = h + P * 2;
   const W = board.clientWidth, g = gapBox();
-  const cw = Math.min(W - 20, 560), k = cw / Wsvg, ch = Hsvg * k;
-  const x0 = (W - cw) / 2, y0 = clamp(g.cy - ch / 2, 4, board.clientHeight - ch - 4);
+  // карта ложится в просвет; не помещается (низкий экран) — на всё поле моря под пеленой, чтобы планшеты не торчали
+  // из-под неё кусками; ярлыки события — подписью под картой, не на кораблях
+  const fits = Math.min(W - 20, 560) * Hsvg / Wsvg + 30 <= g.h;
+  const pl = [...board.querySelectorAll('[data-fx-ship]')].filter(visible).map(bx);
+  const fld = fits || !pl.length ? g : { x: Math.min(...pl.map((b) => b.x)), y: Math.min(...pl.map((b) => b.y)), r: Math.max(...pl.map((b) => b.r)), b: Math.max(...pl.map((b) => b.b)) };
+  if (!fits) { fld.w = fld.r - fld.x; fld.h = fld.b - fld.y; fld.cy = fld.y + fld.h / 2; }
+  const cw = Math.min(W - 20, 560, ((fld.h - 30) * Wsvg) / Hsvg), k = cw / Wsvg, ch = Hsvg * k;
+  const x0 = (W - cw) / 2, y0 = clamp(fld.cy - ch / 2 - 12, 4, board.clientHeight - ch - 4);
+  let veil = null;
+  if (!fits && pl.length) { veil = mk('smfx-veil', 0, 0); veil.style.width = fld.w + 8 + 'px'; veil.style.height = fld.h + 8 + 'px'; A(veil, [{ opacity: 0, transform: `translate(${fld.x - 4}px,${fld.y - 4}px)` }, { opacity: 1, transform: `translate(${fld.x - 4}px,${fld.y - 4}px)` }], 260, 0, 'ease-out', 'forwards'); }
   const pic = chartImage(m, D.seaCells);
   await pic.ready;
   if (run !== RUN) throw ABORT;
@@ -174,9 +182,11 @@ async function chartCard(run) {
   const pt = (z, i = 0, n = 1) => { const fort = m.cells[z].type === 'fort', [cx0, cy0] = smZoneCentre(m, z), cx = cx0 + (fort ? 27 : 0), cy = cy0 + (fort ? 7 : 0); const d = 12; const off = n <= 1 ? [0, 0] : n === 2 ? [[-d, 0], [d, 0]][i % 2] : [[-d, -d], [d, -d], [-d, d], [d, d]][i % 4]; return { x: x0 + (P + cx + off[0]) * k, y: y0 + (P + cy + off[1]) * k }; };
   A(card, [{ opacity: 0, transform: `translate(${x0}px,${y0 + 18}px) rotate(-1.2deg) scale(.96)` }, { opacity: 1, transform: `translate(${x0}px,${y0}px) rotate(0deg) scale(1)` }], 380, 0, 'cubic-bezier(.2,.9,.3,1.1)', 'forwards');
   const icon = (z) => { const [cx, cy] = smZoneCentre(m, z); return { x: x0 + (P + cx) * k, y: y0 + (P + cy - 4) * k }; };
-  return { m, card, k, x0, y0, cw, ch, pt, icon, tokens: {} };
+  return { m, card, k, x0, y0, cw, ch, pt, icon, veil, cap: { x: W / 2, y: Math.min(y0 + ch + 13, board.clientHeight - 10) }, tokens: {} };
 }
-function chartOut(C, delay) { A(C.card, [{ opacity: 1, transform: `translate(${C.x0}px,${C.y0}px)` }, { opacity: 0, transform: `translate(${C.x0}px,${C.y0 + 10}px) scale(.985)` }], 320, delay, 'ease-in', 'forwards'); for (const t of Object.values(C.tokens)) A(t.el, [{ opacity: 1 }, { opacity: 0 }], 260, delay, 'ease-in', 'forwards'); }
+/** Ярлык события карты — подписью под картой (на пергаменте), не поверх кораблей и клеток. */
+function capTag(C, text, delay, cls = 'sm', dur = 1200) { return tag(C.cap.x, C.cap.y, text, delay, cls, dur); }
+function chartOut(C, delay) { for (const e of C.extras || []) A(e, [{ opacity: 1 }, { opacity: 0 }], 260, delay, 'ease-in', 'forwards'); if (C.veil) A(C.veil, [{ opacity: 1 }, { opacity: 0 }], 320, delay, 'ease-in', 'forwards'); A(C.card, [{ opacity: 1, transform: `translate(${C.x0}px,${C.y0}px)` }, { opacity: 0, transform: `translate(${C.x0}px,${C.y0 + 10}px) scale(.985)` }], 320, delay, 'ease-in', 'forwards'); for (const t of Object.values(C.tokens)) A(t.el, [{ opacity: 1 }, { opacity: 0 }], 260, delay, 'ease-in', 'forwards'); }
 
 /** Наклейка корабля для фишки карты: нос влево, парус по кораблю, вымпел команды, корпус срезан ватерлинией, тень вправо вниз. */
 function smShipSvg(c) {
@@ -217,6 +227,7 @@ function sailToken(C, ship, path, t0, perStep, reason) {
   }
   const kf = pts.map((p, i) => { const q = pts[Math.min(i + 1, pts.length - 1)], r0 = pts[Math.max(0, i - 1)]; const dx = (q.x - r0.x) || 1; const lean = Math.max(-7, Math.min(7, dx * 0.06)); return { transform: `translate(${p.x}px,${p.y}px) rotate(${i === 0 || i === pts.length - 1 ? 0 : lean}deg)`, offset: pts.length === 1 ? 0 : i / (pts.length - 1) }; });
   const d = perStep * Math.max(1, pts.length - 1);
+  if (pts.length > 1) smCourse(C, pts, t0, d);
   // нос по курсу: наклейка смотрит влево, к правому краю её разворачивают (сжатие по ширине — как поворот)
   const goRight = pts[pts.length - 1].x - pts[0].x > 4, goLeft = pts[pts.length - 1].x - pts[0].x < -4;
   if ((goRight && !tk.right) || (goLeft && tk.right)) { const a = tk.right ? -1 : 1; A(tk.hull, [{ transform: `scaleX(${a})` }, { transform: 'scaleX(.1)', offset: 0.5 }, { transform: `scaleX(${-a})` }], 220, t0, 'ease-in-out', 'forwards'); tk.right = !tk.right; }
@@ -250,19 +261,20 @@ function currentStreams(C, from, t0) {
   return t0 + 520;
 }
 /** Мель: песок поднимается из-под киля, ход вязнет. */
-function shoalSand(p, t0) { for (let i = 0; i < (RICH ? 6 : 2); i++) { const a = (i / 6) * Math.PI * 2, r = 10 + (i % 2) * 6; const s = mk('smfx-sand', 0, 0); A(s, [{ opacity: 0, transform: `translate(${p.x}px,${p.y}px) scale(.4)` }, { opacity: 0.9, offset: 0.3 }, { opacity: 0, transform: `translate(${p.x + Math.cos(a) * r}px,${p.y + Math.sin(a) * r * 0.6}px) scale(1.5)` }], 900, t0 + i * 60); } tag(p.x, p.y - 24, 'Мель', t0 + 100, 'sm', 1100); return t0 + 700; }
+function shoalSand(C, p, t0) { for (let i = 0; i < (RICH ? 6 : 2); i++) { const a = (i / 6) * Math.PI * 2, r = 10 + (i % 2) * 6; const s = mk('smfx-sand', 0, 0); A(s, [{ opacity: 0, transform: `translate(${p.x}px,${p.y}px) scale(.4)` }, { opacity: 0.9, offset: 0.3 }, { opacity: 0, transform: `translate(${p.x + Math.cos(a) * r}px,${p.y + Math.sin(a) * r * 0.6}px) scale(1.5)` }], 900, t0 + i * 60); } capTag(C, 'Мель', t0 + 100, 'sm', 1100); return t0 + 700; }
 /** Туман: две пелены наплывают на зону, фишка бледнеет — её видно только рядом. */
 function fogBanks(C, z, tk, t0) {
   const p = C.pt(z);
   for (const [dx, dy, s, d0] of [[-16, -4, 1, 0], [14, 6, 0.85, 140]]) { const f = mk('smfx-fog', 0, 0); A(f, [{ opacity: 0, transform: `translate(${p.x + dx - 30}px,${p.y + dy}px) scale(${s})` }, { opacity: 0.95, offset: 0.45 }, { opacity: 0.85, transform: `translate(${p.x + dx}px,${p.y + dy}px) scale(${s * 1.08})` }], 1100, t0 + d0, 'ease-out', 'forwards'); }
   if (tk) A(tk.el, [{ opacity: 1 }, { opacity: 0.5 }], 500, t0 + 400, 'ease-in-out', 'forwards');
-  tag(p.x, p.y - 26, 'Туман', t0 + 200, 'sm', 1100);
+  capTag(C, 'Туман', t0 + 200, 'sm', 1100);
   return t0 + 1000;
 }
 /** Риф: удар о камни — фишку трясёт, щепа, вспышка. */
-function reefHit(tk, n, t0, run) {
+function reefHit(C, tk, n, t0, run) {
   const p = tk.p;
-  tag(p.x, p.y - 24, `Риф: −${n} Корпус`, t0 + 80, 'sm', 1200);
+  capTag(C, `Риф: −${n} Корпус`, t0 + 80, 'sm', 1400);
+  smHurt(C, tk, t0 + 120);
   A(tk.el, [{ transform: `translate(${p.x}px,${p.y}px)` }, { transform: `translate(${p.x - 3}px,${p.y + 1}px) rotate(-6deg)` }, { transform: `translate(${p.x + 3}px,${p.y}px) rotate(5deg)` }, { transform: `translate(${p.x}px,${p.y}px)` }], 320, t0, 'ease-in-out', 'forwards');
   flash(p.x, p.y + 4, t0, 0.9);
   smSplash(p.x + 10, p.y - 4, t0 + 40); smSplash(p.x - 12, p.y - 2, t0 + 150, 0.8);
@@ -277,7 +289,7 @@ function lootFx(C, z, side, n, t0, run) {
   A(open, [{ opacity: 0, transform: `translate(${x - 15}px,${y - 15}px) scale(.8)` }, { opacity: 1, transform: `translate(${x - 15}px,${y - 15}px) scale(1.12)` }], 300, t0, 'cubic-bezier(.2,.9,.3,1.3)', 'forwards');
   ring(x, y, t0 + 120, 0.8, '#e0a800');
   burst('gold-dust', x, y - 4, t0 + 150, RICH ? 8 : 3, 4, 20, 700, -Math.PI, 0);
-  tag(x, y - 24, `Обломки: +${n} Пороха`, t0 + 200, 'gold', 1300);
+  capTag(C, `Обломки: +${n} Пороха`, t0 + 200, 'gold', 1500);
   return gainKegs(side, n, { x, y }, t0 + 450, false);
 }
 
@@ -287,6 +299,21 @@ function smSplash(x, y, delay, size = 1) {
   A(s, [{ opacity: 0, transform: `translate(${x}px,${y}px) scale(${0.3 * size})` }, { opacity: 1, transform: `translate(${x}px,${y}px) scale(${size})`, offset: 0.25 }, { opacity: 0, transform: `translate(${x}px,${y - 8}px) scale(${1.2 * size})` }], 800, delay);
   for (const [d0, op, sc] of [[0, 0.95, 1.9], [160, 0.7, 1.4]]) { if (d0 && !RICH) continue; const r = mk('smfx-ripple', 0, 0); A(r, [{ opacity: op, transform: `translate(${x}px,${y + 12 * size}px) scale(.3)` }, { opacity: 0, transform: `translate(${x}px,${y + 12 * size}px) scale(${sc * size})` }], 1000, delay + d0); }
 }
+/** Попадание по фишке: язычок огня и дымок на палубе держатся до конца показа карты. */
+function smHurt(C, tk, delay) {
+  const p = tk.p, fl = mk('smfx-hurt', 0, 0, '<svg viewBox="0 0 20 26" width="20" height="26"><path d="M10 25 C3 23 2 15 6 10 C6 14 8 15 9 14 C8 9 10 4 14 1 C13 6 17 9 17 15 C17 21 14 24 10 25Z" fill="#e2552f" stroke="#7a1f14" stroke-width=".8"/><path d="M10 24 C7 22 7 18 9 15 C10 18 12 18 12 16 C14 19 13 23 10 24Z" fill="#ffd98a"/></svg>');
+  A(fl, [{ opacity: 0, transform: `translate(${p.x - 6}px,${p.y - 16}px) scale(.3)` }, { opacity: 1, transform: `translate(${p.x - 6}px,${p.y - 16}px) scale(1)`, offset: 0.08 }, { opacity: 0.85, transform: `translate(${p.x - 6}px,${p.y - 17}px) scale(.9,1.08)`, offset: 0.5 }, { opacity: 1, transform: `translate(${p.x - 6}px,${p.y - 16}px) scale(1)` }], 2400, delay, 'ease-in-out', 'forwards');
+  C.extras = [...(C.extras || []), fl];
+}
+/** Курс: тушью по карте от фишки к зоне прихода, с наконечником; гаснет после прихода. */
+function smCourse(C, pts, t0, d) {
+  const ox = C.x0, oy = C.y0, sv = mk('smfx-course', 0, 0);
+  const pth = pts.map((p, i) => `${i ? 'L' : 'M'}${(p.x - ox).toFixed(1)} ${(p.y - oy + 6).toFixed(1)}`).join(' ');
+  const a = pts[pts.length - 2] || pts[0], b = pts[pts.length - 1], ang = Math.atan2(b.y - a.y, b.x - a.x);
+  const hx = b.x - ox - Math.cos(ang) * 14, hy = b.y - oy + 6 - Math.sin(ang) * 14, h1 = ang + 2.6, h2 = ang - 2.6;
+  sv.innerHTML = `<svg width="${C.cw}" height="${C.ch}" viewBox="0 0 ${C.cw} ${C.ch}"><path d="${pth}" fill="none" stroke="#fffaf0" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity=".55"/><path d="${pth}" fill="none" stroke="#3b2414" stroke-width="1.8" stroke-dasharray="6 5" stroke-linecap="round" stroke-linejoin="round"/><path d="M${(hx + Math.cos(h1) * 9).toFixed(1)} ${(hy + Math.sin(h1) * 9).toFixed(1)} L${hx.toFixed(1)} ${hy.toFixed(1)} L${(hx + Math.cos(h2) * 9).toFixed(1)} ${(hy + Math.sin(h2) * 9).toFixed(1)}" fill="none" stroke="#3b2414" stroke-width="2" stroke-linecap="round"/></svg>`;
+  A(sv, [{ opacity: 0, transform: `translate(${ox}px,${oy}px)` }, { opacity: 1, transform: `translate(${ox}px,${oy}px)`, offset: 0.15 }, { opacity: 1, offset: 0.85 }, { opacity: 0, transform: `translate(${ox}px,${oy}px)` }], d + 900, t0 - 300);
+}
 /** Тёмный пороховой дым: клуб растёт и уходит вверх по ветру. */
 function smSmoke(x, y, delay) { const p = mk('smfx-smoke', 0, 0); A(p, [{ opacity: 0, transform: `translate(${x}px,${y}px) scale(.35)` }, { opacity: 0.9, offset: 0.15 }, { opacity: 0, transform: `translate(${x - 10}px,${y - 18}px) scale(2)` }], 1600, delay); }
 
@@ -294,10 +321,10 @@ function smSmoke(x, y, delay) { const p = mk('smfx-smoke', 0, 0); A(p, [{ opacit
 PLAY.seaMove = async (c, run) => {
   const C = await chartCard(run);
   chartTokens(C, 120);
-  let t = 480;
+  let t = 780;
   const first = c.moves[0];
   hint(first.reason === 'current' ? 'Течение несёт корабли' : first.reason === 'sword' ? `Меч Тритона толкает ${nick(first.ship)}` : first.reason === 'jack' ? `${nick(first.ship)} ускользает` : `${nick(first.ship)} идёт: ${zoneLabel(C.m, first.to)}`);
-  if (c.cost) { const tk = C.tokens[first.ship]; if (tk) tag(tk.p.x, tk.p.y - 24, `На вёслах −${c.cost} Пороха`, t - 200, 'sm', 1000); payKegs(c.side, c.cost, t - 200, false); }
+  if (c.cost) { const tk = C.tokens[first.ship]; if (tk) capTag(C, `На вёслах −${c.cost} Пороха`, t - 200, 'sm', 1000); payKegs(c.side, c.cost, t - 200, false); }
   for (const mv of c.moves) {
     const tk = C.tokens[mv.ship];
     if (mv.reason === 'current') t = currentStreams(C, mv.from, t);
@@ -306,8 +333,8 @@ PLAY.seaMove = async (c, run) => {
     t = sailToken(C, mv.ship, path, t, mv.reason === 'current' ? 700 : shoal ? 560 : 420, mv.reason);
     const type = C.m.cells[mv.to].type;
     const hit = c.hits.find((h) => h.ship === mv.ship);
-    if (tk && hit) t = reefHit(tk, hit.amount + hit.toHull, t, run);
-    else if (tk && type === 'shoal') t = shoalSand(tk.p, t);
+    if (tk && hit) t = reefHit(C, tk, hit.amount + hit.toHull, t, run);
+    else if (tk && type === 'shoal') t = shoalSand(C, tk.p, t);
     else if (tk && type === 'fog') t = fogBanks(C, mv.to, tk, t);
     t += 120;
   }
@@ -325,10 +352,10 @@ PLAY.fort = async (c, run) => {
   const fz = C.m.cells.findIndex((x) => x.type === 'fort');
   const f = C.icon(fz >= 0 ? fz : 0);
   hint('Форт стреляет по кораблям у своих стен');
-  let t = 520;
+  let t = 700;
   c.hits.forEach((h, i) => {
     const tk = C.tokens[h.ship];
-    const to = tk ? tk.p : f, t0 = t + i * 380;
+    const to = tk ? tk.p : f, t0 = t + i * 700;
     flash(f.x, f.y - 6, t0, 1.3); smSmoke(f.x + 6, f.y - 12, t0 + 40); smSmoke(f.x - 6, f.y - 14, t0 + 120); smSmoke(f.x + 1, f.y - 20, t0 + 220);
     // навесом: ядро уходит вверх над картой и падает на корабль — у стен путь короткий, дуга делает его видимым
     const top = Math.min(f.y, to.y) - 70, path = Array.from({ length: 17 }, (_, j) => { const u = j / 16, v = 1 - u; return { x: v * v * f.x + 2 * u * v * (f.x + to.x) / 2 + u * u * to.x, y: v * v * (f.y - 6) + 2 * u * v * top + u * u * to.y }; });
@@ -336,10 +363,13 @@ PLAY.fort = async (c, run) => {
     fly(ball, path, 620, t0 + 80, { lift: 0.4 });
     if (RICH) for (const [q, op] of [[1, 0.4], [2, 0.22], [3, 0.12]]) { const gh = mk('ball trail', 0, 0); A(gh, path.map((p, j) => ({ offset: j / (path.length - 1), opacity: j === path.length - 1 ? 0 : op, transform: `translate(${p.x}px,${p.y}px) scale(${1 - q * 0.18})` })), 620, t0 + 80 + q * 30, 'cubic-bezier(.3,0,.75,1)', 'forwards'); }
     flash(to.x, to.y, t0 + 700, 1.1); smSplash(to.x + 12, to.y - 4, t0 + 700); burst('splinter lg', to.x, to.y, t0 + 700, RICH ? 9 : 3, 6, 26, 560); smSmoke(to.x, to.y - 6, t0 + 740);
-    tag(to.x, to.y - 24, `Форт: −${h.amount + h.toHull} Корпус`, t0 + 740, 'sm', 1100);
+    capTag(C, `Форт: −${h.amount + h.toHull} Корпус`, t0 + 740, 'sm', 1800);
+    if (tk) smHurt(C, tk, t0 + 720);
     if (tk) A(tk.el, [{ transform: `translate(${to.x}px,${to.y}px)` }, { transform: `translate(${to.x + 3}px,${to.y - 1}px) rotate(6deg)` }, { transform: `translate(${to.x}px,${to.y}px)` }], 300, t0 + 700, 'ease-in-out', 'forwards');
   });
-  t += c.hits.length * 380 + 700;
+  // дым над стенами и над кораблём держится — середина клипа показывает, что форт стрелял и попал
+  if (RICH) for (let k = 0; k < 3; k++) smSmoke(f.x + (k - 1) * 8, f.y - 14, 700 + 380 * k + c.hits.length * 200);
+  t += c.hits.length * 700 + 1500;
   chartOut(C, t);
   let end = t + 400;
   for (const h of c.hits) end = Math.max(end, weatherHit({ ship: h.ship, track: h.track, amount: h.amount, toHull: h.toHull }, t + 120, run, '#a3341f', '') + 700);
@@ -363,7 +393,7 @@ PLAY.flag = async (c, run) => {
   // полощет: два готовых кадра сменяются прозрачностью
   for (let k = 0; k < 4; k++) { A(f2, [{ opacity: 0, transform: top }, { opacity: 1, transform: top, offset: 0.3 }, { opacity: 1, transform: top, offset: 0.7 }, { opacity: 0, transform: top }], 320, 1600 + k * 320, 'linear', 'none'); }
   ring(f.x + 18, f.y - 49, 1550, 0.9, pir ? '#2a241d' : '#24465c');
-  tag(f.x, f.y + 24, `Флаг над фортом: ${pir ? 'Пираты' : 'Компания'}`, 1500, pir ? 'plus' : '', 1500);
+  capTag(C, `Флаг над фортом: ${pir ? 'Пираты' : 'Компания'}`, 1500, pir ? 'plus' : '', 1500);
   chartOut(C, 3000);
   A(pole, [{ opacity: 1 }, { opacity: 0 }], 260, 3000, 'ease-in', 'forwards');
   A(f1, [{ opacity: 1, transform: top }, { opacity: 0, transform: top }], 260, 3000, 'ease-in', 'forwards');

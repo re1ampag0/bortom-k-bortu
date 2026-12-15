@@ -378,6 +378,10 @@ body.cap .game { min-height: 100vh; height: 100vh; }
 .smfx-wake.v { width: 12px; height: 2px; margin: -1px 0 0 0; transform-origin: 0 50%; background: rgba(255, 255, 255, 0.85); border-radius: 1px; }
 .smfx-splash { width: 44px; height: 34px; margin: -30px 0 0 -22px; transform-origin: 50% 100%; }
 .smfx-ripple { width: 34px; height: 12px; margin: -6px 0 0 -17px; border-radius: 50%; border: 1.5px solid #fbfdf8; box-shadow: 0 0 0 1px rgba(47, 94, 104, 0.5); }
+.smfx-veil { border-radius: 10px; background: radial-gradient(120% 100% at 25% 15%, rgba(36, 70, 92, 0.96), rgba(13, 28, 39, 0.97)); }
+.smfx-course { pointer-events: none; }
+.smfx-geyser { width: 40px; height: 90px; transform-origin: 0 0; }
+.smfx-hurt { width: 20px; height: 26px; transform-origin: 50% 100%; }
 .smfx-smoke { width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: radial-gradient(rgba(74, 64, 54, 0.85), rgba(110, 98, 84, 0.55) 55%, rgba(110, 98, 84, 0) 72%); }
 .smfx-spray { width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #e9f4f6; box-shadow: 0 0 0 1px rgba(90, 140, 160, 0.45); }
 .splinter.lg { width: 8px; height: 3.5px; background: #6b4422; }
