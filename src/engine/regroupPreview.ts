@@ -7,6 +7,7 @@
 import { previewVolley, tryAction } from './hints';
 import { aliveShips, newTurn, otherSide, shipData, type GameState } from './state';
 import type { GameData, Side } from './types';
+import { manoeuvreName } from './movePreview';
 
 export interface Shot {
   /** The ship that fires and its target. */
@@ -101,10 +102,11 @@ function shotWords(data: GameData, x: Shot | null, by: 'target' | 'shooter'): st
 
 /** What the Regroup of the team on turn changes, or why it is not possible now. */
 export function regroupPreview(s: GameState, data: GameData, side: Side): RegroupPreview {
-  if (s.active !== side) return { ok: false, reason: 'Перестроение — только в свой ход' };
+  // In the set 09.12 the same swap is the manoeuvre («Манёвр», free between Volleys); on a field — movePreview.
+  if (s.active !== side) return { ok: false, reason: `${manoeuvreName(s)} — только в свой ход` };
   const r = tryAction(s, { type: 'regroup', side }, data);
   if (!r.ok) return r;
-  if (r.state === s) return { ok: false, reason: 'Перестроение нельзя посчитать заранее' };
+  if (r.state === s) return { ok: false, reason: `${manoeuvreName(s)} нельзя посчитать заранее` };
   const after = r.state;
   const cost = Math.max(0, s.teams[side].powder - after.teams[side].powder);
   const [ob, oa] = [ownShots(s, data, side), ownShots(after, data, side)];

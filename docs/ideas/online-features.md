@@ -89,6 +89,16 @@
 | Повтор партии (запас) | `src/engine/replayer.ts`: `replayFrames`, `moveTo`, `frameOfAction` | «Повтор партии» под листом победы | `tests/replayer.test.ts`, e2e V7 |
 | Лучшие сиды для показа (запас) | `demoScore` в `teamPlay.ts`, `scripts/fichi-demo-seeds.ts` | — | `tests/team-play.test.ts` |
 
+## Круг 1: Манёвр вместо Перестроения и «Помощник за столом» (ветка `feat/online-features-2`)
+
+| Фича | API | Тесты |
+|---|---|---|
+| «Что даст Манёвр» (поле Д, морская карта) | `movePreview(view, data, side) → {stay, moves[]}`: у хода `ship`, `to`, `place`, `powder` (вёсла −, обломки +), `hull` (риф), `ours`/`theirs` (как у `regroupPreview`), `score`, `lines`; `shipMoveLines(preview, ship, limit?, placeName?)` — строки для одного корабля; `manoeuvreName(s)` — «Манёвр» или «Перестроение»; `movableShips`, `hasMoved` | `tests/move-preview.test.ts` |
+| «Шаги хода» с Манёвром | `turnSteps`: шаг `regroup` называется «Манёвр» на поле и в наборе 09.12, на поле стоит до Залпов и перечисляет, кто может сходить; `forgotten` — «Манёвр доступен: может сходить …» | там же |
+| «Помощник за столом» | `helperStart(data, {seed, sea, legends, firstGame, first, manoeuvre})`, `helperSteps(h, data) → TurnStep[]` (как `turnSteps`), `helperForgotten(h, data) → Reminder[]`, `helperAct(h, data, act)`: `step`, `powder`, `fire`, `sunk`, `legend`, `endTurn`, `undo` | `tests/table-helper.test.ts` |
+
+Без поля Манёвр набора 09.12 — то же действие `regroup` (бесплатно между Залпами); его превью — `regroupPreview`.
+
 ## Демо-видео на 3 минуты: что показать
 
 Сцена онлайн-фич — 20 секунд (у Летописца в `docs/reports/demo-script.md` это 1:25–1:45). Рекомендую по порядку:

@@ -6,6 +6,7 @@ import { legendOptions, playOptions, tryAction, unfiredShips } from './hints';
 import { ABILITY, aliveShips, cardByCode as cardOf, firstSide, hasAbility, seaCardByCode, seatShip, seatsOf, shipData, type GameState } from './state';
 import type { GameData, Side } from './types';
 import { HIDDEN } from './view';
+import { fieldMoves, hasMoved, manoeuvreName, movableShips } from './movePreview';
 
 export type StepKey = 'sea' | 'hold' | 'fires' | 'draw' | 'cards' | 'volleys' | 'regroup' | 'legend' | 'plans' | 'end';
 
@@ -39,7 +40,7 @@ const cards = (n: number) => `${n} ${plural(n, 'карту', 'карты', 'ка
 
 /** Powder the team pays to regroup now (0 — free), or the refusal of the rules. */
 export function regroupPrice(s: GameState, data: GameData, side: Side): { ok: true; cost: number } | { ok: false; reason: string } {
-  if (s.active !== side) return { ok: false, reason: 'Перестроение — только в свой ход' };
+  if (s.active !== side) return { ok: false, reason: `${manoeuvreName(s)} — только в свой ход` };
   const r = tryAction(s, { type: 'regroup', side }, data);
   if (!r.ok) return r;
   return { ok: true, cost: Math.max(0, s.teams[side].powder - r.state.teams[side].powder) };
@@ -121,21 +122,38 @@ export function turnSteps(s: GameState, data: GameData, side: Side): TurnStep[] 
     steps.push({ key: 'volleys', title: 'Залпы', detail: 'каждый корабль — один Залп за ход', status: 'open', auto: false, ships: codes });
   }
 
-  if (now && s.turn.regrouped) {
-    steps.push({ key: 'regroup', title: 'Перестроение', detail: 'корабли поменялись местами', status: 'done', auto: false, ships: codes });
+  // The change of places: «Перестроение» of the main game, the manoeuvre of the set 09.12 (the same swap, free between
+  // Volleys) or, on a field with cells (Д, the sea map), the move of a ship — before the Volleys when the field says so.
+  const word = manoeuvreName(s);
+  let move: TurnStep;
+  if (fieldMoves(s)) {
+    const movable = now ? movableShips(s, data, side) : [];
+    const moved = now && hasMoved(s);
+    const nicks = movable.map((x) => `«${shipData(data, x).nick}»`).join(', ');
+    move = !now
+      ? { key: 'regroup', title: word, detail: 'корабль идёт по полю', status: 'open', auto: false, ships: codes }
+      : movable.length > 0
+        ? { key: 'regroup', title: word, detail: `${moved ? 'ещё может сходить' : 'может сходить'}: ${nicks}`, status: 'open', auto: false, ships: movable }
+        : { key: 'regroup', title: word, detail: moved ? 'корабль сходил' : 'ходить сейчас нельзя', status: moved ? 'done' : 'skip', auto: false, ships: codes };
+  } else if (now && s.turn.regrouped) {
+    move = { key: 'regroup', title: word, detail: 'корабли поменялись местами', status: 'done', auto: false, ships: codes };
   } else if (now) {
     const price = regroupPrice(s, data, side);
-    steps.push({
+    move = {
       key: 'regroup',
-      title: 'Перестроение',
+      title: word,
       detail: price.ok ? `поменять корабли местами — ${price.cost === 0 ? 'бесплатно' : `за ${powder(price.cost)}`}` : price.reason,
       status: price.ok ? 'open' : 'skip',
       auto: false,
       ships: codes,
-    });
+    };
   } else {
-    steps.push({ key: 'regroup', title: 'Перестроение', detail: `поменять корабли местами — за ${powder(data.rules.regroupCost)}`, status: 'open', auto: false, ships: codes });
+    move = { key: 'regroup', title: word, detail: `поменять корабли местами — за ${powder(data.rules.regroupCost)}`, status: 'open', auto: false, ships: codes };
   }
+  // On a field where ships move only before the first Volley the move comes before the Volleys.
+  const volleysAt = steps.findIndex((x) => x.key === 'volleys');
+  if (fieldMoves(s) && s.redesign?.field?.beforeVolley && volleysAt >= 0) steps.splice(volleysAt, 0, move);
+  else steps.push(move);
 
   const legends = ships.filter((x) => x.legend);
   if (legends.length > 0) {
@@ -224,12 +242,20 @@ export function forgotten(s: GameState, data: GameData, side: Side): Reminder[] 
     out.push({ key: 'legend', level: 'tip', text: `Легенда «${cardOf(data, `${ship.code}-Л`).name}» готова`, ships: [ship.code] });
   }
 
+  if (fieldMoves(s)) {
+    const movable = movableShips(s, data, side);
+    if (movable.length > 0 && !hasMoved(s)) {
+      const nicks = movable.map((x) => `«${shipData(data, x).nick}»`).join(', ');
+      out.push({ key: 'regroup', level: 'tip', text: `Манёвр доступен: может сходить ${nicks}`, ships: movable });
+    }
+    return out;
+  }
   const price = s.turn.regrouped ? null : regroupPrice(s, data, side);
   if (price?.ok && aliveShips(s, side).length > 1) {
     out.push({
       key: 'regroup',
       level: 'tip',
-      text: `Перестроение доступно ${price.cost === 0 ? 'бесплатно' : `за ${powder(price.cost)}`}: корабли поменяются местами`,
+      text: `${manoeuvreName(s)} ${manoeuvreName(s) === 'Манёвр' ? 'доступен' : 'доступно'} ${price.cost === 0 ? 'бесплатно' : `за ${powder(price.cost)}`}: корабли поменяются местами`,
       ships: aliveShips(s, side).map((x) => x.code),
     });
   }
