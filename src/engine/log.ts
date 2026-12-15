@@ -191,6 +191,72 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       case 'regrouped':
         push(`${SIDE_NAME[e.side]}: Перестроение.`, 'action');
         break;
+      // «Правила 2.0» (bot games only, docs/rules-2/).
+      case 'signal':
+        push(`${SIDE_NAME[e.side]} поднимают сигнал: совместный залп сильнее.`, 'action');
+        break;
+      case 'spotted':
+        push(`${name(e.ship)} наводит союзника на ${name(e.target)}.`, 'action');
+        break;
+      case 'teamUlt':
+        push(`${SIDE_NAME[e.side]} играют командную Легенду${e.strong ? ' в полную силу' : ''}.`, 'action');
+        break;
+      case 'glory':
+        break;
+      // Runs of December 2026 (bot games only).
+      case 'sideCovered':
+        push(`${name(e.seat)} подставляет борт: Залп попадёт в него.`, 'action');
+        break;
+      case 'crewMoved':
+        push(`Матрос переходит с ${name(e.from)} на ${name(e.to)}.`, 'action');
+        break;
+      case 'held':
+        push(`${name(e.ship)} держит залп.`, 'action');
+        break;
+      case 'holdFired':
+        push(`${name(e.ship)} отвечает по ${name(e.target)}: ${e.damage}.`, 'action');
+        break;
+      case 'stanceSet':
+        push(`${SIDE_NAME[e.side]}: стойка «${{ attack: 'Атака', defence: 'Оборона', manoeuvre: 'Манёвр' }[e.stance]}».`, 'action');
+        break;
+      case 'adrift':
+        push(`${name(e.ship)} получает пробоину и дрейфует.`);
+        break;
+      case 'legend2':
+        push(`${name(e.ship)} играет командную Легенду${e.full ? ' в полную силу' : ''}.`, 'action');
+        break;
+      case 'legend3':
+        push(`${name(e.ship)} играет командную Легенду${e.full ? ' в полную силу' : ''}.`, 'action');
+        break;
+      case 'legend3fx':
+        break;
+      case 'swordBlock':
+        push(`${name(e.ship)}: Меч Тритона — противник не меняется местами до конца хода.`, 'action');
+        break;
+      case 'revengeShot':
+        push(`${name(e.ship)} отвечает на перестроение: ${e.damage} по ${name(e.target)}.`, 'action');
+        break;
+      case 'pumped':
+        push(`С ${name(e.ship)} откачали воду.`, 'action');
+        break;
+      // The window «Живучесть» (bot games only).
+      case 'burning':
+        push(`${name(e.ship)} горит и тонет: последний бой до конца хода своей команды.`);
+        break;
+      case 'towed':
+        push(`${name(e.by)} берёт ${name(e.ship)} на буксир: корабль остаётся на плаву.`, 'action');
+        break;
+      case 'struck':
+        push(`${SIDE_NAME[e.side]} спускают флаг.`, 'end');
+        break;
+      case 'prize':
+        break;
+      case 'guarded':
+        push(`${name(e.ship)} прикрывает огнём ${name(e.target)}: Залп −1.`, 'action');
+        break;
+      case 'covered':
+        push(`${name(e.seat)} прикрывает союзника: Залп по ${name(e.target)} попадёт в него.`, 'action');
+        break;
       case 'swapped': {
         const why = { regroup: '', sword: ' (Меч Тритона)', jack: ' (Джек ускользает)', current: ' (Течение)', maelstrom: ' (Мальстрём)' }[e.reason];
         push(`${SIDE_NAME[e.side]}: корабли поменялись местами${why}.`);

@@ -29,6 +29,7 @@ export function refusal(state: GameState, data: GameData, seats: readonly Seat[]
     case 'closeWindow':
       return 'Это действие отправляется отдельной кнопкой';
     case 'react':
+    case 'cover':
     case 'noReaction':
     case 'choose':
       return mine(action.seat) ? null : NOT_YOURS;
@@ -38,6 +39,19 @@ export function refusal(state: GameState, data: GameData, seats: readonly Seat[]
     case 'extinguish':
     case 'playLegend':
       return mine(action.seat) ? turnAction() : NOT_YOURS;
+    // «Правила 2.0» (bot games only, docs/rules-2/): not offered on the site.
+    case 'signal':
+    case 'spot':
+    case 'teamUlt':
+    case 'crewMove':
+    case 'hold':
+    case 'holdShot':
+    case 'stance':
+    case 'legend2':
+    case 'legend3':
+    case 'bfMove':
+    case 'bfHook':
+      return 'Этого действия нет в основной игре';
     case 'dive':
     case 'sword':
     case 'treasury':

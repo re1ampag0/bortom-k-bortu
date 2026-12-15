@@ -5,19 +5,22 @@ import { choose, playCard } from './cards';
 import { checkGameOver } from './damage';
 import { jack, playLegend } from './legends';
 import { runQueue } from './queue';
-import { closeWindow, noReaction, react } from './reactions';
+import { legend3 } from './legend3';
+import { crewMove, hold, holdShot, legend2, setStance, signal, spot, teamUlt } from './rules2';
+import { closeWindow, cover, noReaction, react } from './reactions';
 import { createRng } from './rng';
 import { tortuga } from './sea';
 import { RuleError, otherSide, type Action, type Ctx, type GameEvent, type GameState, type Pending } from './state';
 import { endTurn, extinguish, passCard, regroup, sell } from './turn';
 import type { GameData, Side } from './types';
 import { volley } from './volley';
+import { hookAct, isRange, move, rangeMove } from './field';
 
 export { createGame, type GameOptions } from './setup';
 
 /** Actions that answer each kind of pending decision; nothing else is allowed meanwhile. */
 const ANSWERS: Record<Pending['kind'], Action['type'][]> = {
-  reactions: ['react', 'noReaction', 'closeWindow'],
+  reactions: ['react', 'cover', 'holdShot', 'noReaction', 'closeWindow'],
   jack: ['jack'],
   tortuga: ['tortuga'],
   choice: ['choose'],
@@ -85,7 +88,14 @@ export function applyAction(
       dive(ctx, action.ship);
       break;
     case 'sword':
-      sword(ctx, action.ship);
+      sword(ctx, action.ship, action.target, action.to);
+      break;
+    case 'bfHook':
+      hookAct(ctx, action.side, action.ship, action.target);
+      break;
+    case 'bfMove':
+      if (isRange(ctx.s)) rangeMove(ctx, action.side, action.to);
+      else move(ctx, action.side, action.ship, action.to, action.pearl);
       break;
     case 'treasury':
       treasury(ctx, action.ship);
@@ -98,6 +108,36 @@ export function applyAction(
       break;
     case 'react':
       react(ctx, action.seat, action.card);
+      break;
+    case 'cover':
+      cover(ctx, action.seat);
+      break;
+    case 'signal':
+      signal(ctx, action.side);
+      break;
+    case 'spot':
+      spot(ctx, action.ship, action.target);
+      break;
+    case 'legend3':
+      legend3(ctx, action.seat, action.full, action.target, action.cards, action.n);
+      break;
+    case 'legend2':
+      legend2(ctx, action.seat, action.full);
+      break;
+    case 'teamUlt':
+      teamUlt(ctx, action.side);
+      break;
+    case 'crewMove':
+      crewMove(ctx, action.from, action.to);
+      break;
+    case 'hold':
+      hold(ctx, action.ship);
+      break;
+    case 'holdShot':
+      holdShot(ctx, action.seat);
+      break;
+    case 'stance':
+      setStance(ctx, action.side, action.stance);
       break;
     case 'noReaction':
       noReaction(ctx, action.seat);
