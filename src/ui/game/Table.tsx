@@ -733,7 +733,7 @@ function PlankView({
       <div key={t} className={`track t-${t}${low ? ' is-low' : ''}`} data-fx-track={t} style={TRACK_ICON_STYLE[t]}>
         <span className="track-label">{TRACK_LABEL[t]}</span>
         {phone && (
-          <InfoTip className="track-tip" title={TRACK_LABEL[t]} text={TRACK_RULE[t]} off={!!plate} onPress={onSelect}>
+          <InfoTip className="track-tip" title={TRACK_LABEL[t]} text={`${TRACK_RULE[t]} ★${max} — стартовое значение и предел Ремонта.`} off={!!plate} onPress={onSelect}>
             <span className="track-icon" aria-hidden />
             <span className="sr-only">{TRACK_LABEL[t]}</span>
           </InfoTip>
