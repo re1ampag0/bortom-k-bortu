@@ -417,12 +417,17 @@ for (const size of [
         for (const c of cast.afloat) expect(pirates.includes(c)).toBe(v.side === 'ПИРАТЫ');
         await expect(page.getByTestId('best-captain')).toContainText('Лучший капитан');
         await expect(rows).toHaveCount(4);
+        // «Командная игра» and «Ключевые моменты» (src/engine/teamPlay.ts): a line for each team, the sinkings among the moments
+        await expect(page.getByTestId('victory-team')).toContainText('Пираты:');
+        await expect(page.getByTestId('victory-moments')).toContainText('потоплен');
         for (const b of ['Новая партия', 'Скачать партию', 'Посмотреть стол', 'Скачать журнал']) await expect(sheet.getByRole('button', { name: b, exact: true })).toBeInViewport();
         await expect(page.getByTestId('rematch')).toContainText('те же корабли, новая партия');
         await expect(page.getByTestId('rematch')).toBeInViewport();
         await expectFits(page);
         await settled(page);
         await page.screenshot({ path: `e2e-shots/a5-windows/c-victory-${v.who}-${size.width}x${size.height}.png` });
+        await page.getByTestId('victory-team').scrollIntoViewIfNeeded();
+        await page.screenshot({ path: `e2e-shots/a5-windows/c-victory-team-${v.who}-${size.width}x${size.height}.png` });
         await sheet.getByRole('button', { name: 'Посмотреть стол' }).click();
         await expect(sheet).toHaveCount(0);
         expect(errors).toEqual([]);
