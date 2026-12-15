@@ -319,4 +319,4 @@ a{color:inherit;text-decoration:none}
 .toc a{flex:none;white-space:nowrap}
 .pc .toc{flex-wrap:nowrap;overflow:visible;-webkit-mask-image:none;mask-image:none}
 .choice[aria-pressed="true"]{outline:none}
-.panel:has(> .choice[aria-pressed="true"]){outline:3px solid var(--focus);outline-offset:2px}
+.panel.is-sel{outline:3px solid var(--focus);outline-offset:2px}

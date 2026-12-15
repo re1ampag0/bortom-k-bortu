@@ -72,7 +72,7 @@
   SCR.modes = () => `${hd('Новая партия', 'Как играем?')}<div class="body">
     <div class="choices">
       ${[['bots', 'bot', 'С ботами', 'Вы и 1–3 бота. Сложность — в настройках.'], ['local', 'phone', 'За одним экраном', '2–4 человека, телефон по кругу. Чужие карты скрыты.'], ['net', 'net', 'По сети', 'Комната с кодом из 4 букв. Друзья — со своих телефонов.']]
-      .map(([v, p, t, s]) => `<div class="panel"><button class="choice" style="background:none;color:inherit" data-mode="${v}" aria-pressed="${S.mode === v}">${pic(p)}<span><b>${t}</b><span>${s}</span></span></button></div>`).join('')}
+      .map(([v, p, t, s]) => `<div class="panel${S.mode === v ? ' is-sel' : ''}"><button class="choice" style="background:none;color:inherit" data-mode="${v}" aria-pressed="${S.mode === v}">${pic(p)}<span><b>${t}</b><span>${s}</span></span></button></div>`).join('')}
     </div>
     <div class="caps sect">Правила партии</div>
     <div class="panel">${rulesetRow()}</div>
@@ -246,7 +246,7 @@
     if (sg && t.dataset.v) { S[sg.dataset.k] = t.dataset.v; sg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === t)); save(); if (sg.dataset.k === 'look') { apply(); backdrop(); live(false); } return; }
     const seat = t.closest('.seg[data-seat]');
     if (seat) { seat.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === t)); return; }
-    if (t.dataset.mode) { S.mode = t.dataset.mode; save(); document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b === t)); $('#modeGo').href = S.mode === 'net' ? '#lobby' : '#sides'; return; }
+    if (t.dataset.mode) { S.mode = t.dataset.mode; save(); document.querySelectorAll('[data-mode]').forEach(b => { b.setAttribute('aria-pressed', b === t); b.parentNode.classList.toggle('is-sel', b === t); }); $('#modeGo').href = S.mode === 'net' ? '#lobby' : '#sides'; return; }
     if (t.dataset.ctab) { SCR._ctab = t.dataset.ctab; show(); return; }
     if (t.matches('.toc a')) { e.preventDefault(); const s = document.getElementById('rules-' + t.dataset.sec); if (s) s.scrollIntoView({ behavior: S.motion ? 'auto' : 'smooth', block: 'start' }); return; }
     if (t.matches('.show')) { location.href = `table.html?look=${S.look}`; }
