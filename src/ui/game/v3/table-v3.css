@@ -559,3 +559,45 @@ html[data-look='v3'] .oak-btn.oak-long .oak-pan b {
   letter-spacing: 0.03em;
   text-indent: 0.03em;
 }
+
+/* ——— the Charge sheet and the Plans sheet: the lamp light from the top left and the grain of the wood over their
+   flat gradients; the Plans sheet is a sea chest — dark oak in two iron straps — not a black plate (art director,
+   round 2: «листы — пустые плашки»). With no Charges the laptop sheet is a band at the foot of the table, not the
+   whole bottom ——— */
+html[data-look='v3'] .game .charge-sheet.panel {
+  background:
+    radial-gradient(ellipse 60% 90% at 12% 0%, rgba(255, 206, 140, 0.2), rgba(255, 206, 140, 0) 70%),
+    var(--vt-grain, none),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 1.5px, rgba(0, 0, 0, 0) 1.5px 26px),
+    linear-gradient(#5a2a1c, #33140c);
+}
+html[data-look='v3'] .game .plans-sheet.play-sheet {
+  background:
+    radial-gradient(ellipse 55% 90% at 10% 0%, rgba(255, 206, 140, 0.22), rgba(255, 206, 140, 0) 70%),
+    linear-gradient(90deg, rgba(0, 0, 0, 0) calc(18% - 9px), #1b1c1e calc(18% - 9px), #5d6266 calc(18% - 7px), #2b2d30 calc(18% + 6px), #0d0e0f calc(18% + 9px), rgba(0, 0, 0, 0) calc(18% + 9px)),
+    linear-gradient(90deg, rgba(0, 0, 0, 0) calc(82% - 9px), #1b1c1e calc(82% - 9px), #5d6266 calc(82% - 7px), #2b2d30 calc(82% + 6px), #0d0e0f calc(82% + 9px), rgba(0, 0, 0, 0) calc(82% + 9px)),
+    var(--vt-grain, none),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.45) 0 2px, rgba(0, 0, 0, 0) 2px 30px),
+    linear-gradient(#3b2616, #1e130b);
+}
+@media (min-width: 701px) {
+  html[data-look='v3'] .board .board-bottom.charge-open > .charge-sheet.cs-none {
+    top: auto;
+    min-height: 112px;
+    display: grid;
+    place-items: center;
+  }
+}
+/* the Plans sheet of a phone: as tall as the chest and its buttons, not the whole room the card decisions get */
+@media (max-width: 700px) {
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet.play-sheet {
+    height: auto;
+    grid-template-rows: auto auto;
+  }
+  /* the cards scroll in their own column and stop at the chest (art director: «Закрома» lay over a card) */
+  html[data-look='v3'] .game .plans-sheet .ds-body > .choice-cards {
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+}
