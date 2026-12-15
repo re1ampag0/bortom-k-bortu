@@ -198,7 +198,7 @@ html[data-look='v3'] .game .hand-head .hand-label {
   html[data-look='v3'] .game > .bottom-bar {
     background:
       linear-gradient(180deg, rgba(255, 220, 160, 0.12), rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.3) 100%),
-      var(--v3-tex-wood) 0 0 / 256px 256px,
+      var(--vt-grain),
       var(--v3-wood-800, #2e1d10);
     box-shadow:
       inset 0 1px 0 var(--v3-brass-light, #e2b75c),
@@ -333,9 +333,34 @@ html[data-look='v3'] .game .chip.sea {
   html[data-look='v3'] .game[data-game-scale] .hand-head {
     margin-top: 0;
   }
+  /* round 3: the names still went 3 px under the bar — the picture gives 10 px (the Hold row keeps its 34 px for the
+     two lines of «Перестроение / бесплатно»); the picture fills the width of the card (no grey fields at the sides) */
   html[data-look='v3'] .game .hand-cards .hcard .card-art {
-    height: 38px;
+    height: 28px;
     flex: none;
+  }
+  html[data-look='v3'] .game .hand-cards .hcard .card-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* «Тортуга» and the other choice sheets: tighter rows, so the sheet leaves more of the sea above it */
+  html[data-look='v3'] .game .decision-sheet {
+    gap: 5px;
+    padding-block: 6px;
+  }
+  html[data-look='v3'] .game .decision-sheet .cs-head {
+    padding-block: 2px;
+  }
+  html[data-look='v3'] .game .decision-sheet .ds-stepper {
+    padding-block: 3px;
+  }
+  html[data-look='v3'] .game .decision-sheet .ds-actions {
+    gap: 5px;
+  }
+  html[data-look='v3'] .game .decision-sheet .ds-cancel > .btn {
+    height: 38px;
+    min-height: 0;
   }
 }
 html[data-look='v3'] .sea-table[data-vt-room='lane'] .v3-boat {
@@ -380,7 +405,12 @@ html[data-look='v3'] .sea-table[data-vt-room='lane'] .planks.bottom .plank[data-
     text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 230, 170, 0.12);
   }
   html[data-look='v3'] .board-bottom > .team-row .hold-glass {
-    left: 178px;
+    /* a gap from the Hold (art director, round 3: «вплотную к Трюму») and still inside the Hold row (art-check) */
+    left: 184px;
+  }
+  html[data-look='v3'] .board-bottom > .team-row .hold-glass > svg {
+    width: 32px;
+    height: auto;
   }
 }
 /* «Перестроение / бесплатно» on a phone: two lines in the face of the new look are 31 px, the button 28 (art-check 375/430:
@@ -581,7 +611,8 @@ html[data-look='v3'] .oak-btn.oak-long .oak-pan b {
    whole bottom ——— */
 html[data-look='v3'] .game .charge-sheet.panel {
   background:
-    radial-gradient(ellipse 60% 90% at 12% 0%, rgba(255, 206, 140, 0.2), rgba(255, 206, 140, 0) 70%),
+    radial-gradient(ellipse 60% 90% at 12% 0%, rgba(255, 214, 150, 0.3), rgba(255, 206, 140, 0) 70%),
+    radial-gradient(ellipse 90% 110% at 100% 100%, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 65%),
     var(--vt-grain, none),
     repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 1.5px, rgba(0, 0, 0, 0) 1.5px 26px),
     linear-gradient(#5a2a1c, #33140c);
@@ -609,25 +640,58 @@ html[data-look='v3'] .game .plans-sheet.play-sheet {
     height: auto;
     grid-template-rows: auto auto;
   }
-  /* the cards scroll in their own column and stop at the chest (art director: «Закрома» lay over a card) */
+  /* the cards scroll in their own column and stop at the chest (art director: «Закрома» lay over a card); the cut edge
+     fades, as on a laptop, so a card cut at the chest reads as «more to the right», not as covered */
   html[data-look='v3'] .game .plans-sheet .ds-body > .choice-cards {
     min-width: 0;
     overflow-x: auto;
     overflow-y: hidden;
+    padding-right: 22px;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent);
+  }
+  /* one button to end the turn: while the Plans sheet is open its «Закончить ход» is the one; the dimmed «Ход окончен»
+     of the bar is hidden (art director, round 3: «кнопок конца хода две») */
+  html[data-look='v3'] .game > .board[data-vt-plans] ~ .bottom-bar .end-turn {
+    visibility: hidden;
   }
 }
 
-/* ——— the oak windows (confirm, a card, a discard): the lamp light from the top left and the grain over their planks;
-   an empty discard is a narrow window, not 900 px of bare planks (art director, round 2) ——— */
+/* ——— the oak windows (confirm, a card, a discard): one lamp at the top left — its light on the planks, the far corner
+   in shade — and the grain over the planks; an empty discard holds a still life (face-down cards, cannonballs) instead
+   of a dashed frame on bare planks (art director, rounds 2 and 3) ——— */
 html[data-look='v3'] .sheet[data-testid='confirm-sheet'],
 html[data-look='v3'] .sheet[data-testid='card-detail'],
 html[data-look='v3'] .sheet[data-testid='discard'] {
   background:
-    radial-gradient(ellipse 70% 80% at 12% 0%, rgba(255, 206, 140, 0.2), rgba(255, 206, 140, 0) 70%),
+    radial-gradient(ellipse 70% 80% at 12% 0%, rgba(255, 214, 150, 0.3), rgba(255, 206, 140, 0) 70%),
+    radial-gradient(ellipse 90% 110% at 100% 100%, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0) 65%),
     var(--vt-grain, none),
     repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0 21px, rgba(22, 11, 7, 0.22) 22px 24px),
-    linear-gradient(100deg, #352313, #654528 48%, #352313);
+    linear-gradient(160deg, #6a4a2c, #4a3119 45%, #2e1d10);
   box-shadow: 0 0 0 1px #2a1a0c, 6px 10px 24px rgba(0, 0, 0, 0.55);
+}
+html[data-look='v3'] .v3-still {
+  display: block;
+  flex: none;
+}
+html[data-look='v3'] .v3-still > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+html[data-look='v3'] .sheet[data-testid='discard'] .discard-empty .v3-still {
+  width: min(300px, 70vw);
+  margin: 6px auto 10px;
+}
+html[data-look='v3'] .charge-sheet.cs-none .cs-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+html[data-look='v3'] .charge-sheet.cs-none .cs-empty .v3-still {
+  width: 112px;
 }
 /* a long command name on a phone plank («Плыть по карте»): two lines in the button instead of running past it */
 @media (max-width: 700px) {

@@ -399,8 +399,12 @@ export function Game({
       const d=dock.getBoundingClientRect(),b=bottom.getBoundingClientRect(),l=game.querySelector('.log-col')?.getBoundingClientRect(),k=stageK();
       const small=innerWidth<=700,scroll=look.play==='scroll'&&!small;
       const status=board.querySelector('.status')?.getBoundingClientRect().height??0;
+      // the least height of the sea: all of it but its middle, which shrinks to its min-height (the new table has a
+      // thicker frame than the 34 px the old sum of the planks allowed: the sheet went under the bottom bar)
+      const sea=board.querySelector<HTMLElement>('.sea-table'),mid=sea?.querySelector<HTMLElement>('.middle');
       const ships=[...board.querySelectorAll('.planks')].reduce((n,e)=>n+e.getBoundingClientRect().height,0);
-      const limit=small?Math.max(130,(board.getBoundingClientRect().height-status-ships)/k-34):350;
+      const seaMin=sea&&mid?sea.getBoundingClientRect().height-mid.getBoundingClientRect().height+(parseFloat(getComputedStyle(mid).minHeight)||0)*k:ships+28*k;
+      const limit=small?Math.max(130,(board.getBoundingClientRect().height-status-seaMin)/k-11):350;
       dock.style.setProperty('--decision-limit',`${limit}px`);
       const height=scroll?0:Math.min(d.height/k,limit);
       if(bottom.style.getPropertyValue('--decision-h')!==`${height}px`)bottom.style.setProperty('--decision-h',`${height}px`);
@@ -1320,7 +1324,7 @@ export function Game({
       )}
       {!local && <HoldReset fx={fx} held={held} canHoldOf={canHoldOf} setHeld={setHeld} />}
       <TableBackdrop look={look.hand} />
-      <main data-card-decision={cardDecision ? look.play : undefined} className={`board ${alarmOn ? 'alarm-open' : ''} ${alarmOn && alarmFolded ? 'alarm-folded' : ''} ${dockSheet ? 'has-sheet' : ''}`} ref={boardRef}>
+      <main data-card-decision={cardDecision ? look.play : undefined} data-vt-plans={mode.k === 'plans' ? '' : undefined} className={`board ${alarmOn ? 'alarm-open' : ''} ${alarmOn && alarmFolded ? 'alarm-folded' : ''} ${dockSheet ? 'has-sheet' : ''}`} ref={boardRef}>
         <Shown fx={fx} real={s} keyOf={statusKey}>{(shown) => <StatusBar
           s={shown}
           data={data}
