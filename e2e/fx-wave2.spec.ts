@@ -1,0 +1,80 @@
+// Wave 2 of the animations: the sea map, «Последний бой», the team Legend (docs/mockups/anim/level1/scenes-wave2.js,
+// made by build-wave2.ts from real bot games) played on the table of the game through ?fxScene, and «Живое море в меню»
+// (?fxScene=menu-sea). Each scene: plays to its end without errors, never takes a press, shows no service word of the
+// engine in the middle of the table (the old fallback clip), ends on the real result; frames go to e2e-shots/wave2.
+import { mkdirSync, readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { expect, test } from '@playwright/test';
+import { loadGameData } from '../src/engine/data';
+import type { GameEvent } from '../src/engine/state';
+import { applyVisible, displayRules, type Display } from '../src/ui/game/fx/display';
+import { clickMisses, open, playing, TRACKS, waitDone } from './fx-scene';
+
+const SHOTS = 'e2e-shots/wave2';
+const data = loadGameData(JSON.parse(readFileSync('data/game-data.json', 'utf8')));
+const win: { SCENES?: { id: string; start: Display; actions: { ev: GameEvent[] }[] }[] } = {};
+runInNewContext(readFileSync('docs/mockups/anim/level1/scenes-wave2.js', 'utf8'), { window: win });
+
+/** The real result of a scene: its start and every event of it (finalState of page.js). */
+function finalOf(id: string): Display {
+  const sc = win.SCENES!.find((s) => s.id === id)!;
+  const d = structuredClone(sc.start);
+  for (const a of sc.actions) for (const e of a.ev) applyVisible(d, e, displayRules(data));
+  return d;
+}
+
+const SCENES = ['sm-move', 'sm-reef', 'sm-shoal', 'sm-current', 'sm-fog', 'sm-flag', 'sm-fort', 'sm-loot', 'stand-burn', 'l3-board', 'l3-depth'];
+const SIZES = [{ width: 1366, height: 660 }, { width: 430, height: 932 }];
+
+test.describe('wave 2 through ?fxScene', () => {
+  test.beforeAll(() => mkdirSync(SHOTS, { recursive: true }));
+
+  for (const id of SCENES) {
+    for (const s of SIZES) {
+      test(`${id} ${s.width}×${s.height}: plays to the end, never takes a press, no service word, the result`, async ({ browser }) => {
+        test.skip(s.width < 700 && !['sm-move', 'sm-fort', 'sm-flag', 'stand-burn', 'l3-board'].includes(id), 'the phone: one scene of each kind');
+        const page = await browser.newPage({ viewport: s });
+        const errors: string[] = [];
+        page.on('pageerror', (e) => errors.push(e.message));
+        page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+        await open(page, id);
+        await playing(page);
+        // the layer never takes a press: the planks and the cards of the hand get it while the clip plays
+        await page.waitForTimeout(900);
+        const misses = await clickMisses(page);
+        expect(misses.layer, 'the clip is on screen').toBeGreaterThan(0);
+        expect(misses.out).toEqual([]);
+        await page.screenshot({ path: `${SHOTS}/${id}-${s.width}x${s.height}.png` });
+        // no word of the engine (seaMoved, burning, legend3fx…) as a label: the labels are Russian
+        const latin = await page.evaluate(() => Array.from(document.querySelectorAll('.fx-layer .tag, .fx-layer .banner')).map((e) => e.textContent ?? '').filter((t) => /[A-Za-z]{4,}/.test(t)));
+        expect(latin).toEqual([]);
+        await waitDone(page, id, 60_000);
+        // the planks end on the real result of the scene; the layer is empty
+        const want = finalOf(id);
+        const shown = await page.evaluate(() => Array.from(document.querySelectorAll('[data-fx-ship]')).map((p) => ({ code: p.getAttribute('data-fx-ship')!, values: Object.fromEntries(Array.from(p.querySelectorAll('[data-fx-track]')).map((t) => [t.getAttribute('data-fx-track'), t.querySelector('[data-fx-value]')!.textContent!.split('/')[0]])) })));
+        expect(shown.length).toBe(4);
+        for (const { code, values } of shown) for (const t of TRACKS) expect(`${code} ${t} ${values[t]}`).toBe(`${code} ${t} ${want.ships[code].tracks[t]}`);
+        expect(await page.locator('.fx-layer > *').count()).toBe(0);
+        expect(errors).toEqual([]);
+        await page.close();
+      });
+    }
+  }
+
+  test('the live sea of the menu: it moves, never takes a press, stands still with «Меньше движения»', async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width: 430, height: 932 } });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.goto('?fxScene=menu-sea&look=v3');
+    await expect(page.locator('[data-fx-scene="menu-sea"] .lsea')).toBeVisible();
+    const running = () => page.evaluate(() => document.querySelector('.lsea')!.getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length);
+    expect(await running()).toBeGreaterThan(5);
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('.lsea')!).pointerEvents)).toBe('none');
+    await page.screenshot({ path: `${SHOTS}/menu-sea-430x932.png` });
+    // ⚙ «Меньше движения» puts data-v3-motion="less" on <html> (look.ts): nothing moves
+    await page.evaluate(() => document.documentElement.setAttribute('data-v3-motion', 'less'));
+    await expect.poll(running).toBe(0);
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+});
