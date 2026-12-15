@@ -6,7 +6,7 @@
 // The look is the current site's: the deck planks, the brass Holds with the kegs, the oak board with the anchor, the
 // painted sea posters. Colours and sizes go through the --th-* variables of helper.css, so the «Вид» windows can repaint
 // the screen for «?look=v3» without touching this file.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { cardByCode, seaCardByCode, shipData } from '../../engine/state';
 import { helperAct, helperForgotten, helperStart, helperSteps, type Helper, type HelperAct, type HelperOptions } from '../../engine/tableHelper';
 import type { StepKey, TurnStep } from '../../engine/turnSteps';
@@ -14,7 +14,9 @@ import type { GameData, Side } from '../../engine/types';
 import { DECK_TILE_H, DECK_TILE_URL, DECK_TILE_W } from '../game/art/deckTile';
 import { oakMedal } from '../game/art/oak';
 import { shipSvg } from '../game/art/ships';
-import { wxSvg } from '../game/art/wx';
+import ballsArt from '../game/art/rig/deck-balls.svg';
+import cannonArt from '../game/art/rig/deck-cannon.svg';
+import coilArt from '../game/art/rig/deck-coil.svg';
 import { weatherPoster } from '../game/scene-window/posters';
 import { RoundButton } from '../game/Table';
 import { SIDE_LABEL } from '../game/text';
@@ -39,6 +41,15 @@ export default function TableHelper({ data, onBack }: { data: GameData; onBack: 
   const [save, setSave] = useState<HelperSave | null>(() => loadHelperSave());
   const [sheet, setSheet] = useState<Sheet>(null);
   useEffect(() => storeHelperSave(save), [save]);
+  const ribbon = useRef<HTMLElement>(null);
+  const nowKey = save ? currentStep(helperSteps(save.helper, data)).key : null;
+  // the ribbon scrolls sideways on a phone: keep the step of now in view (reads, then one write)
+  useEffect(() => {
+    const r = ribbon.current;
+    const chip = r?.querySelector<HTMLElement>('.th-chip.now');
+    if (!r || !chip || r.scrollWidth <= r.clientWidth) return;
+    r.scrollLeft = chip.offsetLeft - r.offsetLeft - (r.clientWidth - chip.offsetWidth) / 2;
+  }, [nowKey, save?.helper.active]);
 
   if (!save) return <HelperSetup data={data} onBack={onBack} onStart={(o) => setSave({ helper: helperStart(data, o), seenRound: 0 })} />;
 
@@ -79,13 +90,21 @@ export default function TableHelper({ data, onBack }: { data: GameData; onBack: 
       <div className="th-body">
         <section className="th-holds" aria-label="Порох команд">
           {SIDES.map((side) => (
-            <Hold key={side} side={side} n={h.powder[side]} cap={data.econ.cap} active={side === h.active} onPowder={(n) => act({ type: 'powder', side, n })} />
+            <Hold
+              key={side}
+              side={side}
+              n={h.powder[side]}
+              cap={data.econ.cap}
+              active={side === h.active}
+              gain={h.round === 1 && h.active === h.options.first ? data.econ.first_income : data.econ.income}
+              onPowder={(n) => act({ type: 'powder', side, n })}
+            />
           ))}
         </section>
 
         {h.sea && <SeaStrip h={h} data={data} onOpen={() => setSheet('sea')} />}
 
-        <nav className="th-ribbon" aria-label="Шаги хода">
+        <nav className="th-ribbon" aria-label="Шаги хода" ref={ribbon}>
           {steps.map((x, i) => (
             <button
               key={x.key}
@@ -96,7 +115,10 @@ export default function TableHelper({ data, onBack }: { data: GameData; onBack: 
               onClick={() => (x.key === 'end' ? endTurn() : x.status !== 'skip' && act({ type: 'step', key: x.key }))}
             >
               <i>{x.status === 'done' ? '' : i + 1}</i>
-              <span>{x.title}</span>
+              <span>
+                {x.title}
+                {x.status === 'skip' && <small> — нет</small>}
+              </span>
             </button>
           ))}
         </nav>
@@ -113,6 +135,7 @@ export default function TableHelper({ data, onBack }: { data: GameData; onBack: 
           </span>
         </button>
         <div className="th-foot-row">
+          <TableProps />
           <button className="th-link" data-testid="helper-ships" onClick={() => setSheet('ships')}>
             Корабли
           </button>
@@ -144,7 +167,7 @@ export default function TableHelper({ data, onBack }: { data: GameData; onBack: 
   );
 }
 
-function Hold({ side, n, cap, active, onPowder }: { side: Side; n: number; cap: number; active: boolean; onPowder: (n: number) => void }) {
+function Hold({ side, n, cap, active, gain, onPowder }: { side: Side; n: number; cap: number; active: boolean; gain?: number; onPowder: (n: number) => void }) {
   const name = SIDE_LABEL[side];
   return (
     <div className={`th-hold th-${sideClass(side)} ${active ? 'active' : ''}`} data-testid={`helper-hold-${side}`} data-powder={n}>
@@ -152,6 +175,11 @@ function Hold({ side, n, cap, active, onPowder }: { side: Side; n: number; cap: 
         <b>{name.upper}</b>
         {active && <span className="th-hold-turn">ходят</span>}
       </div>
+      {active && gain !== undefined && (
+        <span className="th-hold-gain" data-testid="helper-gain">
+          +{gain} в Трюм в начале хода
+        </span>
+      )}
       <div className="th-kegs" aria-hidden>
         {Array.from({ length: cap }, (_, i) => (
           <i key={i} className={i < n ? 'on' : ''} />
@@ -182,7 +210,6 @@ function SeaStrip({ h, data, onOpen }: { h: Helper; data: GameData; onOpen: () =
         <img src={weatherPoster(card.key, true)} alt="" decoding="async" />
       </span>
       <span className="th-sea-plate">
-        <span className="th-sea-icon" aria-hidden dangerouslySetInnerHTML={html(wxSvg(card.key, 40, 34))} />
         <span className="th-sea-words">
           <small>Море · {card.when.toLowerCase()}</small>
           <b>«{card.name}»</b>
@@ -196,7 +223,10 @@ function SeaStrip({ h, data, onOpen }: { h: Helper; data: GameData; onOpen: () =
 /** The step of the turn, big: its title, what to do, and the few acts the step needs (pay Powder, a Legend, a Fire). */
 function StepCard({ h, data, step, onAct }: { h: Helper; data: GameData; step: TurnStep; onAct: (a: HelperAct) => void }) {
   const side = h.active;
-  const pays: Partial<Record<StepKey, string>> = { volleys: 'Залп', regroup: 'смена мест', cards: 'карта' };
+  // «Заплатили» only where the step costs Powder: a Volley; a change of places that is not free (its detail says so)
+  const pays: Partial<Record<StepKey, string>> = { volleys: 'за Залп' };
+  if (step.key === 'regroup' && /за \d/.test(step.detail) && !/^до Залпов — бесплатно/.test(step.detail)) pays.regroup = 'за смену мест';
+  const paid = paidThisTurn(h, side);
   return (
     <section className="th-card" data-testid="helper-step" data-key={step.key} aria-live="polite">
       <span className="th-card-who">Ход {SIDE_LABEL[side].gen}</span>
@@ -205,7 +235,7 @@ function StepCard({ h, data, step, onAct }: { h: Helper; data: GameData; step: T
       {pays[step.key] && (
         <div className="th-card-acts">
           <button className="th-act" data-testid="helper-pay" disabled={h.powder[side] === 0} onClick={() => onAct({ type: 'powder', side, n: -1 })}>
-            Заплатили 1 Порох<small>{pays[step.key]} · в Трюме {h.powder[side]}</small>
+            Заплатили 1 Порох<small>{pays[step.key]} · в Трюме {h.powder[side]}{paid > 0 ? ` · за ход заплачено ${paid}` : ''}</small>
           </button>
         </div>
       )}
@@ -231,6 +261,30 @@ function StepCard({ h, data, step, onAct }: { h: Helper; data: GameData; step: T
   );
 }
 
+/** The Powder the team on turn paid in this turn (the log since its turn began): «за ход заплачено 2». */
+function paidThisTurn(h: Helper, side: Side): number {
+  const name = SIDE_LABEL[side].name;
+  let paid = 0;
+  for (let i = h.log.length - 1; i >= 0; i--) {
+    const line = h.log[i];
+    if (line.startsWith(`${name}: в Трюм`)) break;
+    const m = line.match(new RegExp(`^${name}: −(\\d+)`));
+    if (m) paid += Number(m[1]);
+  }
+  return paid;
+}
+
+/** Things on the deck by the links of the foot: a coil of rope, the gun and its balls (art/rig of the table). Decoration only. */
+function TableProps() {
+  return (
+    <div className="th-props" aria-hidden>
+      <img className="th-prop-coil" src={coilArt} alt="" />
+      <img className="th-prop-cannon" src={cannonArt} alt="" />
+      <img className="th-prop-balls" src={ballsArt} alt="" />
+    </div>
+  );
+}
+
 /** «Раунд N»: the new sea card, big, to be read aloud — the step the live games forgot. Once a round. */
 function RoundWindow({ h, data, again = false, onDone }: { h: Helper; data: GameData; again?: boolean; onDone: () => void }) {
   const card = h.sea?.current ? seaCardByCode(data, h.sea.current) : null;
@@ -253,7 +307,16 @@ function RoundWindow({ h, data, again = false, onDone }: { h: Helper; data: Game
         ) : (
           <p className="th-window-big">Без карт моря</p>
         )}
-        <p className="th-window-note">{again ? '' : `Первыми ходят ${SIDE_LABEL[h.active].name}: в Трюм уже положено.`}</p>
+        <div className="th-window-holds" data-testid="helper-round-powder">
+          {SIDES.map((x) => (
+            <span key={x} className={`th-mini-hold th-${sideClass(x)} ${x === h.active ? 'active' : ''}`}>
+              <b>{SIDE_LABEL[x].name}</b>
+              <i aria-hidden className="th-mini-keg" />
+              <em>{h.powder[x]}</em>
+            </span>
+          ))}
+        </div>
+        <p className="th-window-note">{again ? '' : `Ходят ${SIDE_LABEL[h.active].name}: в Трюм уже положено.`}</p>
         <button className="btn oak-btn th-next ready" data-testid="helper-round-ok" onClick={onDone}>
           <span className="oak-med" aria-hidden dangerouslySetInnerHTML={html(OAK)} />
           <span className="oak-pan">
@@ -462,7 +525,7 @@ function HelperSetup({ data, onStart, onBack }: { data: GameData; onStart: (o: H
           ))}
         </div>
         <button
-          className="btn oak-btn th-next ready"
+          className="btn oak-btn oak-long th-next ready"
           data-testid="helper-start"
           onClick={() => onStart({ seed: seedFrom(urlSeedText()), sea, legends, firstGame, first, manoeuvre })}
         >
