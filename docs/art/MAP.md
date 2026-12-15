@@ -76,7 +76,8 @@
 | Что | Путь | Ветка | main / int | Лучшая версия | Статус |
 |---|---|---|---|---|---|
 | Гравюрный набор значков печати (Порох, Душа-фляга, Пушки, Паруса, Команда, Корпус, типы карт) | `tools/print/icons.ts`, `tools/print/parts/icons*.ts`, лист `docs/mockups/print/Icons2.html/.jpg` | #100 | нет / нет | #100 | в работе: печать не трогать |
-| Значки типов карт: Заряд, Приказ, Реакция, Ремонт, фляга Душ | `docs/mockups/print/icons/{ic_t_charge,ic_t_order,ic_t_reaction,ic_t_repair,soul-flask}.svg` | #100 (и копии в `art/smooth-figures`, `task/print-kit`, `claude/print-kit-boards-memo-wxfnxa`, `claude/bortom-card-art-d9h4y7` — те же файлы) | нет / нет | #100 | в работе |
+| Медали типов карт: Заряд, Приказ, Реакция, Ремонт | `docs/mockups/menus/assets/icons/{ic_t_charge,ic_t_order,ic_t_reaction,ic_t_repair}.svg` | main (#77, 25.10, «approved v2 mockup package»); те же байты — `docs/mockups/print/icons/` в #100 и ещё 4 ветках | да / да | эта (в коде сайта не используется) | принято (макет меню) |
+| Фляга Душ печатных карт | `docs/mockups/print/icons/soul-flask.svg` | #100 (копии — в `art/smooth-figures`, `task/print-kit`, `claude/print-kit-boards-memo-wxfnxa`, `claude/bortom-card-art-d9h4y7`) | нет / нет | библиотека `src/ui/art/library/types/` | в работе |
 | Карта Карибов (пергамент) | `tools/print/map/{caribbean.json,chart.ts,build-map.ts}` | #100 | нет / нет | #100 | в работе |
 | Жетоны и монета Чёрной метки | `tools/print/parts/{tokens,tokens-art,mark-coin}.ts` | #100 | нет / нет | #100 | в работе |
 
@@ -144,9 +145,23 @@
 | Концепт переделки интерфейса: схема боя, планки, «лёгкая гравюра» | `docs/mockups/ui-rework/{A-scheme,B-planks,C-light}` | `claude/print-art-online` (без PR, 03.12) | нет / нет | решения не было |
 | Макеты стола A5 (автор загрузил сам, #38, #43) и «было / стало» 26.10 | `docs/mockups/a5/`, `docs/mockups/2026-10-26/` | main | да / да | **принято**: эталон автора; «Макеты 26.10.2026 (утверждены владельцем)» — это планка, не прототип |
 
+## 8. Библиотека (окно «Свод рисунка»)
+
+Лучшие версии, которых нет в integration, собраны генератором `node scripts/art-library.mjs` из ветки #100
+(`claude/fervent-fermat-pzvh53@99b54b1`, через `git archive`, ветку не меняет). Импорт — `src/ui/art/library/index.ts`.
+Игра их не использует, пока окно-владелец экрана не подключит их (за `?look=v3`).
+
+| Что | Путь | Ветка | main / int | Лучшая версия | Статус |
+|---|---|---|---|---|---|
+| Четыре корабля печатного набора: ванты с выбленками, штаги, реи и паруса со светотенью, обшивка, порты, фонари кормы, флаги по ветру; свет сверху слева | `src/ui/art/library/ships/{pearl,revenge,endeavour,dutch}.{svg,webp}` | `art/library` (исходник — #100 `tools/card-art/scenes/kit/ship.cjs`) | нет / нет | эта | в работе: ждёт проверки арт-директора; детальнее кораблей меню (path 709–1167 против 239–279, градиентов 255–367 против 5) |
+| Те же корабли на воде: небо, вода, пена, отражение | `src/ui/art/library/ships/*-sea.webp` | `art/library` | нет / нет | эта | в работе |
+| Силуэты кораблей (проверка «узнаётся на 64 px») | `src/ui/art/library/ships/*-silhouette.svg` | `art/library` | нет / нет | эта | в работе |
+| Гравюрные значки печатного набора: 22 основных и 12 «историй» (способности, Легенды) | `src/ui/art/library/icons/*.svg` | `art/library` (исходник — #100 `tools/print/parts/icons.ts`, `icons-story.ts`) | нет / нет | эта | в работе |
+| Фляга Душ печатных карт | `src/ui/art/library/types/soul-flask.svg` | `art/library` (байт в байт из #100) | нет / нет | эта | в работе |
+
 ## Дубли (одинаковые файлы в нескольких ветках, сверено по blob-sha)
 
 - `docs/mockups/print/icons/*.svg` (5 файлов) — одинаковые в `#100`, `#99`, `task/print-kit`, `art/smooth-figures`,
-  `claude/bortom-card-art-d9h4y7`. Брать из `#100`.
+  `claude/bortom-card-art-d9h4y7`; четыре из них (`ic_t_*`) — те же байты, что `docs/mockups/menus/assets/icons/ic_t_*.svg` в main.
 - `src/ui/menus/posters/Boat_*.webp` — растр из `src/ui/menus/art/Boat_*.svg`; исходник — SVG.
 - `docs/mockups/ui-rework/assets/*` (`claude/print-art-online`) повторяет `docs/ui/proto/assets/*` (`proto/ui-styles`).
