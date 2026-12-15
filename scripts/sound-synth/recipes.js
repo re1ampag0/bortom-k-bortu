@@ -48,7 +48,7 @@
     function src(b) { const s = ac.createBufferSource(); s.buffer = b; return s; }
     function noise(t, dur, color = 'white', ch = 1) { const s = src(noiseBuf(dur + 0.05, color, ch)); s.start(t); return s; }
     function osc(type, f, t, dur) {
-      const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(t + dur + 0.02); return o;
+      const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); o.start(t); o.stop(t + dur * 1.8 + 0.06); return o;
     }
     function filt(type, f, Q = 0.707, gainDb = 0) {
       const x = ac.createBiquadFilter(); x.type = type; x.frequency.value = f; x.Q.value = Q; x.gain.value = gainDb; return x;
@@ -61,7 +61,7 @@
       param.setValueAtTime(0, t);
       param.linearRampToValueAtTime(peak, t + a);
       if (hold) param.setValueAtTime(peak, t + a + hold);
-      param.setTargetAtTime(0, t + a + hold, d / 4);
+      param.setTargetAtTime(0, t + a + hold, d / 5);
     }
     /** Linear points [[time, value], …]. */
     function ramp(param, pts) {
@@ -131,7 +131,7 @@
     function modal(t, f, partials, vol, dest, attack = 0.0015) {
       for (const [ratio, a, dc] of partials) {
         if (f * ratio > sr * 0.45) continue;
-        const o = osc('sine', f * ratio, t, dc * 1.3 + 0.05);
+        const o = osc('sine', f * ratio, t, dc * 1.6 + 0.05);
         const g = gain(0);
         adsr(g.gain, t, a * vol, attack, dc);
         o.connect(g).connect(dest);
@@ -210,7 +210,7 @@
     const hits = [[0, 1], [0.1, 0.7], [0.19, 0.8], [0.27, 0.5], [0.36, 0.35], [0.43, 0.25]].slice(0, n);
     for (const [dt, a] of hits) {
       const t = t0 + dt + K.r(0, 0.012);
-      const f = K.r(2500, 3300) * scale;
+      const f = K.r(1700, 2300) * scale;
       K.modal(t, f, [[1, 1, 0.28], [1.48, 0.6, 0.2], [2.15, 0.35, 0.13], [2.97, 0.2, 0.08]], a * 0.3, dest);
       K.modal(t, f * 0.5, [[1, 0.25, 0.05]], a * 0.3, dest);
     }
@@ -241,15 +241,15 @@
     K.chain(base, K.filt('lowpass', 650), K.gain(0.22 * level), dest);
     let t = 0.3;
     while (t < len - 0.5) {
-      const rise = K.r(1.6, 2.6), fall = K.r(2.4, 3.6);
+      const rise = K.r(1.4, 3.0), fall = K.r(2.2, 4.4);
       const n = K.noise(t, rise + fall + 0.2, 'pink', 2);
       const lp = K.filt('lowpass', 400, 0.6);
       K.ramp(lp.frequency, [[t, 350], [t + rise, K.r(1400, 2000)], [t + rise + fall, 380]]);
       const g = K.gain(0);
-      const peak = K.r(0.3, 0.5) * level;
+      const peak = K.r(0.22, 0.55) * level;
       K.ramp(g.gain, [[t, 0], [t + rise, peak], [t + rise + fall, 0]]);
       K.chain(n, lp, g, K.pan(K.r(-0.4, 0.4)), dest);
-      t += K.r(3.2, 5.2);
+      t += K.r(2.4, 6.8);
     }
     const hiss = K.noise(0, len, 'white', 2);
     const hg = K.gain(0.018 * level);
@@ -299,14 +299,14 @@
       K.adsr(og.gain, t + 0.15, 0.25, 0.004, 0.08); o.connect(og).connect(K.out);
     },
     'card-draw': (K, v) => {
-      const t = 0.002, d = [0.2, 0.17, 0.22][v], f = [3000, 3400, 2700][v];
+      const t = 0.002, d = [0.2, 0.17, 0.22][v], f = [2100, 2400, 1900][v];
       const n = K.noise(t, d); const bp = K.filt('bandpass', f, 0.8);
       K.sweep(bp.frequency, t, f * 0.8, f * 1.3, d);
       const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.03, 0.4], [t + d * 0.7, 0.55], [t + d, 0]]);
-      K.chain(n, bp, K.filt('lowpass', 7500), g, K.out);
+      K.chain(n, bp, K.filt('lowpass', 3800), K.filt('lowpass', 4500), g, K.out);
       const n2 = K.noise(t + d - 0.02, 0.02); const g2 = K.gain(0);
-      K.adsr(g2.gain, t + d - 0.02, 0.5, 0.001, 0.02);
-      K.chain(n2, K.filt('bandpass', 1800, 2), g2, K.out);
+      K.adsr(g2.gain, t + d - 0.02, 0.5, 0.003, 0.02);
+      K.chain(n2, K.filt('bandpass', 1800, 2), K.filt('lowpass', 4000), g2, K.out);
     },
     'card-play': (K, v) => {
       const t = 0.002, bus = K.room(0.3, 0.14, 5000);
@@ -320,7 +320,7 @@
     },
     coins: (K, v) => {
       const bus = K.room(0.5, 0.2, 7000);
-      const lp = K.filt('lowpass', 8500); lp.connect(bus);
+      const lp = K.filt('lowpass', 5000); const lp2 = K.filt('lowpass', 6000); lp.connect(lp2).connect(bus);
       coinRain(K, 0.003, lp, v ? 1.08 : 1, 6);
     },
     'powder-hold': (K, v) => {
@@ -487,7 +487,7 @@
       const tap = K.noise(0.003, 0.04); const tg = K.gain(0);
       K.adsr(tg.gain, 0.003, 0.4, 0.001, 0.03); K.chain(tap, K.filt('bandpass', 1800, 0.7), tg, bus);
       const n = K.noise(0.003, 0.6); const am = K.gain(0.5);
-      const roll = K.osc('square', 24, 0.003, 0.6); const rg = K.gain(0.5); roll.connect(rg).connect(am.gain);
+      const roll = K.osc('sine', 24, 0.003, 0.6); const rg = K.gain(0.5); roll.connect(rg).connect(am.gain);
       const g = K.gain(0); K.ramp(g.gain, [[0.003, 0.05], [0.5, 0.35], [0.56, 0]]);
       K.chain(n, K.filt('bandpass', 1800, 0.6), am, g, bus);
       brass(K, 0.55, 48, 0.28, 0.2, bus); brass(K, 0.55, 55, 0.28, 0.2, bus);
@@ -526,7 +526,7 @@
       K.chain(n, bp, g, K.out);
       for (const tt of v ? [0.2, 0.45, 0.62] : [0.25, 0.55, 0.7]) {
         const f = K.noise(tt, 0.1, 'pink'); const fg = K.gain(0);
-        K.adsr(fg.gain, tt, 0.5, 0.004, 0.08); K.chain(f, K.filt('lowpass', 450), fg, K.out);
+        K.adsr(fg.gain, tt, 0.28, 0.018, 0.1); K.chain(f, K.filt('lowpass', 450), fg, K.out);
       }
       const w = K.noise(0.2, 1.0); const wg = K.gain(0);
       K.ramp(wg.gain, [[0.2, 0], [0.6, 0.12], [1.2, 0]]); K.chain(w, K.filt('bandpass', 1600, 0.5), wg, K.out);

@@ -23,7 +23,7 @@ mkdirSync(wavDir, { recursive: true });
 /** Level of each group: one-shots by the loudest 300 ms (RMS, dBFS), loops by integrated loudness (LUFS). */
 const TARGET = { ui: { rms: -22 }, battle: { rms: -13 }, legend: { rms: -15 }, sea: { rms: -15 }, amb: { lufs: -28 }, music: { lufs: -22 } };
 const CEILING = -2.0; // dBFS before mp3: the encoder adds a few tenths; the decoded file must stay ≤ −1
-const XFADE = 3; // s, the crossfade that closes an ambience loop
+const XFADE = 5; // s, the crossfade that closes an ambience loop
 const db = (x) => 20 * Math.log10(Math.max(x, 1e-12));
 const undb = (d) => Math.pow(10, d / 20);
 
@@ -72,7 +72,7 @@ function limit(chans, ceilDb) {
   for (const d of chans) for (let i = 0; i < n; i++) d[i] = Math.max(-ceil, Math.min(ceil, d[i] * Math.min(fw[i], bw[i])));
 }
 
-/** One-shot: start at the first sound (≤ 1 ms before it), 3 ms fade-in, tail cut at −60 dB of the peak and faded. */
+/** One-shot: start at the first sound (≤ 1 ms before it), 5 ms fade-in, tail cut at −60 dB of the peak and faded. */
 function finishShot(chans, dur) {
   const n0 = chans[0].length, pk = peakOf(chans);
   let first = 0;
@@ -83,14 +83,14 @@ function finishShot(chans, dur) {
   const end = Math.min(n0, last + Math.round(0.03 * SR), first + Math.round((dur + 0.25) * SR));
   const out = chans.map((d) => d.slice(first, end));
   const n = out[0].length;
-  const fi = Math.round(0.003 * SR);
+  const fi = Math.round(0.005 * SR);
   const fo = Math.max(Math.round(0.06 * SR), Math.round(n * 0.2));
   for (const d of out) {
     for (let i = 0; i < fi && i < n; i++) d[i] *= 0.5 - 0.5 * Math.cos((Math.PI * i) / fi);
     for (let i = 0; i < fo && i < n; i++) d[n - 1 - i] *= 0.5 - 0.5 * Math.cos((Math.PI * i) / fo);
   }
-  // 4 ms of silence ahead: the mp3 pre-echo of the attack lands there, not on the first sample
-  const pad = Math.round(0.004 * SR);
+  // 10 ms of silence ahead: the mp3 pre-echo of the attack lands there, not on the first sample
+  const pad = Math.round(0.01 * SR);
   return out.map((d) => { const o = new Float32Array(d.length + pad); o.set(d, pad); return o; });
 }
 
@@ -176,8 +176,11 @@ for (const cue of catalog.cues) {
     const wav = join(wavDir, `${file}.wav`);
     writeWav(wav, chans);
     const mp3 = join(outDir, `${file}.mp3`);
-    const rate = cue.group === 'music' ? '128k' : '96k';
-    execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', wav, '-ac', String(ch), '-codec:a', 'libmp3lame', '-b:a', rate, '-ar', String(SR), mp3]);
+    // effects and music at 128k (a steady top, no «steps» of the encoder), the ambience at 96k; a fixed 15 kHz
+    // ceiling so the encoder never cuts the top in steps
+    const rate = cue.group === 'amb' ? '96k' : '128k';
+    // (not on the loops: a filter starts from silence, the seam would break)
+    execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', wav, ...(cue.loop ? [] : ['-af', 'lowpass=f=15000:poles=2']), '-ac', String(ch), '-codec:a', 'libmp3lame', '-b:a', rate, '-ar', String(SR), mp3]);
     report.push({ file, group: cue.group, samples: chans[0].length, peakBeforeLimit: +before.toFixed(2), limited: before > CEILING });
     console.log(`${file.padEnd(18)} ${(chans[0].length / SR).toFixed(2)} s  peak before limiter ${before.toFixed(1)} dBFS${before > CEILING ? ' → limited' : ''}`);
   }
