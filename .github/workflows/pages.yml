@@ -5,6 +5,9 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  # A nightly e2e run over main: catches what the PRs without code changes did not run.
+  schedule:
+    - cron: '17 1 * * *'
 
 permissions:
   contents: read
@@ -12,11 +15,47 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages-${{ github.ref }}
+  group: pages-${{ github.ref }}-${{ github.event_name == 'schedule' && 'nightly' || 'run' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Which files the PR changes (CLAUDE.md, «CI»). A PR that touches only tools/, docs/, print scripts and the like
+  # skips e2e and the slow build steps. Push to main, the button and the nightly run always do everything.
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      app: ${{ steps.filter.outputs.app }}
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        if: github.event_name == 'pull_request'
+        with:
+          # The PR is checked out as a merge commit: its first parent is main, so HEAD^1..HEAD is the whole PR.
+          fetch-depth: 2
+      - id: filter
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then
+            echo app=true >> "$GITHUB_OUTPUT"
+            echo code=true >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git diff --name-only HEAD^1 HEAD > "$RUNNER_TEMP/changed.txt"
+          echo "Changed files:"; cat "$RUNNER_TEMP/changed.txt"
+          # What the browser test plays: the site, the server, the tests themselves, the data, the build.
+          APP='^(src/|server/|e2e/|public/|data/|index\.html$|package(-lock)?\.json$|playwright\.config\.ts$|vite\.(server\.)?config\.|tsconfig[^/]*\.json$|scripts/e2e-site\.mjs$)'
+          # What sim:check and the build read besides that: the other scripts (not the print ones).
+          CODE='^scripts/'
+          app=false; code=false
+          if grep -qE "$APP" "$RUNNER_TEMP/changed.txt"; then app=true; code=true; fi
+          if [ -n "$(grep -E "$CODE" "$RUNNER_TEMP/changed.txt" | grep -vE '^scripts/print' || true)" ]; then code=true; fi
+          echo "app=$app code=$code"
+          echo "app=$app" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   build:
+    needs: changes
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -30,20 +69,25 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run sim:check
+        if: needs.changes.outputs.code == 'true'
       # The address of the game server for the site on GitHub Pages (DEPLOY.md): the repository variable
       # VITE_SERVER_URL, e.g. wss://bortom.duckdns.org. Empty — the site asks for the address in «По сети».
       - run: npm run build
+        if: needs.changes.outputs.code == 'true'
         env:
           VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
       - run: npm run build:server
+        if: needs.changes.outputs.code == 'true'
       - uses: actions/upload-pages-artifact@v3
-        if: github.event_name != 'pull_request'
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         with:
           path: dist
 
   # Browser test: bots play a match through the interface, people play to the end, the table fits the window.
-  # The deployment does not wait for it.
+  # The deployment does not wait for it. On a PR — only when the game itself changes (the «changes» job).
   e2e:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -64,7 +108,7 @@ jobs:
           if-no-files-found: ignore
 
   deploy:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-24.04
     environment:
