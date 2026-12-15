@@ -1,6 +1,7 @@
 // Random legal play (bug hunt, docs/review/bugs-2026-12.md): many games where every move is a random action the
 // engine accepts — not a smart bot, so rare places get reached. After every action the invariants are checked.
 //   npm run fuzz -- --games 10000 --seed 1
+//   npm run fuzz -- --config full --games 2000 --seed 1   — the same with the rules behind the flags (battlefield-configs)
 // A failure is printed as «seed S, action N» with the action; `--only S` replays one game and prints its actions.
 import raw from '../data/game-data.json';
 import { TRACKS, loadGameData } from '../src/engine/data';
@@ -18,8 +19,10 @@ import {
   type Action,
   type GameEvent,
   type GameState,
+  type Redesign,
   type Variant,
 } from '../src/engine/state';
+import { BF_CONFIGS } from './battlefield-configs';
 import type { GameData } from '../src/engine/types';
 
 const data: GameData = loadGameData(raw);
@@ -68,7 +71,9 @@ function randomAction(s: GameState, rng: Rng, perTurn: number): Action {
   const own = seatShip(s, seat.code);
   const cards = [...seat.hand, ...seat.plans];
   const card = pick(rng, cards);
-  const roll = rng.int(20);
+  // With the rules of the redesign on (--config), three more rolls give its actions; without it the sequence is as before.
+  const roll = rng.int(s.redesign ? 23 : 20);
+  if (roll >= 20) return redesignAction(s, rng, roll - 20);
   if (roll < 8 && card) {
     const c = cardByCode(data, card);
     if (c.type === 'ЗАРЯД') {
@@ -118,6 +123,28 @@ function randomAction(s: GameState, rng: Rng, perTurn: number): Action {
   }
 }
 
+/** A random action of the rules behind the flags (team Legend 3, the Manoeuvre and the hook of the field). */
+function redesignAction(s: GameState, rng: Rng, roll: number): Action {
+  const side = s.active;
+  const seats = seatsOf(s, side);
+  const seat = pick(rng, seats)!;
+  const own = Object.values(s.ships).filter((x) => x.side === side);
+  const anyShip = Object.values(s.ships);
+  if (roll === 0) {
+    const hands = seats.flatMap((x) => x.hand);
+    return {
+      type: 'legend3',
+      seat: seat.code,
+      full: rng.next() < 0.5,
+      target: rng.next() < 0.9 ? pick(rng, anyShip)?.code : undefined,
+      cards: rng.next() < 0.7 ? rng.shuffle([...hands]).slice(0, rng.int(4)) : undefined,
+      n: rng.next() < 0.3 ? rng.int(4) : undefined,
+    };
+  }
+  if (roll === 1) return { type: 'bfMove', side, ship: pick(rng, own)!.code, to: rng.int(4), pearl: rng.next() < 0.3 };
+  return { type: 'bfHook', side, ship: pick(rng, own)!.code, target: pick(rng, anyShip)?.code };
+}
+
 /** Broken invariants of the state after an action (`before` — the state before it, `events` — what it did). */
 export function invariants(before: GameState, s: GameState, action: Action, events: GameEvent[]): string[] {
   const out: string[] = [];
@@ -132,7 +159,9 @@ export function invariants(before: GameState, s: GameState, action: Action, even
       if (v < (track === 'hull' ? 0 : TRACK_MIN[track]) || v > ship[track]) bad(`${ship.code} ${track} ${v}`);
     }
     const jack = s.pending?.kind === 'jack' && s.pending.ship === ship.code;
-    if (!(x.sunk === (x.tracks.hull === 0) || (jack && !x.sunk))) bad(`${ship.code}: sunk ${x.sunk}, hull ${x.tracks.hull}`);
+    // Behind the flags a ship may stay afloat at Hull 0: «Последний бой» (burning), «Пробоина» (adrift).
+    const afloatAtZero = !x.sunk && x.tracks.hull === 0 && (x.burning || x.adrift);
+    if (!(x.sunk === (x.tracks.hull === 0) || (jack && !x.sunk) || afloatAtZero)) bad(`${ship.code}: sunk ${x.sunk}, hull ${x.tracks.hull}`);
     if (x.plans.length > data.rules.plansMax) bad(`${ship.code}: Планов ${x.plans.length}`);
     if (x.fires < 0 || x.fires > data.rules.maxFires) bad(`${ship.code}: Пожаров ${x.fires}`);
     if (x.souls < 0 || x.souls > (ship.souls ?? 0)) bad(`${ship.code}: Душ ${x.souls}`);
@@ -162,7 +191,9 @@ export function invariants(before: GameState, s: GameState, action: Action, even
     for (const seat of seatsOf(s, s.active)) {
       const held = seat.hand.length + seat.plans.length;
       const drew = events.slice(started).some((e) => e.type === 'drew' && e.seat === seat.code);
-      if (held < data.rules.hand && seat.deck.length + seat.discard.length > 0) bad(`${seat.code}: после добора ${held} карт, а колода не пуста`);
+      // «На абордаж» with boardDrawCost (behind the flags): cards put in a fist are drawn that many fewer.
+      const less = before.r2?.l3?.drawLess?.[seat.code] ?? 0;
+      if (held < data.rules.hand - less && seat.deck.length + seat.discard.length > 0) bad(`${seat.code}: после добора ${held} карт, а колода не пуста`);
       if (drew && held > data.rules.hand) bad(`${seat.code}: добрал до ${held}`);
     }
   }
@@ -182,9 +213,14 @@ export interface FuzzResult {
 }
 
 /** One random game; stops at the first broken invariant or exception. */
-export function fuzzGame(seed: number, variant: Variant, log?: (a: Action, state: GameState, events: GameEvent[]) => void): FuzzResult {
+export function fuzzGame(
+  seed: number,
+  variant: Variant,
+  log?: (a: Action, state: GameState, events: GameEvent[]) => void,
+  redesign?: Redesign,
+): FuzzResult {
   const rng = createRng(seed ^ 0x2f6b1a3d);
-  let s = createGame(data, { seed, variant, pauseEmptyWindows: rng.next() < 0.2 }).state;
+  let s = createGame(data, { seed, variant, pauseEmptyWindows: rng.next() < 0.2, ...(redesign ? { redesign } : {}) }).state;
   const counts: Record<string, number> = {};
   const count = (k: string) => (counts[k] = (counts[k] ?? 0) + 1);
   let applied = 0;
@@ -238,10 +274,15 @@ function main(): void {
   const games = arg('games', 1000);
   const base = arg('seed', 1);
   const only = arg('only', 0);
+  // --config <name>: the rules behind the flags from scripts/battlefield-configs.ts (full, gridB, …); none by default.
+  const ci = args.indexOf('--config');
+  const configName = ci >= 0 ? args[ci + 1] : undefined;
+  const redesign = configName ? BF_CONFIGS[configName]?.redesign : undefined;
+  if (configName && !redesign) throw new Error(`нет конфига ${configName}: ${Object.keys(BF_CONFIGS).join(', ')}`);
   const variants: Variant[] = ['standard', 'standard', 'quick', 'first'];
   if (only) {
     const variant = variants[arg('variant', 0)];
-    const r = fuzzGame(only, variant, (a) => console.log(JSON.stringify(a)));
+    const r = fuzzGame(only, variant, (a) => console.log(JSON.stringify(a)), redesign);
     console.log(JSON.stringify({ ...r, counts: undefined }, null, 1));
     return;
   }
@@ -254,7 +295,7 @@ function main(): void {
   for (let g = 0; g < games; g++) {
     const seed = seeds.int(2 ** 31 - 2) + 1;
     const variant = variants[g % variants.length];
-    const r = fuzzGame(seed, variant);
+    const r = fuzzGame(seed, variant, undefined, redesign);
     actions += r.actions;
     for (const [k, v] of Object.entries(r.counts)) totals[k] = (totals[k] ?? 0) + v;
     if (r.failure) {
@@ -262,6 +303,7 @@ function main(): void {
       console.log(`СБОЙ seed ${seed} (${variant}, --variant ${g % variants.length}), действие ${r.at}: ${r.failure.split('\n').slice(0, 4).join(' | ')}\n  ${JSON.stringify(r.action)}`);
     } else winners[r.winner ?? '—'] = (winners[r.winner ?? '—'] ?? 0) + 1;
   }
+  if (configName) console.log(`Правила за флагами: ${configName} — ${BF_CONFIGS[configName].name}`);
   console.log(`Партий: ${games}, действий: ${actions}, сбоев: ${failures.length}, ${Math.round((Date.now() - t0) / 1000)} с`);
   console.log(`Победы: ${JSON.stringify(winners)}`);
   console.log(`Счётчики: ${JSON.stringify(totals)}`);
