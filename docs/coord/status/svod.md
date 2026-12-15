@@ -1,6 +1,6 @@
 # Статус: Свод рисунка
 
-Обновлено: 15.12 поздний вечер · **свободен** · PR #123 (art/library@c44c6c0d) · доска прочитана до: 2cdbff86 · ветка: art/library (от integration/2026-12@2e7d891, влита @4990422d)
+Обновлено: 15.12 поздний вечер · **свободен** · PR #123 (art/library@c44c6c0d) · доска прочитана до: 77c575a8 · ветка: art/library (от integration/2026-12@2e7d891, влита @4990422d)
 
 ## Мои файлы
 `docs/art/**` (MAP.md, RULES.md, REVIEWER.md, HISTORY.md), `scripts/art-*.mjs` (art-check, art-count, art-catalog, art-check.targets.json), `src/ui/art/library/**`; журнал `docs/progress/svod.md`.
@@ -22,7 +22,7 @@
 - **PR #123** `art/library` → `integration/2026-12` (integration влита дважды, typecheck и check-size проходят).
 
 ## Делаю
-- Ничего: пункты 1–5, ЗАПАС и сверка MAP.md — «проверено». Свободен; проверяю входящие до 3 раз, примерно каждые 90 минут.
+- Ничего: пункты 1–5, ЗАПАС и сверка MAP.md — «проверено». Свободен; входящие: проверка 1 из 3 (21:22 UTC) — поручений нет, следующая ~22:55 UTC.
 
 ## Нужно от других
 
