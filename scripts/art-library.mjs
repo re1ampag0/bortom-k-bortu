@@ -35,7 +35,7 @@ const out = join(root, 'src/ui/art/library');
 const check = process.argv.includes('--check');
 const BASE = 'origin/integration/2026-12'; // what the library must not repeat
 
-const git = (...a) => execFileSync('git', a, { cwd: root, maxBuffer: 256 << 20 });
+const git = (...a) => execFileSync('git', a, { cwd: root, maxBuffer: 256 << 20, stdio: ['pipe', 'pipe', 'ignore'] });
 try { git('cat-file', '-e', SOURCE + '^{commit}'); } catch {
   git('fetch', '-q', 'origin', 'claude/fervent-fermat-pzvh53:refs/remotes/origin/claude/fervent-fermat-pzvh53');
 }
@@ -74,9 +74,12 @@ const { build } = await import('esbuild');
 const bundle = join(tmp, 'icons.mjs');
 await build({ entryPoints: [join(tmp, 'tools/print/parts/icons.ts')], bundle: true, format: 'esm', platform: 'node', outfile: bundle, logLevel: 'silent', external: ['@playwright/test'] });
 const I = await import(pathToFileURL(bundle).href);
-const inBase = new Set(git('ls-tree', '--name-only', BASE + ':docs/ui/proto/assets/svg').toString().split('\n'));
+// If the prototype folder leaves integration (docs/integration/docs-diet.md proposes moving docs/ui/proto to a release
+// archive), the icons are nowhere in the repository any more, and the library takes all of them.
+let inBase = new Set();
+try { inBase = new Set(git('ls-tree', '--name-only', BASE + ':docs/ui/proto/assets/svg').toString().split('\n')); }
+catch { console.log('art-library: docs/ui/proto/assets/svg нет в ' + BASE + ' — беру все значки'); }
 const NEW_ICONS = I.ICON_NAMES.filter((n) => !inBase.has(`icon-${n}.svg`));
-if (NEW_ICONS.length === I.ICON_NAMES.length) throw new Error('no engraved icons found in ' + BASE + ' — check the path');
 for (const name of NEW_ICONS) put(`icons/${name}.svg`, clean(I.iconSvg(name, 100, I.TONE.sepia).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"').replace(/xmlns="[^"]+" xmlns=/, 'xmlns=')));
 const titles = Object.fromEntries(NEW_ICONS.map((n) => [n, I.ICON_TITLES[n] || n]));
 // The four type medals (ic_t_*.svg) are already in main as docs/mockups/menus/assets/icons/ (same bytes): not copied.
