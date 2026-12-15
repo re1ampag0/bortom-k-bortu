@@ -7,7 +7,9 @@ import { loadGameData } from '../src/engine/data';
 import { applyAction, createGame } from '../src/engine/engine';
 import { inReach } from '../src/engine/field';
 import { loadMap, reachBetween, type SeaRules } from '../src/engine/seaMap';
-import { seaMapOf } from '../src/engine/seaPlay';
+import { seaMapOf, seaSwordRefusal } from '../src/engine/seaPlay';
+import { randomSeaMap } from '../src/engine/seaRandom';
+import { createRng } from '../src/engine/rng';
 import { labSeeds } from '../src/engine/sim/lab';
 import { playGame } from '../src/engine/sim/sim';
 import type { Action, GameState } from '../src/engine/state';
@@ -15,7 +17,7 @@ import { brokenInvariants } from './helpers';
 
 const data = loadGameData(raw);
 
-function game(map = 'archipelago', variant = 'zJ'): GameState {
+function game(map = 'archipelago', variant = 'zK'): GameState {
   const s = structuredClone(createGame(data, { seed: 1, redesign: seaRedesign(variant, map) }).state);
   s.active = 'ПИРАТЫ';
   s.teams.ПИРАТЫ.powder = 6;
@@ -91,23 +93,23 @@ describe('sea map: play', () => {
   it('a shoal lets in only a ship with Sails 2 or more', () => {
     let s = game('archipelago');
     s.active = 'КОМПАНИЯ';
-    s.ships.И.pos = zone(s, 'l');
-    expect(() => act(s, { type: 'bfMove', side: 'КОМПАНИЯ', ship: 'И', to: zone(s, 'k') })).toThrow(/Парусами 2/);
-    s.ships.Г.pos = zone(s, 'l');
-    s = act(s, { type: 'bfMove', side: 'КОМПАНИЯ', ship: 'Г', to: zone(s, 'k') });
-    expect(s.ships.Г.pos).toBe(zone(s, 'k'));
+    s.ships.И.pos = zone(s, 'd');
+    expect(() => act(s, { type: 'bfMove', side: 'КОМПАНИЯ', ship: 'И', to: zone(s, 'c') })).toThrow(/Парусами 2/);
+    s.ships.Г.pos = zone(s, 'd');
+    s = act(s, { type: 'bfMove', side: 'КОМПАНИЯ', ship: 'Г', to: zone(s, 'c') });
+    expect(s.ships.Г.pos).toBe(zone(s, 'c'));
   });
 
   it('a reef hurts the ship that enters it, at most once a round', () => {
     let s = game('archipelago');
-    s.ships.М.pos = zone(s, 'b');
+    s.ships.М.pos = zone(s, 'i');
     const hull = s.ships.М.tracks.hull;
-    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: zone(s, 'c') });
+    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: zone(s, 'j') });
     expect(s.ships.М.tracks.hull).toBe(hull - 1);
     s.turn.seaMoved = [];
-    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: zone(s, 'g') });
+    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: zone(s, 'f') });
     s.turn.seaMoved = [];
-    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: zone(s, 'c') });
+    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: zone(s, 'j') });
     expect(s.ships.М.tracks.hull).toBe(hull - 1);
   });
 
@@ -135,9 +137,21 @@ describe('sea map: play', () => {
   it('a fort taken instead of a Volley fires at the other team in its zone at the start of a round', () => {
     let s = game('fort-strait');
     s.ships.М.pos = zone(s, 'e');
+    s.redesign!.field!.sea!.fortFrom = 2;
+    expect(() => act(s, { type: 'seaFort', side: 'ПИРАТЫ', ship: 'М' })).toThrow('с раунда 2');
+    s.round = 2;
     s = act(s, { type: 'seaFort', side: 'ПИРАТЫ', ship: 'М' });
     expect(s.seaCells!.fort[zone(s, 'F')]).toBe('ПИРАТЫ');
     expect(() => act(s, { type: 'volley', ship: 'М', target: 'И' } as Action)).toThrow();
+  });
+
+  it('the sword does not pull an enemy «в упор» to the own ships', () => {
+    const s = game('open-sea');
+    s.ships.М.pos = zone(s, 'f');
+    s.ships.Ж.pos = zone(s, 'f');
+    s.ships.И.pos = zone(s, 'm');
+    expect(seaSwordRefusal(s, 'ПИРАТЫ', 'И', zone(s, 'f'))).toMatch('в упор');
+    expect(seaSwordRefusal(s, 'ПИРАТЫ', 'И', zone(s, 'g'))).toBeNull();
   });
 
   it('bots play every map to the end with every variant', { timeout: 120_000 }, () => {
@@ -151,6 +165,22 @@ describe('sea map: play', () => {
           expect(g.winner).not.toBeNull();
         }
       }
+    }
+  });
+});
+
+describe('sea map: random maps', () => {
+  it('a seed gives the same map; every zone is reachable; the starts are 3 zones apart or more', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const file = randomSeaMap(createRng(seed), seed);
+      expect(randomSeaMap(createRng(seed), seed)).toEqual(file);
+      const m = loadMap(file);
+      expect(m.cells).toHaveLength(12);
+      expect(m.dist.flat().every(Number.isFinite)).toBe(true);
+      for (const p of m.starts.ПИРАТЫ) for (const c of m.starts.КОМПАНИЯ) expect(m.dist[p][c]).toBeGreaterThanOrEqual(3);
+      // Left/right pairs share one type.
+      const type = (id: string) => m.cells.find((c) => c.id === id)!.type;
+      for (const [a, b] of ['bc', 'eh', 'fg', 'jk']) expect(type(a)).toBe(type(b));
     }
   });
 });
