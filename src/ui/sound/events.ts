@@ -127,3 +127,12 @@ export function cuesForEvents(events: readonly GameEvent[], ctx: SoundCtx): CueC
   }
   return out;
 }
+
+/** A burst of actions (the bots at «мгновенно»): each sound once (its last place wins), the last `max`, one by one. */
+export function burstCues(calls: readonly CueCall[], max: number, stepMs: number): CueCall[] {
+  const last = new Map(calls.map((c, i) => [c.id, i]));
+  return calls
+    .filter((c, i) => last.get(c.id) === i)
+    .slice(-max)
+    .map((c, i) => ({ id: c.id, delayMs: i * stepMs }));
+}

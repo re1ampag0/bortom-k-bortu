@@ -13,14 +13,17 @@ import type { GameState } from '../../engine/state';
 import type { Side } from '../../engine/types';
 import { eventsFor, type Viewer } from '../../engine/view';
 import type { Recent } from '../../net/local';
-import { cuesForEvents, SEA_CUES, type SoundCtx } from './events';
+import { burstCues, cuesForEvents, SEA_CUES, type SoundCtx } from './events';
 import { soundCue, soundScene } from './player';
 import { getSoundSettings } from './settings';
 
 /** More actions at once than this (back after a lost connection): no sounds, «Пока вас не было» tells it. */
-const JUMP = 3;
+const JUMP = 12;
+/** A burst of actions (the bots at «мгновенно»): at most this many different sounds, one after another. */
+const BURST = 5;
 /** Two actions that arrive together: the second sounds a little later. */
 const STAGGER_MS = 400;
+const BURST_STEP_MS = 160;
 
 export function useGameSound(p: { recent: Recent[]; version: number; kind: 'local' | 'net'; state: GameState; viewer: Viewer; bottom: Side; animated: boolean; myTurn: boolean }): void {
   const seen = useRef((p.recent.at(-1)?.n ?? -1) + 1);
@@ -65,13 +68,18 @@ export function useGameSound(p: { recent: Recent[]; version: number; kind: 'loca
       cell: (zone) => sea?.cells[zone]?.type ?? null,
       animated,
     };
+    const calls: { id: string; delayMs: number }[] = [];
     fresh.forEach((r, k) => {
       const events = kind === 'local' ? eventsFor(state, viewer, r.events) : r.events;
       for (const c of cuesForEvents(events, ctx)) {
         // with the animations, the clips sound (above); the events keep only the sea map
         if (animated && !SEA_CUES.has(c.id)) continue;
-        soundCue(c.id, { delayMs: c.delayMs + k * STAGGER_MS, short: !animated });
+        calls.push({ id: c.id, delayMs: c.delayMs + k * STAGGER_MS });
       }
     });
+    if (fresh.length > 2) {
+      // a burst: each sound once, the last ones of the turn win, one after another and short
+      for (const c of burstCues(calls, BURST, BURST_STEP_MS)) soundCue(c.id, { delayMs: c.delayMs, short: true });
+    } else for (const c of calls) soundCue(c.id, { delayMs: c.delayMs, short: !animated });
   }, [p.version]);
 }

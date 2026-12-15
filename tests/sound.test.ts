@@ -393,3 +393,13 @@ describe('sounds of the animation clips (onCue of «Анимации»)', () => 
     expect(ids({ kind: 'fallback', type: 'seaMoved', ev: [] })).toEqual([]);
   });
 });
+
+describe('a burst of actions (bots at «мгновенно»)', () => {
+  it('each sound once, the last ones of the turn, one after another', async () => {
+    const { burstCues } = await import('../src/ui/sound/events');
+    const c = (id: string) => ({ id, delayMs: 999 });
+    const out = burstCues([c('card-draw'), c('card-play'), c('volley'), c('hit-hull'), c('card-play'), c('coins'), c('turn-end'), c('powder-hold')], 5, 160);
+    expect(out.map((x) => x.id)).toEqual(['hit-hull', 'card-play', 'coins', 'turn-end', 'powder-hold']);
+    expect(out.map((x) => x.delayMs)).toEqual([0, 160, 320, 480, 640]);
+  });
+});
