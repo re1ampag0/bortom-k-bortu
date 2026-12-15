@@ -137,7 +137,7 @@ html[data-look='v3'] .game .sea-table .plank-head {
   background:
     linear-gradient(170deg, rgba(255, 246, 214, 0.32) 0%, rgba(255, 246, 214, 0.06) 38%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.22) 100%),
     linear-gradient(color-mix(in srgb, var(--ship) 80%, transparent), color-mix(in srgb, var(--ship) 90%, transparent)),
-    var(--v3-tex-wood) 0 0 / 256px 256px,
+    var(--vt-grain),
     var(--ship);
   box-shadow:
     inset 0 1px 0 rgba(255, 240, 200, 0.35),
@@ -150,7 +150,7 @@ html[data-look='v3'] .game .sea-table .plank-buttons .btn.cmd {
   border-color: #2a1a0c;
   background:
     linear-gradient(170deg, rgba(255, 230, 180, 0.2), rgba(255, 230, 180, 0) 45%, rgba(0, 0, 0, 0.25) 100%),
-    var(--v3-tex-wood) 0 0 / 256px 256px,
+    var(--vt-grain),
     var(--v3-wood-700, #4a2f1a);
   box-shadow:
     inset 0 0 0 1px rgba(255, 236, 190, 0.18),
@@ -320,4 +320,79 @@ html[data-look='v3'] .sea-table[data-vt-room='lane'] .planks.bottom .plank[data-
   left: 70%;
   bottom: calc(100% + 4px);
   height: calc(var(--vt-mid) - 4px);
+}
+
+/* ——— the hand on a laptop: the ship tabs and «Колода · Сброс» stand in the left column under «Перестроение» (ui-5 put them
+   out of the .hand-head box on purpose, so they carry data-art-overlap-ok in the new look). The tabs become parchment
+   tags in a brass rim, the chosen one brass; «Колода · Сброс» is engraved text on the oak; the hourglass keeps inside
+   its Hold row (art-check: 4 px past it) ——— */
+@media (min-width: 701px) {
+  html[data-look='v3'] .game .board-bottom .hand-head .tab {
+    border: 1px solid #8a6a32;
+    background:
+      linear-gradient(180deg, rgba(255, 250, 232, 0.6), rgba(255, 250, 232, 0) 60%, rgba(110, 74, 34, 0.16)),
+      var(--v3-tex-parch) 0 0 / 256px 256px,
+      var(--v3-parch, #efe2c6);
+    color: #3a2a14;
+    font-family: var(--v3-font-text);
+    font-weight: 700;
+    box-shadow: inset 0 0 0 1px rgba(255, 240, 200, 0.55), 2px 3px 5px rgba(0, 0, 0, 0.45);
+  }
+  html[data-look='v3'] .game .board-bottom .hand-head .tab.on {
+    border-color: #6e4c1a;
+    background: linear-gradient(180deg, #f6dc94 0, #d9ae55 45%, #b4863a 100%);
+    color: #2a1a08;
+    box-shadow: inset 0 1px 0 rgba(255, 248, 214, 0.8), inset 0 -1px 0 rgba(80, 50, 14, 0.5), 2px 3px 5px rgba(0, 0, 0, 0.5);
+  }
+  html[data-look='v3'] .game .board-bottom .hand-head .deck-info {
+    font-family: var(--v3-font-text);
+    color: #ead9b0;
+    text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 230, 170, 0.12);
+  }
+  html[data-look='v3'] .board-bottom > .team-row .hold-glass {
+    left: 178px;
+  }
+}
+/* «Перестроение / бесплатно» on a phone: two lines in the face of the new look are 31 px, the button 28 (art-check 375/430:
+   the name stuck out of its top by 1 px) */
+@media (max-width: 700px) {
+  html[data-look='v3'] .game[data-game-scale] .board-bottom > .team-row .btn.regroup,
+  html[data-look='v3'] .game .team-row .btn.cmd {
+    height: 31px;
+  }
+}
+/* «Перестроение» on a laptop: the same dark oak in a brass rim as the plank buttons (was the light «site» button) */
+@media (min-width: 701px) {
+  html[data-look='v3'] .game .team-row .btn.regroup {
+    color: var(--v3-text-on-dark, #f3e6c8);
+    background:
+      linear-gradient(170deg, rgba(255, 230, 180, 0.2), rgba(255, 230, 180, 0) 45%, rgba(0, 0, 0, 0.25) 100%),
+      var(--vt-grain),
+      var(--v3-wood-700, #4a2f1a);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 236, 190, 0.18),
+      inset 0 0 0 2px var(--v3-brass-mid, #b8893a),
+      inset 0 0 0 3px rgba(30, 15, 4, 0.7),
+      2px 3px 0 #3a2410,
+      3px 5px 8px rgba(0, 0, 0, 0.4);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  }
+  html[data-look='v3'] .game .board-bottom > .team-row .btn.regroup .cost.free {
+    color: #a9d98a;
+  }
+}
+
+/* wood grain without the nail heads of the shared wood texture: under letters (plank heads, buttons) the nails read as
+   specks on the words (art director, round 1: «заклёпки под текстом») */
+html[data-look='v3'] .game {
+  --vt-grain:
+    repeating-linear-gradient(0.8deg, rgba(0, 0, 0, 0) 0 4px, rgba(20, 8, 0, 0.14) 4px 5px, rgba(0, 0, 0, 0) 5px 11px, rgba(255, 225, 170, 0.07) 11px 12px),
+    repeating-linear-gradient(179.4deg, rgba(0, 0, 0, 0) 0 13px, rgba(20, 8, 0, 0.13) 13px 15px, rgba(0, 0, 0, 0) 15px 29px),
+    repeating-linear-gradient(90deg, rgba(255, 225, 170, 0.03) 0 2px, rgba(0, 0, 0, 0) 2px 47px);
+}
+/* the ⇄ of «Перестроение» on a laptop: the dark engraved mark turns parchment-light on the oak */
+@media (min-width: 701px) {
+  html[data-look='v3'] .game .board-bottom > .team-row .btn.regroup > * > :first-child {
+    filter: invert(1) sepia(0.45) brightness(0.96);
+  }
 }
