@@ -129,7 +129,7 @@ export function teamReport(data: GameData, setup: MatchSetup, actions: Action[])
         case 'sunk': {
           const by = lastBy[e.ship];
           const side = other(after.ships[e.ship].side);
-          moments.push({ kind: 'sunk', round, side, action: index, text: `Раунд ${round}: потоплен ${nick(e.ship)}${by ? ` — последний удар ${nick(by)}` : ''}` });
+          moments.push({ kind: 'sunk', round, side, action: index, text: `Раунд ${round}: корабль ${nick(e.ship)} потоплен${by ? `, последний удар: ${nick(by)}` : ''}` });
           break;
         }
         case 'turnEnded': {
@@ -173,4 +173,35 @@ export function teamPlayLine(p: TeamPlay): string {
   if (p.captain) parts.push(`${p.captain} ${word(p.captain, 'карта', 'карты', 'карт')} капитана за союзника`);
   if (p.regroups) parts.push(`${p.regroups} ${word(p.regroups, 'Перестроение', 'Перестроения', 'Перестроений')}`);
   return parts.length > 0 ? parts.join(' · ') : 'каждый сражался сам';
+}
+
+export interface DemoScore {
+  score: number;
+  /** Why: the parts of the score in words. */
+  parts: string[];
+}
+
+/**
+ * How good a game is to show (the demo video, the exam): turns of the battle, Legends, «Джек ускользает», a ship lost
+ * by each team, a close end, a length of 4–7 rounds. For choosing the seed of «Матч ботов» (scripts/fichi-demo-seeds.ts);
+ * the weights are a taste, not a rule.
+ */
+export function demoScore(report: TeamReport, rounds: number): DemoScore {
+  const parts: string[] = [];
+  let score = 0;
+  const add = (n: number, why: string) => {
+    if (n === 0) return;
+    score += n;
+    parts.push(`${why} ${n > 0 ? '+' : ''}${n}`);
+  };
+  const count = (k: MomentKind) => report.moments.filter((m) => m.kind === k).length;
+  add(3 * count('lead'), 'переломы');
+  add(3 * count('legend'), 'Легенды');
+  add(4 * count('jack'), 'Джек ускользает');
+  const lost = new Set(report.moments.filter((m) => m.kind === 'sunk').map((m) => m.side));
+  add(lost.size === 2 ? 3 : 0, 'обе команды топили');
+  const end = report.curve.at(-1);
+  if (end) add(Math.round(5 * (1 - Math.abs(end.hull.ПИРАТЫ - end.hull.КОМПАНИЯ))), 'близкий конец');
+  add(rounds >= 4 && rounds <= 7 ? 3 : rounds > 8 ? -2 * (rounds - 8) : 0, `раундов ${rounds}`);
+  return { score, parts };
 }
