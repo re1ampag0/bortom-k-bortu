@@ -5,7 +5,7 @@ import { botAnswer, botTurn, newBotMemory, type BotFeedback } from '../src/engin
 import { applyAction, createGame } from '../src/engine/engine';
 import { replay, type MatchSetup } from '../src/engine/match';
 import { RuleError, type Action, type GameEvent, type GameState } from '../src/engine/state';
-import { LEAD_GAP, teamPlayLine, teamReport } from '../src/engine/teamPlay';
+import { demoScore, LEAD_GAP, teamPlayLine, teamReport } from '../src/engine/teamPlay';
 import { data } from './helpers';
 
 /** A whole game of four bots as a record: the setup and the actions. */
@@ -111,5 +111,23 @@ describe('the turns of the battle', () => {
       }
       expect(r.moments.filter((m) => m.kind === 'lead').map((m) => m.side)).toEqual(expected);
     }
+  });
+});
+
+describe('the score of a game for the demo', () => {
+  it('turns, Legends, Jack, a ship lost by each team and a close end of 4–7 rounds score; a long game loses', () => {
+    const report = (kinds: string[], hull: [number, number]) =>
+      ({
+        team: {} as never,
+        moments: kinds.map((kind, i) => ({ kind, round: 1, side: i % 2 ? 'КОМПАНИЯ' : 'ПИРАТЫ', action: i, text: '' })),
+        curve: [{ round: 5, turn: 'КОМПАНИЯ', hull: { ПИРАТЫ: hull[0], КОМПАНИЯ: hull[1] } }],
+      }) as Parameters<typeof demoScore>[0];
+    const good = demoScore(report(['lead', 'legend', 'sunk', 'sunk', 'jack'], [0.3, 0.2]), 5);
+    // a turn 3, a Legend 3, Jack 4, both teams lost a ship 3, the end 0.1 apart round(4.5) = 5, 5 rounds 3
+    expect(good.score).toBe(3 + 3 + 4 + 3 + 5 + 3);
+    expect(good.parts).toContain('Джек ускользает +4');
+    const dull = demoScore(report(['sunk'], [1, 0]), 12);
+    expect(dull.score).toBe(0 - 8);
+    expect(dull.score).toBeLessThan(good.score);
   });
 });

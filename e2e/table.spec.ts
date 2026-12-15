@@ -436,6 +436,18 @@ for (const size of [
         await page.screenshot({ path: `e2e-shots/a5-windows/c-victory-${v.who}-${size.width}x${size.height}.png` });
         await page.getByTestId('victory-team').scrollIntoViewIfNeeded();
         await page.screenshot({ path: `e2e-shots/a5-windows/c-victory-team-${v.who}-${size.width}x${size.height}.png` });
+        if (v.who === 'pirates') {
+          // «Повтор партии» (src/engine/replayer.ts): from the start, a turn forward, a key moment, closed again
+          await page.getByTestId('replay-open').click();
+          await expect(page.getByTestId('replay-title')).toHaveText(/^Раунд 1 · ход Пиратов · шаг 0 из \d+$/);
+          await page.getByTestId('replay-next-turn').click();
+          await expect(page.getByTestId('replay-title')).not.toContainText('шаг 0 ');
+          await page.getByTestId('replay-moment').filter({ hasText: 'потоплен' }).first().click();
+          await expect(page.getByTestId('replay-log')).toContainText(/на дно|тонет|утонул/i);
+          await page.screenshot({ path: `e2e-shots/a5-windows/c-replay-${size.width}x${size.height}.png` });
+          await page.getByRole('button', { name: 'Закрыть', exact: true }).click();
+          await expect(page.getByTestId('replay')).toHaveCount(0);
+        }
         await sheet.getByRole('button', { name: 'Посмотреть стол' }).click();
         await expect(sheet).toHaveCount(0);
         expect(errors).toEqual([]);
