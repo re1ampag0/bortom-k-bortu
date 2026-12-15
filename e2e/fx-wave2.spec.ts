@@ -43,7 +43,9 @@ test.describe('wave 2 through ?fxScene', () => {
         await page.waitForTimeout(900);
         const misses = await clickMisses(page);
         expect(misses.layer, 'the clip is on screen').toBeGreaterThan(0);
-        expect(misses.out).toEqual([]);
+        // on a phone the hand scrolls sideways: a card whose middle is past the edge of the screen has nothing there
+        const offScreen = await page.evaluate(() => Array.from(document.querySelectorAll('[data-fx-hand] [data-fx-card]')).filter((el) => { const r = el.getBoundingClientRect(); const x = r.left + r.width / 2, y = r.top + r.height / 2; return x < 0 || x > innerWidth || y < 0 || y > innerHeight; }).map((el) => `card ${el.getAttribute('data-fx-card')}: nothing`));
+        expect(misses.out.filter((m) => !offScreen.includes(m))).toEqual([]);
         await page.screenshot({ path: `${SHOTS}/${id}-${s.width}x${s.height}.png` });
         // no word of the engine (seaMoved, burning, legend3fx…) as a label: the labels are Russian
         const latin = await page.evaluate(() => Array.from(document.querySelectorAll('.fx-layer .tag, .fx-layer .banner')).map((e) => e.textContent ?? '').filter((t) => /[A-Za-z]{4,}/.test(t)));
