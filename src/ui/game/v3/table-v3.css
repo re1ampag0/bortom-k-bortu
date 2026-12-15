@@ -120,6 +120,8 @@ html[data-look='v3'][data-v3-table='b'] .sea-table {
    bottom right (static elements only — docs/ui/RULES.md 17) ——— */
 html[data-look='v3'] .game .sea-table .plank {
   background:
+    url('./art/corner-bl.svg') left 2px bottom 2px / 14px 14px no-repeat,
+    url('./art/corner-br.svg') right 2px bottom 2px / 14px 14px no-repeat,
     radial-gradient(ellipse 90% 70% at 18% 12%, rgba(255, 250, 232, 0.55), rgba(255, 250, 232, 0) 70%),
     linear-gradient(135deg, rgba(0, 0, 0, 0) 55%, rgba(110, 74, 34, 0.14) 100%),
     var(--v3-tex-parch) 0 0 / 256px 256px,
@@ -128,6 +130,40 @@ html[data-look='v3'] .game .sea-table .plank {
     1px 1px 0 #c9b48c,
     2px 3px 0 #a68f66,
     5px 9px 14px rgba(0, 0, 0, 0.34);
+}
+/* the head: lacquered wood in the colour of the ship (the oak shows through), lit from the top left, a brass edge
+   under it */
+html[data-look='v3'] .game .sea-table .plank-head {
+  background:
+    linear-gradient(170deg, rgba(255, 246, 214, 0.32) 0%, rgba(255, 246, 214, 0.06) 38%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.22) 100%),
+    linear-gradient(color-mix(in srgb, var(--ship) 80%, transparent), color-mix(in srgb, var(--ship) 90%, transparent)),
+    var(--v3-tex-wood) 0 0 / 256px 256px,
+    var(--ship);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 200, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 1.5px 0 var(--v3-brass-mid, #b8893a);
+}
+/* the buttons of a plank: dark oak with a brass rim and parchment letters — no light «site» buttons (the author, 26.10) */
+html[data-look='v3'] .game .sea-table .plank-buttons .btn.cmd {
+  color: var(--v3-text-on-dark, #f3e6c8);
+  border-color: #2a1a0c;
+  background:
+    linear-gradient(170deg, rgba(255, 230, 180, 0.2), rgba(255, 230, 180, 0) 45%, rgba(0, 0, 0, 0.25) 100%),
+    var(--v3-tex-wood) 0 0 / 256px 256px,
+    var(--v3-wood-700, #4a2f1a);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 236, 190, 0.18),
+    inset 0 0 0 2px var(--v3-brass-mid, #b8893a),
+    inset 0 0 0 3px rgba(30, 15, 4, 0.7),
+    1.5px 2px 0 #5c3f1e;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+html[data-look='v3'] .game .sea-table .plank-buttons .btn.cmd .cmd-icon,
+html[data-look='v3'] .game .sea-table .plank-buttons .btn.cmd .cost-keg {
+  /* the dark engraved icons keep their contrast on the oak: a pool of lamp light under each */
+  background: radial-gradient(closest-side, rgba(255, 236, 190, 0.8), rgba(255, 236, 190, 0.35) 60%, rgba(255, 236, 190, 0));
+  border-radius: 50%;
 }
 
 /* ——— the labels lying on the table things (the gun, the balls): a parchment tab under them (признак 5: text over a
