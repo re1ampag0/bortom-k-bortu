@@ -236,8 +236,9 @@ function fogBanks(C, z, tk, t0) {
   return t0 + 1000;
 }
 /** Риф: удар о камни — фишку трясёт, щепа, вспышка. */
-function reefHit(tk, t0, run) {
+function reefHit(tk, n, t0, run) {
   const p = tk.p;
+  tag(p.x, p.y - 24, `Риф: −${n} Корпус`, t0 + 80, 'sm', 1200);
   A(tk.el, [{ transform: `translate(${p.x}px,${p.y}px)` }, { transform: `translate(${p.x - 3}px,${p.y + 1}px) rotate(-6deg)` }, { transform: `translate(${p.x + 3}px,${p.y}px) rotate(5deg)` }, { transform: `translate(${p.x}px,${p.y}px)` }], 320, t0, 'ease-in-out', 'forwards');
   flash(p.x, p.y + 4, t0, 0.7);
   burst('splinter', p.x, p.y + 4, t0, RICH ? 9 : 3, 4, 22, 520, -Math.PI, Math.PI);
@@ -270,7 +271,7 @@ PLAY.seaMove = async (c, run) => {
     t = sailToken(C, mv.ship, path, t, mv.reason === 'current' ? 700 : shoal ? 560 : 420, mv.reason);
     const type = C.m.cells[mv.to].type;
     const hit = c.hits.find((h) => h.ship === mv.ship);
-    if (tk && hit) t = reefHit(tk, t, run);
+    if (tk && hit) t = reefHit(tk, hit.amount + hit.toHull, t, run);
     else if (tk && type === 'shoal') t = shoalSand(tk.p, t);
     else if (tk && type === 'fog') t = fogBanks(C, mv.to, tk, t);
     t += 120;
@@ -278,7 +279,7 @@ PLAY.seaMove = async (c, run) => {
   if (c.loot > 0) t = Math.max(t, lootFx(C, c.moves[c.moves.length - 1].to, c.side, c.loot, t, run));
   chartOut(C, t + 350);
   let end = t + 700;
-  for (const h of c.hits) { const at0 = t + 450; end = Math.max(end, weatherHit({ ship: h.ship, track: h.track, amount: h.amount, toHull: h.toHull }, at0, run, '#7d6a55', `Риф: −${h.amount + h.toHull} Корпус`) + 700); }
+  for (const h of c.hits) { const at0 = t + 450; end = Math.max(end, weatherHit({ ship: h.ship, track: h.track, amount: h.amount, toHull: h.toHull }, at0, run, '#7d6a55', '') + 700); }
   await wait(end, run);
 };
 
@@ -297,12 +298,13 @@ PLAY.fort = async (c, run) => {
     const ball = mk('ball', 0, 0);
     fly(ball, curve({ x: f.x, y: f.y - 6 }, to, 0.35, 16), 520, t0 + 80, { lift: 0.35 });
     flash(to.x, to.y, t0 + 600, 0.8); burst('splinter', to.x, to.y, t0 + 600, RICH ? 7 : 3, 4, 18, 480);
+    tag(to.x, to.y - 24, `Форт: −${h.amount + h.toHull} Корпус`, t0 + 640, 'sm', 1100);
     if (tk) A(tk.el, [{ transform: `translate(${to.x}px,${to.y}px)` }, { transform: `translate(${to.x + 3}px,${to.y - 1}px) rotate(6deg)` }, { transform: `translate(${to.x}px,${to.y}px)` }], 300, t0 + 600, 'ease-in-out', 'forwards');
   });
   t += c.hits.length * 380 + 700;
   chartOut(C, t);
   let end = t + 400;
-  for (const h of c.hits) end = Math.max(end, weatherHit({ ship: h.ship, track: h.track, amount: h.amount, toHull: h.toHull }, t + 120, run, '#a3341f', `Форт: −${h.amount + h.toHull} Корпус`) + 700);
+  for (const h of c.hits) end = Math.max(end, weatherHit({ ship: h.ship, track: h.track, amount: h.amount, toHull: h.toHull }, t + 120, run, '#a3341f', '') + 700);
   await wait(end, run);
 };
 
