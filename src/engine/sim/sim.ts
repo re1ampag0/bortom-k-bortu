@@ -328,6 +328,9 @@ function record(data: GameData, stats: Record<Side, SideStats>, before: GameStat
         count(e.side, 'team:legend2:roundSum', e.round);
         count(e.side, 'team:legend3:cards', e.cards);
         break;
+      case 'teamFx':
+        count(e.side, `team:tm:${e.what}`);
+        break;
       case 'legend3fx':
         count(e.side, `team:fx:${e.what}`);
         count(e.side, `team:fx:${e.what}:n`, e.n);

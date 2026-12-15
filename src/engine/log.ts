@@ -229,6 +229,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         push(`${name(e.ship)} играет командную Легенду${e.full ? ' в полную силу' : ''}.`, 'action');
         break;
       case 'legend3fx':
+      case 'teamFx':
         break;
       case 'swordBlock':
         push(`${name(e.ship)}: Меч Тритона — противник не меняется местами до конца хода.`, 'action');

@@ -46,6 +46,8 @@ export function refusal(state: GameState, data: GameData, seats: readonly Seat[]
     case 'crewMove':
     case 'hold':
     case 'holdShot':
+    case 'openFlag':
+    case 'aid':
     case 'stance':
     case 'legend2':
     case 'legend3':

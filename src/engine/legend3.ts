@@ -7,7 +7,9 @@ import { charges } from './rules2';
 import { discard, useCardPlay } from './turn';
 import { aim } from './volley';
 import {
+  ABILITY,
   RuleError,
+  hasAbility,
   aliveShips,
   cardByCode,
   seaKey,
@@ -24,7 +26,7 @@ import {
   type VolleyState,
 } from './state';
 import type { GameData, Side } from './types';
-import { boardable, isRange, rangeOf } from './field';
+import { boardable, inReach, isRange, rangeOf } from './field';
 
 /** Numbers of the variants, [weak, full] where two; scripts/sim-rules2.ts may override them (`--l3 key=value,…`). */
 export const L3_NUMBERS: Record<string, number> = {
@@ -102,6 +104,12 @@ export const L3_NUMBERS: Record<string, number> = {
   flagNoRepeat: 0, // «Флагман» 2: not two Company turns in a row
   ransomWeak: 2, // «Выкуп по Кодексу»: the Powder the Company pays, weak / full
   ransomFull: 3,
+  // ---- Window «Механики и командная игра» (docs/rules-2/false-flag-3.md): the author's edit of «Ложный флаг» (09.12).
+  ambushAsk: 0, // 1: the flag opens at ANY Company Volley at its ship in the Company turn (once a Legend), as the Pirates' answer in the Reaction window before the damage (action openFlag)
+  depthReach: 0, // 1: «Удар из глубины» only at a shooter in the surfacing ship's reach (fields with distance: Д, the sea map)
+  depthDutch: 0, // 1: «Удар из глубины» — only a ship that can dive («Погружение», the Flying Dutchman) plays it (the theme: only the Dutchman dives)
+  ambushLoneFirst: 1, // «Ложный флаг» 3: a lone Pirate ship opens the flag only at the first Volley at it (as П2; the critic of 15.12)
+  ambushOpenAt: 3, // the site's bot opens the flag when the Volley deals this much or would sink the ship
 };
 
 export function l3n(s: GameState, key: string): number {
@@ -214,6 +222,7 @@ export function legend3(ctx: Ctx, seat: string, full: boolean, target?: string, 
       break;
     }
     case 'depth':
+      if (l3n(s, 'depthDutch') && !hasAbility(data, ship, ABILITY.dive)) throw new RuleError('Нырять умеет только «Летучий голландец»');
       if (ship.submerged || volleyed(s, data, ship)) throw new RuleError('Уйти под воду — вместо Залпа этого корабля');
       if (!ally || ally.submerged) throw new RuleError('Нужен союзник на плаву');
       if (ship.lastDive === s.round - 1) throw new RuleError('Не два хода подряд');
@@ -599,7 +608,12 @@ export function l3Declare(ctx: Ctx, v: VolleyState, damage: number): Step[] {
   const shooter = getShip(s, v.shooter);
   const ours = aliveShips(s, trap.side).filter((x) => !x.submerged && !x.adrift);
   const answer = ours.find((x) => x.code !== target.code) ?? (ours.includes(target) ? target : undefined);
-  if (trap.side === PIRATES && trap.flag) return falseFlag(ctx, v, damage, trap.flag, trap.full);
+  if (trap.side === PIRATES && trap.flag) {
+    if (!l3n(s, 'ambushAsk')) return falseFlag(ctx, v, damage, trap.flag, trap.full);
+    // «Ложный флаг» 3: the Volleys at the flag ship are counted — a lone ship opens it only at the first (the critic).
+    if (v.target === trap.flag && !v.noReact) trap.uses = (trap.uses ?? 0) + 1;
+    return [];
+  }
   if (trap.side === PIRATES) {
     const other = ours.find((x) => x.code !== target.code);
     if (!trap.full) {
@@ -708,6 +722,8 @@ export function l3AfterVolley(ctx: Ctx, v: VolleyState): void {
   const pay = l3n(s, 'depthPayNow') ? 0 : 1;
   if (!ship.submerged || ship.sunk || shooter.sunk || ship.tracks.guns <= 0 || s.teams[COMPANY].powder < pay) return;
   if (seaKey(ctx) === 'fog' && ship.pos !== shooter.pos) return;
+  // Window «Механики» (cells): the ship surfaces at a shooter in its reach only (on the old field everyone is in reach).
+  if (l3n(s, 'depthReach') && !inReach(s, ship, shooter)) return;
   const dmg = ship.tracks.guns + d.n;
   const more = aliveShips(s, PIRATES).some((x) => x.code !== shooter.code && x.tracks.guns > 0 && !x.parley && (s.turn.volleys[x.code] ?? 0) < shipData(data, x.code).volleysPerTurn);
   if (dmg < shooter.tracks.hull && more) return;
@@ -733,6 +749,8 @@ function depthBefore(ctx: Ctx, v: VolleyState, damage: number): void {
   const pay = l3n(s, 'depthPayNow') ? 0 : 1;
   if (!ship.submerged || ship.sunk || shooter.sunk || ship.tracks.guns <= 0 || s.teams[COMPANY].powder < pay) return;
   if (seaKey(ctx) === 'fog' && ship.pos !== shooter.pos) return;
+  // Window «Механики» (cells): the ship surfaces at a shooter in its reach only (on the old field everyone is in reach).
+  if (l3n(s, 'depthReach') && !inReach(s, ship, shooter)) return;
   const dmg = ship.tracks.guns + d.n;
   const more = aliveShips(s, PIRATES).some((x) => x.code !== shooter.code && x.tracks.guns > 0 && !x.parley && (s.turn.volleys[x.code] ?? 0) < shipData(data, x.code).volleysPerTurn);
   if (dmg < shooter.tracks.hull && damage < target.tracks.hull && more) return;
@@ -755,7 +773,7 @@ function falseFlag(ctx: Ctx, v: VolleyState, damage: number, flag: string, full:
   const trap = s.r2!.l3!.trap!;
   if (v.target !== flag || v.noReact) return [];
   const target = getShip(s, flag);
-  const open = damage >= 3 || damage >= target.tracks.hull;
+  const open = damage >= l3n(s, 'ambushOpenAt') || damage >= target.tracks.hull;
   if (!open) {
     if (l3n(s, 'ambushFirstOnly')) s.r2!.l3!.trap = undefined;
     return [];
@@ -772,6 +790,60 @@ function falseFlag(ctx: Ctx, v: VolleyState, damage: number, flag: string, full:
   const n = Math.max(0, getShip(s, v.shooter).tracks.guns - 1);
   ctx.events.push({ type: 'legend3fx', side: trap.side, what: 'ambushFull', n });
   return n > 0 ? [{ k: 'damage', ship: other.code, track: 'hull', n, src: v.shooter }] : [];
+}
+
+/**
+ * «Ложный флаг» 3 (the author's edit of 09.12, ambushAsk): why the seat cannot open the flag now, or null. The Pirates
+ * answer «открываем / нет» at EVERY Company Volley at their ships while the flag lies (so a pause tells nothing); the flag
+ * itself opens only at a Volley at its ship. `any` — the Volley may be at either Pirate ship (whether the window opens).
+ * Not at a Volley without Reactions (as П2: «Из пучины», the first Volley after surfacing…).
+ */
+export function flagRefusal(ctx: Ctx, seat: string, any = false): string | null {
+  const { s } = ctx;
+  if (!s.redesign?.legend3 || !l3n(s, 'ambushAsk')) return 'В этом варианте флага нет';
+  const trap = s.r2?.l3?.trap;
+  const v = s.volley;
+  const p = s.pending;
+  if (!trap?.flag || trap.side !== PIRATES) return 'Флаг не взведён';
+  if (p?.kind !== 'reactions' || p.window !== 'before' || p.subject !== 'volley' || !v) return 'Флаг открывают после объявления Залпа, до урона';
+  if (s.active !== COMPANY || v.noReact || v.cancelled) return 'Флаг открывают только на Залп Компании, на который можно ответить';
+  const ship = getShip(s, seat);
+  const target = getShip(s, v.target);
+  if (ship.side !== PIRATES || ship.sunk || target.side !== PIRATES) return 'Залп не по Пиратам';
+  if (!any && v.target !== trap.flag) return 'Под этим кораблём — пустышка';
+  if (getShip(s, trap.flag).sunk) return 'Корабль с флагом утонул';
+  if (!any && l3n(s, 'ambushLoneFirst') && aliveShips(s, PIRATES).length === 1 && (trap.uses ?? 0) > 1) return 'Один корабль: флаг — только на первый Залп по нему';
+  return null;
+}
+
+/** «Ложный флаг» 3: the Pirates open the flag — weak: the Volley misses; full: «свои по своим» (the shooter's Guns − 1). */
+export function openFlag(ctx: Ctx, seat: string): void {
+  const { s } = ctx;
+  const p = s.pending;
+  if (p?.kind !== 'reactions' || !p.waiting.includes(seat)) throw new RuleError('Этот игрок сейчас не решает');
+  const refusal = flagRefusal(ctx, seat);
+  if (refusal) throw new RuleError(refusal);
+  const trap = s.r2!.l3!.trap!;
+  const v = s.volley!;
+  s.r2!.l3!.trap = undefined;
+  v.cancelled = true;
+  v.rest = [];
+  s.pending = null;
+  const other = aliveShips(s, COMPANY).find((x) => x.code !== v.shooter && !x.submerged);
+  if (!trap.full || !other) {
+    ctx.events.push({ type: 'legend3fx', side: PIRATES, what: 'ambush', n: 0 });
+    return;
+  }
+  const n = Math.max(0, getShip(s, v.shooter).tracks.guns - 1);
+  ctx.events.push({ type: 'legend3fx', side: PIRATES, what: 'ambushFull', n });
+  if (n > 0) pushSteps(s, { k: 'damage', ship: other.code, track: 'hull', n, src: v.shooter });
+}
+
+/** The site's bot opens the flag when the Volley deals ambushOpenAt or more or would sink the ship. */
+export function flagWorth(ctx: Ctx, damage: number): boolean {
+  const v = ctx.s.volley;
+  if (!v) return false;
+  return damage >= l3n(ctx.s, 'ambushOpenAt') || damage >= getShip(ctx.s, v.target).tracks.hull;
 }
 
 /**
