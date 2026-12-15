@@ -6,7 +6,8 @@ import type { SeaMapFile } from '../../engine/seaMap';
 import { labData, labSeeds } from '../../engine/sim/lab';
 import { playGame, SIDES } from '../../engine/sim/sim';
 import type { GameState } from '../../engine/state';
-import { MAPS, seaRedesign } from '../../../scripts/pole-mir-configs';
+import { registerSeaMap } from '../../engine/seaMaps';
+import { seaRedesign } from '../../../scripts/pole-mir-configs';
 
 export interface SeaRunJob {
   file: SeaMapFile;
@@ -34,7 +35,7 @@ globalThis.addEventListener('message', (e: MessageEvent<SeaRunJob>) => {
   const job = e.data;
   try {
     const data = labData(loadGameData(raw), []);
-    MAPS[job.file.id] = job.file;
+    registerSeaMap(job.file);
     const redesign = seaRedesign(job.variant, job.file.id);
     const off = new Set(['trick:regroup']);
     let pirates = 0;

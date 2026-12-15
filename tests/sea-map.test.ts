@@ -53,7 +53,7 @@ describe('sea map: the map files', () => {
 
   it('reach: the same zone «в упор», one or two zones «на дистанции», farther out of reach; fog only «в упор»', () => {
     const m = loadMap(MAPS['open-sea']);
-    const r: SeaRules = { map: MAPS['open-sea'], far: 2 };
+    const r: SeaRules = { map: 'open-sea', far: 2 };
     const id = (z: string) => m.cells.findIndex((c) => c.id === z);
     expect(reachBetween(m, r, id('a'), id('a'))).toBe(0);
     expect(reachBetween(m, r, id('a'), id('b'))).toBe(1);
@@ -143,6 +143,18 @@ describe('sea map: play', () => {
     s = act(s, { type: 'seaFort', side: 'ПИРАТЫ', ship: 'М' });
     expect(s.seaCells!.fort[zone(s, 'F')]).toBe('ПИРАТЫ');
     expect(() => act(s, { type: 'volley', ship: 'М', target: 'И' } as Action)).toThrow();
+  });
+
+  it('a ship moves by its own event: the log says where, not «Перестроение»; no Guns — no flag over a fort', () => {
+    const s = game('archipelago');
+    s.ships.Ж.pos = zone(s, 'a');
+    const r = applyAction(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'Ж', to: zone(s, 'e') } as Action, data);
+    expect(r.events.filter((e) => e.type === 'seaMoved')).toEqual([{ type: 'seaMoved', side: 'ПИРАТЫ', ship: 'Ж', from: zone(s, 'a'), to: zone(s, 'e'), reason: 'move' }]);
+    expect(r.events.some((e) => e.type === 'regrouped' || e.type === 'swapped')).toBe(false);
+    const f = game('fort-strait');
+    f.ships.М.pos = zone(f, 'e');
+    f.ships.М.tracks.guns = 0;
+    expect(() => act(f, { type: 'seaFort', side: 'ПИРАТЫ', ship: 'М' })).toThrow('нет Пушек');
   });
 
   it('the sword does not pull an enemy «в упор» to the own ships', () => {

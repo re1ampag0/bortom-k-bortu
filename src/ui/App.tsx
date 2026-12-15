@@ -8,7 +8,7 @@ import { dataFor, loaded } from './data';
 import { Game } from './game/Game';
 import { Placement } from './game/Placement';
 import { NetScreen, roomFromUrl } from './net/Lobby';
-import { seedFrom, urlSeedText } from './seed';
+import { seedFrom, urlSeaMap, urlSeedText } from './seed';
 import { Prep, type StartRequest } from './start/Prep';
 import { Start, type Mode } from './start/Start';
 import { loadSettings, storeSave } from './storage';
@@ -77,7 +77,8 @@ export function App() {
           data={data}
           onMode={(mode) => setScreen({ k: 'prep', mode })}
           onMatch={() => {
-            const game = { seed: seedFrom(urlSeedText()), variant: 'standard' as const };
+            const seaMap = urlSeaMap();
+            const game = { seed: seedFrom(urlSeedText()), variant: 'standard' as const, ...(seaMap ? { seaMap } : {}) };
             startGame({ game, players: { ПИРАТЫ: 'bot', КОМПАНИЯ: 'bot' }, openHands: true, hints: loadSettings().hints ?? false });
           }}
           onResume={resume}

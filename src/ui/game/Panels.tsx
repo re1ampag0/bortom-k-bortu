@@ -57,10 +57,11 @@ export const volleyOrder = (m: AimMode, target: string) => ({
   ...(m.heart ? { heart: true } : {}),
 });
 
-/** «4 напротив», «2 диагональ −1». */
-export function plateLabel(p: VolleyPreview): { label: string; sub: string } {
-  const diag = p.terms.find((t) => t.what === 'диагональ');
-  return { label: String(p.damage), sub: p.diagonal ? `диагональ${diag ? ` ${diag.n < 0 ? '−' : '+'}${Math.abs(diag.n)}` : ''}` : 'напротив' };
+/** «4 напротив», «2 диагональ −1»; on the sea map (window «Поле и мир») «4 в упор», «2 дистанция −1». */
+export function plateLabel(p: VolleyPreview, sea = false): { label: string; sub: string } {
+  const diag = p.terms.find((t) => t.src?.kind === 'diag' || t.what === 'диагональ');
+  const word = sea ? 'дистанция' : 'диагональ';
+  return { label: String(p.damage), sub: p.diagonal ? `${word}${diag ? ` ${diag.n < 0 ? '−' : '+'}${Math.abs(diag.n)}` : ''}` : sea ? 'в упор' : 'напротив' };
 }
 
 /** The Volley as it would go now: its preview (a target chosen), the Powder, the line under «Огонь!». */

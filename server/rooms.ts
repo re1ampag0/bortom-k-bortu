@@ -3,6 +3,7 @@
 import type { MatchRecord } from '../src/engine/match';
 import type { GameOptions } from '../src/engine/engine';
 import { decider } from '../src/engine/hints';
+import { isSharedSeaMap } from '../src/engine/seaMaps';
 import type { Rng } from '../src/engine/rng';
 import type { GameData, Side } from '../src/engine/types';
 import {
@@ -348,8 +349,8 @@ export class Room {
     const random = this.rng.int(2 ** 31 - 1) + 1;
     const seed = this.freshSeed ? random : (this.settings.seed ?? random);
     this.freshSeed = false;
-    const { variant, sea, legends } = this.settings;
-    this.table = this.newTable({ seed, variant, sea, legends, positions: this.placement });
+    const { variant, sea, legends, seaMap } = this.settings;
+    this.table = this.newTable({ seed, variant, sea, legends, positions: this.placement, ...(seaMap ? { seaMap } : {}) });
     this.phase = 'game';
   }
 
@@ -495,6 +496,8 @@ export function cleanSettings(s: Partial<RoomSettings>): RoomSettings {
     reactionTimer: Number.isFinite(timer) ? Math.max(0, Math.min(300, Math.round(timer))) : 0,
     seed: s.seed !== null && Number.isInteger(seed) && seed > 0 ? seed : null,
     secretSignals: bool(s.secretSignals, d.secretSignals),
+    // Only maps every device has: a map drawn in someone's editor is not on the server.
+    seaMap: isSharedSeaMap(s.seaMap) ? s.seaMap : d.seaMap,
   };
 }
 

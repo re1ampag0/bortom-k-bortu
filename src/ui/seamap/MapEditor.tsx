@@ -2,11 +2,9 @@
 // hexes, give each zone its type, put the starts, check the map with bot games (a Web Worker, variant zK) and play
 // it in the demo or save it as a file for data/maps/. Own SVG/CSS only.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createRng } from '../../engine/rng';
 import { loadMap, type CellType, type SeaMap, type SeaMapFile, type SeaZoneFile } from '../../engine/seaMap';
-import { randomSeaMap } from '../../engine/seaRandom';
 import type { Side } from '../../engine/types';
-import { MAPS } from '../../../scripts/pole-mir-configs';
+import { GOOD_RANDOM, SEA_MAPS, seaMapFile } from '../../engine/seaMaps';
 import { hexPoints, R, HW } from './geometry';
 import type { SeaRunReply, SeaRunResult } from './seaSim.worker';
 import { ZONE_NAME, ZONE_RULE } from './texts';
@@ -16,8 +14,6 @@ const H = 9;
 const LETTERS = 'abcdefghijklm'.split('');
 const TYPES: CellType[] = ['sea', 'reef', 'shoal', 'current', 'fog', 'fort'];
 const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
-/** Random maps that passed 1000 bot games (scripts/sea-map-random.ts, variant zK): Pirates 45–52 %, ≤ 5 % turns with no target. */
-export const GOOD_RANDOM = [15, 22, 23, 27, 30, 50, 51, 63, 70, 72];
 
 interface Draft {
   name: string;
@@ -72,7 +68,7 @@ const pct = (n: number) => `${(n * 100).toFixed(1).replace('.', ',')} %`;
 const num = (n: number) => n.toFixed(2).replace('.', ',');
 
 export function MapEditor({ onPlay, onClose }: { onPlay: (file: SeaMapFile) => void; onClose: () => void }) {
-  const [draft, setDraft] = useState<Draft>(() => fromFile(MAPS.archipelago));
+  const [draft, setDraft] = useState<Draft>(() => fromFile(SEA_MAPS.archipelago));
   const [brush, setBrush] = useState('a');
   const [zone, setZone] = useState('a');
   const [version, setVersion] = useState(1);
@@ -150,8 +146,8 @@ export function MapEditor({ onPlay, onClose }: { onPlay: (file: SeaMapFile) => v
           <div className="sm-ed-row">
             Взять за основу:
             {['open-sea', 'archipelago', 'fort-strait'].map((id) => (
-              <button key={id} type="button" className="seamap-btn" onClick={() => change(() => fromFile(MAPS[id]))}>
-                {MAPS[id].name}
+              <button key={id} type="button" className="seamap-btn" onClick={() => change(() => fromFile(SEA_MAPS[id]))}>
+                {SEA_MAPS[id].name}
               </button>
             ))}
             <button
@@ -159,7 +155,7 @@ export function MapEditor({ onPlay, onClose }: { onPlay: (file: SeaMapFile) => v
               className="seamap-btn"
               onClick={() => {
                 const seed = GOOD_RANDOM[Math.floor(Math.random() * GOOD_RANDOM.length)];
-                change(() => fromFile(randomSeaMap(createRng(seed), seed)));
+                change(() => fromFile(seaMapFile(`random-${seed}`)));
               }}
             >
               Случайная честная
@@ -284,7 +280,7 @@ export function MapEditor({ onPlay, onClose }: { onPlay: (file: SeaMapFile) => v
       </div>
 
       <svg
-        className="seamap-svg sm-ed-svg"
+        className="sm-chart sm-ed-svg"
         viewBox={`-6 -6 ${width + 12} ${height + 12}`}
         role="img"
         aria-label="Карта для рисования"

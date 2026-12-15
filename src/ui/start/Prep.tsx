@@ -6,7 +6,7 @@ import type { Variant } from '../../engine/state';
 import type { GameData, Side } from '../../engine/types';
 import { SIDE_LABEL } from '../game/text';
 import { loadSettings, storeSettings } from '../storage';
-import { seedFrom, tossSeed, urlSeedText } from '../seed';
+import { seedFrom, tossSeed, urlSeaMap, urlSeedText } from '../seed';
 import { MAIN, MAIN_NAME, loadPresets, presetGameData } from '../presets';
 import { Coin } from './Coin';
 import { instantUrl, reducedMotion } from './motion';
@@ -89,7 +89,8 @@ export function Prep({
 
   /** The game starts with the seed the coin fell by (or the screen's seed, when the side was picked). */
   const start = (side: Side, byCoin: boolean, gameSeed: number) => {
-    const game = { seed: gameSeed, variant, sea, legends };
+    const seaMap = urlSeaMap();
+    const game = { seed: gameSeed, variant, sea, legends, ...(seaMap ? { seaMap } : {}) };
     const lead = byCoin ? 'Монета выбрала: ' : '';
     const p = presetGameData(presetId);
     const preset = p ? { preset: { name: p.name, data: p.raw } } : {};

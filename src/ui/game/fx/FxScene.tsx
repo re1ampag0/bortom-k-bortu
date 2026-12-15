@@ -27,6 +27,7 @@ import {PerfPanel, usePerf} from '../perf/PerfPanel';
 import { clearScars, scar, setScarTestRate, type ScarLife } from './scars';
 import { loadTrace } from './trace';
 import { withDisplay } from './queue';
+import { teamColumns } from '../seaTable';
 
 interface SceneShip {
   pos: number;
@@ -276,11 +277,7 @@ function SceneTable({
   }, [started, fx.busy, enabled]);
   const tableView = fx.display ? withDisplay(view, fx.display) : view;
   const columns = (side: Side) => {
-    const ships = Object.values(tableView.ships).filter((x) => x.side === side);
-    const cols: (typeof ships[number] | null)[] = [null, null];
-    for (const x of ships.filter((y) => !y.sunk)) cols[x.pos] = x;
-    for (const x of ships.filter((y) => y.sunk)) cols[cols[x.pos] ? 1 - x.pos : x.pos] = x;
-    return cols.filter((x): x is NonNullable<typeof x> => !!x);
+    return teamColumns(tableView, Object.values(tableView.ships).filter((x) => x.side === side));
   };
   const renderPlank = (x: GameState['ships'][string]) => (
     <Plank

@@ -86,8 +86,12 @@ export interface SeaMap {
 
 /** The numbers of the sea map (bot games; the concept's rules, not the map's). */
 export interface SeaRules {
-  map: SeaMapFile;
-  /** Distance of «в упор» (0 on zones by default, 1 on grids). */
+  /** The id of the map (seaMaps.ts): the state keeps the id, not the file. */
+  map: string;
+  /**
+   * Distance of «в упор» (0). Only zone maps are played: the engine reads «напротив» as the same cell (pos === pos)
+   * in the cards and the boarding, so a grid with «в упор» = the next cell is refused in setup.
+   */
   near?: number;
   /** Distance of «на дистанции» (`near` + 1 by default). */
   far?: number;
@@ -299,7 +303,7 @@ export function mapOf(file: SeaMapFile): SeaMap {
 
 /** The numbers of the rules with their defaults. */
 export function seaNumbers(r: SeaRules) {
-  const near = r.near ?? (r.map.grid === 'zones' ? 0 : 1);
+  const near = r.near ?? 0;
   return {
     near,
     far: r.far ?? near + 1,

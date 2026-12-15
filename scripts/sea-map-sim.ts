@@ -11,7 +11,8 @@ import { mapOf, seaNumbers } from '../src/engine/seaMap';
 import { labData, labSeeds } from '../src/engine/sim/lab';
 import { playGame, SIDES } from '../src/engine/sim/sim';
 import type { GameState } from '../src/engine/state';
-import { MAPS, SEA_VARIANTS, seaRedesign } from './pole-mir-configs';
+import { registerSeaMap, seaMapFile } from '../src/engine/seaMaps';
+import { SEA_VARIANTS, seaRedesign } from './pole-mir-configs';
 
 function arg(name: string, fallback: string): string {
   const i = process.argv.indexOf(`--${name}`);
@@ -22,9 +23,9 @@ const games = Number(arg('games', '500'));
 const seed = Number(arg('seed', '1'));
 const variant = arg('variant', 'zB');
 const mapId = arg('map', 'open-sea');
-if (mapId.endsWith('.json')) MAPS[mapId] = JSON.parse(readFileSync(mapId, 'utf8'));
+if (mapId.endsWith('.json')) registerSeaMap({ ...JSON.parse(readFileSync(mapId, 'utf8')), id: mapId });
 const redesign = seaRedesign(variant, mapId, process.argv.includes('--main') ? {} : undefined);
-const map = mapOf(MAPS[mapId]);
+const map = mapOf(seaMapFile(mapId));
 const data = labData(loadGameData(raw), []);
 const off = new Set(['trick:regroup']);
 

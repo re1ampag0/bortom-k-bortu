@@ -3,6 +3,7 @@
 import { formatTerms, TRACK_DATIVE, TRACK_NAME } from './hints';
 import { cardByCode, seaCardByCode, shipData, type Action, type GameEvent, type GameState } from './state';
 import type { GameData, Side, Track } from './types';
+import { isSea, seaZoneName } from './seaPlay';
 import { HIDDEN } from './view';
 
 export type LogKind = 'round' | 'turn' | 'action' | 'damage' | 'info' | 'end';
@@ -162,7 +163,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         break;
       case 'volley': {
         const charge = e.charge ? ` с ${card(e.charge)}` : '';
-        push(`${name(e.ship)}: Залп по ${to(e.target)}${charge}${e.diagonal ? ' (по диагонали)' : ''} — ${e.damage} по ${TRACK_DATIVE[e.track]}.`, 'action');
+        push(`${name(e.ship)}: Залп по ${to(e.target)}${charge}${e.diagonal ? (isSea(before) ? ' (на дистанции)' : ' (по диагонали)') : ''} — ${e.damage} по ${TRACK_DATIVE[e.track]}.`, 'action');
         break;
       }
       case 'hit':
@@ -258,6 +259,12 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       case 'covered':
         push(`${name(e.seat)} прикрывает союзника: Залп по ${name(e.target)} попадёт в него.`, 'action');
         break;
+      case 'seaMoved': {
+        const zone = seaZoneName(before, e.to);
+        const why = { move: '', sword: ' (Меч Тритона)', jack: ' (Джек ускользает)', current: ' (Течение)' }[e.reason];
+        push(`${name(e.ship)} → ${zone}${why}.`, e.reason === 'move' ? 'action' : undefined);
+        break;
+      }
       case 'swapped': {
         const why = { regroup: '', sword: ' (Меч Тритона)', jack: ' (Джек ускользает)', current: ' (Течение)', maelstrom: ' (Мальстрём)' }[e.reason];
         push(`${SIDE_NAME[e.side]}: корабли поменялись местами${why}.`);

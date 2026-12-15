@@ -71,6 +71,9 @@ import {PerfPanel, usePerf} from './perf/PerfPanel';
 import {getPerf} from './perf/state';
 import {clipRender} from './perf/clip';
 import {pressOpen, pressRender} from './perf/press';
+import { onSeaMap, teamColumns } from './seaTable';
+import { seaMapOf } from '../../engine/seaPlay';
+import { SeaMapSheet } from './SeaMapSheet';
 
 /** V7: the victory sheet is a chunk of its own (the big ships of its panorama). */
 const Victory = lazy(() => import('./Victory').then((m) => ({ default: m.Victory })));
@@ -101,7 +104,9 @@ type Sheet =
   /** «Подробнее» of the turn summary: the log of the enemy's last turn. */
   | { k: 'lastTurn' }
   | { k: 'rules' }
-  | { k: 'settings' };
+  | { k: 'settings' }
+  /** Window «Поле и мир»: the sea map of a game played on it; `ship` — picked at once (the plank button «Плыть»). */
+  | { k: 'seaMap'; ship?: string };
 
 const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
 /** A plank without buttons: one array, so the memo of the plank sees no change. */
@@ -671,12 +676,7 @@ export function Game({
 
   // ——— Planks ———
   const columns = (side: Side, tableView: GameState) => {
-    const ships = Object.values(tableView.ships).filter((x) => x.side === side);
-    const alive = ships.filter((x) => !x.sunk);
-    const cols: (typeof ships[number] | null)[] = [null, null];
-    for (const x of alive) cols[x.pos] = x;
-    for (const x of ships.filter((y) => y.sunk)) cols[cols[x.pos] ? 1 - x.pos : x.pos] = x;
-    return cols.filter((x): x is NonNullable<typeof x> => !!x);
+    return teamColumns(tableView, Object.values(tableView.ships).filter((x) => x.side === side));
   };
 
   const plateFor = (code: string): Plate | null => cached(`plate:${code}`, engineDeps, () => plateNow(code));
@@ -685,7 +685,7 @@ export function Game({
       const t = aimTargets.find((x) => x.target === code);
       if (!t) return null;
       // Without hints the targets are only framed, the damage shows in the panel after the choice.
-      const l = plateLabel(t.preview);
+      const l = plateLabel(t.preview, onSeaMap(s));
       return { tip: hints ? `${l.label} ${l.sub}` : null, chosen: mode.target === code, onClick: () => setMode({ ...mode, target: code }) };
     }
     if (mode.k === 'card') {
@@ -729,6 +729,10 @@ export function Game({
       btns.push({ key: 'heart', label: 'Сердце: Залп', short: 'Сердце', onClick: () => setMode({ k: 'aim', shooter: code, charge: null, chargeFrom: null, heart: true, target: null, paid: 0 }) });
     }
     for (const a of abilityButtons(s, data, code)) btns.push({ key: a.key, label: a.label, short: a.short, onClick: () => act(a.action) });
+    // Window «Поле и мир»: a ship that may go somewhere on the sea map opens the map with itself picked.
+    if (onSeaMap(s) && seaMapOf(s).cells.some((_, to) => tryAction(s, { type: 'bfMove', side: bottom, ship: code, to }, data).ok)) {
+      btns.push({ key: 'seaMove', label: 'Плыть по карте', short: 'Плыть', onClick: () => setSheet({ k: 'seaMap', ship: code }), testid: `sea-move-${code}` });
+    }
     return btns;
   };
 
@@ -737,11 +741,14 @@ export function Game({
     setSheet({ k: 'card', seat: code, code: `${code}-Л` });
   };
 
+  const SEA_MAP_TIP = 'Карта моря боя: где стоят корабли, куда можно плыть, кого вы достаёте';
   // online-fixes: nobody used «Перестроение» at the table — the button says what it does
   const REGROUP_TIP = 'Поменять свои корабли местами (раз в ход): цели напротив и по диагонали поменяются';
   const regroupBtn = (side: Side): Btn | null => cached(`regroup:${side}`, engineDeps, () => regroupNow(side));
   const regroupNow = (side: Side): Btn | null => {
     if (side !== bottom) return null;
+    // Window «Поле и мир»: on the sea map the ships go by zones, the place of «Перестроение» opens the map.
+    if (onSeaMap(s)) return { key: 'regroup', label: 'Морская карта', short: 'Карта', tip: SEA_MAP_TIP, disabled: null, onClick: () => setSheet({ k: 'seaMap' }), testid: 'sea-map-open' };
     // always in its place under the Hold; out of one's turn dimmed, not active, «Только в свой ход», the price still shown
     // (free while a ship of the team is «Быстрее ветра»; the sea «Попутный ветер» is known only by the engine in one's turn)
     const r = myTurn ? tryAction(s, { type: 'regroup', side }, data) : null;
@@ -1453,6 +1460,25 @@ export function Game({
       {sheet?.k === 'discard' && <DiscardSheet s={view} data={data} seat={sheet.seat} onClose={() => setSheet(null)} />}
       {sheet?.k === 'sea' && <SeaSheet store={fx.store} log={game.log} key={sheet.code ?? ''} s={view} data={data} code={sheet.code} onClose={() => setSheet(sheet.back ? { k: sheet.back } : null)} />}
       {sheet?.k === 'rules' && <RulesSheet data={data} onClose={() => setSheet(null)} />}
+      {sheet?.k === 'seaMap' && onSeaMap(view) && (
+        <SeaMapSheet
+          key={sheet.ship ?? ''}
+          s={s}
+          view={view}
+          data={data}
+          side={bottom}
+          seats={mySeats}
+          myTurn={myTurn}
+          first={sheet.ship}
+          act={(a) => act(a, { preserveSheet: true })}
+          onVolley={(shooter, target) => {
+            setSheet(null);
+            setSeatPick(shooter);
+            setMode({ k: 'aim', shooter, charge: null, chargeFrom: null, heart: false, target, paid: 0 });
+          }}
+          onClose={() => setSheet(null)}
+        />
+      )}
       {sheet?.k === 'log' && (
         <ShownLog fx={fx} log={game.log} over={!!s.winner}>{(shownLog, freshFrom) => <LogBook
           data={data}

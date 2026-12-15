@@ -28,6 +28,11 @@ export interface RoomSettings {
    * aloud (RULES.md 5.1); on changes that rule and waits for the author (src/net/signals.ts).
    */
   secretSignals: boolean;
+  /**
+   * «Морская карта» (window «Поле и мир», docs/rules-2/sea-map.md): the id of the sea map the game is played on —
+   * «open-sea», «archipelago», «fort-strait» or «random-<n>»; null — the ordinary table with places (the default).
+   */
+  seaMap: string | null;
 }
 
 export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
@@ -40,6 +45,7 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
   reactionTimer: 0,
   seed: null,
   secretSignals: false,
+  seaMap: null,
 };
 
 export interface SeatInfo {
