@@ -5,7 +5,7 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import type { Track } from '../src/engine/types';
-import { clickMisses, expectResult, finalOf, open, playing } from './fx-scene';
+import { clickMisses, expectResult, finalOf, open, playing, waitDone } from './fx-scene';
 
 const SHOTS = 'e2e-shots/a4';
 const TIMES = `${SHOTS}/times.json`;
@@ -181,7 +181,7 @@ test('the scenes of A4 play in Safari without errors @iphone', async ({ page }) 
   for (const id of ['turn', 'card', 'repair', 'mark', 'sink']) {
     scene = id;
     await open(page, id, 'fast');
-    await page.waitForFunction(() => document.body.dataset.fxDone === '1', null, { timeout: 30_000 });
+    await waitDone(page, id);
     expect(errors, id).toEqual([]);
     expect(await page.evaluate(() => (window as unknown as { __sawLayer: boolean }).__sawLayer), `${id}: the layer showed the clips`).toBe(true);
     expect(await page.locator('.fx-layer > *').count(), id).toBe(0);
@@ -361,7 +361,9 @@ test('⚙ stays open when the countdown passes the turn to the bot; only the pla
     await expect(page.getByTestId('ending')).toHaveCount(0);
   };
   await finish();
-  await expect(end).toContainText('Ход окончен · 2');
+  // The countdown goes on (3 → 2 → 1). Each number is up for one second only, and a plain toContainText polls up to
+  // 1 s apart — it could jump over «· 2» and see the bot's turn already. A fast poll catches any next number.
+  await expect.poll(async () => (await end.textContent()) ?? '', { intervals: [50], timeout: 5000 }).toMatch(/Ход окончен · [12]/);
   await page.locator('[data-testid="undo"]:visible').first().click();
   await expect(end).not.toContainText('Ход окончен ·');
   await expect(end).not.toHaveAttribute('aria-disabled', 'true');

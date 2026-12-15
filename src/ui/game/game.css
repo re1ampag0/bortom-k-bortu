@@ -4447,3 +4447,26 @@ button.middle-info:focus-visible { outline: 2px solid var(--brass); outline-offs
 .bottom-bar {
   contain: layout style;
 }
+
+/* online-fixes: by network «Напомнить» stands where «Отменить» was; on a phone the oak board had no room for
+   «Ходит Компания» (430 px) and even «Ход окончен» (375 px): «ХОДИТ КОМПА…», «ХОД ОКО…». The name takes two lines when it
+   needs them; on a narrow phone (≤ 400 px) the board also drops the medallion, as while the bots move (.has-pause). */
+@media (max-width: 700px) {
+  .bottom-bar.has-remind .end-turn .oak-pan b {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    line-height: 1.05;
+    text-align: center;
+  }
+}
+@media (max-width: 400px) {
+  .bottom-bar.has-remind .end-turn .oak-med {
+    display: none;
+  }
+  .bottom-bar.has-remind .end-turn .oak-pan {
+    left: 7px;
+  }
+}

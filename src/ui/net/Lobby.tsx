@@ -63,6 +63,15 @@ function Connected({
     () => client.version,
   );
   const room = client.room;
+  // online-fixes: the code of the room goes into the address («…?room=ABCDE»), so a reload of the page (Safari in the
+  // background, a mistaken swipe) brings the creator straight back to the table, as it does a player who came by the link
+  const code = room?.code ?? null;
+  useEffect(() => {
+    if (!code || roomFromUrl() === code) return;
+    const url = new URL(location.href);
+    url.searchParams.set('room', code);
+    history.replaceState(null, '', url);
+  }, [code]);
   if (room?.phase === 'game' && client.game) {
     return (
       <Game
