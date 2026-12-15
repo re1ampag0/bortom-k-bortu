@@ -1,19 +1,20 @@
-/* Window «Поле и мир»: the sea map demo «?seaMap». Colours of the print kit (parchment, brass, engraved ink) through the
-   token names of «Удобство» with the print kit values as fallbacks; ship colours as in the task. Animations: transform
-   and opacity only. */
+/* Window «Поле и мир»: the sea map demo «?seaMap». Colours through the tokens of «Удобство»
+   (docs/ui/full/tokens/tokens.css, CONTRACTS §3) in their pairs — page --bg/--text, panels --surface-2/--surface-ink,
+   edges --line-strong, field --bg-grid --sea-card --danger --focus — with the print kit values (parchment, brass,
+   engraved ink) as fallbacks; ship colours as in the task. Animations: transform and opacity only. */
 .seamap {
-  --sm-parch: var(--paper, #f3e8cf);
-  --sm-ink: var(--text, #3b2f22);
-  --sm-brass: var(--accent, #a8843a);
+  --sm-parch: var(--surface-2, #f3e8cf);
+  --sm-ink: var(--surface-ink, #3b2f22);
+  --sm-brass: var(--line-strong, #a8843a);
   --sm-sea: #cfdcd2;
   --sm-grid: var(--bg-grid, #8f7a52);
   --sm-can: var(--sea-card, #f6e7a8);
   --sm-danger: var(--danger, #a3321f);
   --sm-focus: var(--focus, #1f5f8b);
   min-height: 100vh;
-  background: #e9dcbd;
-  color: var(--sm-ink);
-  font-family: var(--font-text, 'Alegreya Sans', system-ui, sans-serif);
+  background: var(--bg, #e9dcbd);
+  color: var(--text, #3b2f22);
+  font-family: var(--font-ui, 'Alegreya Sans', system-ui, sans-serif);
   padding: 8px;
   box-sizing: border-box;
 }
@@ -25,7 +26,7 @@
   margin-bottom: 8px;
 }
 .seamap-head h1 {
-  font-family: var(--font-head, Alegreya, Georgia, serif);
+  font-family: var(--font-display, Alegreya, Georgia, serif);
   font-size: 1.3rem;
   margin: 0 8px 0 0;
 }
@@ -173,6 +174,7 @@
 .seamap-side { display: grid; gap: 8px; }
 .sm-card {
   background: var(--sm-parch);
+  color: var(--sm-ink);
   border: 1.5px solid var(--sm-brass);
   border-radius: 10px;
   padding: 8px 10px;
@@ -208,3 +210,51 @@
 
 /* The log stays in the page for screen readers, but an empty one draws no frame. */
 .sm-log:empty { display: none; }
+
+/* The map editor (MapEditor.tsx). */
+.sm-editor {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.sm-ed-tools { display: grid; gap: 10px; }
+.sm-ed-tools h2, .sm-ed-tools h3 { margin: 0 0 6px; font-family: var(--font-display, Alegreya, Georgia, serif); }
+.sm-ed-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+.sm-ed-row input:not([type='checkbox']), .sm-ed-row select {
+  font: inherit;
+  padding: 4px 6px;
+  border: 1.5px solid var(--sm-brass);
+  border-radius: 6px;
+  background: var(--sm-parch);
+  color: var(--sm-ink);
+}
+.sm-ed-brushes { display: flex; flex-wrap: wrap; gap: 4px; }
+.sm-brush {
+  min-width: 34px;
+  min-height: 34px;
+  font: inherit;
+  border: 1.5px solid var(--sm-brass);
+  border-radius: 6px;
+  background: var(--sm-parch);
+  color: var(--sm-ink);
+  cursor: pointer;
+}
+.sm-brush.on { background: var(--sm-brass); color: var(--sm-parch); }
+.sm-brush:focus-visible, .seamap-btn:focus-visible, .seamap-tab:focus-visible { outline: 3px solid var(--sm-focus); outline-offset: 2px; }
+.sm-ed-svg { touch-action: none; cursor: crosshair; user-select: none; }
+.sm-ed-letter { font-size: 11px; text-anchor: middle; fill: var(--sm-ink); opacity: 0.45; pointer-events: none; }
+.sm-ed-letter.big { font-size: 18px; font-weight: 700; opacity: 0.9; }
+.sm-ed-letter.sm-start-p { fill: #26221f; text-decoration: underline; }
+.sm-ed-letter.sm-start-k { fill: var(--sm-danger); text-decoration: underline; }
+.sm-ed-problems { color: var(--sm-danger); margin: 4px 0; padding-left: 18px; }
+.sm-ed-verdict { list-style: none; padding: 0; margin: 6px 0; }
+.sm-ed-verdict li.ok::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: #2c6658; }
+.sm-ed-verdict li.bad::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--sm-danger); }
+.sm-ed-json { width: 100%; font: 12px/1.3 ui-monospace, monospace; }
+.sm-hex.sm-sel { stroke: var(--sm-focus); stroke-width: 2; }
+@media (max-width: 800px) {
+  .sm-editor { grid-template-columns: 1fr; }
+  .sm-ed-svg { order: -1; }
+}
+.seamap-body[hidden] { display: none; }
