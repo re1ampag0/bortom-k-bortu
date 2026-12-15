@@ -523,3 +523,16 @@ html[data-look='v3'] .ts-line.ts-warn {
     #f0d6c4;
   box-shadow: inset 0 0 0 1px #8e2a1e, 2px 3px 6px rgba(0, 0, 0, 0.45);
 }
+
+/* ——— the paper windows (confirm, the last turn, a friend left / waits…): the token parchment, lit from the top left, in a
+   brass rim; :where keeps it weaker than the windows that have their own material (the oak discard, settings) ——— */
+html[data-look='v3'] :where(.sheet:not([data-testid='settings'], [data-testid='sea-map'])) {
+  background:
+    radial-gradient(ellipse 80% 60% at 15% 5%, rgba(255, 250, 232, 0.6), rgba(255, 250, 232, 0) 70%),
+    linear-gradient(180deg, rgba(110, 74, 34, 0) 75%, rgba(110, 74, 34, 0.14)),
+    var(--v3-tex-parch) 0 0 / 256px 256px,
+    var(--v3-parch, #efe2c6);
+}
+html[data-look='v3'] :where(.sheet:not([data-testid='settings'], [data-testid='sea-map']) > .sheet-head) {
+  font-family: var(--v3-font-sc);
+}
