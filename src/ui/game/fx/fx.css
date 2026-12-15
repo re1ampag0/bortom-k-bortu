@@ -21,6 +21,18 @@
   --fx-good: var(--v3-ok); --fx-good-lo: var(--v3-ok); --fx-ribbon-ink: var(--v3-text-on-dark); --fx-navy: var(--v3-night-600);
   --fx-font: var(--v3-font-num);
 }
+/* Round 2 of the art director (15.12): in the new look a label is a slip of parchment, not a white pill — warm paper
+   lit from the top left, a burnt edge, a shadow to the lower right; weight 700 (docs/art/RULES.md). The team Legend's
+   plate is engraved brass on night, opaque. Only with ?look=v3: the old look keeps its labels. */
+[data-look='v3'] .fx-layer .tag { font-family: var(--v3-font-text); font-weight: 700; letter-spacing: 0.01em; border-radius: 2px; border-color: var(--v3-parch-edge); background: radial-gradient(120% 140% at 22% 18%, var(--v3-parch-hi), var(--v3-parch) 58%, var(--v3-parch-mid)); box-shadow: inset 0 0 0 1px rgba(255, 250, 235, 0.55), inset 0 -2px 3px rgba(110, 74, 34, 0.22), 2px 3px 0 rgba(23, 13, 7, 0.35); }
+[data-look='v3'] .fx-layer .tag.plus { color: var(--v3-bordo); border-color: var(--v3-bordo); }
+[data-look='v3'] .fx-layer .tag.good { color: var(--v3-ok); border-color: var(--v3-ok); }
+[data-look='v3'] .fx-layer .tag.gold { color: var(--v3-brass-deep); border-color: var(--v3-brass-mid); background: radial-gradient(120% 140% at 22% 18%, var(--v3-brass-hi), var(--v3-brass-light) 70%, var(--v3-brass-mid)); }
+[data-look='v3'] .fx-layer .tag.sm { color: var(--v3-text-on-light); }
+[data-look='v3'] .fx-layer .tlegend { border-radius: 4px; border-color: var(--v3-brass-mid); background: radial-gradient(130% 120% at 25% 15%, var(--v3-night-600), var(--v3-night-800) 70%); box-shadow: inset 0 0 0 3px var(--v3-night-900), inset 0 0 0 4px var(--v3-brass-lo), 3px 5px 0 rgba(7, 18, 26, 0.45); }
+[data-look='v3'] .fx-layer .tlegend.p { background: radial-gradient(130% 120% at 25% 15%, var(--v3-wood-600), var(--v3-wood-900) 75%); box-shadow: inset 0 0 0 3px var(--v3-wood-900), inset 0 0 0 4px var(--v3-brass-lo), 3px 5px 0 rgba(23, 13, 7, 0.45); }
+[data-look='v3'] .fx-layer .tlegend .t { font-weight: 700; }
+
 /* game: the frame of a hit comes from the reference table (style.css); .shooter and .targeted are in game.css. */
 /* game: «Под водой» — a class from the displayed state (reference table, style.css), not an animation with 'forwards'. */
 .plank.submerged { background: linear-gradient(rgba(156, 195, 218, 0.28), rgba(36, 70, 92, 0.32)), var(--panel); transform: translateY(5px) scale(0.99); }
@@ -379,12 +391,19 @@
 /* ——— wave 2: the sea map (seamap.ts, from play-seamap.js) and «Последний бой», the team Legend (stand.ts, from play-stand.js) ——— */
 .smfx-card { transform-origin: 50% 60%; }
 .smfx-card img { display: block; width: 100%; height: 100%; }
-.smfx-ship { width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; display: grid; place-items: center; font-family: var(--fx-font); font-weight: 800; font-size: 13px; line-height: 1; border: 2px solid var(--fx-brass, #c8a24a); }
-.smfx-ship.p { color: var(--fx-ribbon-ink, #f6ead0); background: radial-gradient(circle at 35% 30%, #8a3a2e, #4a1712 62%, #2a0c09); }
-.smfx-ship.c { color: var(--fx-navy, #24465c); background: radial-gradient(circle at 35% 30%, #ffffff, #e3e8ea 55%, #a9b6bd); }
-.smfx-ship.under { border-style: dashed; }
-.smfx-ship b { transform: translateY(-1px); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25); }
-.smfx-wake { width: 9px; height: 3px; margin: -1.5px 0 0 -4.5px; border-radius: 50%; background: rgba(255, 255, 255, 0.95); }
+.smfx-ship { width: 44px; height: 36px; margin: -25px 0 0 -22px; }
+.smfx-ship .hull { display: block; transform-origin: 50% 60%; }
+.smfx-ship.under .hull { opacity: 0.55; }
+.smfx-ship b { position: absolute; right: -5px; bottom: 1px; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-family: var(--fx-font); font-weight: 800; font-size: 10px; line-height: 1; border: 1.5px solid var(--fx-brass, #c8a24a); box-shadow: 1px 1.5px 0 rgba(29, 26, 22, 0.35); }
+.smfx-ship.p b { color: var(--fx-ribbon-ink, #f6ead0); background: #4a1712; }
+.smfx-ship.c b { color: var(--fx-navy, #24465c); background: #f3efe4; }
+.smfx-wake { width: 16px; height: 4px; margin: -2px 0 0 -8px; border-radius: 50%; background: radial-gradient(closest-side, #ffffff, rgba(255, 255, 255, 0.85) 55%, rgba(255, 255, 255, 0)); }
+.smfx-wake.v { width: 12px; height: 2px; margin: -1px 0 0 0; transform-origin: 0 50%; background: rgba(255, 255, 255, 0.85); border-radius: 1px; }
+.smfx-splash { width: 44px; height: 34px; margin: -30px 0 0 -22px; transform-origin: 50% 100%; }
+.smfx-ripple { width: 34px; height: 12px; margin: -6px 0 0 -17px; border-radius: 50%; border: 1.5px solid #fbfdf8; box-shadow: 0 0 0 1px rgba(47, 94, 104, 0.5); }
+.smfx-smoke { width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: radial-gradient(rgba(74, 64, 54, 0.85), rgba(110, 98, 84, 0.55) 55%, rgba(110, 98, 84, 0) 72%); }
+.smfx-spray { width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #e9f4f6; box-shadow: 0 0 0 1px rgba(90, 140, 160, 0.45); }
+.splinter.lg { width: 8px; height: 3.5px; background: #6b4422; }
 .smfx-stream { width: 48px; height: 10px; margin: -5px 0 0 -24px; }
 .smfx-sand { width: 28px; height: 12px; margin: -6px 0 0 -14px; border-radius: 50%; background: radial-gradient(closest-side, rgba(196, 160, 92, 0.9), rgba(196, 160, 92, 0.35) 60%, rgba(196, 160, 92, 0)); }
 .smfx-fog { width: 96px; height: 54px; margin: -27px 0 0 -48px; border-radius: 50%; background: radial-gradient(closest-side, rgba(248, 248, 244, 0.95), rgba(226, 230, 226, 0.7) 55%, rgba(226, 230, 226, 0)); }
@@ -395,10 +414,10 @@
 .sflame { width: 34px; height: 48px; transform-origin: 50% 100%; }
 .ssmoke { width: 40px; height: 40px; }
 .banner.fire { background: linear-gradient(180deg, #8e1f14, #4a1712); color: var(--fx-light-hi, #fff3c4); }
-.srope { height: 4px; margin-top: -2px; transform-origin: 0 50%; background: repeating-linear-gradient(60deg, #8a6a3a 0 4px, var(--fx-brass, #c8a24a) 4px 7px); border-radius: 2px; }
-.shook { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
-.ssabres { width: 44px; height: 44px; }
-.tlegend { display: grid; justify-items: center; gap: 2px; padding: 8px 20px 10px; border-radius: 12px; border: 2px solid var(--fx-brass, #c8a24a); white-space: nowrap; background: linear-gradient(180deg, #2a241d, #13100d); color: var(--fx-ribbon-ink, #f6ead0); }
+.srope { height: 4px; margin-top: -2px; box-shadow: 1px 2px 0 rgba(29, 26, 22, 0.25); transform-origin: 0 50%; background: repeating-linear-gradient(60deg, #8a6a3a 0 4px, var(--fx-brass, #c8a24a) 4px 7px); border-radius: 2px; }
+.shook { width: 32px; height: 32px; margin: -16px 0 0 -16px; }
+.ssabres { width: 72px; height: 72px; }
+.tlegend { z-index: 3; display: grid; justify-items: center; gap: 2px; padding: 8px 20px 10px; border-radius: 12px; border: 2px solid var(--fx-brass, #c8a24a); white-space: nowrap; background: linear-gradient(180deg, #2a241d, #13100d); color: var(--fx-ribbon-ink, #f6ead0); }
 .tlegend.c { background: linear-gradient(180deg, var(--fx-navy, #24465c), #122634); }
 .tlegend .k { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #e3c46a; }
 .tlegend .t { font-family: var(--fx-font); font-weight: 800; font-size: 20px; line-height: 1.05; }

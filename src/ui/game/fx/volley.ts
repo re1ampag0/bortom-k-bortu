@@ -124,6 +124,11 @@ function makePlate(ctx: FxCtx, box: PlateBox): HTMLElement {
   return el;
 }
 /** Only a live Volley can be restored; dismissed/expired traces never come back. */
+/** The Volley now on (for the team Legend of wave 2: a blow from the deep hits its shooter; the plate steps aside). */
+export function currentVolley(): { shooter: string; plate: HTMLElement | null } | null {
+  return VS ? { shooter: VS.shooter, plate: VS.plate && VS.plate.isConnected ? VS.plate : null } : null;
+}
+
 export function setDamagePlateVisibility(ctx: FxCtx, visible: boolean): void {
   if (!visible) {
     ctx.board.querySelectorAll('.plate,.plate-peek').forEach(el => el.remove());
