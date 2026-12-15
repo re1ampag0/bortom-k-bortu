@@ -1,0 +1,671 @@
+/* ⚙ «Настройки» in the new look «Каюта капитана» (SettingsV3.tsx); tokens — src/ui/look/tokens.css.
+   An oak cabinet with a brass name plate; the sections are bookmarks on the left (laptop) or a row of tabs (phone);
+   the page is parchment with ink. One light from the top left: shadows right and down. Only still things have shadows. */
+
+.sheet.sheet.sheet.v3-settings[data-testid='settings'] {
+  width: 920px;
+  height: 600px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  color: var(--v3-text-on-light);
+  font-family: var(--v3-font-text);
+  background:
+    var(--v3-lamp-light),
+    var(--v3-tex-wood) 0 0 / 384px 384px,
+    var(--v3-wood-700);
+  /* the brass edge of the cabinet, lit top left, and its cast shadow */
+  box-shadow:
+    inset 0 0 0 2px #5c3a12,
+    inset 0 0 0 4px #e2b75c,
+    inset 0 0 0 6px #8a6424,
+    inset 0 0 0 7px #2a1a0e,
+    6px 10px 0 rgba(5, 2, 0, 0.35),
+    8px 14px 30px rgba(5, 2, 0, 0.5);
+  overflow: hidden;
+}
+.sheet.sheet.sheet.v3-settings[data-testid='settings'] > .sheet-head {
+  height: 62px;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 18px 0 22px;
+  border: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0) 70%, rgba(0, 0, 0, 0.35));
+}
+.v3-set-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 22px 5px 12px;
+  border-radius: 4px;
+  font: 700 var(--v3-fs-xl) var(--v3-font-sc);
+  color: #3a220e;
+  text-shadow: 0 1px 0 rgba(255, 243, 200, 0.75);
+  background:
+    radial-gradient(circle at 8px 50%, #fff3c8 0 1px, #5c3a12 1.6px 2.5px, transparent 2.9px),
+    radial-gradient(circle at calc(100% - 8px) 50%, #fff3c8 0 1px, #5c3a12 1.6px 2.5px, transparent 2.9px),
+    repeating-linear-gradient(100deg, rgba(255, 255, 255, 0) 0 3px, rgba(255, 255, 255, 0.07) 3px 4px),
+    var(--v3-brass-plate);
+  box-shadow: var(--v3-bevel), 2px 3px 0 rgba(0, 0, 0, 0.45);
+}
+.v3-set-title > .menu-icon {
+  margin-left: 6px;
+}
+.sheet.sheet.sheet.v3-settings[data-testid='settings'] > .sheet-head > .close {
+  width: 44px;
+  height: 44px;
+  min-height: 44px;
+  border-radius: 50%;
+  border: 0;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  color: #3a220e;
+  background: var(--v3-brass-ring);
+  box-shadow: 0 0 0 2px #5c3a12, var(--v3-bevel), 3px 4px 0 rgba(0, 0, 0, 0.45);
+}
+.sheet.sheet.sheet.v3-settings[data-testid='settings'] > .sheet-body {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 16px 16px;
+  overflow: hidden;
+}
+.v3-set-layout {
+  height: 100%;
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: 0;
+}
+
+/* ── Bookmarks: oak tabs, the open one is brass and stands out over the page edge ── */
+.v3-set-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0 10px 4px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.v3-set-tabs > button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 4px 12px 4px 8px;
+  border: 0;
+  border-radius: 8px 0 0 8px;
+  text-align: left;
+  font: 700 var(--v3-fs-md) var(--v3-font-sc);
+  color: var(--v3-text-on-dark);
+  text-shadow: var(--v3-text-shadow);
+  background:
+    linear-gradient(180deg, rgba(255, 220, 160, 0.1), rgba(0, 0, 0, 0.2)),
+    var(--v3-tex-grain) 0 0 / 300px 300px,
+    var(--v3-wood-600);
+  box-shadow: inset 1px 1px 0 rgba(255, 220, 160, 0.25), inset -1px -2px 0 rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+.v3-set-tabs > button > .menu-icon {
+  flex: none;
+  padding: 3px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 34%, #fffaf0, #e6d6aa 58%, #b9a06a 100%);
+  box-shadow: 0 0 0 2px #8a6424, 0 0 0 3px #e2b75c;
+}
+.v3-set-tabs > button[aria-pressed='true'] {
+  color: #3a220e;
+  text-shadow: 0 1px 0 rgba(255, 243, 200, 0.7);
+  background: var(--v3-brass-plate);
+  box-shadow: var(--v3-bevel), 3px 3px 0 rgba(0, 0, 0, 0.35);
+  margin-right: -6px;
+  position: relative;
+  z-index: 1;
+}
+.v3-set-tabs > button:focus-visible {
+  outline: 3px solid var(--v3-focus-on-dark);
+  outline-offset: -3px;
+}
+
+/* ── The page: parchment with a burnt edge ── */
+.v3-set-panel {
+  position: relative;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 22px 18px;
+  border-radius: 4px;
+  background:
+    var(--v3-burn-edge),
+    var(--v3-tex-parch) 0 0 / var(--v3-tex-parch-size),
+    var(--v3-parch);
+  background-attachment: local, local, local;
+  box-shadow: inset 2px 2px 0 rgba(255, 250, 235, 0.6), inset -2px -2px 0 rgba(110, 74, 34, 0.35), 4px 6px 0 rgba(0, 0, 0, 0.35);
+  contain: layout paint;
+}
+.v3-set-panel > h3 {
+  margin: 0 0 6px;
+  font: 700 var(--v3-fs-xl) var(--v3-font-sc);
+  color: var(--v3-title-on-light);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.v3-set-panel > h3::after {
+  content: '';
+  flex: 1;
+  height: 2px;
+  background: linear-gradient(90deg, rgba(142, 43, 34, 0.55), rgba(142, 43, 34, 0));
+}
+.v3-set-sub {
+  margin: 14px 0 0;
+  font: 700 var(--v3-fs-lg) var(--v3-font-sc);
+  color: var(--v3-title-on-light);
+}
+.v3-set-lead {
+  margin: 0 0 8px;
+  font: italic 500 var(--v3-fs-sm) / 1.35 var(--v3-font-head);
+  color: var(--v3-text-soft-on-light);
+}
+
+/* ── One setting ── */
+.v3-set-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 6px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--v3-line-on-light);
+}
+.v3-set-row:last-child {
+  border-bottom: 0;
+}
+.v3-set-copy {
+  min-width: 0;
+}
+.v3-set-copy > b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 700 var(--v3-fs-md) / 1.2 var(--v3-font-head);
+  color: var(--v3-text-on-light);
+}
+.v3-set-copy > small {
+  display: block;
+  margin-top: 3px;
+  font: 400 var(--v3-fs-sm) / 1.32 var(--v3-font-text);
+  color: var(--v3-text-soft-on-light);
+}
+.v3-set-control {
+  justify-self: end;
+  min-width: 0;
+}
+.v3-set-example {
+  grid-column: 1 / -1;
+}
+.v3-set-row.soon .v3-set-control {
+  opacity: 0.55;
+}
+.v3-soon {
+  flex: none;
+  padding: 1px 7px 2px;
+  border-radius: 3px;
+  font: 700 11px var(--v3-font-sc);
+  letter-spacing: 0.06em;
+  color: #fff3dd;
+  background: var(--v3-bordo-grad);
+  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Choices: oak buttons in a brass strip; the pressed one is brass */
+.v3-choice {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  padding: 2px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #e2b75c, #8a6424);
+  box-shadow: 2px 3px 0 rgba(60, 36, 12, 0.35);
+}
+.v3-choice > button {
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 0;
+  font: 700 var(--v3-fs-sm) var(--v3-font-sc);
+  color: var(--v3-text-on-dark);
+  text-shadow: var(--v3-text-shadow);
+  white-space: nowrap;
+  background:
+    linear-gradient(180deg, rgba(255, 220, 160, 0.12), rgba(0, 0, 0, 0.18)),
+    var(--v3-tex-grain) 0 0 / 300px 300px,
+    var(--v3-wood-600);
+  box-shadow: inset 1px 1px 0 rgba(255, 220, 160, 0.2), inset -1px -1px 0 rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+}
+.v3-choice > button + button {
+  margin-left: 2px;
+}
+.v3-choice > button:first-child {
+  border-radius: 6px 0 0 6px;
+}
+.v3-choice > button:last-child {
+  border-radius: 0 6px 6px 0;
+}
+.v3-choice > button:only-child {
+  border-radius: 6px;
+}
+.v3-choice > button[aria-pressed='true'] {
+  color: #3a220e;
+  text-shadow: 0 1px 0 rgba(255, 243, 200, 0.7);
+  background: var(--v3-brass-plate);
+  box-shadow: var(--v3-bevel);
+}
+.v3-choice > button:disabled {
+  cursor: default;
+}
+.v3-choice > button.v3-danger,
+.v3-btn.v3-danger {
+  color: #fff1d4;
+  background: var(--v3-bordo-grad);
+}
+.v3-choice > button:focus-visible,
+.v3-toggle > input:focus-visible + span,
+.v3-volume > input:focus-visible {
+  outline: 3px solid var(--v3-focus-on-light);
+  outline-offset: 2px;
+}
+
+/* A brass switch: a sunk oak slot, a brass knob that moves (transform only) */
+.v3-toggle {
+  position: relative;
+  display: inline-block;
+  width: 58px;
+  height: 32px;
+  cursor: pointer;
+}
+.v3-toggle > input {
+  position: absolute;
+  inset: -6px;
+  width: calc(100% + 12px);
+  height: calc(100% + 12px);
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+  z-index: 1;
+}
+.v3-toggle > span {
+  position: absolute;
+  inset: 0;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #24160c, #4a2d19);
+  box-shadow: 0 0 0 2px #8a6424, 0 0 0 3px #e2b75c, inset 2px 3px 5px rgba(0, 0, 0, 0.6);
+}
+.v3-toggle > span::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, #fff3c8 0, #c9c2b0 30%, #8a8478 70%, #4a463e 100%);
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.45);
+  transition: transform var(--v3-dur) var(--v3-ease);
+}
+.v3-toggle > input:checked + span {
+  background: linear-gradient(180deg, #2c5e35, #3a8a5c);
+}
+.v3-toggle > input:checked + span::after {
+  transform: translateX(26px);
+  background: var(--v3-brass-ring);
+}
+.v3-toggle > input:disabled {
+  cursor: default;
+}
+
+/* A volume: a rope-coloured track filled with brass up to the value */
+.v3-volume {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.v3-volume > input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 190px;
+  height: 30px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.v3-volume > input::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #c9a048 0 var(--v), #5c3a12 var(--v) 100%);
+  box-shadow: inset 1px 2px 3px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 250, 235, 0.6);
+}
+.v3-volume > input::-moz-range-track {
+  height: 8px;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #c9a048 0 var(--v), #5c3a12 var(--v) 100%);
+}
+.v3-volume > input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -8px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--v3-brass-ring);
+  box-shadow: 0 0 0 2px #5c3a12, 2px 3px 0 rgba(0, 0, 0, 0.4);
+}
+.v3-volume > input::-moz-range-thumb {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 0;
+  background: var(--v3-brass-ring);
+}
+.v3-volume > input:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.v3-volume > output {
+  min-width: 30px;
+  text-align: right;
+  font: 700 var(--v3-fs-md) var(--v3-font-num);
+  color: var(--v3-text-on-light);
+}
+
+.v3-input {
+  width: 220px;
+  max-width: 100%;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  font: 400 var(--v3-fs-md) var(--v3-font-text);
+  color: var(--v3-text-on-light);
+  background: rgba(255, 250, 235, 0.7);
+  box-shadow: inset 1px 2px 3px rgba(60, 36, 12, 0.35), 0 0 0 1px var(--v3-line-on-light);
+}
+.v3-set-control .row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+.v3-set-control .row > span {
+  display: none;
+}
+.v3-set-control select {
+  min-height: 40px;
+  max-width: 260px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 6px;
+  font: 400 var(--v3-fs-sm) var(--v3-font-text);
+  color: var(--v3-text-on-light);
+  background: rgba(255, 250, 235, 0.75);
+  box-shadow: inset 1px 2px 3px rgba(60, 36, 12, 0.35), 0 0 0 1px var(--v3-line-on-light);
+}
+
+/* Live examples */
+.v3-ex-speed {
+  position: relative;
+  display: block;
+  height: 16px;
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(110, 74, 34, 0.08), rgba(110, 74, 34, 0.18));
+  overflow: hidden;
+}
+.v3-ex-speed > i {
+  position: absolute;
+  left: 4px;
+  top: 3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #8a8478, #2a2622 70%);
+  animation: v3-ball 1.2s linear infinite;
+}
+.v3-ex-speed.s-slow > i {
+  animation-duration: 2.4s;
+}
+.v3-ex-speed.s-fast > i {
+  animation-duration: 0.7s;
+}
+.v3-ex-speed.s-instant > i {
+  animation: none;
+  left: auto;
+  right: 4px;
+}
+@keyframes v3-ball {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(100cqw - 18px));
+  }
+}
+.v3-ex-speed {
+  container-type: inline-size;
+}
+:root[data-v3-motion='less'] .v3-ex-speed > i {
+  animation: none;
+}
+.v3-ex-text {
+  display: block;
+  padding: 6px 10px;
+  border-radius: 4px;
+  font: 400 var(--v3-fs-md) var(--v3-font-text);
+  background: rgba(255, 250, 235, 0.5);
+  box-shadow: 0 0 0 1px var(--v3-line-on-light);
+}
+.v3-ex-text.t-lg {
+  font-size: 18.4px;
+}
+.v3-ex-text.t-xl {
+  font-size: 20.8px;
+}
+.v3-ex-contrast {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font: 400 var(--v3-fs-sm) var(--v3-font-num);
+  color: #cdb88f;
+  background: var(--v3-night-800);
+}
+.v3-ex-contrast.c-high {
+  color: #fff8e6;
+  box-shadow: 0 0 0 1px #f0d27a;
+}
+.v3-ex-contrast > b {
+  font-family: var(--v3-font-sc);
+}
+
+.v3-about dl {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr);
+  gap: 8px 14px;
+  margin: 8px 0 0;
+}
+.v3-about dt {
+  font: 700 var(--v3-fs-sm) var(--v3-font-sc);
+  color: var(--v3-title-on-light);
+}
+.v3-about dd {
+  margin: 0;
+  font: 400 var(--v3-fs-sm) / 1.35 var(--v3-font-text);
+}
+.v3-set-row.fx-errors ol {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 12px;
+}
+
+/* The game buttons below the page (on the table) */
+.sheet.sheet.sheet.v3-settings[data-testid='settings'] > .sheet-foot {
+  flex: none;
+  padding: 10px 16px 14px;
+  border: 0;
+  background: none;
+}
+.v3-set-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.v3-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 6px;
+  font: 700 var(--v3-fs-sm) var(--v3-font-sc);
+  color: #3a220e;
+  text-shadow: 0 1px 0 rgba(255, 243, 200, 0.7);
+  background: var(--v3-brass-plate);
+  box-shadow: var(--v3-bevel), 2px 3px 0 rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+
+/* ═════ Phone: the whole screen; the sections are a row of tabs that scrolls with a faded edge ═════ */
+@media (max-width: 700px) {
+  .sheet-backdrop:has(> .v3-settings) {
+    padding: 0;
+    align-items: stretch;
+    justify-content: stretch;
+  }
+  .sheet.sheet.sheet.v3-settings[data-testid='settings'] {
+    margin: 0;
+    position: fixed;
+    inset: 0;
+  }
+  /* the old phone menu keeps 44px below the sheet for its tab bar (menus/layout.css); the new one has none */
+  body[data-menu-layout] .sheet.sheet.sheet.v3-settings.v3-settings[data-testid='settings'] {
+    height: 100dvh;
+    max-height: 100dvh;
+    width: 100vw;
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: 100dvh;
+    border-radius: 0;
+  }
+  .sheet.sheet.sheet.v3-settings[data-testid='settings'] > .sheet-head {
+    height: 58px;
+    padding: 0 10px 0 12px;
+  }
+  .v3-set-title {
+    font-size: 22px;
+  }
+  .sheet.sheet.sheet.v3-settings[data-testid='settings'] > .sheet-body {
+    padding: 0 8px 8px;
+  }
+  .v3-set-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .v3-set-tabs {
+    flex-direction: row;
+    overflow-x: auto;
+    padding: 6px 2px 0;
+    gap: 4px;
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
+    mask-image: linear-gradient(90deg, #000 88%, transparent);
+  }
+  .v3-set-tabs > button {
+    flex: none;
+    flex-direction: column;
+    gap: 3px;
+    min-height: 62px;
+    min-width: 72px;
+    padding: 6px 8px 5px;
+    border-radius: 8px 8px 0 0;
+    font-size: 12.5px;
+    text-align: center;
+    justify-content: center;
+  }
+  .v3-set-tabs > button > .menu-icon {
+    width: 24px;
+    height: 24px;
+  }
+  .v3-set-tabs > button[aria-pressed='true'] {
+    margin: 0 0 -6px;
+  }
+  .v3-set-panel {
+    padding: 12px 14px 16px;
+  }
+  .v3-set-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .v3-set-row:has(.v3-toggle) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .v3-set-control {
+    justify-self: start;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  .v3-set-row:has(.v3-toggle) .v3-set-control {
+    justify-self: end;
+  }
+  .v3-set-row:has(.v3-choice) .v3-set-control {
+    justify-self: stretch;
+  }
+  .v3-choice {
+    display: flex;
+  }
+  .v3-choice > button {
+    flex: 1 1 auto;
+    padding: 6px 6px;
+    font-size: 13px;
+  }
+  .v3-volume > input {
+    width: min(230px, 62vw);
+  }
+  .sheet.sheet.sheet.v3-settings[data-testid='settings'] > .sheet-foot {
+    padding: 8px 10px 10px;
+  }
+  .v3-set-foot {
+    justify-content: center;
+  }
+}
+
+/* the old sheet paints inputs dark and the version light (styles.css, ui-polish.css): on parchment it is ink */
+.v3-settings .v3-input.v3-input {
+  color: var(--v3-text-on-light);
+  background: rgba(255, 250, 235, 0.75);
+  border: 0;
+}
+.v3-settings .v3-input.v3-input::placeholder {
+  color: var(--v3-text-soft-on-light);
+}
+.sheet.sheet.sheet.v3-settings .v3-about dd[data-testid='app-version'] {
+  min-width: 0;
+  text-align: left;
+  white-space: normal;
+  justify-content: flex-start;
+  font: 400 var(--v3-fs-sm) var(--v3-font-num);
+  color: var(--v3-text-on-light);
+  opacity: 1;
+}
+/* the page reaches the bottom of the cabinet even when a section is short */
+.sheet.sheet.sheet.v3-settings[data-testid='settings'] > .sheet-body {
+  display: flex;
+  flex-direction: column;
+}
+.v3-set-layout {
+  flex: 1;
+  min-height: 0;
+}

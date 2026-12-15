@@ -7,7 +7,8 @@ import { clearFxErrors, loadFxErrors, loadSettings, storeSettings, type TableVie
 import { clearTrace, loadTrace } from '../game/fx/trace';
 import { Sheet } from '../game/Overlays';
 import { SPEEDS } from '../game/text';
-import { lookFromUrl } from '../look/look';
+import { lookFromUrl, useLookV3 } from '../look/look';
+import { SettingsV3 } from './SettingsV3';
 
 /** «Версия: 1a2b3c4 · сборка 17.10, 23:40» — at once visible whether the site or the server is updated. */
 function appVersion(): string {
@@ -31,28 +32,7 @@ function Switch3<T extends string>({ label, id, value, onChange, options }: { la
   );
 }
 
-export function SettingsSheet({
-  speed,
-  setSpeed,
-  effects,
-  setEffects,
-  sound,
-  setSound,
-  fastEnd,
-  setFastEnd,
-  openHands,
-  setOpenHands,
-  hints,
-  setHints,
-  canConcede = null,
-  onConcede,
-  newLabel = 'Новая партия',
-  onNew,
-  onDownloadLog,
-  onDownloadGame = null,
-  onView,
-  onClose,
-}: {
+export interface SettingsSheetProps {
   /** null — not shown (a network game: the server moves the bots). */
   speed: Speed | null;
   setSpeed: (s: Speed) => void;
@@ -79,7 +59,35 @@ export function SettingsSheet({
   /** The table shows the new «Вид стола» at once (the choice is kept with the settings here). */
   onView?: (v: TableView) => void;
   onClose: () => void;
-}) {
+}
+
+/** ⚙ «Настройки»: the new sheet in the new look (SettingsV3.tsx), the current one otherwise. */
+export function SettingsSheet(props: SettingsSheetProps) {
+  return useLookV3() ? <SettingsV3 {...props} /> : <SettingsClassic {...props} />;
+}
+
+function SettingsClassic({
+  speed,
+  setSpeed,
+  effects,
+  setEffects,
+  sound,
+  setSound,
+  fastEnd,
+  setFastEnd,
+  openHands,
+  setOpenHands,
+  hints,
+  setHints,
+  canConcede = null,
+  onConcede,
+  newLabel = 'Новая партия',
+  onNew,
+  onDownloadLog,
+  onDownloadGame = null,
+  onView,
+  onClose,
+}: SettingsSheetProps) {
   useEffect(()=>holdMenuMotion(),[]);
   const [view, setViewState] = useState(() => loadSettings().view);
   const setView = (v: TableView) => {

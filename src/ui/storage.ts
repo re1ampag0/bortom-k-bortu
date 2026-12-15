@@ -32,9 +32,25 @@ export interface Settings {
   contrast: 'normal' | 'high';
   /** ⚙ «Меньше движения»: menus and windows without movement (the system setting does the same). */
   lessMotion: boolean;
+  /** ⚙ «Звук» (wave 2): volumes 0–100 of the effects, the background (sea, wind) and the music; read by src/ui/sound/. */
+  volume: Volume;
+  /** ⚙ «Звук выключен»: every sound of the site is off, the volumes are kept. */
+  muted: boolean;
+  /** ⚙ «Шаги хода» over the sea on the own turn (with the hints on); read by the table. */
+  turnSteps: boolean;
+  /** ⚙ «Не забыли?» before «Ход окончен» (with the hints on); read by the table. */
+  forgotCheck: boolean;
+  /** ⚙ «Правила партии → Морская карта (проба)»: the map new local games start with; null — the main game. */
+  trialSeaMap: string | null;
 }
 
 export type TextSize = 'md' | 'lg' | 'xl';
+export interface Volume {
+  effects: number;
+  ambient: number;
+  music: number;
+}
+export const DEFAULT_VOLUME: Volume = { effects: 80, ambient: 50, music: 40 };
 
 /** «Залп на планшете»: the Guns track as icons (default) or as the gun ports of a ship's side. */
 export type GunsView = 'icons' | 'ports';
@@ -54,7 +70,7 @@ export interface TableView {
 
 export const DEFAULT_VIEW: TableView = { guns: 'icons', hand: 'deck', frame: 'bulwark', damage: 'show', play: 'sheet' };
 
-export const DEFAULT_SETTINGS: Settings = { speed: 'normal', effects: 'rich', hints: null, sound: false, fastEnd: false, tapSkip: false, view: DEFAULT_VIEW, lookV3: false, textSize: 'md', contrast: 'normal', lessMotion: false };
+export const DEFAULT_SETTINGS: Settings = { speed: 'normal', effects: 'rich', hints: null, sound: false, fastEnd: false, tapSkip: false, view: DEFAULT_VIEW, lookV3: false, textSize: 'md', contrast: 'normal', lessMotion: false, volume: DEFAULT_VOLUME, muted: false, turnSteps: true, forgotCheck: true, trialSeaMap: null };
 
 function read(key: string): string | null {
   try {
@@ -140,11 +156,24 @@ function readView(v: unknown): TableView {
   };
 }
 
+/** Stored volumes: each a whole number 0–100, anything else — the default. */
+function readVolume(v: unknown): Volume {
+  const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
+  const level = (x: unknown, d: number) => (typeof x === 'number' && Number.isFinite(x) ? Math.max(0, Math.min(100, Math.round(x))) : d);
+  return { effects: level(o.effects, DEFAULT_VOLUME.effects), ambient: level(o.ambient, DEFAULT_VOLUME.ambient), music: level(o.music, DEFAULT_VOLUME.music) };
+}
+
+/** ⚙ «Сбросить настройки»: every setting back to its default (the saved game, the name and the presets stay). */
+export function resetSettings(): Settings {
+  storeSettings(DEFAULT_SETTINGS);
+  return DEFAULT_SETTINGS;
+}
+
 export function loadSettings(): Settings {
   try {
     const { seaFrame: _old, ...stored } = JSON.parse(read(SETTINGS) ?? '{}') as Partial<Settings> & { seaFrame?: unknown };
     void _old;
-    return { ...DEFAULT_SETTINGS, ...stored, view: readView(stored.view) };
+    return { ...DEFAULT_SETTINGS, ...stored, view: readView(stored.view), volume: readVolume(stored.volume) };
   } catch {
     return DEFAULT_SETTINGS;
   }
