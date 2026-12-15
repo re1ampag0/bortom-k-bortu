@@ -213,9 +213,11 @@ function chartTokens(C, delay) {
 const zoneLabel = (m, z) => (m.cells[z] && (m.cells[z].label || { reef: 'риф', shoal: 'мель', fog: 'туман', current: 'течение', fort: 'форт' }[m.cells[z].type])) || 'море';
 
 /** Ход фишки по пути: шаг за шагом через центры зон, след за кормой, лёгкий крен по курсу. Возвращает конец. */
+let smTop = 1; // the ship that moves stands over the others in its zone of arrival
 function sailToken(C, ship, path, t0, perStep, reason) {
   const tk = C.tokens[ship];
   if (!tk) return t0;
+  tk.el.style.zIndex = String(++smTop);
   const pts = path.map((z) => C.pt(z));
   pts[0] = tk.p;
   // в зоне прихода уже есть корабли: все встают по местам зоны, стоящие — сдвигаются заранее

@@ -247,9 +247,11 @@ const ZONE_WORD: Record<string, string> = { reef: 'риф', shoal: 'мель', f
 const zoneLabel = (m: ChartMap, z: number) => (m.cells[z] && (m.cells[z].label || ZONE_WORD[m.cells[z].type])) || 'море';
 
 /** A token sails its path: step by step through the zones' centres, a wake astern, a slight lean. Returns the end. */
+let smTop = 1; // the ship that moves stands over the others in its zone of arrival
 function sailToken(ctx: FxCtx, C: Chart, ship: string, path: number[], t0: number, perStep: number, reason: string) {
   const tk = C.tokens[ship];
   if (!tk) return t0;
+  tk.el.style.zIndex = String(++smTop);
   const pts = path.map((z) => C.pt(z));
   pts[0] = tk.p;
   // ships already in the zone of arrival: all take the zone's places, those standing move aside first
