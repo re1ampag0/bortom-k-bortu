@@ -334,7 +334,7 @@
       knock(K, t + 0.004, [240, 265][v], 0.6, K.out);
       const start = 0.12, len = 0.5;
       const s = K.clicks(0.75, 260, () => start + Math.pow(K.rnd(), 1.3) * len, {
-        amp: (tt) => 0.4 * Math.max(0, 1 - (tt - start) / len) * K.r(0.3, 1),
+        amp: (tt) => 0.4 * Math.min(1, (tt - start) / 0.03) * Math.max(0, 1 - (tt - start) / len) * K.r(0.3, 1),
         tau: () => K.r(5, 10),
       });
       K.chain(s, K.filt('bandpass', 4200, 0.7), K.filt('lowpass', 8000), K.gain(0.35), K.out);

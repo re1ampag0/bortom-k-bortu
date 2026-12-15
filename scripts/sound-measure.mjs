@@ -40,7 +40,20 @@ function rmsDb(chans, a, b) {
   for (const d of chans) for (let i = Math.max(0, a); i < Math.min(d.length, b); i++) { e += d[i] * d[i]; n++; }
   return n ? db(Math.sqrt(e / n)) : -240;
 }
-function loudRms(chans, win = 0.3) {
+/** K-weighting of ITU-R BS.1770 (the filter of LUFS: a shelf +4 dB above ~1.7 kHz and a cut below ~38 Hz), any sample rate. */
+function kWeight(chans) {
+  const bq = (x, b0, b1, b2, a1, a2) => { const y = new Float64Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < x.length; i++) { const v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; } return y; };
+  let K = Math.tan((Math.PI * 1681.974450955532) / SR), Q = 0.7071752369554193;
+  const Vh = Math.pow(10, 3.99984385397 / 20), Vb = Math.pow(Vh, 0.4996667741545416);
+  let a0 = 1 + K / Q + K * K;
+  const sh = [(Vh + (Vb * K) / Q + K * K) / a0, (2 * (K * K - Vh)) / a0, (Vh - (Vb * K) / Q + K * K) / a0, (2 * (K * K - 1)) / a0, (1 - K / Q + K * K) / a0];
+  K = Math.tan((Math.PI * 38.13547087602444) / SR); Q = 0.5003270373238773; a0 = 1 + K / Q + K * K;
+  const hp = [1, -2, 1, (2 * (K * K - 1)) / a0, (1 - K / Q + K * K) / a0];
+  return chans.map((d) => bq(bq(d, ...sh), ...hp));
+}
+/** The loudest 300 ms (the whole file if shorter), K-weighted RMS. */
+function loudRms(raw, win = 0.3) {
+  const chans = kWeight(raw);
   const n = chans[0].length, w = Math.min(n, Math.round(win * SR)), hop = Math.round(0.01 * SR);
   let best = -240;
   for (let s = 0; s + w <= n; s += hop) best = Math.max(best, rmsDb(chans, s, s + w));
@@ -205,16 +218,22 @@ const groups = {};
 for (const r of rows) (groups[r.group] ??= []).push(r.loud);
 const groupMean = Object.fromEntries(Object.entries(groups).map(([g, a]) => [g, +(a.reduce((x, y) => x + y, 0) / a.length).toFixed(1)]));
 const uiBelowBattle = +(groupMean.battle - groupMean.ui).toFixed(1);
+// within a group of effects, no file louder or quieter than the group by more than 3 dB (critic's sign 6)
+for (const r of rows) {
+  if (!['ui', 'battle', 'legend', 'sea'].includes(r.group)) continue;
+  r.offGroup = +(r.loud - groupMean[r.group]).toFixed(2);
+  if (Math.abs(r.offGroup) > 3) { r.fails.push(`громкость ${r.offGroup > 0 ? '+' : ''}${r.offGroup} дБ от группы`); r.ok = false; }
+}
 const summary = { files: rows.length, failed: rows.filter((r) => !r.ok).length, totalKB: +(total / 1024).toFixed(1), groupMean, uiBelowBattle, uiBelowBattleOk: uiBelowBattle >= 6 && uiBelowBattle <= 10, totalOk: total <= 4 * 1024 * 1024 };
 writeFileSync(join(rep, 'measure.json'), JSON.stringify({ summary, rows }, null, 1));
 
-const head = '| файл | группа | с | КБ | кан. | кбит/с | пик dBFS | true peak | клип | тишина в начале, мс | 1-й отсчёт dB | скачок 5 мс / тело 5–20 мс | хвост 10 мс dB | громкость 300 мс dB | LUFS | доля выше 6 кГц, dB (фильтр 24 дБ/окт) | выброс выше 12 кГц, dB от пика | шов (шаг / p99.9 шагов; ΔRMS на шве / p75 внутри для окон 20, 100, 500 мс; Chromium отсчёты, шаг) | итог |';
+const head = '| файл | группа | с | КБ | кан. | кбит/с | пик dBFS | true peak | клип | тишина в начале, мс | 1-й отсчёт dB | скачок 5 мс / тело 5–20 мс | хвост 10 мс dB | громкость 300 мс, dB (K-взвешенная, как в LUFS; у файла короче 300 мс — весь файл) | LUFS | доля выше 6 кГц, dB (фильтр 24 дБ/окт) | выброс выше 12 кГц, dB от пика | шов (шаг / p99.9 шагов; ΔRMS на шве / p75 внутри для окон 20, 100, 500 мс; Chromium отсчёты, шаг) | итог |';
 const sep = '|' + '---|'.repeat(18);
 const lines = rows.map((r) => `| ${r.file} | ${r.group} | ${r.sec} | ${r.kb} | ${r.channels} | ${r.kbps} | ${r.peak} | ${r.truePeak} | ${r.clip} | ${r.loop ? '—' : r.leadMs} | ${r.loop ? '—' : r.firstDb} | ${r.loop ? '—' : `${r.jump5} / ${r.body5}`} | ${r.loop ? '—' : r.tail10} | ${r.loud} | ${r.sec >= 3 ? r.lufs : `(${r.lufs})`} | ${r.high6k} | ${r.hf12} | ${r.loop ? `${r.seamStep} / ${r.seamP999}; ${r.seamWins.map((w) => `${w.jump}/${w.p75}`).join(', ')}; ${r.chromeSamples}=${r.builtSamples}, ${r.chromeSeamStep}` : '—'} | ${r.ok ? 'ок' : 'НЕТ: ' + r.fails.join(', ')} |`);
 const md = [
   `# Замеры звуков (${new Date().toISOString().slice(0, 16)}Z)`, '',
   `Файлов: ${summary.files}, не прошли: ${summary.failed}. Весь звук: ${summary.totalKB} КБ (≤ 4096: ${summary.totalOk ? 'да' : 'НЕТ'}).`,
-  `Средняя громкость (самые громкие 300 мс), dBFS: ${Object.entries(groupMean).map(([g, v]) => `${g} ${v}`).join(', ')}. Интерфейс тише боя на ${uiBelowBattle} дБ (нужно 6–10: ${summary.uiBelowBattleOk ? 'да' : 'НЕТ'}).`,
+  `Средняя громкость (самые громкие 300 мс, K-взвешенная), dB: ${Object.entries(groupMean).map(([g, v]) => `${g} ${v}`).join(', ')}. Интерфейс тише боя на ${uiBelowBattle} дБ (нужно 6–10: ${summary.uiBelowBattleOk ? 'да' : 'НЕТ'}).`,
   'LUFS в скобках — у файлов короче 3 с (там LUFS неточен, сравнение — по громкости 300 мс).',
   'Как мерится: тишина в начале — до первого отсчёта громче 1 % пика; скачок в первые 5 мс — первый отсчёт громче −40 dB или шаг между отсчётами в первые 5 мс от первого слышимого отсчёта > 0,2 и в 1,5 раза больше, чем в следующие 5–20 мс (у чистого высокого тона шаг большой и без щелчка); хвост — последние 10 мс и последний отсчёт тише −50 dB; шов петли — шаг конец→начало не больше 99,9-го перцентиля шагов внутри файла и скачок RMS соседних окон 20, 100 и 500 мс на шве не больше 75-го перцентиля таких же скачков внутри файла (море неровное само по себе: средний скачок 20-мс окон внутри — 1,6 дБ); у музыки шов — тактовая черта, его скачок сравнивается с наибольшим скачком на остальных тактовых чертах петли; выброс выше 12 кГц — самые громкие 10 мс после фильтра 24 дБ/окт, не громче −30 dB от пика файла, отдельно в декодере Chromium.', '',
   head, sep, ...lines, '',

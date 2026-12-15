@@ -42,7 +42,20 @@ function writeWav(path, chans) {
 function peakOf(chans) { let p = 0; for (const d of chans) for (let i = 0; i < d.length; i++) p = Math.max(p, Math.abs(d[i])); return p; }
 
 /** The loudest RMS over windows of `win` s (hop 10 ms), all channels together. */
-function loudRms(chans, win = 0.3) {
+/** K-weighting of ITU-R BS.1770 (the filter of LUFS: a shelf +4 dB above ~1.7 kHz and a cut below ~38 Hz), any sample rate. */
+function kWeight(chans) {
+  const bq = (x, b0, b1, b2, a1, a2) => { const y = new Float64Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < x.length; i++) { const v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; } return y; };
+  let K = Math.tan((Math.PI * 1681.974450955532) / SR), Q = 0.7071752369554193;
+  const Vh = Math.pow(10, 3.99984385397 / 20), Vb = Math.pow(Vh, 0.4996667741545416);
+  let a0 = 1 + K / Q + K * K;
+  const sh = [(Vh + (Vb * K) / Q + K * K) / a0, (2 * (K * K - Vh)) / a0, (Vh - (Vb * K) / Q + K * K) / a0, (2 * (K * K - 1)) / a0, (1 - K / Q + K * K) / a0];
+  K = Math.tan((Math.PI * 38.13547087602444) / SR); Q = 0.5003270373238773; a0 = 1 + K / Q + K * K;
+  const hp = [1, -2, 1, (2 * (K * K - 1)) / a0, (1 - K / Q + K * K) / a0];
+  return chans.map((d) => bq(bq(d, ...sh), ...hp));
+}
+/** The loudest 300 ms (the whole file if shorter), K-weighted RMS. */
+function loudRms(raw, win = 0.3) {
+  const chans = kWeight(raw);
   const n = chans[0].length, w = Math.min(n, Math.round(win * SR)), hop = Math.round(0.01 * SR);
   let best = 0;
   for (let s = 0; s + w <= n; s += hop) {
@@ -73,7 +86,16 @@ function limit(chans, ceilDb) {
 }
 
 /** One-shot: start at the first sound (≤ 1 ms before it), 5 ms fade-in, tail cut at −60 dB of the peak and faded. */
-function finishShot(chans, dur) {
+/** A 4th-order Butterworth high-pass at 30 Hz: no rumble under the sound (it eats the headroom and is not heard on a phone). */
+function highPass30(chans) {
+  const w = (2 * Math.PI * 30) / SR, c = Math.cos(w);
+  const run = (x, q) => { const a = Math.sin(w) / (2 * q), a0 = 1 + a, b0 = (1 + c) / 2 / a0, b1 = -(1 + c) / a0, a1 = (-2 * c) / a0, a2 = (1 - a) / a0;
+    const y = new Float32Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < x.length; i++) { const v = b0 * x[i] + b1 * x1 + b0 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; } return y; };
+  return chans.map((d) => run(run(d, 0.5412), 1.3066));
+}
+function finishShot(raw, dur) {
+  const chans = highPass30(raw);
   const n0 = chans[0].length, pk = peakOf(chans);
   let first = 0;
   while (first < n0 && chans.every((d) => Math.abs(d[first]) < pk * 1e-3)) first++;
