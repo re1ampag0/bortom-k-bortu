@@ -216,6 +216,24 @@ describe('sea map: «Клетки» (hex grid, window «Поле и мир 2»)'
     expect(near).toBe(2);
   });
 
+  it('wreckage: a ship that comes by its own move takes it; a current does not', () => {
+    let s = game('hex-windward', 'hK');
+    const wreck = at(s, 2, 0);
+    expect(s.seaCells!.loot).toContain(wreck);
+    s.ships.Ж.pos = at(s, 1, 0); // the current (1,0) carries east onto the wreck
+    s.ships.М.pos = at(s, 1, 4);
+    s = act(s, { type: 'endTurn', side: 'ПИРАТЫ' } as Action);
+    expect(s.ships.Ж.pos).toBe(wreck);
+    expect(s.seaCells!.loot).toContain(wreck);
+    s.active = 'ПИРАТЫ';
+    s.turn = { ...s.turn, volleys: { Ж: 0, М: 0, И: 0, Г: 0 }, firstTarget: null, seaMoved: [] };
+    s.ships.Ж.pos = at(s, 1, 1);
+    const powder = s.teams.ПИРАТЫ.powder;
+    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'Ж', to: wreck });
+    expect(s.seaCells!.loot).not.toContain(wreck);
+    expect(s.teams.ПИРАТЫ.powder).toBe(powder + 2);
+  });
+
   it('«Бухта»: a Volley «в упор» at a ship in a bay counts as «на дистанции» (−1)', () => {
     let s = game('hex-windward', 'hK');
     const bay = at(s, 0, 3);

@@ -230,7 +230,7 @@ function drift(ctx: Ctx, side: Side): boolean {
     const to = map.cells[ship.pos].to;
     if (ship.submerged || ship.blockaded || to === null || !canEnter(map, r, to, ship.tracks.sails)) continue;
     put(ctx, ship, to, map.cells[to].type === 'reef' ? 1 : 0, 'current');
-    takeLoot(ctx, ship);
+    // Wreckage goes to a ship that comes by its own move (rules, «Уточнения» 13): the current does not take it.
     moved = true;
   }
   return moved;
