@@ -14,6 +14,7 @@
 - **Влито (вечер 15.12), integration@e27c6a13:** `feat/look-v3-screens@a2dc09bd` (вынос SettingsSheet/RulesSheet в `src/ui/settings/`, `isLookV3()`, токены) и `art/library@51363e74` (svod--gotovo). Старый вид цел: e2e 11 спеков старого вида — 94 passed; тесты 86/898; sim 46,5; builds ✓; check-size 97 МБ.
 - **Пробное слияние 22:35 МСК** (integration@e27c6a13 + три ветки вида вместе, ничего не пушил): `feat/look-v3-screens@242fb93f` + `feat/look-v3-table@f0336f81` + `feat/look-v3-fx@8584391f` — **конфликтов нет**, typecheck вместе ✓; тесты 916/917 — один падает (ниже, «Вид: экраны»). Отдельно с integration чисто: `feat/sound@7046a0b3`, `feat/sea-map-2@d4d59c9d`, `feat/online-features-3@3e565685`, `review/2026-12@a6b385e3`.
 - Сигнал Фич `fichi--strong-bots` (online-features-3@3e56568) — промежуточный; беру по `fichi--gotovo`.
+- **CI #120 зелёный на 4990422d** (с «Видом: экраны» и библиотекой): build ✓, e2e Chromium + Safari ✓ (19:36–20:17 UTC), mergeable: clean.
 - Следующее пробное слияние ~02:30 МСК; вливаю по сигналам «готово».
 
 ## Нужно от других
