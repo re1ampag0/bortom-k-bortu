@@ -163,3 +163,76 @@
   .sm-ed-svg { order: -1; }
 }
 .seamap-body[hidden] { display: none; }
+
+/* ── The new look «Каюта капитана» (?look=v3): the chart lies on the captain's oak table. Wood under the page,
+   parchment cards with a drawn shadow to the lower right (light from the upper left), brass plates for the tabs,
+   the type of the print kit. Textures and gradients from src/ui/look/tokens.css; no blur. ── */
+[data-look='v3'] .seamap {
+  --sm-parch: var(--v3-parch, #efe2c6);
+  --sm-ink: var(--v3-text-on-light, #2a1c0c);
+  --sm-brass: var(--v3-brass-mid, #b8893a);
+  background:
+    radial-gradient(ellipse at 22% 12%, rgba(255, 226, 160, 0.16), transparent 55%),
+    linear-gradient(180deg, rgba(23, 13, 7, 0.25), rgba(23, 13, 7, 0.55)),
+    var(--v3-tex-wood) 0 0 / var(--v3-tex-wood-size, 512px 512px),
+    var(--v3-wood-700, #341f12);
+  color: var(--v3-parch-hi, #f8f0de);
+  font-family: var(--v3-font-text, 'Alegreya Sans', Alegreya, Georgia, serif);
+}
+[data-look='v3'] .seamap-head h1 {
+  font-family: var(--v3-font-sc, 'Alegreya SC', Alegreya, serif);
+  color: var(--v3-brass-light, #e2b75c);
+  text-shadow: 1px 2px 0 rgba(0, 0, 0, 0.55);
+  letter-spacing: 0.02em;
+}
+[data-look='v3'] .seamap-btn,
+[data-look='v3'] .seamap-tab {
+  font-family: var(--v3-font-sc, 'Alegreya SC', Alegreya, serif);
+  color: var(--v3-brass-deep, #3a220e);
+  background: var(--v3-brass-plate, linear-gradient(180deg, #f0cf7a, #c9a048 30%, #a57a2e 62%, #d9b25a 88%, #7a5418));
+  border: 1px solid var(--v3-brass-deep, #3a220e);
+  border-radius: 6px;
+  box-shadow: inset 1px 1px 0 rgba(255, 243, 200, 0.7), inset -1px -1px 0 rgba(58, 34, 14, 0.45), 2px 3px 0 rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55);
+}
+[data-look='v3'] .seamap-tab[aria-selected='true'],
+[data-look='v3'] .seamap-tab[aria-pressed='true'],
+[data-look='v3'] .seamap-btn[aria-pressed='true'] {
+  color: var(--v3-parch-hi, #f8f0de);
+  background: linear-gradient(180deg, #a83a26 0%, var(--v3-bordo, #8a2e1c) 45%, #5e1c10 100%);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+  box-shadow: inset 1px 1px 0 rgba(255, 200, 170, 0.35), inset 0 0 0 1px var(--v3-brass-light, #e2b75c), 2px 3px 0 rgba(0, 0, 0, 0.45);
+}
+[data-look='v3'] .seamap-btn.sm-main {
+  color: var(--v3-parch-hi, #f8f0de);
+  background: linear-gradient(180deg, #4a2d19, var(--v3-wood-800, #24160c));
+  border-color: var(--v3-brass-light, #e2b75c);
+  text-shadow: 0 1px 0 #000;
+}
+[data-look='v3'] .sm-card {
+  color: var(--sm-ink);
+  background:
+    radial-gradient(ellipse at 18% 10%, rgba(255, 250, 235, 0.55), transparent 60%),
+    radial-gradient(ellipse at 100% 100%, rgba(110, 74, 34, 0.22), transparent 55%),
+    var(--v3-tex-parch) 0 0 / var(--v3-tex-parch-size, 512px 512px),
+    var(--v3-parch, #efe2c6);
+  border: 1px solid var(--v3-parch-burn, #6e4a22);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 3px rgba(248, 240, 222, 0.6), inset 0 0 0 4px rgba(110, 74, 34, 0.45), 3px 4px 0 rgba(0, 0, 0, 0.4);
+}
+[data-look='v3'] .sm-card b { font-family: var(--v3-font-sc, 'Alegreya SC', Alegreya, serif); }
+[data-look='v3'] .seamap .sm-legend {
+  margin-top: 6px;
+  padding: 4px 10px;
+  color: var(--v3-text-on-light, #2a1c0c);
+  background: var(--v3-tex-parch) 0 0 / var(--v3-tex-parch-size, 512px 512px), var(--v3-parch, #efe2c6);
+  border: 1px solid var(--v3-parch-burn, #6e4a22);
+  border-radius: 3px;
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.4);
+  font-family: var(--v3-font-head, Alegreya, serif);
+  font-style: italic;
+}
+@media (max-width: 860px) {
+  /* A phone: the card of the tapped zone or ship comes first under the map. */
+  [data-look='v3'] .seamap-side .sm-why { order: -1; }
+}

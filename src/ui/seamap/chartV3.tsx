@@ -104,6 +104,8 @@ function tornEdge(w: number, h: number, m: number): string {
 
 /** Margin of the sheet around the map box (SVG units): neatline, chequered border, torn edge. */
 export const V3_MARGIN = 17;
+/** The strip under the map (new look): the wind rose, the title cartouche and the scale, off the playing area. */
+export const V3_STRIP = 46;
 
 /** Gradients and masks of the new look (one <defs> per chart). `id` keeps two charts on one page apart. */
 export function V3Defs({ id, w, h, loops }: { id: string; w: number; h: number; loops: { loop: P[] }[] }) {
@@ -154,6 +156,18 @@ export function V3Defs({ id, w, h, loops }: { id: string; w: number; h: number; 
           <path d={land} fill="#000" stroke="#000" strokeWidth={2 * d - 1.1} strokeLinejoin="round" />
         </mask>
       ))}
+      {/* The kinds of zone told apart by drawing, not only by tint (a phone): stipple, breakers, haze. */}
+      <pattern id={`${id}-p-shoal`} patternUnits="userSpaceOnUse" width="6" height="6">
+        <circle cx="1.5" cy="1.5" r="0.8" className="v3p-dot" />
+        <circle cx="4.5" cy="4.4" r="0.6" className="v3p-dot" />
+      </pattern>
+      <pattern id={`${id}-p-reef`} patternUnits="userSpaceOnUse" width="11" height="10">
+        <path d="M2.5 2.2l2.4 2.4M4.9 2.2l-2.4 2.4M7.8 7.2l2 2M9.8 7.2l-2 2" className="v3p-cross" />
+        <path d="M0.5 8.2q1.3 -1 2.6 0t2.6 0" className="v3p-break" />
+      </pattern>
+      <pattern id={`${id}-p-fog`} patternUnits="userSpaceOnUse" width="16" height="5">
+        <path d="M0 3q4 -2.6 8 0t8 0" className="v3p-haze" />
+      </pattern>
       <clipPath id={`${id}-box`}>
         <rect x={0} y={0} width={w} height={h} />
       </clipPath>
@@ -165,7 +179,9 @@ export function V3Defs({ id, w, h, loops }: { id: string; w: number; h: number; 
 }
 
 /** The parchment sheet: torn edge, texture, stains, folds, vignette, the chequered neatline. */
-export function V3Sheet({ id, w, h }: { id: string; w: number; h: number }) {
+export function V3Sheet({ id, w, h: hMap }: { id: string; w: number; h: number }) {
+  // The sheet holds the map and the strip under it; the inner neatline frames the map, a second one the strip.
+  const h = hMap + V3_STRIP;
   const edge = tornEdge(w, h, V3_MARGIN - 2);
   const n = Math.round(w / 24);
   const m = Math.round(h / 24);
@@ -198,7 +214,8 @@ export function V3Sheet({ id, w, h }: { id: string; w: number; h: number }) {
       <rect x={-b} y={-b} width={w + 2 * b} height={h + 2 * b} className="v3c-neat" />
       <rect x={-b + 3} y={-b + 3} width={w + 2 * b - 6} height={h + 2 * b - 6} className="v3c-neat" />
       <g className="v3c-checks">{checks}</g>
-      <rect x={-1.5} y={-1.5} width={w + 3} height={h + 3} className="v3c-neat-in" />
+      <rect x={-1.5} y={-1.5} width={w + 3} height={hMap + 3} className="v3c-neat-in" />
+      <rect x={-1.5} y={hMap + 5} width={w + 3} height={V3_STRIP - 6.5} className="v3c-neat" />
     </g>
   );
 }
@@ -214,6 +231,56 @@ export function V3Rhumbs({ id, w, h, at }: { id: string; w: number; h: number; a
       })}
     </g>
   );
+}
+
+/**
+ * The strip under the map: the wind rose at the left (its rhumbs run over the sea), the title in a cartouche with
+ * scrolls in the middle, a scale of leagues at the right — as the margin of the print chart.
+ */
+export function V3Strip({ w, h, name }: { w: number; h: number; name: string }) {
+  const y = h + V3_STRIP / 2 + 2.5;
+  const tw = Math.min(w * 0.46, Math.max(90, name.length * 7.4 + 34));
+  const cx = w / 2;
+  const sl = Math.min(110, w * 0.22);
+  const sx = w - sl - 14;
+  const bars = Array.from({ length: 5 }, (_, i) => (
+    <rect key={i} x={r1(sx + (sl / 5) * i)} y={r1(y + 1)} width={r1(sl / 5)} height={3.2} className={i % 2 ? 'v3c-scale-lit' : 'v3c-scale-dark'} />
+  ));
+  return (
+    <g className="v3c-strip" pointerEvents="none" data-art-overlap-ok="strip">
+      <V3Rose at={roseInStrip(h)} r={V3_STRIP / 2 - 5} />
+      {/* The cartouche: a framed plate with scrolled ends and a shadow to the lower right. */}
+      <path d={`M${r1(cx - tw / 2 + 2)} ${r1(y - 11)}h${r1(tw)}v22h${r1(-tw)}z`} className="v3c-cart-shadow" />
+      <path
+        d={`M${r1(cx - tw / 2)} ${r1(y - 13)}h${r1(tw)}q-5 6.5 0 13q-5 6.5 0 13h${r1(-tw)}q5 -6.5 0 -13q5 -6.5 0 -13z`}
+        className="v3c-cart"
+      />
+      <path d={`M${r1(cx - tw / 2 + 7)} ${r1(y - 9.5)}h${r1(tw - 14)}M${r1(cx - tw / 2 + 7)} ${r1(y + 9.5)}h${r1(tw - 14)}`} className="v3c-cart-rule" />
+      <path
+        d={`M${r1(cx - tw / 2 - 2)} ${r1(y)}c-6 -5 -12 3 -6 6c3 1.5 5 -2 3 -3M${r1(cx + tw / 2 + 2)} ${r1(y)}c6 -5 12 3 6 6c-3 1.5 -5 -2 -3 -3`}
+        className="v3c-cart-scroll"
+      />
+      <text x={cx} y={r1(y + 4.2)} className="v3c-cart-title">
+        {name}
+      </text>
+      {/* The scale: five bars of a league, ink and paper in turn, ticks and figures above. */}
+      <g className="v3c-scale">
+        {bars}
+        <rect x={sx} y={r1(y + 1)} width={sl} height={3.2} className="v3c-scale-frame" />
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <path key={i} d={`M${r1(sx + (sl / 5) * i)} ${r1(y + 1)}v-2.4`} className="v3c-scale-tick" />
+        ))}
+        <text x={r1(sx + sl / 2)} y={r1(y - 4)} className="v3c-scale-text">
+          Морских лиг
+        </text>
+      </g>
+    </g>
+  );
+}
+
+/** Where the rose stands in the strip (the rhumbs start there). */
+export function roseInStrip(h: number): P {
+  return [V3_STRIP / 2 + 6, h + V3_STRIP / 2 + 2.5];
 }
 
 /** The wind rose: 32 points (the cardinal ones in ink and light, the half ones with a red edge), a ring of degrees, a lily north. */
@@ -272,8 +339,33 @@ export function V3Land({ id, loops }: { id: string; loops: { loop: P[]; hexes: P
       hills.push(<Range key={`${li}-${i}`} x={x + dx} y={y + dy + 3} s={s} k={hash(x, y, 10)} />);
     });
   });
+  // Stipple along the coast on the sea side (the sand and rocks of the shore, as the print chart), denser at the coast.
+  const dots: JSX.Element[] = [];
+  loops.forEach((l, li) => {
+    const pts = l.loop;
+    let area = 0;
+    for (let i = 0; i < pts.length; i++) {
+      const [ax, ay] = pts[i];
+      const [bx, by] = pts[(i + 1) % pts.length];
+      area += ax * by - bx * ay;
+    }
+    const out = area > 0 ? 1 : -1;
+    for (let i = 0; i < pts.length; i++) {
+      const [ax, ay] = pts[i];
+      const [bx, by] = pts[(i + 1) % pts.length];
+      const len = Math.hypot(bx - ax, by - ay) || 1;
+      const nx = (out * (by - ay)) / len;
+      const ny = (-out * (bx - ax)) / len;
+      for (let k = 0; k < Math.max(1, Math.round(len / 2.6)); k++) {
+        const t = (k + hash(i, k, 31 + li)) / Math.max(1, Math.round(len / 2.6));
+        const d = 2.4 + hash(i, k, 32 + li) ** 2 * 4.2;
+        dots.push(<circle key={`${li}-${i}-${k}`} cx={r1(ax + (bx - ax) * t + nx * d)} cy={r1(ay + (by - ay) * t + ny * d)} r={r1(0.62 - d * 0.05)} />);
+      }
+    }
+  });
   return (
     <g className="v3c-land" pointerEvents="none" data-art-overlap-ok="land">
+      <g className="v3c-coast-dots">{dots}</g>
       {[0, 1, 2, 3].map((i) => (
         <path key={i} d={land} className={`v3c-wline v3c-wline-${i}`} mask={`url(#${id}-ring${i})`} />
       ))}
@@ -384,8 +476,17 @@ export function V3Soundings({ map, labels, rose }: { map: SeaMap; labels: (P | n
     const kind = map.cells[z].type;
     if (kind === 'current' || kind === 'fog' || kind === 'fort' || kind === 'island') return;
     hs.forEach(([x, y]) => {
-      if (hash(x, y, 11) > 0.5) return;
       const [cx, cy] = hexCentre(x, y);
+      if (hash(x, y, 11) > 0.5) {
+        // No figure here: a few engraved ripples on the open water instead.
+        if (kind !== 'sea' || hash(x, y, 16) > 0.55) return;
+        const rx = r1(cx + (hash(x, y, 17) - 0.5) * 12);
+        const ry = r1(cy + (hash(x, y, 18) - 0.5) * 10);
+        if (clear.some(([a, b]) => Math.hypot(a - rx, b - ry) < 19)) return;
+        if (boxes.some((b) => rx > b[0] - 6 && rx < b[2] + 6 && ry > b[1] && ry < b[3])) return;
+        out.push(<path key={`w${x},${y}`} d={`M${r1(rx - 5)} ${ry}q1.6 -1.4 3.3 0t3.3 0t3.3 0M${r1(rx - 2.6)} ${r1(ry + 2.4)}q1.4 -1.2 2.8 0t2.8 0`} className="v3c-ripple" />);
+        return;
+      }
       const px = r1(cx + (hash(x, y, 13) - 0.5) * 12);
       const py = r1(cy + (hash(x, y, 14) - 0.5) * 10);
       if (clear.some(([a, b]) => Math.hypot(a - px, b - py) < 17)) return;
@@ -518,7 +619,8 @@ export function labelPlaces(map: SeaMap): (P | null)[] {
   const hit = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
   const blocks: Box[] = [];
   const centres = map.cells.map((c, z) => (c.type === 'island' || !(map.hexes?.[z]?.length) ? null : zoneCentre(map, z)));
-  centres.forEach((c) => c && blocks.push([c[0] - 15, c[1] - 32, c[0] + 15, c[1] - 12]));
+  // Each zone keeps clear its icon (above the centre) and its ships (around the centre, with the hull seal).
+  centres.forEach((c) => c && blocks.push([c[0] - 15, c[1] - 32, c[0] + 15, c[1] - 12], [c[0] - 22, c[1] - 26, c[0] + 26, c[1] + 21]));
   for (const [x, y] of landHexes(map)) {
     const [cx, cy] = hexCentre(x, y);
     blocks.push([cx - 17, cy - 17, cx + 17, cy + 17]);

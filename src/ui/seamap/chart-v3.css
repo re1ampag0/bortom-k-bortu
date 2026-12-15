@@ -25,16 +25,17 @@
 
 /* The water: the zones are washes over the parchment, kinds by tint; borders dotted like old boundary lines */
 .sm-v3 .sm-hex { fill: #9fb6ad; fill-opacity: 0.16; }
-.sm-v3 .sm-hex.sm-reef { fill: #b0603e; fill-opacity: 0.26; }
+.sm-v3 .sm-hex.sm-reef { fill: #8c4f3c; fill-opacity: 0.3; }
 .sm-v3 .sm-hex.sm-shoal { fill: #d9b05c; fill-opacity: 0.48; }
 .sm-v3 .sm-hex.sm-fog { fill: #fbf7ec; fill-opacity: 0.78; }
 .sm-v3 .sm-hex.sm-current { fill: #4f8a84; fill-opacity: 0.32; }
 .sm-v3 .sm-hex.sm-fort { fill: #8f6a3c; fill-opacity: 0.3; }
 .sm-v3 .sm-hex.sm-wind { fill: #6f9fb4; fill-opacity: 0.3; }
 .sm-v3 .sm-hex.sm-bay { fill: #3f746c; fill-opacity: 0.36; }
-.sm-v3 .sm-hex.sm-can { fill: var(--c3-gold); fill-opacity: 0.42; }
-.sm-v3 .sm-hex.sm-sel { fill: var(--c3-gold); fill-opacity: 0.6; }
-.sm-v3.sm-picking .sm-hex:not(.sm-can) { opacity: 1; fill-opacity: 0.05; }
+/* Choosing keeps each zone's own tint: the zones in reach get a teal edge, the rest fade a little; a tapped zone gets
+   a gold edge. */
+.sm-v3.sm-picking .sm-hex:not(.sm-can), .sm-v3.sm-picking .v3c-pattern:not(.sm-can) { opacity: 0.55; }
+.sm-v3 .v3c-sel-edge { stroke: #b8893a; stroke-width: 2.6; stroke-linecap: round; }
 .sm-v3 .sm-border { stroke: var(--c3-ink); stroke-width: 0.9; stroke-dasharray: 0.5 3.2; stroke-linecap: round; opacity: 0.85; }
 .sm-v3.sm-grid-hex .sm-border { stroke-dasharray: none; stroke-width: 0.6; opacity: 0.55; }
 .sm-v3 .sm-can-edge { stroke: var(--c3-focus); stroke-width: 2.4; stroke-linecap: round; }
@@ -133,3 +134,34 @@
 .v3i .v3i-chest-lid { fill: #c9924a; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.8; }
 .v3i .v3i-band { fill: none; stroke: #2a1c0c; stroke-width: 1; }
 .v3i .v3i-lock { fill: #e2b75c; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.5; }
+
+/* The strip under the map: the title cartouche and the scale */
+.sm-v3 .v3c-cart { fill: #f6ecd4; stroke: var(--c3-ink); stroke-width: 0.9; }
+.sm-v3 .v3c-cart-shadow { fill: #1c130c; opacity: 0.2; }
+.sm-v3 .v3c-cart-rule { fill: none; stroke: var(--c3-ink); stroke-width: 0.4; }
+.sm-v3 .v3c-cart-scroll { fill: none; stroke: var(--c3-ink); stroke-width: 0.8; stroke-linecap: round; }
+.sm-v3 .v3c-cart-title { font-family: var(--v3-font-head, 'Alegreya SC', serif); font-variant: small-caps; font-size: 13px; letter-spacing: 0.04em; fill: var(--c3-ink); text-anchor: middle; }
+.sm-v3 .v3c-scale-dark { fill: var(--c3-ink); }
+.sm-v3 .v3c-scale-lit { fill: #f6ecd4; }
+.sm-v3 .v3c-scale-frame { fill: none; stroke: var(--c3-ink); stroke-width: 0.5; }
+.sm-v3 .v3c-scale-tick { stroke: var(--c3-ink); stroke-width: 0.5; }
+.sm-v3 .v3c-scale-text { font-family: var(--v3-font-head, 'Alegreya', serif); font-style: italic; font-size: 9px; fill: var(--c3-ink); text-anchor: middle; }
+
+/* While a ship is chosen, its reach badges stand where the labels are: the labels step aside. On a phone the chart is
+   too small for lettering under 9 px — the zone is named by its tint, pattern and icon, and in the card on a tap. */
+.sm-v3.sm-picking .v3c-label { display: none; }
+@media (max-width: 640px) {
+  .sm-v3 .v3c-label,
+  .sm-v3 .v3c-sounding,
+  .sm-v3 .v3c-scale-text { display: none; }
+}
+
+/* The patterns of the zone kinds */
+.sm-v3 .v3p-dot { fill: var(--c3-ink); opacity: 0.5; }
+.sm-v3 .v3p-cross { fill: none; stroke: #5a2a1c; stroke-width: 0.75; stroke-linecap: round; opacity: 0.7; }
+.sm-v3 .v3p-break { fill: none; stroke: var(--c3-ink); stroke-width: 0.45; opacity: 0.5; }
+.sm-v3 .v3p-haze { fill: none; stroke: #8a8577; stroke-width: 0.9; stroke-linecap: round; opacity: 0.55; }
+
+/* The shore stipple and the ripples of the open water */
+.sm-v3 .v3c-coast-dots circle { fill: var(--c3-ink); opacity: 0.55; }
+.sm-v3 .v3c-ripple { fill: none; stroke: #4f6f6a; stroke-width: 0.5; stroke-linecap: round; opacity: 0.55; }

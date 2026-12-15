@@ -8,7 +8,7 @@ import type { Side } from '../../engine/types';
 import { hexCorners, hexPoints, mapSize, neighbour, slot, zoneCentre, R } from './geometry';
 import { ZONE_NAME } from './texts';
 import { useLookV3 } from '../look/look';
-import { V3Chest, V3ZoneIcon, V3_MARGIN, V3Defs, V3Label, V3Land, V3Rhumbs, V3Rose, V3Sheet, V3Soundings, V3ZoneMarks, coastLoops, labelPlaces, rosePlace } from './chartV3';
+import { V3Chest, V3Strip, V3ZoneIcon, V3_MARGIN, V3_STRIP, V3Defs, V3Label, V3Land, V3Rhumbs, V3Sheet, roseInStrip, V3Soundings, V3ZoneMarks, coastLoops, labelPlaces, rosePlace } from './chartV3';
 import './chart.css';
 import './chart-v3.css';
 
@@ -73,7 +73,8 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
   const v3 = useLookV3();
   const uid = 'smv3' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const loops = useMemo(() => (v3 ? coastLoops(map) : []), [map, v3]);
-  const rose = useMemo(() => rosePlace(map, w, h), [map, w, h]);
+  // The new look puts the rose in the strip under the map, off the playing area; the old look has none.
+  const rose = useMemo(() => (v3 ? { at: roseInStrip(h), r: V3_STRIP / 2 - 5 } : rosePlace(map, w, h)), [map, w, h, v3]);
   const labelAt = useMemo(() => (v3 ? labelPlaces(map) : []), [map, v3]);
   const Icon = v3 ? V3ZoneIcon : ZoneIcon;
   const ChestIcon = v3 ? V3Chest : Chest;
@@ -99,7 +100,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
   return (
     <svg
       className={`sm-chart${picking ? ' sm-picking' : ''}${v3 ? ' sm-v3' : ''}${grid ? ' sm-grid-hex' : ''} ${p.className ?? ''}`}
-      viewBox={v3 ? `${-M} ${-M} ${w + 2 * M} ${h + 2 * M}` : `-6 -6 ${w + 12} ${h + 12}`}
+      viewBox={v3 ? `${-M} ${-M} ${w + 2 * M} ${h + V3_STRIP + 2 * M}` : `-6 -6 ${w + 12} ${h + 12}`}
       role="img"
       aria-label={p.label}
     >
@@ -124,6 +125,12 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
             />
           ) : null,
         )}
+      {v3 &&
+        (map.hexes ?? []).map((hexes, z) => {
+          const t = map.cells[z].type;
+          if (!hexes.length || (t !== 'shoal' && t !== 'reef' && t !== 'fog')) return null;
+          return <path key={`zp${z}`} d={hexes.map(([x, y]) => 'M' + hexPoints(x, y, R + 0.6).replace(/ /g, 'L') + 'Z').join('')} fill={`url(#${uid}-p-${t})`} pointerEvents="none" className={`v3c-pattern${can?.has(z) ? ' sm-can' : ''}`} />;
+        })}
       {!v3 && (map.hexes ?? []).flatMap((hexes, z) =>
         hexes.map(([x, y]) => (
           <polygon
@@ -148,10 +155,11 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
       {st.borders.map(([a, b, c, d], i) => (
         <line key={`b${i}`} x1={a} y1={b} x2={c} y2={d} className="sm-border" />
       ))}
-      {v3 && <V3Rose at={rose.at} r={rose.r} />}
+      {v3 && <V3Strip w={w} h={h} name={map.name} />}
       {!v3 && st.coasts.map(([a, b, c, d], i) => (
         <line key={`c${i}`} x1={a} y1={b} x2={c} y2={d} className="sm-coast" />
       ))}
+      {v3 && zone !== null && (st.outline[zone] ?? []).map(([a, b, c, d], i) => <line key={`s${i}`} x1={a} y1={b} x2={c} y2={d} className="v3c-sel-edge" />)}
       {can &&
         [...can].flatMap((z) =>
           (st.outline[z] ?? []).map(([a, b, c, d], i) => <line key={`o${z}-${i}`} x1={a} y1={b} x2={c} y2={d} className="sm-can-edge" />),
@@ -245,7 +253,8 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
                   </>
                 )}
                 {r && (
-                  <g className={`sm-reach${r.ok ? '' : ' sm-reach-no'}`} transform="translate(0 25)">
+                  // A hex cell is small: the badge lies on the token's lower half, not on the cell below.
+                  <g className={`sm-reach${r.ok ? '' : ' sm-reach-no'}`} transform={grid ? 'translate(0 9) scale(0.8)' : 'translate(0 25)'}>
                     <rect x={-17} y={-8} width={34} height={13} rx={3} />
                     <text y={2.5}>{r.text}</text>
                   </g>
