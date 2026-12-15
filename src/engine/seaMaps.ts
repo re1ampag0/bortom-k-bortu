@@ -2,9 +2,9 @@
 // (Redesign.field.sea.map), not the file: the state goes over the network and into the game records on every change.
 // Built-in maps come from data/maps/; «random-<n>» is the random map of the seed n (seaRandom.ts); a map drawn in the
 // editor is registered on its own device (the demo, the editor's runs), never on the server.
-import archipelago from '../../data/maps/archipelago.json';
-import fortStrait from '../../data/maps/fort-strait.json';
-import openSea from '../../data/maps/open-sea.json';
+import archipelago from '../../data/maps/archipelago.json' with { type: 'json' };
+import fortStrait from '../../data/maps/fort-strait.json' with { type: 'json' };
+import openSea from '../../data/maps/open-sea.json' with { type: 'json' };
 import { createRng } from './rng';
 import type { SeaMapFile } from './seaMap';
 import { randomSeaMap } from './seaRandom';
