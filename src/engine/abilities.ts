@@ -20,6 +20,7 @@ import {
 } from './state';
 import { requireSeat } from './turn';
 import { l3SwapRefusal } from './legend3';
+import { isSea, seaSwordMove, seaSwordRefusal } from './seaPlay';
 import { hookSword, isGrid, isHook, isRange, rangeMove, swordMove, swordRefusal } from './field';
 import type { Track } from './types';
 
@@ -93,6 +94,16 @@ export function sword(ctx: Ctx, code: string, target?: string, to?: number): voi
     s.turn.swordUsed = true;
     ctx.events.push({ type: 'sword', ship: code });
     rangeMove(ctx, ship.side, to, true);
+    return;
+  }
+  // Window «Поле и мир»: on the sea map the Sword moves an enemy ship one cell.
+  if (isSea(s)) {
+    const refusal = seaSwordRefusal(s, ship.side, target, to);
+    if (refusal) throw new RuleError(refusal);
+    pay(ctx, ship.side, data.rules.swordCost, 'ability');
+    s.turn.swordUsed = true;
+    ctx.events.push({ type: 'sword', ship: code });
+    seaSwordMove(ctx, target!, to!);
     return;
   }
   if (isGrid(s)) {

@@ -26,6 +26,8 @@ import {
   type SwapReason,
 } from './state';
 import type { Side } from './types';
+import type { SeaRules } from './seaMap';
+import { isSea, seaMove, seaMoveRefusal, seaMoves, seaReach, seaSwap } from './seaPlay';
 
 export interface FieldRules {
   /**
@@ -34,7 +36,9 @@ export interface FieldRules {
    * «Борт к борту» (2), every ship stands opposite every enemy; 'hook' — «Сцепка» (Е2): no places, a team throws one
    * hook a turn, the grappled ships fire only at each other, boarding only between them.
    */
-  kind: 'grid3' | 'open' | 'range' | 'hook';
+  kind: 'grid3' | 'open' | 'range' | 'hook' | 'sea';
+  /** Window «Поле и мир»: the sea map (src/engine/seaMap.ts, seaPlay.ts) — the rules and the map. */
+  sea?: SeaRules;
   /** «Сцепка»: cutting the ropes costs the ship its Volley ('volley', by default) or 1 Powder ('powder'). */
   cut?: 'volley' | 'powder';
   /** «Сцепка»: boarding only a ship grappled since an earlier turn (the enemy has a turn to cut the ropes). */
@@ -92,6 +96,7 @@ export function gap(a: ShipState, b: ShipState): number {
 
 /** Whether `a` can fire at or choose `b` (always, without a field). */
 export function inReach(s: GameState, a: ShipState, b: ShipState): boolean {
+  if (isSea(s)) return seaReach(s, a, b) < 2;
   return !isGrid(s) || gap(a, b) <= 1;
 }
 
@@ -122,6 +127,7 @@ export function moveRefusal(ctx: Ctx, side: Side, code: string, to: number, pear
   const { s } = ctx;
   const f = fieldOf(s);
   if (!f) return 'В этом варианте нет поля';
+  if (isSea(s)) return seaMoveRefusal(ctx, side, code, to);
   if (s.active !== side) return 'Двигаться можно только в свой ход';
   const ship = getShip(s, code);
   if (ship.side !== side || ship.sunk) return 'Двигать можно только свой корабль на плаву';
@@ -148,6 +154,7 @@ export function moveRefusal(ctx: Ctx, side: Side, code: string, to: number, pear
 /** Powder for the move: oars when a ship that moves has Sails 0. */
 export function movePrice(ctx: Ctx, side: Side, code: string, to: number): number {
   const f = fieldOf(ctx.s)!;
+  if (isSea(ctx.s)) return seaMoves(ctx, code).get(to)?.price ?? 0;
   const ship = getShip(ctx.s, code);
   const other = shipAt(ctx.s, side, to);
   return [ship, ...(other ? [other] : [])].some((x) => x.tracks.sails <= 0) ? (f.oars ?? 0) : 0;
@@ -155,6 +162,7 @@ export function movePrice(ctx: Ctx, side: Side, code: string, to: number): numbe
 
 /** The Manoeuvre: the ship goes to the cell `to` (swapping with the ally standing there). */
 export function move(ctx: Ctx, side: Side, code: string, to: number, pearlStep = false): void {
+  if (isSea(ctx.s)) return seaMove(ctx, side, code, to);
   const refusal = moveRefusal(ctx, side, code, to, pearlStep);
   if (refusal) throw new RuleError(refusal);
   const price = movePrice(ctx, side, code, to);
@@ -189,6 +197,7 @@ function place(ctx: Ctx, side: Side, ships: ShipState[], cols: Pos[], reason: Sw
 export function fieldSwap(ctx: Ctx, side: Side, reason: SwapReason): boolean {
   const { s } = ctx;
   if (s.redesign?.field?.kind === 'open') return false;
+  if (isSea(s)) return seaSwap(ctx, side, reason);
   if (isHook(s)) return hookSwap(ctx, side, reason);
   if (isRange(s)) return rangeSwap(ctx, side, reason);
   const ships = aliveShips(s, side);
