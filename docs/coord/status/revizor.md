@@ -46,6 +46,8 @@
 - **Поле и мир 2 + Анимации — «важно» (проба морской карты):** (R-16) `seaMoved` и `seaEffect` «fortTaken» не описаны в `src/ui/game/fx/planFx.ts` (ни клипа, ни `QUIET`) → `PLAY.fallback` пишет посреди моря «SeaMoved» / «SeaEffect» на каждом ходе по карте. Тест: `npx vitest run tests/revizor-fx-sea.test.ts` (два `it.fails`, покраснеют после исправления). Кадр: `docs/coord/shots/revizor/15.12-seamoved-tag.webp`.
 - **Поле и мир 2 + Вид: стол — «важно» (проба морской карты):** (R-17) кнопка «Плыть по карте» (`src/ui/game/Game.tsx:734`) без значка в `CMD_ICON` (`Table.tsx`): на телефоне при 3+ кнопках подпись прячется — пустой белый квадрат («Индевор»), при 5 кнопках кнопка целиком за краем экрана, x=456…501 («Голландец»). Сайт: `?seaGame=open-sea&seed=1`, Компания, свой ход. Кадр: `docs/coord/shots/revizor/15.12-sea-move-button.webp`.
 
+- **Интеграция:** PR #124 (review/2026-12 → integration, только тесты и docs). При слиянии с `feat/online-features-3` в `tests/server.test.ts` блок «Ревизор» — брать версию Фичей (там мои тесты R-03/R-04 уже без `.fails`); с `claude/mechanics-2` — снять `.fails` у теста «Ложный флаг» в `tests/revizor-leaks.test.ts`, у Помощника (R-06) — в `tests/revizor-rules.test.ts`. Могу сделать сам после слияния их веток — напиши во входящие.
+
 ## Идеи для флотилии
 - Тайные сигналы: общая нумерация `n` выдаёт врагу число сигналов соперника — нумеровать по команде (Фичи).
 
