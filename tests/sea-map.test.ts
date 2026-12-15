@@ -53,6 +53,18 @@ describe('sea map: the map files', () => {
     });
   }
 
+  it('a wrong map stops at loading with a plain message (Ревизор 15.12): one start, a start on an island, off the grid', () => {
+    const hex = MAPS['hex-windward'];
+    const zones = MAPS.archipelago;
+    expect(() => loadMap({ ...zones, starts: { ...zones.starts, ПИРАТЫ: [zones.starts.ПИРАТЫ[0]] } })).toThrow(/ПИРАТЫ needs 2 starts/);
+    expect(() => loadMap({ ...hex, starts: { ...hex.starts, КОМПАНИЯ: [[3, 0], [5, 1]] } })).toThrow(/on an island/);
+    expect(() => loadMap({ ...hex, features: [{ at: [9, 9], kind: 'loot' }] })).toThrow(/off the 7×6 grid/);
+    expect(() => loadMap({ ...hex, starts: { ...hex.starts, ПИРАТЫ: [[1, 2], [-1, 0]] } })).toThrow(/off the 7×6 grid/);
+    expect(() => createGame(data, { seed: 1, seaMap: 'no-such-map' })).toThrow();
+    // The editor draws a map before its starts are put.
+    expect(loadMap({ ...zones, starts: { ПИРАТЫ: [], КОМПАНИЯ: [] } }, { partial: true }).cells.length).toBeGreaterThan(0);
+  });
+
   it('reach: the same zone «в упор», one or two zones «на дистанции», farther out of reach; fog only «в упор»', () => {
     const m = loadMap(MAPS['open-sea']);
     const r: SeaRules = { map: 'open-sea', far: 2 };
