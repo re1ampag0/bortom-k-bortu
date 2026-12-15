@@ -58,4 +58,12 @@ test('a signal of one player reaches the other at once; a phrase with a target a
   await b.screenshot({ path: `${SHOTS}/phone-2-menu.png` });
   await b.getByTestId('signal-wait').click();
   await expect(a.getByTestId('signal-feed')).toContainText('Подожди, думаю');
+
+  // An open sheet covers the table: «Сигнал» steps aside and comes back when the sheet is closed.
+  await b.getByTestId('settings-btn').click();
+  await expect(b.locator('.sheet-backdrop')).toBeVisible();
+  await expect(b.getByTestId('signal-open')).toBeHidden();
+  await b.screenshot({ path: `${SHOTS}/phone-3-sheet.png` });
+  await b.locator('.sheet-backdrop').click({ position: { x: 2, y: 2 } });
+  await expect(b.getByTestId('signal-open')).toBeVisible();
 });
