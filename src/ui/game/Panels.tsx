@@ -140,7 +140,7 @@ export function ChargeSheet({
         ? 'можно без Заряда'
         : '';
   return (
-    <section className="panel charge-sheet oak-sheet" data-testid="volley-panel">
+    <section className={`panel charge-sheet oak-sheet${charges.length === 0 && !mode.heart ? ' cs-none' : ''}`} data-testid="volley-panel">
       <div className="cs-head">
         <span className="cs-title">Заряд</span>
         <span className="cs-note">

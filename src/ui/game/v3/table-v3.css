@@ -384,7 +384,7 @@ html[data-look='v3'] .sea-table[data-vt-room='lane'] .planks.bottom .plank[data-
 
 /* wood grain without the nail heads of the shared wood texture: under letters (plank heads, buttons) the nails read as
    specks on the words (art director, round 1: «заклёпки под текстом») */
-html[data-look='v3'] .game {
+html[data-look='v3'] {
   --vt-grain:
     repeating-linear-gradient(0.8deg, rgba(0, 0, 0, 0) 0 4px, rgba(20, 8, 0, 0.14) 4px 5px, rgba(0, 0, 0, 0) 5px 11px, rgba(255, 225, 170, 0.07) 11px 12px),
     repeating-linear-gradient(179.4deg, rgba(0, 0, 0, 0) 0 13px, rgba(20, 8, 0, 0.13) 13px 15px, rgba(0, 0, 0, 0) 15px 29px),
@@ -395,4 +395,33 @@ html[data-look='v3'] .game {
   html[data-look='v3'] .game .board-bottom > .team-row .btn.regroup > * > :first-child {
     filter: invert(1) sepia(0.45) brightness(0.96);
   }
+}
+
+/* ——— the Charge sheet on a phone with no Charges in the hand: it was a fixed third of the screen with one line in it
+   (art director, round 1: «лист Заряда примерно на 40 % экрана почти пустой»); now it is as tall as its words ——— */
+@media (max-width: 700px) {
+  html[data-look='v3'] .board .board-bottom.charge-open > .charge-sheet.cs-none {
+    height: auto;
+  }
+  html[data-look='v3'] .charge-sheet.cs-none .cs-cards {
+    flex: none;
+    padding-block: 10px 6px;
+  }
+}
+
+/* ——— the log's «Весь журнал» / «Скачать» (the side log, the book): the oak buttons with a brass rim of the planks, not the
+   light «site» buttons (the author, 26.10) ——— */
+html[data-look='v3'] .brs-btn {
+  color: var(--v3-text-on-dark, #f3e6c8);
+  background:
+    linear-gradient(170deg, rgba(255, 230, 180, 0.2), rgba(255, 230, 180, 0) 45%, rgba(0, 0, 0, 0.25) 100%),
+    var(--vt-grain, none),
+    var(--v3-wood-700, #4a2f1a);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 236, 190, 0.18),
+    inset 0 0 0 2px var(--v3-brass-mid, #b8893a),
+    inset 0 0 0 3px rgba(30, 15, 4, 0.7),
+    2px 3px 0 #3a2410,
+    3px 5px 8px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
 }
