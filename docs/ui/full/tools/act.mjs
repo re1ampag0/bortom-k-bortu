@@ -46,7 +46,7 @@ function send(c, a) {
 async function serve(dir, device, query) {
   const { chromium } = require('playwright');
   const vp = device === 'pc' ? { width: 1366, height: 768 } : { width: 390, height: 844 };
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {});
   const page = await browser.newPage({ viewport: vp });
   await page.goto(PAGE + (query || ''));
   await page.waitForTimeout(300);

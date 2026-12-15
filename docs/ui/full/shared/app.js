@@ -14,6 +14,7 @@
   const tableURL = (extra = '') => `table.html?look=${S.look}${S.set0912 || S.legend3 ? '&r2=1' : ''}${S.lastStand ? '&last=1' : ''}${S.seaMap ? `&field=grid&map=${S.seaMapId}` : ''}${extra}`;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode */ } };
   const apply = () => {
+    if (S.look === 'poster' && !document.getElementById('poster-css')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" id="poster-css" href="shared/poster.css">');
     html.dataset.look = S.look; html.dataset.text = S.text; html.dataset.contrast = S.contrast ? 'high' : 'normal'; html.dataset.motion = S.motion ? 'reduce' : 'full';
   };
   apply();
@@ -23,7 +24,8 @@
   // ——— game icons (look2/kit/icons.js) in the manner of the look ———
   const ICON_P = {
     chart: { manner: 'brass', ink: '#20170a', hues: { wood: '#c9a24a', cloth: '#e8d6a8', cloth2: '#c9a24a', iron: '#9aa3a6', skin: '#d8b48a', hat: '#5b4a2c', side: '#c8452c', side2: '#3f8fb8', fire: '#d8b25a', fire2: '#c8452c', ghost: '#d8b25a', gold: '#d8b25a', gold2: '#f5e2a8', red: '#b8392a', good: '#c9a24a', paper: '#e8d6a8', brass: '#c9a24a', ink: '#20170a' }, enamel: ['fire2', 'side', 'side2', 'red'], mark: '#1f5c3c' },
-    dusk: { manner: 'line', ink: '#fff6e8', weight: 1.35, fill: .24, hues: { wood: '#e0a060', cloth: '#ffe7c4', cloth2: '#ffcf96', iron: '#b9c4cf', skin: '#ffcf9e', hat: '#ffb066', side: '#ff6b4a', side2: '#7cbcff', fire: '#ff7a3a', fire2: '#ffd36a', ghost: '#9fe6d2', gold: '#ffc95e', gold2: '#fff0b8', red: '#ff6b4a', good: '#78e0a0', paper: '#f4e6cc', brass: '#ffc95e', ink: '#0b1820' } }
+    dusk: { manner: 'line', ink: '#fff6e8', weight: 1.35, fill: .24, hues: { wood: '#e0a060', cloth: '#ffe7c4', cloth2: '#ffcf96', iron: '#b9c4cf', skin: '#ffcf9e', hat: '#ffb066', side: '#ff6b4a', side2: '#7cbcff', fire: '#ff7a3a', fire2: '#ffd36a', ghost: '#9fe6d2', gold: '#ffc95e', gold2: '#fff0b8', red: '#ff6b4a', good: '#78e0a0', paper: '#f4e6cc', brass: '#ffc95e', ink: '#0b1820' } },
+    poster: { manner: 'poster', ink: '#1b2a41', paper: '#f3e2b8', hues: { wood: '#c8783a', cloth: '#f3e2b8', cloth2: '#2f6f73', iron: '#3f5466', skin: '#eec98a', hat: '#1b2a41', side: '#d9472b', side2: '#3a6ea5', fire: '#d9472b', fire2: '#eec98a', ghost: '#8ad0c0', gold: '#e0a040', gold2: '#f3e2b8', red: '#d9472b', good: '#2f6f73', paper: '#f3e2b8', brass: '#e0a040', ink: '#1b2a41' } }
   };
   const gi = (name, cls = '') => window.ICONS ? window.ICONS.icon(name, ICON_P[S.look] || ICON_P.chart, cls) : `<svg class="ic" aria-hidden="true"></svg>`;
   // game icons are not needed for the first paint of the menu: load them after it, then redraw the screen
@@ -44,6 +46,7 @@
       <div class="ship-bob" style="--b:${s.b}s">${A.ship(s.k, s.o || {})}</div></div>`).join('');
     const waves = [0, 1, 2].map(i => `<div class="wave-row" style="top:calc(var(--hz,34%) + ${18 + i * 22}%);height:${22 + i * 8}px;--t:${18 + i * 7}s;opacity:${.5 + i * .2}">${A.waveStrip('', 4 + i * 2)}</div>`).join('');
     if (S.look === 'dusk') bd.innerHTML = `${A.duskSky()}<div class="sea"></div><div class="glit"></div><div class="live">${waves}${shipHTML}</div><div class="low"></div><div class="vig"></div>`;
+    else if (S.look === 'poster') bd.innerHTML = `${A.posterSky()}<div class="psea">${A.posterSea()}</div><div class="live">${shipHTML}</div><div class="tone"></div><div class="frame"></div>`;
     else bd.innerHTML = `${A.chartLines()}<div class="lamp"></div>${A.rose()}<div class="live">${waves}${shipHTML}</div><div class="vig"></div>`;
     bd.style.setProperty('--hz', PC ? '44%' : '36%');
     bd.classList.toggle('paused', still);
@@ -110,7 +113,7 @@
     <div>
     <div class="caps sect">Удобство</div>
     <div class="panel">
-      <div class="row"><div class="lbl"><b>Стиль</b><span>Меняется сразу, на всех экранах</span></div>${seg('look', [['chart', 'Лоция'], ['dusk', 'Закат']])}</div>
+      <div class="row"><div class="lbl"><b>Стиль</b><span>Меняется сразу, на всех экранах</span></div>${seg('look', [['chart', 'Лоция'], ['dusk', 'Закат'], ['poster', 'Плакат']])}</div>
       ${sw('textLarge', 'Крупный шрифт', 'Текст и кнопки на 15 % больше')}
       ${sw('contrast', 'Высокий контраст', 'Сплошные панели, яркие линии')}
       ${sw('motion', 'Меньше движения', 'Море стоит, окна без выезда')}
@@ -248,6 +251,7 @@
     if (window.SND && id !== 'menu' && id !== 'splash') SND.seaOff();
     if (id === 'splash') setTimeout(() => { if (location.hash === '' || location.hash === '#splash') location.hash = '#menu'; }, 1300);
     if (anchor) { const a = document.getElementById(anchor); if (a) a.scrollIntoView({ block: 'start' }); }
+    document.documentElement.dataset.scr = id;
     document.title = `Бортом к борту · ${({ splash: 'Заставка', menu: 'Меню', modes: 'Режим', sides: 'Стороны', lobby: 'Лобби', settings: 'Настройки', tutorial: 'Обучение', rules: 'Правила', collection: 'Справочник', pause: 'Пауза', confirm: 'Сдаться?', handoff: 'Передача хода', results: 'Итоги' })[id]}`;
   }
   let dataP = null;

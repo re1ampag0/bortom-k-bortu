@@ -216,6 +216,9 @@ button{font:inherit;color:inherit}
 <link rel="stylesheet" href="tokens/fonts.css">
 <link rel="stylesheet" href="tokens/tokens.css">
 <link rel="stylesheet" href="shared/table.css">
+<script>/* «Плакат» styles load only when that look is chosen: no extra request for the other looks on a slow network */
+(function () { var q = new URLSearchParams(location.search).get('look'), s; try { s = JSON.parse(localStorage.getItem('bkb-ui') || '{}').look; } catch (e) {}
+  if ((q || s) === 'poster') document.write('<link rel="stylesheet" id="poster-css" href="shared/poster.css">'); })();</script>
 </head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
   <symbol id="sil" viewBox="0 0 48 30"><path d="M3 20h42l-5 8H9z" fill="currentColor"/><path d="M16 3v17M31 1v19" stroke="currentColor" stroke-width="1.6"/><path d="M17 4c6 3 6 9 0 13zM32 2c7 4 7 11 0 16z" fill="currentColor" opacity=".5"/></symbol>

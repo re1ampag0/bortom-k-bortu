@@ -115,5 +115,21 @@
   };
   const pic = (name, cls = '') => `<svg class="pic ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[name] || ''}"/></svg>`;
 
-  window.ART = { ship, waveStrip, rose, chartLines, duskSky, pic, P };
+  // «Плакат»: a sunburst over a striped sun, an island with a palm, the sea as rows of scalloped crests (flat inks only)
+  function posterSky() {
+    let rays = ''; for (let i = 0; i < 18; i++) { const a0 = (i * 20 - 95) * Math.PI / 180, a1 = (i * 20 - 85) * Math.PI / 180; rays += `M0 0L${r(Math.cos(a0) * 1400)} ${r(Math.sin(a0) * 1400)}L${r(Math.cos(a1) * 1400)} ${r(Math.sin(a1) * 1400)}Z`; }
+    return `<svg class="a-psky" viewBox="-300 -300 600 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <rect x="-300" y="-300" width="600" height="300" fill="#f3e2b8"/><path d="${rays}" fill="#eec98a"/>
+      <circle cx="40" r="62" fill="#e0603a"/><g fill="#f3e2b8"><rect x="-30" y="-36" width="140" height="6"/><rect x="-30" y="-22" width="140" height="5"/><rect x="-30" y="-10" width="140" height="4"/></g>
+      <path d="M-300 0V-24C-250 -30 -226 -50 -190 -52C-168 -66 -146 -64 -132 -46C-108 -42 -96 -20 -70 0Z" fill="#1b2a41"/>
+      <path d="M-216 -48V-100M-216 -100C-228 -106 -244 -104 -254 -96M-216 -100C-208 -112 -192 -114 -180 -106M-216 -100C-222 -114 -214 -122 -204 -124M-216 -100C-206 -104 -196 -100 -190 -92" stroke="#1b2a41" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M170 0C184 -16 210 -24 236 -22C256 -32 300 -26 300 -26V0Z" fill="#2f6f73"/></svg>`;
+  }
+  function posterSea() {
+    const rows = [[0, 10, '#3f8a8c', 0, 9], [30, 12, '#2f6f73', 15, 8], [68, 14, '#255a66', 6, 7], [114, 16, '#2a6a70', 20, 6], [170, 18, '#3a8486', 8, 6], [236, 20, '#2f7477', 26, 5], [316, 22, '#225a62', 10, 5]];
+    let g = '', c = '';
+    for (const [y, h, col, ph, n] of rows) { const w = 400 / n; let d = `M-20 ${y + h}`, k = ''; for (let i = -1; i <= n; i++) { const x = i * w + ph; d += `L${r(x)} ${y + h}Q${r(x + w / 2)} ${r(y - h * .6)} ${r(x + w)} ${y + h}`; k += `M${r(x + w * .3)} ${r(y + h * .1)}Q${r(x + w / 2)} ${r(y - h * .45)} ${r(x + w * .72)} ${r(y + h * .25)}`; } g += `<path d="${d}V1000H-20Z" fill="${col}"/>`; c += k; }
+    return `<svg class="a-psea" viewBox="0 0 400 600" preserveAspectRatio="none" aria-hidden="true">${g}<path d="${c}" fill="none" stroke="#f3e2b8" stroke-opacity=".55" stroke-width="2.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+  }
+  window.ART = { ship, waveStrip, rose, chartLines, duskSky, posterSky, posterSea, pic, P };
 })();

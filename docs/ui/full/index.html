@@ -17,6 +17,7 @@ p.lead{margin:0 0 14px;color:#c9bfae;max-width:900px}
 .bar button[aria-pressed="true"]{background:#e0b552;color:#241706}
 .bar .play-chart{background:linear-gradient(180deg,#ffe7a6,#e0b552 45%,#b2832f);color:#241706}
 .bar .play-dusk{background:linear-gradient(180deg,#ffd9a0,#f2a65a 55%,#c97a35);color:#1a0f06}
+.bar .play-poster{background:#e0a040;color:#1b2a41;box-shadow:inset 0 0 0 2px #1b2a41}
 .bar span{color:#9c9184;margin:0 6px}
 main{max-width:1500px;margin:0 auto;padding:8px 28px 40px}
 .screen{margin:22px 0 34px}
@@ -30,6 +31,8 @@ main{max-width:1500px;margin:0 auto;padding:8px 28px 40px}
 .phone .frame{width:312px;height:675px}.phone .frame iframe{width:390px;height:844px;transform:scale(.8)}
 .pc .frame{width:100%;aspect-ratio:1366/768}.pc .frame iframe{width:1366px;height:768px}
 .phone .pair{grid-template-columns:repeat(2,312px);justify-content:start;gap:40px}
+body[data-n="3"].phone .pair{grid-template-columns:repeat(3,312px)}
+body[data-n="3"].pc .pair{grid-template-columns:repeat(3,1fr)}
 .open{display:inline-block;margin-top:6px;color:#c9bfae;font-size:13px}
 footer{max-width:1500px;margin:0 auto;padding:0 28px 40px;color:#9c9184;font-size:13px}
 @media (max-width:760px){.pair,.phone .pair{grid-template-columns:1fr}.phone .frame{margin:0 auto}}
@@ -37,8 +40,8 @@ footer{max-width:1500px;margin:0 auto;padding:0 28px 40px;color:#9c9184;font-siz
 </head>
 <body class="phone">
 <header>
-  <h1>Бортом к борту — интерфейс целиком, два стиля рядом</h1>
-  <p class="lead">Слева «Лоция и латунь» (ночная морская карта, латунь, гравюра), справа «Порох и закат» (низкое солнце, дым, стекло с золотой кромкой).
+  <h1>Бортом к борту — интерфейс целиком, стили рядом</h1>
+  <p class="lead">Слева «Лоция и латунь» (ночная морская карта, латунь, гравюра), справа «Порох и закат» (низкое солнце, дым, стекло с золотой кромкой). Третий — «Плакат» (туристический плакат 1930-х: плоские краски на бумаге) — кнопкой «Сравнить».
   Раскладка и жесты одни и те же — меняется только вид (токены <code>tokens/TOKENS.md</code>). Окна ниже живые: в них можно нажимать.
   Игра на сайте не менялась, правила — как в своде 0.3; предложения 2.0 включаются в «Настройках → Правила партии».</p>
   <div class="bar">
@@ -46,7 +49,11 @@ footer{max-width:1500px;margin:0 auto;padding:0 28px 40px;color:#9c9184;font-siz
     <span>·</span>
     <a class="play-chart" href="app.html?look=chart">Играть — «Лоция и латунь»</a>
     <a class="play-dusk" href="app.html?look=dusk">Играть — «Порох и закат»</a>
+    <a class="play-poster" href="app.html?look=poster">Играть — «Плакат»</a>
     <a href="MAP.md">Карта экранов</a>
+  </div>
+  <div class="bar">
+    <span>Сравнить:</span><button data-looks="chart,dusk" aria-pressed="true">Лоция и Закат</button><button data-looks="chart,poster" aria-pressed="false">Лоция и Плакат</button><button data-looks="chart,dusk,poster" aria-pressed="false">Все три</button>
   </div>
 </header>
 <main id="m"></main>
@@ -62,16 +69,20 @@ const SCREENS = [
   ['«Последний бой» на столе (предложение)', 'Корабль с Корпусом 0 горит и воюет до конца хода своей команды — красная рамка, «Последний бой · Залп +1».', 'table.html?at=actions&last=1&r2=1'],
   ['Морская карта на столе', 'Настоящая карта окна «Поле и мир» (формат v2: зоны из мелких гексов). Плитки сжимаются, карта — посередине; выбранный корабль подсвечивает дальность: в упор и на дистанции.', 'table.html?at=actions&field=grid&map=fort-strait']
 ];
+const NAMES = { chart: 'Лоция и латунь', dusk: 'Порох и закат', poster: 'Плакат (третий стиль, запас)' };
+let LOOKS = ['chart', 'dusk'], DEV = 'phone';
 function draw(dev) {
+  DEV = dev; document.body.dataset.n = LOOKS.length;
   document.body.className = dev;
   document.getElementById('m').innerHTML = SCREENS.map(([t, why, url]) => `<section class="screen"><h2>${t}</h2><p class="why">${why}</p><div class="pair">` +
-    ['chart', 'dusk'].map(look => { const u = url.replace(/(\.html)\??/, `$1?look=${look}&${dev === 'pc' ? 'pc=1&' : 'pc=0&'}`).replace('&#', '#').replace(/&$/, '');
-      return `<div class="look ${look}"><h3>${look === 'chart' ? 'Лоция и латунь' : 'Порох и закат'}</h3><div class="frame"><iframe loading="lazy" src="${u}" title="${t}"></iframe></div><a class="open" href="${u}">открыть отдельно</a></div>`; }).join('') +
+    LOOKS.map(look => { const u = url.replace(/(\.html)\??/, `$1?look=${look}&${dev === 'pc' ? 'pc=1&' : 'pc=0&'}`).replace('&#', '#').replace(/&$/, '');
+      return `<div class="look ${look}"><h3>${NAMES[look]}</h3><div class="frame"><iframe loading="lazy" src="${u}" title="${t}"></iframe></div><a class="open" href="${u}">открыть отдельно</a></div>`; }).join('') +
     `</div></section>`).join('');
 }
 document.querySelectorAll('[data-dev]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-dev]').forEach(x => x.setAttribute('aria-pressed', x === b)); draw(b.dataset.dev); fit(); });
 function fit() { if (document.body.className !== 'pc') return; document.querySelectorAll('.pc .frame').forEach(f => { const k = f.clientWidth / 1366; f.querySelector('iframe').style.transform = `scale(${k})`; }); }
 addEventListener('resize', fit);
+document.querySelectorAll('[data-looks]').forEach(b => b.onclick = () => { document.querySelectorAll('[data-looks]').forEach(x => x.setAttribute('aria-pressed', x === b)); LOOKS = b.dataset.looks.split(','); draw(DEV); fit(); });
 draw('phone');
 </script>
 </body>

@@ -1,5 +1,5 @@
 /* «Бортом к борту» — design tokens (proposal of the «Удобство и красота» window, CONTRACTS §3).
-   One vocabulary, two looks: <html data-look="chart"> «Лоция и латунь» · <html data-look="dusk"> «Порох и закат».
+   One vocabulary, three looks: <html data-look="chart"> «Лоция и латунь» · <html data-look="dusk"> «Порох и закат» · <html data-look="poster"> «Плакат».
    Components use ONLY these names; a new look is a new [data-look] block. Accessibility switches:
    data-text="large" (bigger type), data-contrast="high" (solid panels, stronger lines), data-motion="reduce".
    Fonts: OFL files of docs/ui/look2/assets/fonts (fonts.css next to this file). */
@@ -141,6 +141,52 @@
 }
 [data-contrast="high"][data-look="chart"] { --surface: #f3e6c6; --surface-ink-dim: #1d1407; }
 [data-contrast="high"][data-look="dusk"] { --surface: #05090c; --surface-ink-dim: #f7f1e6; }
+
+/* ——— «Плакат» (third look, reserve): a 1930s travel poster — flat inks on warm paper, hard offset shadows, halftone ——— */
+[data-look="poster"] {
+  --font-display: 'Yeseva One', Georgia, serif;
+  --font-ui: 'Fira Sans Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --font-num: 'Oswald', system-ui, sans-serif;
+  --font-note: 'Yeseva One', Georgia, serif;
+
+  --bg: #f3e2b8;            /* poster paper */
+  --bg-2: #eccf95;
+  --bg-grid: #1b2a4114;
+  --text: #1b2a41;          /* printing ink */
+  --text-dim: #3b465a;
+  --text-faint: #6b6a66;
+  --line: #1b2a4140;
+  --line-strong: #1b2a41;
+
+  --surface: #fbf0d4;       /* a lighter sheet of the same paper */
+  --surface-2: #f3e2b8;
+  --surface-ink: #1b2a41;
+  --surface-ink-dim: #3b465a;
+  --mat-surface: #fbf0d4;
+  --mat-surface-flat: #fbf0d4;
+  --mat-surface-shadow: inset 0 0 0 2px #1b2a41, 4px 4px 0 #1b2a41;
+  --mat-sheet: #fbf0d4;
+
+  --accent: #e0a040;        /* ochre ink */
+  --mat-accent: #e0a040;
+  --accent-ink: #1b2a41;
+  --accent-hot: #b8321b;    /* vermilion, darkened for white text */
+  --mat-accent-hot: #b8321b;
+  --accent-hot-ink: #fff3d6;
+  --focus: #2f6f73;         /* teal */
+
+  --pir: #d9472b; --pir-2: #f6c9b8; --pir-ink: #fff3d6;
+  --com: #3a6ea5; --com-2: #c6d8ee; --com-ink: #fff3d6;
+  --danger: #b8321b;  --ok: #2f6f73;  --warn: #b87a1a;
+  --powder: #c8783a;  --powder-2: #f3e2b8;
+  --legend: #b87a1a;  --sea-card: #2f6f73;
+  --wash: rgba(27, 42, 65, .55);
+  --shadow-drop: 4px 4px 0 #1b2a41;
+
+  --r-panel: 0; --r-btn: 0; --r-card: 2px;
+  --panel-border: inset 0 0 0 2px #1b2a41;
+}
+[data-contrast="high"][data-look="poster"] { --text-dim: #1b2a41; --surface-ink-dim: #1b2a41; --line: #1b2a4180; }
 @media (min-width: 701px) { :root { --fs-k: 1.08; } [data-text="large"] { --fs-k: 1.22; } }
 @media (prefers-reduced-motion: reduce) { :root { --dur-tap: 0ms; --dur-sheet: 0ms; --dur-move: 0ms; } }
 [data-motion="reduce"] { --dur-tap: 0ms; --dur-sheet: 0ms; --dur-move: 0ms; }

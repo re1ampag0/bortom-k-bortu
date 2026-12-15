@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const BASE = `http://127.0.0.1:${process.env.PORT || 8765}/docs/ui/full/`;
-const b = await chromium.launch();
+const b = await chromium.launch(process.env.PW_CHROME ? { executablePath: process.env.PW_CHROME } : {});
 const rows = [];
 async function page(cpu = 4, net = null) {
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
@@ -16,7 +16,7 @@ async function page(cpu = 4, net = null) {
 }
 // Slow 4G as in Chrome DevTools: 1.6 Mbps down, 750 kbps up, 562.5 ms latency (×0.9 throughput like the DevTools preset)
 const SLOW4G = { offline: false, latency: 562.5, downloadThroughput: 1.6 * 1024 * 1024 / 8 * .9, uploadThroughput: 750 * 1024 / 8 * .9 };
-for (const look of ['chart', 'dusk']) {
+for (const look of ['chart', 'dusk', 'poster']) {
   const { p, ctx } = await page(4, SLOW4G);
   const t0 = Date.now();
   await p.goto(BASE + `app.html?look=${look}#menu`, { waitUntil: 'load' });
@@ -37,7 +37,7 @@ async function fps(url, label, act, ms = 4000, pre = null) {
   rows.push([label, `${r.fps} кадров/с · 95 % кадров ≤ ${r.p95} мс · худший ${r.worst} мс`]);
   await ctx.close();
 }
-for (const look of ['chart', 'dusk']) {
+for (const look of ['chart', 'dusk', 'poster']) {
   await fps(`app.html?look=${look}#menu`, `Живое море меню (${look}), CPU×4`);
   await fps(`table.html?look=${look}&at=actions`, `Стол: лист карты выезжает (${look}), CPU×4`, async p => { await p.waitForTimeout(200); await p.evaluate(() => openCardSheet('yadra')); }, 1500);
   await fps(`table.html?look=${look}&at=enemy`, `Стол: ход врага, залп, «ответить?» (${look}), CPU×4`, null, 6000);

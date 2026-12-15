@@ -1,4 +1,4 @@
-// WCAG contrast of the token pairs (text on its background) of both looks: node docs/ui/full/tools/contrast.mjs
+// WCAG contrast of the token pairs (text on its background) of the looks: node docs/ui/full/tools/contrast.mjs
 // Gradients are checked at their darkest and lightest stops that sit under text.
 const L = h => { const c = h.replace('#', '').slice(0, 6).match(/../g).map(x => parseInt(x, 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; };
 const CR = (a, b) => { const [x, y] = [L(a), L(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
@@ -9,7 +9,10 @@ const P = {
     ['текст на пергаменте', '#1d1407', ['#e6d7b2', '#c4ae80']], ['текст карты в руке', '#1d1407', ['#f3e6c6']]],
   'Порох и закат': [['текст на фоне', '#f7f1e6', ['#0b1820', '#18303c']], ['второстепенный текст на фоне', '#d6cbbd', ['#0b1820', '#18303c']], ['бледный текст на фоне', '#9c9184', ['#0b1820']],
     ['текст на стекле', '#f7f1e6', ['#16222c', '#2a2a36']], ['подписи на стекле', '#d6cbbd', ['#16222c', '#2a2a36']],
-    ['кнопка «Играть»', '#1a0f06', ['#ffd9a0', '#c97a35']], ['кнопка горячая', '#1a0905', ['#ff9a78', '#e0583a']], ['текст карты в руке', '#f7f1e6', ['#1d2c37', '#121c24']]]
+    ['кнопка «Играть»', '#1a0f06', ['#ffd9a0', '#c97a35']], ['кнопка горячая', '#1a0905', ['#ff9a78', '#e0583a']], ['текст карты в руке', '#f7f1e6', ['#1d2c37', '#121c24']]],
+  'Плакат': [['текст на бумаге', '#1b2a41', ['#f3e2b8', '#fbf0d4']], ['второстепенный текст', '#3b465a', ['#f3e2b8', '#fbf0d4']], ['бледный текст', '#6b6a66', ['#fbf0d4']],
+    ['текст на охре (кнопка «Играть», подсказка)', '#1b2a41', ['#e0a040']], ['кнопка горячая', '#fff3d6', ['#b8321b']], ['выбранная вкладка', '#f3e2b8', ['#1b2a41']],
+    ['подпись внизу меню (на чернильной плашке)', '#f3e2b8', ['#1b2a41']], ['«вкл» на бирюзе', '#f3e2b8', ['#285e62']]]
 };
 let bad = 0;
 for (const [look, pairs] of Object.entries(P)) { console.log(`\n${look}`); for (const [n, fg, bgs] of pairs) { const m = Math.min(...bgs.map(b => CR(fg, b))); if (m < 4.5) bad++; console.log(`  ${m >= 4.5 ? 'ок ' : 'МАЛО'} ${m.toFixed(1)} — ${n}`); } }

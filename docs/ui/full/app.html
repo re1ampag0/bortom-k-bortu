@@ -10,6 +10,9 @@
 <link rel="stylesheet" href="tokens/fonts.css">
 <link rel="stylesheet" href="tokens/tokens.css">
 <link rel="stylesheet" href="shared/app.css">
+<script>/* «Плакат» styles load only when that look is chosen: no extra request for the other looks on a slow network */
+(function () { var q = new URLSearchParams(location.search).get('look'), s; try { s = JSON.parse(localStorage.getItem('bkb-ui') || '{}').look; } catch (e) {}
+  if ((q || s) === 'poster') document.write('<link rel="stylesheet" id="poster-css" href="shared/poster.css">'); })();</script>
 </head>
 <body>
 <div class="stage"><div class="bd" id="bd"></div><main class="scr" id="splash"></main></div>
