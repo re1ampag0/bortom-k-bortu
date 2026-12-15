@@ -6,7 +6,7 @@
 // (botAnswer) and resumes the generator with the new state. Numbers below are sim.py's weights for its greedy
 // estimates, not rule numbers: those come from GameData.
 import { legend3Bot } from './legend3Bot';
-import { l3VolleyMod } from '../legend3';
+import { flagRefusal, flagWorth, l3VolleyMod } from '../legend3';
 import { jointAllowed, legendRefusal, survTerms, untargetable, volleysAllowed } from '../survival';
 import { coverCost, coverRefusal, legalReactions } from '../reactions';
 import { captainCan, charges, holdDamage, holdRefusal, hullRoom, sideCoverCost, sideCoverRefusal } from '../rules2';
@@ -30,7 +30,7 @@ import {
   type ShipState,
 } from '../state';
 import type { CardInstance, Fx, GameData, Op, Side, Track } from '../types';
-import { volleyTerms } from '../volley';
+import { volleyDamage, volleyTerms } from '../volley';
 import { boardable, hookLock, inReach, isHook, isRange, partner, rangeOf } from '../field';
 import { fieldMoves, fieldSword, hookSwordMove } from './fieldBot';
 
@@ -1229,6 +1229,12 @@ export function botAnswer(state: GameState, data: GameData, mem: BotMemory): Act
         const ctx = view.ctx;
         const seat = p.waiting.find((x) => !holdRefusal(ctx, x) && holdDamage(ctx, x) > 0);
         if (seat) return { type: 'holdShot', seat };
+      }
+      // Window «Механики»: «Ложный флаг» 3 — open the flag at a big Volley or one that would sink the ship.
+      if (state.r2?.l3?.trap?.flag && state.volley) {
+        const ctx = view.ctx;
+        const seat = p.waiting.find((x) => !flagRefusal(ctx, x));
+        if (seat && flagWorth(ctx, volleyDamage(ctx, state.volley))) return { type: 'openFlag', seat };
       }
       const cover = state.redesign?.sideCover ? bestSideCover(view) : bestCover(view);
       if (cover) return { type: 'cover', seat: cover };

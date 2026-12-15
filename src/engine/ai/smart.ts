@@ -102,6 +102,12 @@ export function determinize(state: GameState, side: Side, rng: Rng): GameState {
     ship.deck = pool.slice(h + p);
   }
   if (s.sea && !s.sea.peek) shuffle(s.sea.deck);
+  // Window «Механики»: «Ложный флаг» — the enemy's flag is not known; a guess among its ships afloat (as «Наперёд» does).
+  const trap = s.r2?.l3?.trap;
+  if (trap?.flag && trap.side !== side) {
+    const own = aliveShips(s, trap.side);
+    if (own.length > 0) trap.flag = own[rng.int(own.length)].code;
+  }
   s.rng = rng.int(0x7fffffff);
   return s;
 }

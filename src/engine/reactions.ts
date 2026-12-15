@@ -2,6 +2,7 @@
 // «после Залпа» after its damage. Limits: Sails (7.2, 7.3); Plans of the Black Pearl and the captain of a sunk ship
 // play beyond them (7.5, 14.1, 17.3).
 import { payCardCost, discard, findCard } from './turn';
+import { flagRefusal } from './legend3';
 import { captainCan, gainGlory, holdRefusal, reactLimit, sideCover, sideCoverRefusal, spendFlag } from './rules2';
 import { cancelCharge } from './volley';
 import { pay } from './damage';
@@ -52,7 +53,9 @@ export function openWindow(ctx: Ctx, window: ReactionWindow, subject: Subject): 
         reactionOptions(ctx, seat, side, window, subject).length > 0 ||
         !coverRefusal(ctx, seat, window, subject) ||
         // Runs of December 2026: «Держать залп» (the window is pending only after it opens, see holdWanted).
-        holdWanted(ctx, seat, side, window, subject),
+        holdWanted(ctx, seat, side, window, subject) ||
+        // Window «Механики»: «Ложный флаг» 3 — the Pirates answer «открываем / нет» at every Volley while it lies.
+        flagWanted(ctx, side, window, subject, seat),
     );
   if (seats.length === 0 && !ctx.s.pauseEmptyWindows) return;
   ctx.s.pending = { kind: 'reactions', window, subject, side, waiting: seats };
@@ -376,6 +379,11 @@ function withWindow<T>(ctx: Ctx, side: Side, window: ReactionWindow, subject: Su
 function sideCoverPreview(ctx: Ctx, seat: string, window: ReactionWindow, subject: Subject): string | null {
   const side = getShip(ctx.s, seat).side;
   return withWindow(ctx, side, window, subject, () => sideCoverRefusal(ctx, seat));
+}
+
+function flagWanted(ctx: Ctx, side: Side, window: ReactionWindow, subject: Subject, seat: string): boolean {
+  if (!ctx.s.r2?.l3?.trap?.flag) return false;
+  return withWindow(ctx, side, window, subject, () => !flagRefusal(ctx, seat, true));
 }
 
 function holdWanted(ctx: Ctx, seat: string, side: Side, window: ReactionWindow, subject: Subject): boolean {

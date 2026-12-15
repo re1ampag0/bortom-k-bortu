@@ -587,6 +587,8 @@ export type Action =
   | { type: 'endTurn'; side: Side; plans?: string[] }
   | { type: 'react'; seat: string; card: string }
   | { type: 'noReaction'; seat: string }
+  /** Window «Механики» (bot games only): «Ложный флаг» 3 — the Pirates open the flag before the damage. */
+  | { type: 'openFlag'; seat: string }
   /** The Reaction window closes: every seat still deciding plays no Reaction (the server: an empty window, a timer). */
   | { type: 'closeWindow' }
   | { type: 'jack'; play: boolean }
