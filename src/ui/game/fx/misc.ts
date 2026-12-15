@@ -501,6 +501,12 @@ PLAY.turn = async (c, ctx) => {
   const done: GameEvent[] = c.events.filter((e) => e.type === 'turnStarted');
   ctx.renderWith(done);
   banner(ctx, title, own ? 'own' : '', 1000);
+  // online-fixes: the Powder of the turn is put into the Hold by the app — under the banner it is said in words, big
+  // enough for a phone, longer than the small mark on the Hold (the players forgot it at the table)
+  const income = (c.effects || []).find((e) => e.type === 'powderGained' && e.side === c.side);
+  if (income && income.type === 'powderGained' && income.amount > 0) {
+    tag(ctx, boardW(ctx) / 2, gapBox(ctx).cy + 40, `+${income.amount} Пороха в ${own ? 'ваш Трюм' : `Трюм ${SIDE_LABEL[c.side].gen}`}`, 250, 'gold turn-powder', 2600);
+  }
   await wait(ctx, own ? 950 : 800);
   const effects = c.effects || [];
   for (let i = 0; i < effects.length; i++) {

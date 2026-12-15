@@ -25,6 +25,7 @@ import { useTableBody } from '../tableBody';
 import { markN } from './misc';
 import {PerfPanel, usePerf} from '../perf/PerfPanel';
 import { clearScars, scar, setScarTestRate, type ScarLife } from './scars';
+import { loadTrace } from './trace';
 import { withDisplay } from './queue';
 
 interface SceneShip {
@@ -239,6 +240,8 @@ function SceneTable({
   // FX-A (e2e): «&scarRate=20» runs the clock of the traces faster; window.__fxScars lets a test lay traces of its own.
   useEffect(() => {
     setScarTestRate(Number(new URLSearchParams(location.search).get('scarRate')) || 1);
+    // e2e: a scene that does not end tells which clip it stands in (the journal of ⚙ → «Журнал анимаций»)
+    (window as unknown as { __fxTrace: () => string[] }).__fxTrace = loadTrace;
     (window as unknown as { __fxScars: unknown }).__fxScars = {
       lay: (n: number, life: ScarLife = 'short') => {
         const host = document.querySelector('.fx-scars')!;
