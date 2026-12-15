@@ -40,7 +40,8 @@ export function strongMove(state: GameState, data: GameData, opts: StrongMoveOpt
     maxCandidates: opts.maxCandidates ?? AHEAD_DEFAULT.maxCandidates,
     off: { ПИРАТЫ: off, КОМПАНИЯ: off },
   };
-  const seed = (opts.seed ?? 1) ^ state.rng ^ (state.round << 8);
+  // Not from state.rng: that is the hidden generator of the game (the critic).
+  const seed = ((opts.seed ?? 1) * 7919) ^ (state.round << 8) ^ (state.active === "ПИРАТЫ" ? 1 : 2) ^ (state.teams.ПИРАТЫ.powder << 4) ^ (state.teams.КОМПАНИЯ.powder << 12);
   const rng = createRng(seed);
   const deadline = Date.now() + (opts.msPerMove ?? 1500);
   if (state.pending) {
