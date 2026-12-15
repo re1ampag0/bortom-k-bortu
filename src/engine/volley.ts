@@ -23,7 +23,7 @@ import {
 } from './state';
 import { discard, findCard, payCardCost, requireSeat, useCardPlay } from './turn';
 import { gainGlory, swordBlockCheck } from './rules2';
-import { joinSquad, teamDeclare, teamJoint } from './team';
+import { heartRefusal, joinSquad, teamDeclare, teamJoint } from './team';
 import { l3AfterVolley, l3Aim, l3Declare, l3Fire, l3Hit, l3TargetRefusal } from './legend3';
 import { burningDamage, jointAllowed, payGuard, survAimed, survPrize, untargetable, survTerms, volleysAllowed } from './survival';
 import type { Fx } from './types';
@@ -71,6 +71,8 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
     const commander = teamShips(s, shooter.side).find((x) => x.code !== shooter.code && hasAbility(data, x, ABILITY.heart));
     if (!commander) throw new RuleError('Дополнительный Залп по «Сердцу Дейви Джонса» отдаёт «Индевор» на плаву');
     if (s.turn.heartUsed) throw new RuleError('«Сердце Дейви Джонса» — раз в ход');
+    const teamHeart = s.redesign?.team ? heartRefusal(s, shooter.code) : null;
+    if (teamHeart) throw new RuleError(teamHeart);
     if (shooter.burning) throw new RuleError('Горящий корабль не платит Командой: «Сердце Дейви Джонса» ему не отдать');
   } else if (s.turn.volleys[shooter.code] >= (s.redesign?.survival ? volleysAllowed(s, data, shooter.code) : params.volleysPerTurn)) {
     throw new RuleError(`${name} уже дал Залп в этот ход`);
@@ -168,7 +170,7 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
   if (declared?.signalFirst) v.signalFirst = true;
   // Window «Механики»: «Залп эскадры» — the ally's Guns join the Volley (its own Volley is spent).
   if (order.squad) {
-    if (order.free || order.heart) throw new RuleError('Залп эскадры — только обычный Залп');
+    if (order.free || order.heart || fx.no_react) throw new RuleError('Залп эскадры — только обычный Залп с Реакциями');
     v.squad = joinSquad(ctx, shooter, targets[0]);
   }
   s.volley = v;

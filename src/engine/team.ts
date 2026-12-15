@@ -3,6 +3,7 @@
 import { dealDamage, restore } from './damage';
 import {
   RuleError,
+  seaKey,
   aliveShips,
   getShip,
   shipData,
@@ -21,6 +22,10 @@ export interface TeamRules {
   aidCost?: number;
   /** И1: the Crew the helping ship loses (its carpenters stay on the ally). */
   aidCrew?: number;
+  /** И1 after the critic: the ally gets the helper's Guns − 1 (at least 1) instead of `aid`. */
+  aidByGuns?: boolean;
+  /** И3 after the critic: one ship plays at most its own limit + this (undefined — no cap). */
+  sharedCap?: number;
   /** И2 «Сигнал цели» (instead of 10.7 and Q9): every later Volley of the team at the target of its first declared Volley +1. */
   signal?: boolean;
   /** И3 «Одна команда на двоих»: the card limit is the team's — the sum of the Crew of its ships afloat, shared freely. */
@@ -34,6 +39,9 @@ export interface TeamRules {
 /** What the team did in this turn (kept in GameState.turn.tm). */
 export interface TeamTurn {
   aided?: boolean;
+  /** The ship that sent its carpenters / joined a squadron Volley: no «Сердце Джонса» for the Dutchman after it. */
+  aidBy?: string;
+  squad?: boolean;
   signal?: string;
   declared?: number;
 }
@@ -61,9 +69,13 @@ export function aidRefusal(ctx: Ctx, code: string): string | null {
   const ship = getShip(s, code);
   if (ship.side !== s.active || ship.sunk || ship.submerged || ship.adrift) return 'Корабль не может помочь';
   if (volleyed(s, ctx, ship)) return 'Плотники — вместо Залпа этого корабля';
+  // The critic: the helper must be able to fire (its Volley is the price), and «Блокада» forbids the repair.
+  if (ship.tracks.guns <= 0 || ship.parley) return 'Плотники — вместо Залпа, а этот корабль стрелять не может';
+  if (s.teams[ship.side].powder < shipData(ctx.data, code).volleyCost) return 'Плотники — вместо Залпа, а на Залп нет Пороха';
   if (tm(s).aided) return 'Плотники — раз за ход';
   const ally = allyOf(s, ship);
   if (!ally || ally.submerged) return 'Нужен союзник на плаву';
+  if (ally.blockaded) return 'Союзник под «Блокадой»: Ремонта нет';
   if (s.teams[ship.side].powder < (rules(s)!.aidCost ?? 0)) return 'Не хватает Пороха';
   return null;
 }
@@ -76,12 +88,13 @@ export function aid(ctx: Ctx, code: string): void {
   const ally = allyOf(s, ship)!;
   s.turn.volleys[code] = shipData(data, code).volleysPerTurn;
   tm(s).aided = true;
+  tm(s).aidBy = code;
   const cost = rules(s)!.aidCost ?? 0;
   if (cost > 0) {
     s.teams[ship.side].powder -= cost;
     ctx.events.push({ type: 'powderSpent', side: ship.side, amount: cost, reason: 'ability' });
   }
-  restore(ctx, ally.code, 'hull', rules(s)!.aid!);
+  restore(ctx, ally.code, 'hull', rules(s)!.aidByGuns ? Math.max(1, ship.tracks.guns - 1) : rules(s)!.aid!);
   const crew = rules(s)!.aidCrew ?? 0;
   if (crew > 0) dealDamage(ctx, code, 'crew', crew);
   ctx.events.push({ type: 'teamFx', side: ship.side, what: 'aid', ship: ally.code });
@@ -131,6 +144,8 @@ export function squadRefusal(ctx: Ctx, shooter: ShipState, target: string): stri
   if (!ally || ally.submerged || ally.adrift || ally.parley || ally.tracks.guns <= 0) return 'Союзник не может стрелять';
   if (volleyed(s, ctx, ally)) return 'Союзник уже дал Залп';
   if (!inReach(s, ally, getShip(s, target))) return 'Цель вне выстрела союзника';
+  if (seaKey(ctx) === 'fog' && ally.pos !== getShip(s, target).pos) return 'Туман: союзник по диагонали не стреляет';
+  if (shooter.surfaced) return 'Первый Залп после всплытия — не эскадрой';
   return null;
 }
 
@@ -151,6 +166,7 @@ export function joinSquad(ctx: Ctx, shooter: ShipState, target: string): number 
   const ally = allyOf(ctx.s, shooter)!;
   const n = squadDamage(ctx, shooter, target);
   ctx.s.turn.volleys[ally.code] = shipData(ctx.data, ally.code).volleysPerTurn;
+  tm(ctx.s).squad = true;
   ctx.events.push({ type: 'teamFx', side: shooter.side, what: 'squadron', ship: ally.code });
   return n;
 }
@@ -164,4 +180,22 @@ export function sharedLeft(s: GameState, side: Side): number | null {
   const limit = ships.reduce((n, x) => n + (s.turn.limit[x.code] ?? 0), 0);
   const played = ships.reduce((n, x) => n + (s.turn.played[x.code] ?? 0), 0);
   return limit - played;
+}
+
+/** И3 after the critic: the plays left of one ship under the shared limit (the team's, capped at its own limit + sharedCap). */
+export function sharedShipLeft(s: GameState, ship: ShipState): number | null {
+  const team = sharedLeft(s, ship.side);
+  if (team === null) return null;
+  const cap = rules(s)?.sharedCap;
+  if (cap === undefined) return team;
+  return Math.min(team, (s.turn.limit[ship.code] ?? 0) + cap - (s.turn.played[ship.code] ?? 0));
+}
+
+/** «Сердце Джонса» is not given after the Dutchman's carpenters or a squadron Volley (the critic). */
+export function heartRefusal(s: GameState, shooter: string): string | null {
+  const t = s.turn.tm;
+  if (!rules(s) || !t) return null;
+  if (t.aidBy === shooter) return 'Плотники ушли вместо Залпа: «Сердца Джонса» нет';
+  if (t.squad) return 'После Залпа эскадры «Сердца Джонса» нет';
+  return null;
 }

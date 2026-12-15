@@ -7,7 +7,7 @@
 // estimates, not rule numbers: those come from GameData.
 import { legend3Bot } from './legend3Bot';
 import { flagRefusal, flagWorth, l3VolleyMod } from '../legend3';
-import { aidRefusal, sharedLeft, squadDamage, squadRefusal } from '../team';
+import { aidRefusal, heartRefusal, sharedShipLeft, squadDamage, squadRefusal } from '../team';
 import { jointAllowed, legendRefusal, survTerms, untargetable, volleysAllowed } from '../survival';
 import { coverCost, coverRefusal, legalReactions } from '../reactions';
 import { captainCan, charges, holdDamage, holdRefusal, hullRoom, sideCoverCost, sideCoverRefusal } from '../rules2';
@@ -292,7 +292,7 @@ export class TurnBot extends View {
     // Runs of December 2026, C: extra card plays do not stack above the starting Crew + 1.
     if (this.s.redesign?.crewMove) limit = Math.min(limit, shipData(this.data, ship.code).crew + 1);
     // Window «Механики»: «Одна команда на двоих» — the team's plays left.
-    const shared = sharedLeft(this.s, ship.side);
+    const shared = sharedShipLeft(this.s, ship);
     if (shared !== null) return shared;
     return limit - (t.played[ship.code] ?? 0);
   }
@@ -1168,6 +1168,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     const i = bot.alive(side).find((x) => hasAbility(data, x, ABILITY.heart));
     const d = i && bot.allyOf(i);
     if (!i || !d || d.submerged || bot.s.turn.heartUsed || off.has('heart')) return;
+    if (bot.s.redesign?.team && heartRefusal(bot.s, d.code)) return;
     if (d.tracks.guns === 0 || (d.tracks.crew <= 1 && d.souls === 0)) return;
     if (bot.powder(side) < shipData(data, d.code).volleyCost + bot.reactReserve()) return;
     yield* doVolley(d.code, true);

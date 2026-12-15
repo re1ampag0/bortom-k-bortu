@@ -27,6 +27,9 @@ export const MEH_CONFIGS: Record<string, MehConfig> = {
   mhAidOnlyC: { name: 'И1, но плотников зовёт только Компания (замер)', off: [...OFF, 'aid:ПИРАТЫ'], redesign: { ...FULL, team: { aid: 2 } } },
   mhAidC: { name: 'FULL + И1 «Плотники союзнику» +2 Корпуса, помогающий −1 Команда', off: OFF, redesign: { ...FULL, team: { aid: 2, aidCrew: 1 } } },
   mhAid1C: { name: 'FULL + И1 +1 Корпус, помогающий −1 Команда', off: OFF, redesign: { ...FULL, team: { aid: 1, aidCrew: 1 } } },
+  // ---- After the critic of 15.12 (docs/rules-2/legend4-reviews/team-kritik.md).
+  mhAidG: { name: 'И1 после Критика: плотники чинят на Пушки помогающего − 1, только корабль, который может стрелять', off: OFF, redesign: { ...FULL, team: { aid: 2, aidByGuns: true } } },
+  mhCrewCap: { name: 'И3 после Критика: общий лимит, но один корабль — не больше своей Команды + 1', off: OFF, redesign: { ...FULL, team: { sharedCrew: true, sharedCap: 1 } } },
   mhSignal: { name: 'FULL + И2 «Сигнал цели» (каждый следующий Залп по первой цели +1)', off: OFF, redesign: { ...FULL, team: { signal: true } } },
   mhCrew: { name: 'FULL + И3 «Одна команда на двоих» (общий лимит карт)', off: OFF, redesign: { ...FULL, team: { sharedCrew: true } } },
   mhSquad: { name: 'FULL + И4 «Залп эскадры» (два корабля одним Залпом, 1 Порох)', off: OFF, redesign: { ...FULL, team: { squadron: true } } },

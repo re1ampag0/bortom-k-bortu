@@ -92,8 +92,33 @@ describe('team mechanics (Redesign.team)', () => {
     expect(before - r.ships[t].tracks.hull).toBe(Math.max(0, r.ships.Ж.tracks.guns - diag));
   });
 
+  it('after the critic: no carpenters from a ship that cannot fire; the Dutchman that sent them gets no «Сердце Джонса»', () => {
+    const s = game({ aid: 2, aidByGuns: true });
+    s.ships.Ж.tracks.guns = 0;
+    s.ships.М.tracks.hull = 5;
+    expect(() => act(s, { type: 'aid', ship: 'Ж' })).toThrow(/стрелять не может/);
+    const g = game({ aid: 2, aidByGuns: true });
+    g.ships.Ж.tracks.hull = 4;
+    const r = act(g, { type: 'aid', ship: 'М' });
+    expect(r.ships.Ж.tracks.hull).toBe(4 + g.ships.М.tracks.guns - 1);
+    let c = game({ aid: 2 });
+    c.active = 'КОМПАНИЯ';
+    c.ships.И.tracks.hull = 6;
+    c = act(c, { type: 'aid', ship: 'Г' });
+    expect(c.ships.И.tracks.hull).toBe(8);
+    expect(() => act(c, { type: 'volley', ship: 'Г', target: opposite(c, 'Г'), heart: true })).toThrow(/Сердца Джонса/);
+  });
+
+  it('after the critic: a squadron Volley is never «без Реакций» and leaves no «Сердце Джонса»', () => {
+    let c = game({ squadron: true });
+    c.active = 'КОМПАНИЯ';
+    c.teams.КОМПАНИЯ.powder = 6;
+    c = act(c, { type: 'volley', ship: 'И', target: opposite(c, 'И'), squad: true });
+    expect(() => act(c, { type: 'volley', ship: 'Г', target: opposite(c, 'Г'), heart: true })).toThrow(/эскадры/);
+  });
+
   it('bot games with each mechanic play to the end', () => {
-    for (const team of [{ aid: 2 }, { signal: true }, { sharedCrew: true }, { squadron: true }, { freeSecond: true }] as TeamRules[]) {
+    for (const team of [{ aid: 2 }, { aid: 2, aidByGuns: true }, { signal: true }, { sharedCrew: true }, { sharedCrew: true, sharedCap: 1 }, { squadron: true }, { freeSecond: true }] as TeamRules[]) {
       for (const seed of labSeeds(5, 15)) {
         const g = playGame(data, seed, 'standard', undefined, { redesign: { ...SET_0912, team }, off: new Set(['trick:regroup']) });
         expect(['ПИРАТЫ', 'КОМПАНИЯ', 'НИЧЬЯ']).toContain(g.winner);
