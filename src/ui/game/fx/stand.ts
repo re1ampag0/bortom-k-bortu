@@ -155,7 +155,7 @@ async function playTeamLegend(c: TeamLegendClip, ctx: FxCtx): Promise<void> {
   const title = kindName || (what && TEAM_FX[what]) || 'Легенда команды';
   const pir = c.side === 'ПИРАТЫ';
   const bn = mk(ctx, `tlegend ${pir ? 'p' : 'c'}`, W / 2, g.cy, `<span class="k">Легенда команды${c.full ? ' · в полную силу' : ''}</span><span class="t">${esc(title)}</span>`);
-  A(ctx, bn, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.85)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.12 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.88 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1)' }], 2600, 0, 'ease-out');
+  A(ctx, bn, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.85)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.12 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.88 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1)' }], g.h < 140 ? 1500 : 2600, 0, 'ease-out'); // a low gap: the plate goes before the action, it would cover it
   hint(ctx, `${c.ship ? nick(ctx, c.ship) + ': ' : ''}${title}`);
   let t = 900;
   // «Удар из глубины» hits the shooter of the Volley on; the team's ship «under water» surfaces

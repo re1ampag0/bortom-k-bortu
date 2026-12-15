@@ -141,7 +141,7 @@ PLAY.teamLegend = async (c, run) => {
   const title = kindName || (what && TEAM_FX[what]) || 'Легенда команды';
   const pir = c.side === P;
   const bn = mk(`tlegend ${pir ? 'p' : 'c'}`, W / 2, g.cy, `<span class="k">Легенда команды${c.full ? ' · в полную силу' : ''}</span><span class="t">${esc(title)}</span>`);
-  A(bn, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.85)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.12 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.88 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1)' }], 2600, 0, 'ease-out');
+  A(bn, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.85)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.12 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.88 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1)' }], g.h < 140 ? 1500 : 2600, 0, 'ease-out'); // a low gap: the plate goes before the action, it would cover it
   hint(`${c.ship ? nick(c.ship) + ': ' : ''}${title}`);
   let t = 900;
   // «Удар из глубины» бьёт по стрелку идущего Залпа; всплывает корабль команды «под водой»
