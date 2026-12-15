@@ -22,6 +22,7 @@ import {
 import { sideGenitive, turnSummary } from '../../engine/log';
 import type { MatchRecord, MatchSetup } from '../../engine/match';
 import { createRng } from '../../engine/rng';
+import { forgotten } from '../../engine/turnSteps';
 import { ABILITY, cardByCode, hasAbility, isCaptain, seaCardByCode, seatShip, seatsOf, shipData, type Action, type GameState } from '../../engine/state';
 import type { Side } from '../../engine/types';
 import { HIDDEN, viewFor } from '../../engine/view';
@@ -647,7 +648,10 @@ export function Game({
     if (step === 'start' && hints) {
       const unfired = unfiredShips(s, data, bottom);
       if (unfired.length > 0) {
-        setMode({ k: 'confirmEnd', text: `Залп не дан: ${unfired.map(nick).join(', ')}. В Трюме ${s.teams[bottom].powder} Пороха.` });
+        // «Не забыли?» (src/engine/turnSteps.ts): the confirmation comes as before — a Volley not given — and lists
+        // everything the team may still do: cards, a Fire to put out, a Legend, the Regroup.
+        const rest = forgotten(s, data, bottom).filter((r) => r.key !== 'volley').map((r) => `${r.text}.`);
+        setMode({ k: 'confirmEnd', text: [`Залп не дан: ${unfired.map(nick).join(', ')}.`, ...rest, `В Трюме ${s.teams[bottom].powder} Пороха.`].join(' ') });
         return;
       }
     }
