@@ -33,8 +33,8 @@ function refFor(branchCell, mainInt) {
   const ticks = [...branchCell.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
   for (const t of ticks) {
     const name = t.split(':')[0].trim();
-    if (/^[\w./-]+$/.test(name) && name.includes('/')) {
-      if (!hasRef('origin/' + name)) { try { git('fetch', '-q', 'origin', `${name}:refs/remotes/origin/${name}`); } catch {} }
+    if (/^[\w./-]+$/.test(name) && name.includes('/') && !name.endsWith('/') && !/\.\w+$/.test(name) && !/^(src|docs|tools|scripts|public)\//.test(name)) {
+      if (!hasRef('origin/' + name)) { try { execFileSync('git', ['fetch', '-q', 'origin', `${name}:refs/remotes/origin/${name}`], { cwd: root, stdio: 'ignore' }); } catch {} }
       if (hasRef('origin/' + name)) return { ref: 'origin/' + name, label: name };
     }
   }
