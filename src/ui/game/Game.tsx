@@ -66,6 +66,7 @@ import { reactionWait } from './clarity';
 import { SIDE_LABEL, SPEEDS } from './text';
 import { usePlayClock } from './playClock';
 import { useTableBody } from './tableBody';
+import { TurnSteps } from './TurnSteps';
 import {PerfPanel, usePerf} from './perf/PerfPanel';
 import {getPerf} from './perf/state';
 import {clipRender} from './perf/clip';
@@ -1332,6 +1333,7 @@ export function Game({
           <div className="planks top">{/* a plank is built again when what it shows changes (its revision rebuilds the tracks) */}<PlankRow fx={fx} view={view} stamp={tableInteraction} render={renderRow(top)} /></div>
           <div className={`middle ${dock ? 'has-dock' : ''}`} data-fx-gap>
             <BannerView data={data} banner={banner} />
+            {myTurn && hints && !dock && !alarmOn && !s.winner && <TurnSteps s={view} data={data} side={bottom} />}
             {dock && !oakDock && <div className={`dock ${dockSheet ? 'sheet-dock' : ''} ${alarmDock ? 'alarm-dock' : ''}`}>{dock}</div>}
             {/* Б1: a translucent line along the bottom of the open sea; the hint «выберите карту или действие» is in the top plaque already */}
             {!dock && !s.winner && !alarmOn && (
