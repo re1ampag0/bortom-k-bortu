@@ -6,6 +6,7 @@ import { untargetable } from '../survival';
 import { ABILITY, cardByCode, hasAbility, seaKey, type Action, type Ctx, type GameState, type ShipState } from '../state';
 import { fieldOf, COLS, hookRefusal, partner, rangeOf, rangeRefusal } from '../field';
 import type { GameData, Side } from '../types';
+import { seaBotMoves, seaBotSword } from './seaBot';
 
 type Cols = Record<string, number>;
 interface Step {
@@ -117,6 +118,7 @@ function colsOf(s: GameState): Cols {
 export function fieldMoves(s: GameState, data: GameData, side: Side, enemy: Side, powder: number, mid: boolean): Action[] {
   DATA = data;
   const f = fieldOf(s);
+  if (f?.kind === 'sea') return seaBotMoves(s, data, side, enemy, powder, mid);
   if (f?.kind === 'range') return rangeMoves(s, data, side, enemy, powder, mid);
   if (f?.kind === 'hook') return mid ? [] : hookMoves(s, data, side, enemy, powder);
   if (!f || f.kind !== 'grid3' || sea(s) === 'calm') return [];
@@ -154,6 +156,7 @@ export function fieldMoves(s: GameState, data: GameData, side: Side, enemy: Side
 export function fieldSword(s: GameState, data: GameData, side: Side, enemy: Side, gain = 2): Action | null {
   DATA = data;
   const f = fieldOf(s);
+  if (f?.kind === 'sea') return seaBotSword(s, data, side, enemy);
   if (!f || f.kind !== 'grid3') return null;
   const m = alive(s, side).find((x) => hasAbility(data, x, ABILITY.sword));
   if (!m || s.turn.swordUsed || m.tracks.guns === 0) return null;
