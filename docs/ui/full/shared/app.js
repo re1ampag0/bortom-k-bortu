@@ -233,6 +233,7 @@
     el.innerHTML = SCR[id]();
     el.scrollTop = 0;
     live(id === 'menu' || id === 'splash');
+    if (window.SND && id !== 'menu' && id !== 'splash') SND.seaOff();
     if (id === 'splash') setTimeout(() => { if (location.hash === '' || location.hash === '#splash') location.hash = '#menu'; }, 1300);
     if (anchor) { const a = document.getElementById(anchor); if (a) a.scrollIntoView({ block: 'start' }); }
     document.title = `Бортом к борту · ${({ splash: 'Заставка', menu: 'Меню', modes: 'Режим', sides: 'Стороны', lobby: 'Лобби', settings: 'Настройки', tutorial: 'Обучение', rules: 'Правила', collection: 'Справочник', pause: 'Пауза', confirm: 'Сдаться?', handoff: 'Передача хода', results: 'Итоги' })[id]}`;
@@ -243,6 +244,7 @@
   // ——— events (one delegated listener) ———
   document.addEventListener('click', e => {
     const t = e.target.closest('button,a'); if (!t) return;
+    if (window.SND) { SND.play(t.matches('.sw,.seg button,.tabs button') ? 'wood' : 'tap'); if (document.querySelector('.scr').id === 'menu') SND.seaOn(); }
     if (t.matches('.sw')) {
       const k = t.dataset.k;
       if (['seaMap', 'set0912', 'legend3', 'lastStand'].includes(k) || ['turnSound', 'hints', 'nowLine', 'steps', 'skipAnim'].includes(k)) S[k] = !S[k];
@@ -264,6 +266,7 @@
     if (t.matches('.show')) { location.href = `${tableURL()}`; }
   });
   document.addEventListener('input', e => {
+    if (e.target.matches('.rng')) { S[e.target.getAttribute('aria-label') === 'Музыка' ? 'music' : 'fx'] = +e.target.value; save(); return; }
     if (e.target.id !== 'q') return;
     const q = e.target.value.trim().toLowerCase(); ev('search', q);
     $('#qx').hidden = !q;

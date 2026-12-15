@@ -40,6 +40,17 @@
       const c = CARDS[id];
       return o.cardHTML(id, cls).replace('<div class="card ', `<div data-type="${c.type}" class="card `).replace('<span class="ty">', `<span class="cart" style="--img:url(${artURL(id)})"></span><span class="ty">`);
     };
+    // sounds by the table's own events (shared/sound.js); the picture never waits for them
+    const ev0 = window.ev; window.ev = (type, detail = '') => { ev0(type, detail); if (!window.SND) return;
+      const d = String(detail);
+      if (type === 'done' && d.startsWith('volley')) { SND.play('cannon'); setTimeout(() => SND.play('hit'), 380); }
+      else if (type === 'done' && /sell|order|rob|powder/.test(d)) SND.play('coin');
+      else if (type === 'done' && /regroup|maneuver/.test(d)) SND.play('swap');
+      else if (type === 'done' && d === 'react') SND.play('splash');
+      else if (type === 'done') SND.play('wood');
+      else if (type === 'phase' && d === 'actions') SND.play('bell');
+      else if (type === 'phase' && d === 'react') SND.play('cannon');
+      else if (type === 'drop' || type === 'select') SND.play('tap'); };
     const rt = window.renderTop; window.renderTop = () => { rt(); const b = el('menuBtn'); if (b) b.innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M7 4v12M13 4v12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Меню</span>'; };
     // the enemy's banner sits on the Holds strip, not over the enemy names
     // (the gap is taken by the «−3 Корпус · ответить?» label, so the banner covers the Holds strip for its 1.4 s)
