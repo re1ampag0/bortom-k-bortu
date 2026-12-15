@@ -69,7 +69,7 @@
 | Иконки погоды WX2 | `src/ui/game/art/wx.ts` | main (#46) | да / да | эта | принято |
 | Медали, печать «Чёрная метка», веер, огонь, клетки шкал, панорама, рисунки Легенд | `src/ui/game/art/{medal,medals,seal,fan,fire,cells,pano,legendArt}.ts` | main (#40: `medals`, `seal`, `fan`, `cells`; #41: `fire`; #42: `legendArt`; #45: `medal`, `pano`; доработки #44, #46, #47, #62) | да / да | эти | принято (Чёрная метка: «печать, а не водяной знак» — `main:docs/PROGRESS.md:279`) |
 | Иконки меню (Правила, Карты, Настройки, Матч ботов, режимы игры) | `docs/mockups/menus/assets/icons/*` (26) → в коде меню | main (#77, #78) | да / да | эта | принято (макеты меню) |
-| Иконки окна погоды | `src/ui/game/weather-window/art/*` (32), `posters/*.webp` (18) | main (#76, 24.10) | да / да | эта | принято: слито автором в main; PR #76 «weather-window: the sea window from the accepted mockup», «План подтверждён» — `docs/progress/weather-window.md:4` |
+| Иконки окна погоды | `src/ui/game/weather-window/art/*` (32), `src/ui/game/weather-window/posters/*.webp` (18) | main (#76, 24.10) | да / да | эта | принято: слито автором в main; PR #76 «weather-window: the sea window from the accepted mockup», «План подтверждён» — `docs/progress/weather-window.md:4` |
 | Иконки прототипов (стили) | `docs/ui/proto/assets/icons/*` (26), `docs/ui/proto/assets/svg/*` (34) | `proto/ui-styles` (#109) | нет / да | `svg/*` — это гравюрные значки печатного набора (#96 → #100 `tools/print/parts/icons.ts`); `icons/*` — растр, не брать | решения автора о прототипе нет; вид прототипов не брать (`docs/progress/svod-task.md:153`) |
 | Иконки концепта «лёгкая гравюра» | `docs/mockups/ui-rework/C-light/icons/*.svg` (18: crew, guns, hull, sails, powder, souls, fire, legend, фазы, эмблемы) | `claude/print-art-online` (без PR) | нет / нет | только как образец толщин | решения не было (концепт 03.12) |
 
@@ -77,7 +77,7 @@
 
 | Что | Путь | Ветка | main / int | Лучшая версия | Статус |
 |---|---|---|---|---|---|
-| Гравюрный набор значков печати (Порох, Душа-фляга, Пушки, Паруса, Команда, Корпус, типы карт) | `tools/print/icons.ts`, `tools/print/parts/icons*.ts`, лист `docs/mockups/print/Icons2.html/.jpg` | `tools/print/icons.ts` — #96; `parts/icons*.ts` и лист — #100 | нет / нет | #100 | в работе: печать не трогать |
+| Гравюрный набор значков печати (Порох, Душа-фляга, Пушки, Паруса, Команда, Корпус, типы карт) | `tools/print/icons.ts`, `tools/print/parts/icons*.ts`, лист `docs/mockups/print/Icons2.{html,jpg}` | `tools/print/icons.ts` — #96; `parts/icons*.ts` и лист — #100 | нет / нет | #100 | в работе: печать не трогать |
 | Медали типов карт: Заряд, Приказ, Реакция, Ремонт | `docs/mockups/menus/assets/icons/{ic_t_charge,ic_t_order,ic_t_reaction,ic_t_repair}.svg` | main (#78 menus-all, 25.10); те же байты — `docs/mockups/print/icons/` в #100 и ещё 4 ветках | да / да | эта (в коде сайта не используется) | принято (макет меню) |
 | Фляга Душ печатных карт | `docs/mockups/print/icons/soul-flask.svg` | #96 (есть и в #99, #100; копии — в `art/smooth-figures`, `task/print-kit`, `claude/print-kit-boards-memo-wxfnxa`, `claude/bortom-card-art-d9h4y7`) | нет / нет | библиотека `src/ui/art/library/types/` | в работе |
 | Карта Карибов (пергамент) | `tools/print/map/{caribbean.json,chart.ts,build-map.ts}` | #100 | нет / нет | #100 | в работе |
@@ -94,12 +94,12 @@
 
 | Что | Путь | Ветка | main / int | Лучшая версия | Статус |
 |---|---|---|---|---|---|
-| Картинки карт сайта (81 + миниатюры) | `src/ui/art/cards/*.webp`, `thumb/*.webp` | main (#83 card-art, 27.10) | да / да | эта | принято |
-| Исходники сцен карт (генератор) | `tools/card-art/scenes/*.cjs`, `export.mjs` | main (#86 card-art-sources) | да / да | эта | принято |
+| Картинки карт сайта (81 + миниатюры) | `src/ui/art/cards/*.webp`, `src/ui/art/cards/thumb/*.webp` | main (#83 card-art, 27.10) | да / да | эта | принято |
+| Исходники сцен карт (генератор) | `tools/card-art/scenes/*.cjs`, `tools/card-art/export.mjs` | main (#86 card-art-sources) | да / да | эта | принято |
 | Макеты картинок «было / стало» | `docs/mockups/2026-10-26/card-art/*` (81) | main | да / да | `src/ui/art/cards` | принято: «Макеты 26.10.2026 (утверждены владельцем)» (`docs/mockups/2026-10-26/README.md:1`) |
 | Печатные сцены: больше света и деталей, камера на карту | `tools/card-art/scenes/portrait.cjs` | #92 card-art-detail (30.10; сам файл и остальные `scenes/*.cjs` добавил #86 card-art-sources, 29.10) | да / да | эта | принято |
 | Портретные печатные картинки, все 75 карт | `tools/card-art/scenes/portrait-*.cjs` | PR #94 (`claude/kind-ramanujan-jr1725`), #95 (`claude/zealous-hypatia-c4wmj5`); те же файлы добавлены и в #96 | нет / нет | #100 (взял лучшие сцены) | устарели по оценке Интеграции (рекомендует закрыть без слияния; решения автора нет — `coord/board: docs/coord/status/integraciya.md:33`); образцы уровня — 6 карт из `portrait.cjs` (STYLE.md) |
-| Печатные картинки, проход 3 и s5 (Сундук, Компас Джека, Чёрная метка) | `tools/card-art/scenes/print/*.cjs`, `portrait-*.cjs` | основу добавил #96 (15 файлов — через #97, влит в #96), #98 (`claude/new-session-5168ks`) — ещё 29 и правки 18; s5 — `claude/bortom-card-art-d9h4y7` | нет / нет | #100 | устарели / в работе в #100 |
+| Печатные картинки, проход 3 и s5 (Сундук, Компас Джека, Чёрная метка) | `tools/card-art/scenes/print/*.cjs`, `tools/card-art/scenes/portrait-*.cjs` | основу добавил #96 (15 файлов — через #97, влит в #96), #98 (`claude/new-session-5168ks`) — ещё 29 и правки 18; s5 — `claude/bortom-card-art-d9h4y7` | нет / нет | #100 | устарели / в работе в #100 |
 | Руки и лица «гладко» (3D-манекен, тон, гравюра) | `tools/card-art/experiments/3d/frag/podkup-*.svg` (4) | `art/smooth-figures` (#108) | нет / нет | не брать | остановлено агентом 09.12 (решения автора нет): коммит 5ca26df5 «blind review prefers the accepted hands» — остаются нарисованные кулаки Норрингтона; в заголовке PR «do not merge» |
 | Тонировка «пергамент» для печати | `ART_TONE=parchment` | `art/smooth-figures` (#108) | нет / нет | — | проба, выключена по умолчанию, решения не было |
 | Библия стиля печатных картинок | `docs/mockups/print/STYLE.md` (+ `style/da-*`, `net-*`) | #96 (дополнена в #99, #100) | нет / нет | #100 | принято как правило (решения автора 12.11 о тёмном тоне и печатном профиле записаны в ней) |
@@ -139,7 +139,7 @@
 
 | Что | Путь | Ветка | main / int | Статус |
 |---|---|---|---|---|
-| Интерфейс в трёх стилях: «Лоция и латунь» (chart), «Порох и закат» (dusk), «Плакат» (poster) | `docs/ui/full/` (`app.html`, `table.html`, `tokens/`) | `proto/ui-full` (#118) | нет / да | **отвергнуто 15.12**: «довольно плачевный интерфейс и меню, почему они настолько всё упростили… столы вообще уродливы — как на таких столах будут проигрываться наши анимации» (`coord/board: docs/coord/BOARD.md:37–38`) |
+| Интерфейс в трёх стилях: «Лоция и латунь» (chart), «Порох и закат» (dusk), «Плакат» (poster) | `docs/ui/full/` (`docs/ui/full/app.html`, `docs/ui/full/table.html`, `docs/ui/full/tokens/`) | `proto/ui-full` (#118) | нет / да | **отвергнуто 15.12**: «довольно плачевный интерфейс и меню, почему они настолько всё упростили… столы вообще уродливы — как на таких столах будут проигрываться наши анимации» (`coord/board: docs/coord/BOARD.md:37–38`) |
 | Семь стилей интерфейса, три доработаны | `docs/ui/look/` | `proto/look` (#111) | нет / да | решения не было (09.12: «автор не ответил за 2 часа» — `docs/progress/look.md:12`); вид прототипов не брать (`docs/progress/svod-task.md:153`) |
 | Пять стилей («Тропический полдень», «Витраж», «Плакат», «Порох и закат»…) | `docs/ui/look2/` | `proto/look-2` | нет / да | решения автора нет; вид не брать (`docs/progress/svod-task.md:153`) |
 | Три стиля: печать, бумажный театр, фонарь | `docs/ui/proto/` | `proto/ui-styles` (#109) | нет / да | решения автора нет; вид не брать (`docs/progress/svod-task.md:153`) |
