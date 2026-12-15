@@ -1,0 +1,115 @@
+/* «Вид: стол» — the new table (only with ?look=v3: <html class="v3-table" data-v3-table="a|b">, lookV3.ts).
+   The old table is untouched: every rule here starts with html.v3-table.
+   One light for the whole screen: from the top left. Textures: gradients and small own SVG (art/*.svg), no blur, no heavy
+   shadows on a phone (docs/ui/RULES.md 17; docs/mockups/anim/RULES.md 15–17). Nothing here moves except the old crests. */
+
+/* ——— the ships on the water (Boat.tsx) ——— */
+html.v3-table .sea-table {
+  --v3-mid: 0px;
+  --v3-col: 200px;
+  /* near: the own row, bigger and darker; far: the other row, smaller and hazier (the depth of the scene) */
+  --v3-near-h: min(calc(var(--v3-mid) * 0.54), calc(var(--v3-col) * 0.98 / 1.375), 230px);
+  --v3-far-h: min(calc(var(--v3-mid) * 0.4), calc(var(--v3-col) * 0.8 / 1.375), 170px);
+}
+/* the ship stands out of its plank (the plank clipped its paper before; the head and the paper keep their own corners) */
+html.v3-table .sea-table .plank {
+  overflow: visible;
+}
+html.v3-table .v3-boat {
+  position: absolute;
+  left: 50%;
+  z-index: 0;
+  display: block;
+  aspect-ratio: 132 / 96;
+  pointer-events: none;
+  translate: -50% 0;
+}
+html.v3-table .v3-boat > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* the far row hangs under its planks, the bow to the right; the near row stands over its planks */
+html.v3-table .planks.top .v3-boat {
+  top: calc(100% - var(--v3-far-h) * 0.05);
+  height: var(--v3-far-h);
+}
+html.v3-table .planks.bottom .v3-boat {
+  bottom: calc(100% + 2px - var(--v3-near-h) * 0.16);
+  height: var(--v3-near-h);
+}
+/* the captain's tab over a bottom plank: the ship gives it room */
+html.v3-table .planks.bottom .plank[data-captain-on-board] .v3-boat {
+  bottom: calc(100% + 16px - var(--v3-near-h) * 0.16);
+  height: calc(var(--v3-near-h) - 14px);
+}
+html.v3-table .sea-table[data-v3-room='tight'] .v3-boat {
+  display: none;
+}
+/* under water («Голландец»): only the tops of the masts over the water, a dark shape under it */
+html.v3-table .v3-boat.under > img {
+  opacity: 0.28;
+  translate: 0 22%;
+  clip-path: inset(0 0 22% 0);
+}
+/* a sunk ship: the wreck on the water */
+html.v3-table .v3-boat.wreck {
+  opacity: 0.9;
+}
+/* fire on board: still flames along the deck (the live fire is the effects' own) */
+html.v3-table .v3-boat-fire {
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  top: 46%;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+/* a ship being aimed at or chosen: its water is lit — the plank and the ship are one object */
+html.v3-table .plank.aim-off .v3-boat {
+  opacity: 0.55;
+}
+
+/* ——— the sea: variant A «Лагуна» — clear water in the light of the day, the light from the top left ——— */
+html.v3-table[data-v3-table='a'] .sea-water {
+  background:
+    radial-gradient(ellipse 70% 55% at 18% 10%, rgba(255, 248, 214, 0.34), rgba(255, 248, 214, 0) 70%),
+    linear-gradient(180deg, rgba(190, 228, 226, 0.22) 0%, rgba(190, 228, 226, 0) 38%, rgba(4, 30, 40, 0) 58%, rgba(4, 30, 40, 0.38) 100%),
+    url('./art/sea-a.svg') 0 0 / 240px 180px repeat,
+    linear-gradient(160deg, #5fa3ad 0%, #3d8592 40%, #2a6878 75%, #1e5262 100%);
+  box-shadow:
+    inset 0 0 0 1px #3a2606,
+    inset 0 3px 6px rgba(0, 0, 0, 0.45),
+    inset -10px -12px 30px rgba(0, 24, 34, 0.4);
+}
+html.v3-table[data-v3-table='a'] .sea-water::before {
+  /* the drifting crests of the old sea, lighter: the painted water carries the detail now */
+  opacity: 0.5;
+}
+
+/* ——— the sea: variant B «Лоция» — the night chart of the Caribbean (the menu and the printed map): ink, rhumb lines, a gold
+   compass rose in the open sea, a warm lamp light from the top left ——— */
+html.v3-table[data-v3-table='b'] .sea-water {
+  background:
+    radial-gradient(ellipse 65% 60% at 14% 8%, rgba(255, 196, 110, 0.26), rgba(255, 196, 110, 0) 70%),
+    linear-gradient(180deg, rgba(150, 180, 200, 0.12) 0%, rgba(150, 180, 200, 0) 40%, rgba(0, 6, 12, 0) 60%, rgba(0, 6, 12, 0.4) 100%),
+    url('./art/rose-b.svg') 50% 50% / min(78%, 360px) auto no-repeat,
+    linear-gradient(90deg, rgba(159, 182, 196, 0.07) 1px, rgba(0, 0, 0, 0) 1px) 0 0 / 56px 56px,
+    linear-gradient(0deg, rgba(159, 182, 196, 0.07) 1px, rgba(0, 0, 0, 0) 1px) 0 0 / 56px 56px,
+    url('./art/sea-b.svg') 0 0 / 200px 200px repeat,
+    linear-gradient(165deg, #2c4658 0%, #1f3444 45%, #172836 80%, #111e29 100%);
+  box-shadow:
+    inset 0 0 0 1px #2a1c06,
+    inset 0 3px 6px rgba(0, 0, 0, 0.55),
+    inset -10px -12px 30px rgba(0, 0, 0, 0.45);
+}
+html.v3-table[data-v3-table='b'] .sea-water::before {
+  opacity: 0.22;
+}
+html.v3-table[data-v3-table='b'] .sea-table {
+  /* the brass frame darkened by the sea air: the same plates and screws, an older patina */
+  background:
+    linear-gradient(180deg, rgba(255, 236, 190, 0.4) 0 1px, rgba(0, 0, 0, 0) 1px calc(100% - 1px), rgba(40, 26, 6, 0.7) calc(100% - 1px)),
+    linear-gradient(135deg, #e6c67c 0%, #a97f30 18%, #7f5c1c 34%, #c9a352 50%, #8f6a26 66%, #5f4412 82%, #b89348 100%);
+}
