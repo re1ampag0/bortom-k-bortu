@@ -15,6 +15,7 @@ import {
   type RoomSettings,
   type Seat,
 } from '../src/net/protocol';
+import { SIGNAL_MS, signalRefusal } from '../src/net/signals';
 import { offerRefusal, refusal } from './permissions';
 import { Table, type Delays, type TableRecord } from './table';
 
@@ -76,6 +77,8 @@ export interface RoomHooks {
 export class Room {
   updated: number;
   readonly players = new Map<string, Player>();
+  /** When each player sent the last signal (not saved: a restart lets everyone speak again). */
+  private readonly signalAt = new Map<string, number>();
   readonly seats: Record<Seat, SeatState> = {};
   placement: Partial<Record<Side, [string, string]>> = {};
   coin: string | null = null;
@@ -288,6 +291,8 @@ export class Room {
         return this.gameMessage(playerId, msg);
       case 'remind':
         return this.remind(playerId);
+      case 'signal':
+        return this.signal(playerId, msg);
       case 'replace':
         return this.replace(playerId, msg.seat);
       case 'rematch':
@@ -415,6 +420,21 @@ export class Room {
     return [...new Set(players)];
   }
 
+  /** «Сигналы за столом»: a phrase of the player's seat; not more often than every SIGNAL_MS. */
+  private signal(playerId: string, msg: Extract<ClientMsg, { t: 'signal' }>): string | null {
+    const t = this.table;
+    if (!t || this.phase !== 'game') return 'Партия ещё не началась';
+    const seats = this.playing(playerId);
+    if (seats.length === 0) return 'Вы зритель: сигналы подают игроки';
+    const why = signalRefusal(t.state, seats, msg.seat, msg.kind, msg.target ?? null);
+    if (why) return why;
+    const now = Date.now();
+    if (now - (this.signalAt.get(playerId) ?? -Infinity) < SIGNAL_MS) return 'Не так часто: сигнал — раз в полторы секунды';
+    this.signalAt.set(playerId, now);
+    t.addSignal(msg.seat, msg.kind, msg.target ?? null);
+    return null;
+  }
+
   private remind(playerId: string): string | null {
     const p = this.players.get(playerId)!;
     const now = Date.now();
@@ -474,6 +494,7 @@ export function cleanSettings(s: Partial<RoomSettings>): RoomSettings {
     hints: bool(s.hints, d.hints),
     reactionTimer: Number.isFinite(timer) ? Math.max(0, Math.min(300, Math.round(timer))) : 0,
     seed: s.seed !== null && Number.isInteger(seed) && seed > 0 ? seed : null,
+    secretSignals: bool(s.secretSignals, d.secretSignals),
   };
 }
 
