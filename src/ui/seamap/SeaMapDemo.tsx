@@ -7,6 +7,7 @@ import { botAnswer, botTurn, newBotMemory, type BotFeedback } from '../../engine
 import { applyAction, createGame } from '../../engine/engine';
 import { canEnter, mapOf } from '../../engine/seaMap';
 import { fortFor, seaMoves } from '../../engine/seaPlay';
+import { movePreview, shipMoveLines } from '../../engine/movePreview';
 import { RuleError, seaCardByCode, type Action, type GameState, type ShipState } from '../../engine/state';
 import type { GameData, Side } from '../../engine/types';
 import { MAPS, seaRedesign } from '../../../scripts/pole-mir-configs';
@@ -203,7 +204,11 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
     if (selected) {
       const lines = [`Корпус ${selected.tracks.hull} · Паруса ${selected.tracks.sails} · Пушки ${selected.tracks.guns}`, `Стоит: ${zoneName(selected.pos)} (${ZONE_NAME[map.cells[selected.pos].type].toLowerCase()}).`];
       if (selected.side === side && mine) {
-        if (movable && moves.size) lines.push('Светлые зоны — куда можно пойти (до первого Залпа команды).');
+        if (movable && moves.size) {
+          lines.push('Светлые зоны — куда можно пойти (до первого Залпа команды).');
+          // Window «Фичи онлайн», «Что даст Манёвр» (src/engine/movePreview.ts): the best moves against staying.
+          lines.push(...shipMoveLines(movePreview(s, data, side), selected.code, 3, zoneName));
+        }
         else if ((s.turn.seaMoved ?? []).includes(selected.code)) lines.push('Этот корабль уже ходил в этот ход.');
         const hits = targets.map((e) => ({ e, why: whyVolley(s, data, map, rules, selected, e, sea) }));
         for (const { e, why } of hits) lines.push(`${why.can ? 'Залп' : 'Нет Залпа'} по ${SHORT[e.code]}: ${why.text.join(' ')}`);
