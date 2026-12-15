@@ -3,7 +3,7 @@
 // captain with the medal; the contribution of each ship with its title; the buttons pinned to the foot of the sheet.
 // The buttons and what they do are the old ones (data-testid end-screen, rematch). Game.tsx loads it as a chunk of its
 // own (the big ships of the panorama are not in the main bundle).
-import { useMemo, type CSSProperties } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import type { MatchSetup } from '../../engine/match';
 import { shipData, type Action, type GameState } from '../../engine/state';
 import type { GameData } from '../../engine/types';
@@ -16,6 +16,7 @@ import { OakButton } from './Table';
 import { roman, SIDE_LABEL } from './text';
 import { awardTitles, bestCaptain, matchStats, plural, type MatchStats } from './victoryStats';
 import { teamPlayLine, teamReport, type Moment } from '../../engine/teamPlay';
+import { ReplaySheet } from './ReplaySheet';
 
 /** At most six moments: the sinkings, the turns of the battle and the best Volley first, in the order of the game. */
 function keyMoments(all: Moment[]): Moment[] {
@@ -82,6 +83,7 @@ export function Victory({
   const phone = usePhoneLayout();
   const w = s.winner;
   const stats = useMemo(() => (record ? matchStats(data, record.setup, record.actions) : null), [data, record]);
+  const [replay, setReplay] = useState(false);
   // «Вклад в команду» and «Ключевые моменты» (src/engine/teamPlay.ts).
   const team = useMemo(() => (record ? teamReport(data, record.setup, record.actions) : null), [data, record]);
   const order = useMemo(() => {
@@ -231,11 +233,19 @@ export function Victory({
               </button>
             </div>
           </div>
-          <button className="v-log link" onClick={onDownloadLog}>
-            Скачать журнал
-          </button>
+          <div className="v-links">
+            {record && (
+              <button className="v-log link" onClick={() => setReplay(true)} data-testid="replay-open">
+                Повтор партии
+              </button>
+            )}
+            <button className="v-log link" onClick={onDownloadLog}>
+              Скачать журнал
+            </button>
+          </div>
         </div>
       </section>
+      {replay && record && <ReplaySheet data={data} record={record} onClose={() => setReplay(false)} />}
     </div>
   );
 }
