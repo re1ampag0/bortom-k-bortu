@@ -125,7 +125,9 @@
       return b;
     }
     function pluck(t, f, dur, vol, dest, bright = 0.5, damp = 0.996) {
-      const s = src(pluckBuf(f, dur, bright, damp)); const g = gain(vol); s.connect(g).connect(dest); s.start(t); return g;
+      // a 2 ms fade-in and a cut at 10 kHz: the first period of the string is raw noise, a click on its own
+      const s = src(pluckBuf(f, dur, bright, damp)); const g = gain(0); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.002);
+      s.connect(filt('lowpass', 10000)).connect(g).connect(dest); s.start(t); return g;
     }
     /** An inharmonic struck body: partials [[ratio, amplitude, decay s], …]. */
     function modal(t, f, partials, vol, dest, attack = 0.0015) {
@@ -416,10 +418,10 @@
       }
       for (const [t, a] of [[0.004, 1], [0.42, 0.8], [0.6, 0.7], [1.05, 0.9], [1.5, 0.6]]) {
         const f = K.r(1300, 1800);
-        K.modal(t, f, [[1, 1, 0.35], [1.34, 0.6, 0.25], [1.93, 0.45, 0.2], [2.66, 0.25, 0.14], [3.77, 0.15, 0.09]], a * 0.25, bus);
+        K.modal(t, f, [[1, 1, 0.35], [1.34, 0.6, 0.25], [1.93, 0.45, 0.2], [2.66, 0.25, 0.14], [3.77, 0.15, 0.09]], a * 0.25, bus, 0.003);
         const n = K.noise(t, 0.03); const g = K.gain(0);
-        K.adsr(g.gain, t, 0.45 * a, 0.0005, 0.02);
-        K.chain(n, K.filt('highpass', 2500), K.filt('lowpass', 7500), g, bus);
+        K.adsr(g.gain, t, 0.45 * a, 0.002, 0.02);
+        K.chain(n, K.filt('highpass', 2500), K.filt('lowpass', 6000), K.filt('lowpass', 7000), g, bus);
       }
     },
     fire: (K) => {
@@ -461,8 +463,10 @@
 
     // Legends: a short motif each (our own notes)
     'legend-jack': (K) => {
-      const bus = K.room(1.0, 0.22, 6000);
-      [62, 65, 69, 72, 73, 74].forEach((m, i) => K.pluck(0.003 + i * 0.085, mtof(m), 0.8, 0.35, bus, 0.75, 0.993));
+      const room = K.room(1.0, 0.22, 6000);
+      // the strings through a soft cut at 7 kHz: the first period of a bright string is a burst of raw noise
+      const bus = K.filt('lowpass', 7000); bus.connect(room);
+      [62, 65, 69, 72, 73, 74].forEach((m, i) => K.pluck(0.003 + i * 0.085, mtof(m), 0.8, 0.35, bus, 0.6, 0.993));
       const end = 0.003 + 6 * 0.085 + 0.06;
       K.pluck(end, mtof(74), 1.3, 0.4, bus, 0.6, 0.996);
       K.pluck(end + 0.005, mtof(81), 1.3, 0.25, bus, 0.6, 0.996);
@@ -470,7 +474,7 @@
       const n = K.noise(t, 0.5, 'pink'); const bp = K.filt('bandpass', 800, 2);
       K.sweep(bp.frequency, t, 700, 3500, 0.45);
       const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.15, 0.18], [t + 0.5, 0]]);
-      K.chain(n, bp, g, bus);
+      K.chain(n, bp, g, room);
     },
     'legend-bottle': (K) => {
       const bus = K.room(1.6, 0.35, 8000);
@@ -536,11 +540,11 @@
       for (const t of [0.003, 0.6, 1.2]) {
         const n = K.noise(t, 0.35); const bp = K.filt('bandpass', 900, 0.8);
         K.sweep(bp.frequency, t, 1200, 600, 0.3);
-        const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.03, 0.6], [t + 0.3, 0]]);
-        K.chain(n, bp, g, bus);
-        const c = K.osc('sawtooth', 280, t + 0.12, 0.18); K.sweep(c.frequency, t + 0.12, 280, 240, 0.15);
-        const cg = K.gain(0); K.ramp(cg.gain, [[t + 0.12, 0], [t + 0.15, 0.08], [t + 0.3, 0]]);
-        K.chain(c, K.filt('bandpass', 900, 6), cg, bus);
+        const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.07, 0.6], [t + 0.2, 0.45], [t + 0.34, 0]]);
+        K.chain(n, bp, K.filt('lowpass', 3000), K.filt('lowpass', 4000), g, bus);
+        const c = K.osc('sawtooth', 280, t + 0.12, 0.24); K.sweep(c.frequency, t + 0.12, 280, 240, 0.15);
+        const cg = K.gain(0); K.ramp(cg.gain, [[t + 0.12, 0], [t + 0.17, 0.08], [t + 0.34, 0]]);
+        K.chain(c, K.filt('bandpass', 900, 6), K.filt('lowpass', 2500), cg, bus);
       }
     },
     'sea-reef': (K) => {

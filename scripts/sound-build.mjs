@@ -107,6 +107,27 @@ function closeLoop(chans, len) {
   });
 }
 
+/** The RMS (dB) of all channels over [a, b). */
+function winDb(chans, a, b) {
+  let e = 0;
+  for (const d of chans) for (let i = a; i < b; i++) e += d[i] * d[i];
+  return 10 * Math.log10(e / (chans.length * (b - a)) + 1e-20);
+}
+/**
+ * A closed loop is a circle: start it where the sea is calm, so that the seam does not fall on a wave. The candidate
+ * starts are every 50 ms, 2 s away from the crossfade; the one with the smallest change of loudness across it (20 and
+ * 100 ms windows) wins. The samples do not change, only where the file begins.
+ */
+function calmStart(chans) {
+  const n = chans[0].length, w1 = Math.round(0.02 * SR), w2 = Math.round(0.1 * SR);
+  let best = 0, bestCost = Infinity;
+  for (let k = Math.round((XFADE + 2) * SR); k < n - 2 * SR; k += Math.round(0.05 * SR)) {
+    const cost = Math.abs(winDb(chans, k - w1, k) - winDb(chans, k, k + w1)) + Math.abs(winDb(chans, k - w2, k) - winDb(chans, k, k + w2));
+    if (cost < bestCost) { bestCost = cost; best = k; }
+  }
+  return chans.map((d) => { const o = new Float32Array(n); o.set(d.subarray(best)); o.set(d.subarray(0, best), n - best); return o; });
+}
+
 function lufsOf(path) {
   // ebur128 prints its summary to stderr
   return spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', path, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
@@ -159,7 +180,7 @@ for (const cue of catalog.cues) {
       const L = Math.round(cue.dur * SR);
       chans = raw.map((d) => d.slice(L, 2 * L));
     } else if (cue.loop) {
-      chans = closeLoop(await render(cue.id, v, cue.dur + XFADE + 0.1, ch, cue.dur + XFADE, 1), cue.dur);
+      chans = calmStart(closeLoop(await render(cue.id, v, cue.dur + XFADE + 0.1, ch, cue.dur + XFADE, 1), cue.dur));
     } else {
       chans = finishShot(await render(cue.id, v, cue.dur + 0.4, ch, cue.dur, 1), cue.dur);
     }

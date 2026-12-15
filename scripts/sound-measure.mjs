@@ -64,10 +64,23 @@ function highShare(chans) {
   }
   return 10 * Math.log10(Math.max(hi, 1e-20) / Math.max(all, 1e-20));
 }
+/** The loudest 10 ms above 12 kHz (4th-order Butterworth high-pass), dB under the file's peak: a click or a hiss burst on an attack. */
+function hf12(chans, peak) {
+  const w = (2 * Math.PI * 12000) / SR, c = Math.cos(w);
+  const bq = (q) => { const a = Math.sin(w) / (2 * q), a0 = 1 + a; return [(1 + c) / 2 / a0, -(1 + c) / a0, (1 + c) / 2 / a0, (-2 * c) / a0, (1 - a) / a0]; };
+  const run = (x, [b0, b1, b2, a1, a2]) => { const y = new Float64Array(x.length); let x1 = 0, x2 = 0, y1 = 0, y2 = 0; for (let i = 0; i < x.length; i++) { const v = b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2; x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v; } return y; };
+  const win = Math.round(0.01 * SR);
+  let best = 0;
+  for (const d of chans) {
+    const h = run(run(d, bq(0.5412)), bq(1.3066));
+    for (let s = 0; s + win <= h.length; s += Math.round(win / 2)) { let e = 0; for (let i = s; i < s + win; i++) e += h[i] * h[i]; best = Math.max(best, Math.sqrt(e / win)); }
+  }
+  return db(best) - db(peak);
+}
 function quantile(arr, q) { const s = Float32Array.from(arr).sort(); return s[Math.min(s.length - 1, Math.floor(q * s.length))]; }
 
 /** Step at the seam of a loop played twice, against the steps inside the file. */
-function seam(chans) {
+function seam(chans, barSec) {
   let step = 0, p999 = 0;
   for (const d of chans) {
     const n = d.length;
@@ -76,12 +89,22 @@ function seam(chans) {
     for (let i = 1; i < n; i++) diffs[i - 1] = Math.abs(d[i] - d[i - 1]);
     p999 = Math.max(p999, quantile(diffs, 0.999));
   }
-  const w = Math.round(0.02 * SR), n = chans[0].length;
-  const before = rmsDb(chans, n - w, n), after = rmsDb(chans, 0, w);
-  // the same jump between neighbour 20 ms windows inside the file: a sea is never even, the seam must not stand out
-  const jumps = [];
-  for (let s = w; s + w <= n; s += w) jumps.push(Math.abs(rmsDb(chans, s - w, s) - rmsDb(chans, s, s + w)));
-  return { step, p999, rmsJump: Math.abs(before - after), rmsP90: quantile(jumps, 0.9) };
+  const n = chans[0].length;
+  // the jump of the RMS of neighbour windows (20, 100, 500 ms) across the seam, against the same jumps inside the file:
+  // a sea is never even, the seam must not stand out — not in the loudest quarter of the file's own jumps (p75)
+  const wins = [0.02, 0.1, 0.5].map((sec) => {
+    const w = Math.round(sec * SR);
+    const jump = Math.abs(rmsDb(chans, n - w, n) - rmsDb(chans, 0, w));
+    const jumps = [];
+    if (barSec) {
+      // music: the seam is a bar line — it must not stand out among the other bar lines of the loop (their largest jump)
+      for (let b = 1; b * barSec * SR + w < n; b++) { const s = Math.round(b * barSec * SR); jumps.push(Math.abs(rmsDb(chans, s - w, s) - rmsDb(chans, s, s + w))); }
+      return { ms: sec * 1000, jump: +jump.toFixed(2), p75: +Math.max(...jumps).toFixed(2) };
+    }
+    for (let s = w; s + w <= n; s += Math.round(w / 2)) jumps.push(Math.abs(rmsDb(chans, s - w, s) - rmsDb(chans, s, s + w)));
+    return { ms: sec * 1000, jump: +jump.toFixed(2), p75: +quantile(jumps, 0.75).toFixed(2) };
+  });
+  return { step, p999, wins };
 }
 
 // ---- Chromium decode of the loops (the browser the site runs in) ----
@@ -128,8 +151,9 @@ for (const cue of catalog.cues) {
     let jump5 = 0, body = 0, first = 0;
     for (const d of chans) {
       first = Math.max(first, Math.abs(d[0]));
-      for (let i = 1; i < f5; i++) jump5 = Math.max(jump5, Math.abs(d[i] - d[i - 1]));
-      for (let i = f5; i < Math.min(n, 4 * f5); i++) body = Math.max(body, Math.abs(d[i] - d[i - 1]));
+      // from the first audible sample (the file starts with ~10 ms of silence: a window from 0 would see only it)
+      for (let i = Math.max(1, lead); i < Math.min(n, lead + f5); i++) jump5 = Math.max(jump5, Math.abs(d[i] - d[i - 1]));
+      for (let i = lead + f5; i < Math.min(n, lead + 4 * f5); i++) body = Math.max(body, Math.abs(d[i] - d[i - 1]));
     }
     const e = ebu(path);
     const r = {
@@ -137,11 +161,11 @@ for (const cue of catalog.cues) {
       peak: +db(peak).toFixed(2), truePeak: e.truePeak, clip,
       leadMs: +((lead / SR) * 1000).toFixed(1), firstDb: +db(first).toFixed(1), jump5: +jump5.toFixed(4), body5: +body.toFixed(4),
       tail10: +rmsDb(chans, n - Math.round(0.01 * SR), n).toFixed(1), lastDb: +db(Math.max(...chans.map((d) => Math.abs(d[n - 1])))).toFixed(1),
-      loud: +loudRms(chans).toFixed(1), lufs: e.lufs, high6k: +highShare(chans).toFixed(1),
+      loud: +loudRms(chans).toFixed(1), lufs: e.lufs, high6k: +highShare(chans).toFixed(1), hf12: +hf12(chans, peak).toFixed(1),
     };
     if (cue.loop) {
-      const s = seam(chans);
-      Object.assign(r, { seamStep: +s.step.toFixed(4), seamP999: +s.p999.toFixed(4), seamRmsJump: +s.rmsJump.toFixed(2), seamRmsP90: +s.rmsP90.toFixed(2) });
+      const s = seam(chans, cue.barSec);
+      Object.assign(r, { seamStep: +s.step.toFixed(4), seamP999: +s.p999.toFixed(4), seamWins: s.wins });
       const c = chromiumLoops[file];
       const want = built[file]?.samples;
       Object.assign(r, { chromeSamples: c.samples, builtSamples: want ?? null, chromeSeamStep: +c.step.toFixed(4) });
@@ -150,13 +174,15 @@ for (const cue of catalog.cues) {
     const fails = [];
     if (r.peak > -1 || !(r.truePeak <= -1)) fails.push('пик > −1');
     if (clip) fails.push('клиппинг');
+    if (r.hf12 > -30) fails.push('выброс выше 12 кГц');
     if (!cue.loop) {
       if (r.leadMs > 20) fails.push('тишина в начале > 20 мс');
       if (r.firstDb > -40 || (r.jump5 > 0.2 && r.jump5 > 1.5 * r.body5)) fails.push('скачок в первые 5 мс');
       if (r.tail10 > -50 || r.lastDb > -50) fails.push('хвост не затухает');
       if (p.channels !== 1) fails.push('не моно');
     } else {
-      if (r.seamStep > r.seamP999 || r.seamRmsJump > r.seamRmsP90) fails.push('шов петли');
+      if (r.seamStep > r.seamP999) fails.push('шов петли: шаг');
+      for (const w of r.seamWins) if (w.jump > w.p75) fails.push(`шов петли: громкость, окно ${w.ms} мс`);
       if (r.builtSamples && Math.abs(r.chromeSamples - r.builtSamples) > 0) fails.push(`Chromium: длина ${r.chromeSamples} ≠ ${r.builtSamples}`);
       if (r.chromeSeamStep > r.seamP999) fails.push('шов петли в Chromium');
       const [lo, hi] = cue.group === 'amb' ? [-30, -26] : [-24, -20];
@@ -182,15 +208,15 @@ const uiBelowBattle = +(groupMean.battle - groupMean.ui).toFixed(1);
 const summary = { files: rows.length, failed: rows.filter((r) => !r.ok).length, totalKB: +(total / 1024).toFixed(1), groupMean, uiBelowBattle, uiBelowBattleOk: uiBelowBattle >= 6 && uiBelowBattle <= 10, totalOk: total <= 4 * 1024 * 1024 };
 writeFileSync(join(rep, 'measure.json'), JSON.stringify({ summary, rows }, null, 1));
 
-const head = '| файл | группа | с | КБ | кан. | кбит/с | пик dBFS | true peak | клип | тишина в начале, мс | 1-й отсчёт dB | скачок 5 мс / тело 5–20 мс | хвост 10 мс dB | громкость 300 мс dB | LUFS | доля выше 6 кГц, dB (фильтр 24 дБ/окт) | шов (шаг / p99.9 шагов / ΔRMS dB / p90 ΔRMS внутри; Chromium отсчёты, шаг) | итог |';
+const head = '| файл | группа | с | КБ | кан. | кбит/с | пик dBFS | true peak | клип | тишина в начале, мс | 1-й отсчёт dB | скачок 5 мс / тело 5–20 мс | хвост 10 мс dB | громкость 300 мс dB | LUFS | доля выше 6 кГц, dB (фильтр 24 дБ/окт) | выброс выше 12 кГц, dB от пика | шов (шаг / p99.9 шагов; ΔRMS на шве / p75 внутри для окон 20, 100, 500 мс; Chromium отсчёты, шаг) | итог |';
 const sep = '|' + '---|'.repeat(18);
-const lines = rows.map((r) => `| ${r.file} | ${r.group} | ${r.sec} | ${r.kb} | ${r.channels} | ${r.kbps} | ${r.peak} | ${r.truePeak} | ${r.clip} | ${r.loop ? '—' : r.leadMs} | ${r.loop ? '—' : r.firstDb} | ${r.loop ? '—' : `${r.jump5} / ${r.body5}`} | ${r.loop ? '—' : r.tail10} | ${r.loud} | ${r.sec >= 3 ? r.lufs : `(${r.lufs})`} | ${r.high6k} | ${r.loop ? `${r.seamStep} / ${r.seamP999} / ${r.seamRmsJump} / ${r.seamRmsP90}; ${r.chromeSamples}=${r.builtSamples}, ${r.chromeSeamStep}` : '—'} | ${r.ok ? 'ок' : 'НЕТ: ' + r.fails.join(', ')} |`);
+const lines = rows.map((r) => `| ${r.file} | ${r.group} | ${r.sec} | ${r.kb} | ${r.channels} | ${r.kbps} | ${r.peak} | ${r.truePeak} | ${r.clip} | ${r.loop ? '—' : r.leadMs} | ${r.loop ? '—' : r.firstDb} | ${r.loop ? '—' : `${r.jump5} / ${r.body5}`} | ${r.loop ? '—' : r.tail10} | ${r.loud} | ${r.sec >= 3 ? r.lufs : `(${r.lufs})`} | ${r.high6k} | ${r.hf12} | ${r.loop ? `${r.seamStep} / ${r.seamP999}; ${r.seamWins.map((w) => `${w.jump}/${w.p75}`).join(', ')}; ${r.chromeSamples}=${r.builtSamples}, ${r.chromeSeamStep}` : '—'} | ${r.ok ? 'ок' : 'НЕТ: ' + r.fails.join(', ')} |`);
 const md = [
   `# Замеры звуков (${new Date().toISOString().slice(0, 16)}Z)`, '',
   `Файлов: ${summary.files}, не прошли: ${summary.failed}. Весь звук: ${summary.totalKB} КБ (≤ 4096: ${summary.totalOk ? 'да' : 'НЕТ'}).`,
   `Средняя громкость (самые громкие 300 мс), dBFS: ${Object.entries(groupMean).map(([g, v]) => `${g} ${v}`).join(', ')}. Интерфейс тише боя на ${uiBelowBattle} дБ (нужно 6–10: ${summary.uiBelowBattleOk ? 'да' : 'НЕТ'}).`,
   'LUFS в скобках — у файлов короче 3 с (там LUFS неточен, сравнение — по громкости 300 мс).',
-  'Как мерится: тишина в начале — до первого отсчёта громче 1 % пика; скачок в первые 5 мс — первый отсчёт громче −40 dB или шаг между отсчётами в 0–5 мс > 0,2 и в 1,5 раза больше, чем в 5–20 мс (у чистого высокого тона шаг большой и без щелчка); хвост — последние 10 мс и последний отсчёт тише −50 dB; шов петли — шаг конец→начало не больше 99,9-го перцентиля шагов внутри файла и скачок RMS 20-мс окон на шве не больше 90-го перцентиля таких же скачков внутри файла (море неровное само по себе: средний скачок внутри — 1,6 дБ), отдельно в декодере Chromium.', '',
+  'Как мерится: тишина в начале — до первого отсчёта громче 1 % пика; скачок в первые 5 мс — первый отсчёт громче −40 dB или шаг между отсчётами в первые 5 мс от первого слышимого отсчёта > 0,2 и в 1,5 раза больше, чем в следующие 5–20 мс (у чистого высокого тона шаг большой и без щелчка); хвост — последние 10 мс и последний отсчёт тише −50 dB; шов петли — шаг конец→начало не больше 99,9-го перцентиля шагов внутри файла и скачок RMS соседних окон 20, 100 и 500 мс на шве не больше 75-го перцентиля таких же скачков внутри файла (море неровное само по себе: средний скачок 20-мс окон внутри — 1,6 дБ); у музыки шов — тактовая черта, его скачок сравнивается с наибольшим скачком на остальных тактовых чертах петли; выброс выше 12 кГц — самые громкие 10 мс после фильтра 24 дБ/окт, не громче −30 dB от пика файла, отдельно в декодере Chromium.', '',
   head, sep, ...lines, '',
 ];
 writeFileSync(join(rep, 'measure.md'), md.join('\n'));
