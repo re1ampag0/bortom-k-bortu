@@ -1191,3 +1191,51 @@ describe('game server: «Сигналы за столом»', () => {
     expect(a.game!.signals!.some((x) => x.from === 'И')).toBe(false);
   }, 30_000);
 });
+
+// Window «Ревизор» (docs/review/2026-12.md): a hung turn. Both bugs are older than PR #120 (they are in main) and wait
+// for the owner of server/; the tests are marked `fails` and turn red when fixed — then remove `.fails`.
+describe('Ревизор: the game does not hang', () => {
+  it.fails('a player toggling «Сдаться» does not stop the bots: their timer is not restarted by a message that moves nothing (R-03)', async () => {
+    const { srv } = await server(undefined, { delays: { bot: [300, 300], pause: [5, 5] } });
+    const { all } = await table(srv, { Вера: ['И', 'Г'] });
+    const [v] = all;
+    // Without the messages the Pirate bots make several moves in 2 s; with one message every 100 ms — none.
+    const start = v.game!.actions;
+    const until = Date.now() + 2000;
+    while (Date.now() < until && !finished(v)) {
+      v.send({ t: 'concede', on: false });
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    expect(v.game!.actions).toBeGreaterThan(start);
+  }, 15_000);
+
+  it('control for R-03: without the messages the Pirate bots move in the same 2 s', async () => {
+    const { srv } = await server(undefined, { delays: { bot: [300, 300], pause: [5, 5] } });
+    const { all } = await table(srv, { Вера: ['И', 'Г'] });
+    const [v] = all;
+    const start = v.game!.actions;
+    await new Promise((r) => setTimeout(r, 2000));
+    expect(v.game!.actions).toBeGreaterThan(start);
+  }, 15_000);
+
+  it.fails('a player who leaves during the secret placement does not hang the room: the seat can go to a bot (R-04)', async () => {
+    const { srv } = await server();
+    const host = await enter(srv, 'Аня', undefined, { seed: 7 });
+    const code = host.room!.code;
+    const b = await enter(srv, 'Боря', code);
+    host.send({ t: 'sit', seat: 'Ж' });
+    host.send({ t: 'sit', seat: 'М' });
+    b.send({ t: 'sit', seat: 'И' });
+    b.send({ t: 'sit', seat: 'Г' });
+    await host.until(() => ['Ж', 'М', 'И', 'Г'].every((x) => host.room!.seats[x].player), 'все сели');
+    host.send({ t: 'start' });
+    await host.until(() => host.room!.phase === 'placement', 'расстановка');
+    b.send({ t: 'leave' });
+    await new Promise((r) => setTimeout(r, 100));
+    host.send({ t: 'place', side: 'ПИРАТЫ', positions: ['Ж', 'М'] });
+    // Either the room puts a bot on the seats left or the creator may: «Заменить ботом» / «бот».
+    host.send({ t: 'replace', seat: 'И' });
+    host.send({ t: 'bot', seat: 'И', on: true });
+    await host.until(() => !!host.game, 'партия началась', 3000);
+  }, 15_000);
+});
