@@ -223,3 +223,11 @@ import {shipNotes} from '../../../engine/explain';
 
 `npm run typecheck`; партия `?seed=1&speed=instant` → свой ход → лента шагов наверху моря; «Подсказки» выкл —
 ленты нет; не дав Залп — строка «Не забыли?»; окно корабля → «Что это?»; e2e `expectFits` (раскладка не изменилась).
+
+## 4. Переключатель «Морская карта» (настройки) → опция сайта
+
+Имя опции прислало «Поле и мир» (статус 15.12 08:05 МСК): `RoomSettings.seaMap: string | null` (комната, по умолчанию `null`,
+отправка `client.send({ t: 'settings', settings: { seaMap: 'archipelago' } })`) и `GameOptions.seaMap?: string` (локальная партия).
+В прототипе (`docs/ui/full/shared/app.js`, `S.seaMap` + `S.seaMapId`) значения уже те же: выключено → `null`;
+«Море» → `'open-sea'`, «Форт» → `'fort-strait'`, «Острова» → `'archipelago'`. «Случайное море» (`'random-<n>'`) в прототипе
+не показано — его можно добавить четвёртой кнопкой, когда переключатель появится на сайте.
