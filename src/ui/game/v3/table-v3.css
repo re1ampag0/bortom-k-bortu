@@ -21,7 +21,9 @@ html[data-look='v3'] .v3-boat {
   z-index: 0;
   display: block;
   aspect-ratio: 132 / 96;
-  pointer-events: none;
+  /* a press on the ship on the water is a press on its plank (the newbie pressed the ship to aim the Volley) */
+  pointer-events: auto;
+  cursor: pointer;
   translate: -50% 0;
 }
 html[data-look='v3'] .v3-boat > img {
@@ -305,7 +307,20 @@ html[data-look='v3'] .game .chip.sea {
     min-height: 0;
   }
   html[data-look='v3'] .game .sea-table .middle {
-    min-height: 34px;
+    min-height: 30px;
+  }
+  /* the names of the hand cards stay over the bottom bar (art director, round 2): the plank heads, the gap over the hand
+     and the picture of a hand card give up the pixels the lane of sea took */
+  html[data-look='v3'] .game .sea-table .plank .plank-head {
+    height: 24px;
+    min-height: 0;
+  }
+  html[data-look='v3'] .game[data-game-scale] .hand-head {
+    margin-top: 0;
+  }
+  html[data-look='v3'] .game .hand-cards .hcard .card-art {
+    height: 38px;
+    flex: none;
   }
 }
 html[data-look='v3'] .sea-table[data-vt-room='lane'] .v3-boat {
@@ -535,4 +550,12 @@ html[data-look='v3'] :where(.sheet:not([data-testid='settings'], [data-testid='s
 }
 html[data-look='v3'] :where(.sheet:not([data-testid='settings'], [data-testid='sea-map']) > .sheet-head) {
   font-family: var(--v3-font-sc);
+}
+
+/* «Ходят Пираты» on the oak button of a narrow phone: the SC face of the new look is wider; the floor of 14 px cut it
+   to «ХОДЯТ ПИРАТ» (art director, round 2) — it may go down to 12 px and a tighter spacing */
+html[data-look='v3'] .oak-btn.oak-long .oak-pan b {
+  font-size: max(12px, min(calc(var(--oak-fs) * 0.84), calc((100cqw - 80px) / 14)));
+  letter-spacing: 0.03em;
+  text-indent: 0.03em;
 }

@@ -1,6 +1,6 @@
 // The ship of a plank on the water of the new table (?look=v3): drawn under the plank of the far row and over the plank of
 // the near row, so the open sea between the rows stays free for the cannonballs, the smoke and the fire of the effects.
-// It is a part of the plank (a press on it is a press on the plank: «объект — это и кнопка, и цель»), it shows the
+// It is a part of the plank (a press on it bubbles to the plank: «объект — это и кнопка, и цель»), it shows the
 // displayed state the plank is built from (sunk, under water, fire) and never takes the effects' anchors
 // (data-fx-ship stays on the plank). data-fx-boat marks it for the layer of the effects if they want to aim at the hull.
 // data-art-overlap-ok: it stands outside its plank on purpose (on the water) — art-check counts it as intended.
