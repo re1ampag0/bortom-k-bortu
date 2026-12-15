@@ -1,0 +1,2 @@
+Сложность ботов «Сильный» — feat/online-features-3@3e56568: `src/net/strongBot.ts` (+ `strongBot.worker.ts`), `LocalGame` (src/net/local.ts), `MatchSetup.bots = 'strong'`; пока выбор — адрес `?bots=strong` (поле настройки — «Вид: экраны»).
+Проверки: `npx vitest run tests/strong-bot.test.ts` 4/4; e2e `npx playwright test e2e/strong-bots.spec.ts` 2/2; замер CPU×4 (`report/fichi/bench/`): ход медиана 1,8 с, макс 2,0 с (23 хода, предел 3 с); стол во время раздумья — журнал открывается за ~0,4 с, как с обычным ботом.
