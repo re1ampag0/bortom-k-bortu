@@ -9,6 +9,7 @@ import { ABILITY, RuleError, seatShip, seatsOf, type Action, type GameEvent, typ
 import type { GameData, Side } from '../src/engine/types';
 import { HIDDEN, eventsFor, viewFor, type Viewer } from '../src/engine/view';
 import type { ChargeOffer, GameInfo, LastSeen, RoomSettings, Seat } from '../src/net/protocol';
+import { SIGNALS_KEPT, signalsFor, type Signal, type SignalKind } from '../src/net/signals';
 import { fallbackAnswer, refusedShipBot, seatAnswer, shipBotStep, type ShipBots } from '../src/engine/ai/shipBot';
 
 /** Who reads a log: a team, the spectators, or everybody («Всё открыто»). */
@@ -54,6 +55,9 @@ export class Table {
   readonly concede = new Set<Seat>();
   /** Charges the captains offer for their allies' Volleys (outside the engine; seen only by the team). */
   offers: ChargeOffer[] = [];
+  /** «Сигналы за столом»: the last few (outside the engine and the record; lost on a restart of the server). */
+  signals: Signal[] = [];
+  private signalN = 0;
 
   private mem: BotMemory;
   private teamGen: { key: string; gen: Generator<Action, void, { state: GameState; error?: string }>; error?: string } | null = null;
@@ -158,6 +162,8 @@ export class Table {
       concede: [...this.concede],
       // The captains' offers: only the team, even with «Всё открыто».
       offers: this.offers.filter((o) => this.state.ships[o.from].side === side),
+      // Everyone at the table sees a signal (RULES.md 5.1, «вслух»), or only the team with «Сигналы только своей команде».
+      signals: signalsFor(this.state, this.signals, side, this.settings.secretSignals),
       totals: this.state.winner ? (this.totals ??= matchTotals(this.data, this.matchSetup(), this.actions)) : null,
     };
   }
@@ -203,6 +209,12 @@ export class Table {
     }
     this.changed();
     return null;
+  }
+
+  /** A signal of `from` (checked by the room): kept with the last few and sent to everybody. */
+  addSignal(from: Seat, kind: SignalKind, target: Seat | null): void {
+    this.signals = [...this.signals, { n: ++this.signalN, from, kind, target, round: this.state.round }].slice(-SIGNALS_KEPT);
+    this.changed();
   }
 
   /** The captain of `seat` offers the Charge `card` for the ally's Volley (null — withdraws); checked by the room. */

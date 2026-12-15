@@ -21,6 +21,7 @@ import { refusal as permissionRefusal } from '../server/permissions';
 import { Table, liveOffers } from '../server/table';
 import { seaCards } from '../src/engine/data';
 import { DEFAULT_ROOM_SETTINGS } from '../src/net/protocol';
+import { SIGNAL_MS, signalText } from '../src/net/signals';
 import raw from './fixtures/game-data.v0.3.json';
 import { codesOf, data } from './helpers';
 
@@ -1088,4 +1089,61 @@ describe('bug hunt: four clients that do odd things (step 3)', () => {
     expect(new Set(back.map((c) => c.view.winner)).size).toBe(1);
     for (const c of [...all, ...back]) expect(c.problems).toEqual([]);
   }, 180_000);
+});
+
+describe('game server: «Сигналы за столом»', () => {
+  it('a signal reaches everybody at the table, the enemy and a spectator too (RULES.md 5.1: aloud); wrong ones are refused', async () => {
+    const { srv } = await server();
+    const { code, all } = await table(srv, { Аня: ['М'], Боря: ['Ж'], Вера: ['И', 'Г'] });
+    const [a, b, v] = all;
+    const w = await enter(srv, 'Зритель', code);
+    await w.until(() => !!w.game, 'вид зрителя');
+    a.send({ t: 'signal', seat: 'М', kind: 'target', target: 'Г' });
+    for (const c of [a, b, v, w]) await c.until(() => (c.game!.signals ?? []).length === 1, `сигнал у ${c.name}`);
+    expect(v.game!.signals![0]).toMatchObject({ n: 1, from: 'М', kind: 'target', target: 'Г' });
+    expect(signalText(data, v.game!.signals![0])).toBe('«Месть»: Бью сюда → «Голландец»');
+    // Too soon, not one's own ship, the wrong side of the target, a spectator, an unknown phrase.
+    const refusals: [Client, ClientMsg, string][] = [
+      [a, { t: 'signal', seat: 'М', kind: 'yes' }, 'Не так часто: сигнал — раз в полторы секунды'],
+      [b, { t: 'signal', seat: 'М', kind: 'yes' }, 'Это не ваш корабль'],
+      [b, { t: 'signal', seat: 'Ж', kind: 'target', target: 'М' }, 'Выберите вражеский корабль'],
+      [b, { t: 'signal', seat: 'Ж', kind: 'save', target: 'Г' }, 'Выберите корабль своей команды'],
+      [b, { t: 'signal', seat: 'Ж', kind: 'yes', target: 'Г' }, 'Этот сигнал без цели'],
+      [v, { t: 'signal', seat: 'И', kind: '__proto__' as never }, 'Нет такого сигнала'],
+      [w, { t: 'signal', seat: 'И', kind: 'yes' }, 'Вы зритель: сигналы подают игроки'],
+    ];
+    for (const [c, msg, text] of refusals) {
+      const n = c.errors.length;
+      c.send(msg);
+      await c.until(() => c.errors.length > n, `отказ: ${text}`);
+      expect(c.errors.at(-1)).toBe(text);
+    }
+    b.send({ t: 'signal', seat: 'Ж', kind: 'save', target: 'М' });
+    await v.until(() => v.game!.signals!.length === 2, 'второй сигнал');
+    expect(v.game!.signals!.map((x) => x.n)).toEqual([1, 2]);
+    for (const c of [a, b, v, w]) expect(c.problems).toEqual([]);
+  });
+
+  it('«Сигналы только своей команде»: the enemy and a spectator get nothing; the room keeps the last six', async () => {
+    const { srv } = await server();
+    const { code, all } = await table(srv, { Аня: ['Ж'], Боря: ['М'], Вера: ['И', 'Г'] }, { seed: 7, secretSignals: true });
+    const [a, b, v] = all;
+    const w = await enter(srv, 'Зритель', code);
+    await w.until(() => !!w.game, 'вид зрителя');
+    const kinds = ['wait', 'yes', 'no', 'powder', 'regroup', 'first', 'reaction'] as const;
+    // Two people of the team speak in turn: each waits SIGNAL_MS between own signals.
+    for (const [i, kind] of kinds.entries()) {
+      const [c, seat] = i % 2 ? [b, 'М'] : [a, 'Ж'];
+      c.send({ t: 'signal', seat, kind });
+      await a.until(() => (a.game!.signals ?? []).at(-1)?.n === i + 1, `сигнал ${i + 1}`);
+      await new Promise((r) => setTimeout(r, SIGNAL_MS / 2 + 20));
+    }
+    expect(a.game!.signals!.map((x) => x.kind)).toEqual(kinds.slice(1));
+    expect(b.game!.signals).toEqual(a.game!.signals);
+    v.send({ t: 'signal', seat: 'И', kind: 'yes' });
+    await v.until(() => (v.game!.signals ?? []).length === 1, 'свой сигнал Компании');
+    expect(v.game!.signals!.every((x) => x.from === 'И')).toBe(true);
+    expect(w.game!.signals).toEqual([]);
+    expect(a.game!.signals!.some((x) => x.from === 'И')).toBe(false);
+  }, 30_000);
 });

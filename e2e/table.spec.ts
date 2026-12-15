@@ -291,6 +291,14 @@ test.describe('«Подсказки»', () => {
       await page.getByTestId('cancel-volley').click();
       await page.locator('[data-testid="end-turn"]:visible').click();
       await expect(page.getByTestId('confirm-end')).toBeVisible();
+      // «Не забыли?» (src/engine/turnSteps.ts): the Volleys not given, then the cards left and the rest
+      await expect(page.getByTestId('confirm-end')).toContainText('Залп не дан');
+      await expect(page.getByTestId('confirm-end')).toContainText(/можно сыграть ещё \d карт/);
+      // the panel comes in with an animation: the shot waits for every finite one to end
+      await page.waitForFunction(() =>
+        document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity),
+      );
+      await shot(page, size.name, '12-forgotten');
     });
   }
 });
@@ -417,12 +425,17 @@ for (const size of [
         for (const c of cast.afloat) expect(pirates.includes(c)).toBe(v.side === 'ПИРАТЫ');
         await expect(page.getByTestId('best-captain')).toContainText('Лучший капитан');
         await expect(rows).toHaveCount(4);
+        // «Командная игра» and «Ключевые моменты» (src/engine/teamPlay.ts): a line for each team, the sinkings among the moments
+        await expect(page.getByTestId('victory-team')).toContainText('Пираты:');
+        await expect(page.getByTestId('victory-moments')).toContainText('потоплен');
         for (const b of ['Новая партия', 'Скачать партию', 'Посмотреть стол', 'Скачать журнал']) await expect(sheet.getByRole('button', { name: b, exact: true })).toBeInViewport();
         await expect(page.getByTestId('rematch')).toContainText('те же корабли, новая партия');
         await expect(page.getByTestId('rematch')).toBeInViewport();
         await expectFits(page);
         await settled(page);
         await page.screenshot({ path: `e2e-shots/a5-windows/c-victory-${v.who}-${size.width}x${size.height}.png` });
+        await page.getByTestId('victory-team').scrollIntoViewIfNeeded();
+        await page.screenshot({ path: `e2e-shots/a5-windows/c-victory-team-${v.who}-${size.width}x${size.height}.png` });
         await sheet.getByRole('button', { name: 'Посмотреть стол' }).click();
         await expect(sheet).toHaveCount(0);
         expect(errors).toEqual([]);
