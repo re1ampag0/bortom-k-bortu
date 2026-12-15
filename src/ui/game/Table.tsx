@@ -788,6 +788,9 @@ const CMD_ICON: Record<string, string> = {
   heart: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14 C3 10.4 1.2 7.8 1.2 5.4 C1.2 3.2 2.9 1.6 4.9 1.6 C6.2 1.6 7.3 2.3 8 3.4 C8.7 2.3 9.8 1.6 11.1 1.6 C13.1 1.6 14.8 3.2 14.8 5.4 C14.8 7.8 13 10.4 8 14 Z" fill="#a3271d" stroke="#3a0f0a" stroke-width=".8"/><path d="M4 4 Q5 3 6.2 3.4" stroke="#f3b1a4" stroke-width=".9" fill="none" stroke-linecap="round"/></svg>',
   treasury: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="12" rx="6" ry="2.2" fill="#a87c22" stroke="#4a340c" stroke-width=".7"/><ellipse cx="8" cy="9" rx="6" ry="2.2" fill="#c99a3a" stroke="#4a340c" stroke-width=".7"/><ellipse cx="8" cy="6" rx="6" ry="2.2" fill="#e2bf62" stroke="#4a340c" stroke-width=".7"/><path d="M5 5.6 Q8 4.4 11 5.6" stroke="#fff3c4" stroke-width=".6" fill="none"/></svg>',
   regroup: '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><path d="M2 4 H13 M10 1 L13 4 L10 7 M14 10 H3 M6 7 L3 10 L6 13" fill="none" stroke="#2a2521" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  // «Плыть по карте» (the sea map): a ship's wheel — eight spokes with handles, a brass hub; without it a phone with 3+ buttons
+  // showed an empty square (Ревизор R-17)
+  seaMove: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g stroke="#4a2f12" stroke-linecap="round"><path d="M8 .9V15.1M.9 8H15.1M3 3l10 10M13 3 3 13" stroke-width="1.5"/></g><circle cx="8" cy="8" r="4.6" fill="none" stroke="#4a2f12" stroke-width="2.2"/><circle cx="8" cy="8" r="4.6" fill="none" stroke="#c9973f" stroke-width="1"/><circle cx="8" cy="8" r="1.9" fill="#d9ad55" stroke="#4a2f12" stroke-width=".9"/><circle cx="7.4" cy="7.4" r=".55" fill="#fff3c8"/></svg>',
 };
 /**
  * ui-5: the icons of «Погружение» and the Souls are pictures of their own (art/icons), shown as images: the dive has gradients

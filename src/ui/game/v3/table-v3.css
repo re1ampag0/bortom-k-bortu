@@ -614,3 +614,12 @@ html[data-look='v3'] .sheet[data-testid='discard'] {
     linear-gradient(100deg, #352313, #654528 48%, #352313);
   box-shadow: 0 0 0 1px #2a1a0c, 6px 10px 24px rgba(0, 0, 0, 0.55);
 }
+/* a long command name on a phone plank («Плыть по карте»): two lines in the button instead of running past it */
+@media (max-width: 700px) {
+  html[data-look='v3'] .game[data-game-scale] .plank-buttons .cmd-name::after {
+    display: block;
+    white-space: normal;
+    line-height: 1.02;
+    text-align: center;
+  }
+}
