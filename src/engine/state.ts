@@ -190,7 +190,8 @@ export type TeamUlt = 'blackFlag' | 'closeRanks';
 export type Winner = Side | 'НИЧЬЯ';
 /** Left or right place of a team's row (RULES.md 2.1). */
 /** Window «Поле боя», «Поле в три колонки»: the column 0–2 of the field (bot games only). */
-export type Pos = 0 | 1 | 2;
+/** A place: 0/1 in the main game, a column 0–2 on the field Д, a cell index on the sea map (window «Поле и мир»). */
+export type Pos = number;
 
 /** Lowest value of each track (RULES.md 3.2–3.5). */
 export const TRACK_MIN: Record<Track, number> = { hull: 0, sails: 0, guns: 0, crew: 1 };
@@ -322,6 +323,8 @@ export interface TurnState {
   /** «Поле боя»: the team's moves made this turn, the Pearl's own step made. */
   bfMoves?: number;
   bfPearl?: boolean;
+  /** Window «Поле и мир»: the ships that moved on the sea map this turn. */
+  seaMoved?: string[];
   /** «Сцепка»: ships grappled this turn. */
   bfHooked?: string[];
 }
@@ -518,6 +521,8 @@ export interface GameState {
   redesign?: Redesign;
   /** Window «Поле боя», «Дистанция»: the marker of the battle (0 «Далеко» … 2 «Борт к борту»). */
   bfRange?: 0 | 1 | 2;
+  /** Window «Поле и мир» (bot games, `?seaMap`): who holds each fort (by cell), the loot tokens left, the round a reef last hurt a ship. */
+  seaCells?: { fort: Record<number, Side>; loot: number[]; reefHit?: Record<string, number> };
   r2?: R2State;
   /** «Живучесть» (bot games only): who was taken in tow (a side or a ship code, by the rule). */
   surv?: { towed?: string[] };
@@ -583,6 +588,8 @@ export type Action =
   /** Window «Поле боя» (bot games only): the Manoeuvre on the field — the ship goes to the cell `to`. */
   | { type: 'bfMove'; side: Side; ship: string; to: number; pearl?: boolean }
   | { type: 'bfHook'; side: Side; ship: string; target?: string }
+  /** Window «Поле и мир» (bot games, `?seaMap`): the ship raises its team's flag over a fort next to it instead of its Volley. */
+  | { type: 'seaFort'; side: Side; ship: string }
   | { type: 'treasury'; ship: string }
   | { type: 'souls'; ship: string; track: Track }
   /** At the end of the turn the Black Pearl may put cards from her hand into Plans (RULES.md 14.1). */

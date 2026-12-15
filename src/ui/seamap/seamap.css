@@ -1,0 +1,210 @@
+/* Window «Поле и мир»: the sea map demo «?seaMap». Colours of the print kit (parchment, brass, engraved ink) through the
+   token names of «Удобство» with the print kit values as fallbacks; ship colours as in the task. Animations: transform
+   and opacity only. */
+.seamap {
+  --sm-parch: var(--paper, #f3e8cf);
+  --sm-ink: var(--text, #3b2f22);
+  --sm-brass: var(--accent, #a8843a);
+  --sm-sea: #cfdcd2;
+  --sm-grid: var(--bg-grid, #8f7a52);
+  --sm-can: var(--sea-card, #f6e7a8);
+  --sm-danger: var(--danger, #a3321f);
+  --sm-focus: var(--focus, #1f5f8b);
+  min-height: 100vh;
+  background: #e9dcbd;
+  color: var(--sm-ink);
+  font-family: var(--font-text, 'Alegreya Sans', system-ui, sans-serif);
+  padding: 8px;
+  box-sizing: border-box;
+}
+.seamap-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.seamap-head h1 {
+  font-family: var(--font-head, Alegreya, Georgia, serif);
+  font-size: 1.3rem;
+  margin: 0 8px 0 0;
+}
+.seamap-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.seamap-btn,
+.seamap-tab {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--sm-brass);
+  border-radius: 8px;
+  background: var(--sm-parch);
+  color: var(--sm-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.seamap-tab[aria-selected='true'],
+.seamap-tab[aria-pressed='true'],
+.seamap-btn[aria-pressed='true'] {
+  background: var(--sm-brass);
+  color: #fffaf0;
+}
+.seamap-btn.sm-main {
+  background: var(--sm-ink);
+  color: #f3e8cf;
+  border-color: var(--sm-ink);
+}
+.seamap-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 10px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .seamap-body {
+    grid-template-columns: 1fr;
+  }
+}
+.seamap-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  touch-action: manipulation;
+}
+.sm-frame {
+  fill: var(--sm-parch);
+  stroke: var(--sm-brass);
+  stroke-width: 3;
+}
+.sm-hex {
+  fill: var(--sm-sea);
+  stroke: none;
+  cursor: pointer;
+}
+.sm-hex.sm-reef { fill: #d9c9a6; }
+.sm-hex.sm-shoal { fill: #e2d6b2; }
+.sm-hex.sm-fog { fill: #d8dad2; }
+.sm-hex.sm-current { fill: #bfd3cf; }
+.sm-hex.sm-fort { fill: #d6cfbd; }
+.sm-hex.sm-can { fill: var(--sm-can); }
+.sm-hex.sm-sel { fill: #efd98a; }
+.sm-land { fill: #cdb383; stroke: #8f7a52; stroke-width: 0.6; }
+.sm-hatch { stroke: #8f7a52; stroke-width: 1; opacity: 0.5; }
+.sm-border {
+  stroke: var(--sm-grid);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+.sm-coast {
+  stroke: var(--sm-ink);
+  stroke-width: 2;
+  stroke-linecap: round;
+  pointer-events: none;
+}
+.sm-label {
+  font-size: 9.5px;
+  text-anchor: middle;
+  fill: var(--sm-ink);
+  font-style: italic;
+  paint-order: stroke;
+  stroke: var(--sm-parch);
+  stroke-width: 2.5px;
+}
+.sm-ico {
+  fill: none;
+  stroke: var(--sm-ink);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.sm-ico line,
+.sm-ico path { stroke: inherit; }
+.sm-ico-faint { opacity: 0.35; }
+.sm-ico-dots circle { fill: var(--sm-ink); }
+.sm-ico-fort path { fill: #8f7a52; stroke: var(--sm-ink); stroke-width: 1.2; }
+.sm-ico-fort .sm-flag-p { fill: #26221f; }
+.sm-ico-fort .sm-flag-c { fill: #8a2e1c; }
+.sm-ico-chest rect,
+.sm-ico-chest path { fill: #b08a3e; stroke: var(--sm-ink); stroke-width: 1.1; }
+.sm-ico-chest line { stroke: var(--sm-ink); stroke-width: 1.1; }
+.sm-target {
+  fill: none;
+  stroke: var(--sm-danger);
+  stroke-width: 2.5;
+  stroke-dasharray: 5 3;
+  animation: sm-pulse 1.2s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes sm-pulse {
+  50% { opacity: 0.45; transform: scale(1.08); }
+}
+.sm-ship {
+  cursor: pointer;
+  transition: transform 0.45s ease;
+}
+.sm-ship.sm-under { opacity: 0.45; }
+.sm-ship-sel circle:nth-child(2) { stroke: var(--sm-focus); stroke-width: 4; }
+.sm-hit { fill: transparent; }
+.sm-hull-badge { fill: var(--sm-parch); stroke: var(--sm-ink); stroke-width: 1; }
+.sm-ring-p { fill: #f3e8cf; stroke: #26221f; stroke-width: 2; }
+.sm-ring-c { fill: #f3e8cf; stroke: #8a2e1c; stroke-width: 2; }
+.sm-ship-letter {
+  fill: #fffaf0;
+  font-size: 11px;
+  font-weight: 700;
+  text-anchor: middle;
+  pointer-events: none;
+}
+.sm-ship-hull {
+  font-size: 9px;
+  text-anchor: middle;
+  fill: var(--sm-ink);
+  font-weight: 700;
+  pointer-events: none;
+}
+@media (max-width: 600px) {
+  .sm-label { display: none; }
+  .seamap { padding: 4px; }
+}
+.seamap-side { display: grid; gap: 8px; }
+.sm-card {
+  background: var(--sm-parch);
+  border: 1.5px solid var(--sm-brass);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.sm-card p { margin: 4px 0; }
+.sm-row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.sm-sea { font-size: 0.95rem; }
+.sm-help { font-size: 0.9rem; opacity: 0.85; }
+.sm-note { color: var(--sm-danger); font-weight: 600; }
+.sm-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.sm-why p { font-size: 0.92rem; }
+.sm-ships { display: grid; gap: 4px; }
+.sm-ship-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  min-height: 36px;
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.sm-ship-row i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex: none; }
+.sm-sunk { opacity: 0.45; text-decoration: line-through; }
+.sm-log { max-height: 180px; overflow: auto; font-size: 0.88rem; }
+.sm-end { display: flex; justify-content: space-between; align-items: center; font-size: 1.2rem; }
+@media (prefers-reduced-motion: reduce) {
+  .sm-ship { transition: none; }
+  .sm-target { animation: none; }
+}
+
+/* The log stays in the page for screen readers, but an empty one draws no frame. */
+.sm-log:empty { display: none; }

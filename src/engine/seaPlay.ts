@@ -1,0 +1,250 @@
+// Window «Поле и мир» (docs/rules-2/sea-map.md): the rules of the sea map in play — moves, reefs, shoals, currents,
+// forts, loot (bot games and the demo `?seaMap` only). The map itself is src/engine/seaMap.ts.
+//
+// The move («Манёвр» of the field Д, per ship): before the team's first Volley each ship may go `steps` cells (the
+// Pearl afloat `pearlSteps` more, «Попутный ветер» +1). A ship with Sails 0 goes one cell «на вёслах» for `oars`
+// Powder. A ship that enters a reef (also on the way) takes Hull damage; a shoal lets in only a ship with enough
+// Sails now. A move that ends on wreckage takes the loot (Powder to the Hold). At the end of its team's turn a ship in
+// a current is carried one cell along the arrow. At the start of each round a fort fires at the ships of the other team
+// in its cell and next to it; a ship next to a fort (or in it) raises its team's flag instead of its Volley.
+import { addPowder, pay } from './damage';
+import { canEnter, mapOf, reachable, reachBetween, seaNumbers, type SeaMap, type SeaRules } from './seaMap';
+import {
+  ABILITY,
+  RuleError,
+  aliveShips,
+  getShip,
+  hasAbility,
+  oneEffect,
+  otherSide,
+  pushSteps,
+  seaKey,
+  type Ctx,
+  type GameState,
+  type ShipState,
+  type Step,
+  type SwapReason,
+} from './state';
+import type { Side } from './types';
+
+export function seaRulesOf(s: GameState): SeaRules | undefined {
+  const f = s.redesign?.field;
+  return f?.kind === 'sea' ? f.sea : undefined;
+}
+
+export function isSea(s: GameState): boolean {
+  return !!seaRulesOf(s);
+}
+
+export function seaMapOf(s: GameState): SeaMap {
+  return mapOf(seaRulesOf(s)!.map);
+}
+
+/** «в упор» (0), «на дистанции» (1), out of reach (2) between two ships on the sea map. */
+export function seaReach(s: GameState, a: ShipState, b: ShipState): 0 | 1 | 2 {
+  return reachBetween(seaMapOf(s), seaRulesOf(s)!, a.pos, b.pos);
+}
+
+/** The cells the ship may go to now (with the reefs on the way and the Powder), its own cell left out. */
+export function seaMoves(ctx: Ctx, code: string): Map<number, { steps: number; reefs: number; price: number }> {
+  const { s } = ctx;
+  const r = seaRulesOf(s)!;
+  const n = seaNumbers(r);
+  const ship = getShip(s, code);
+  const oars = s.redesign!.field!.oars;
+  const sails = ship.tracks.sails;
+  let steps = n.steps + (seaKey(ctx) === 'wind' ? 1 : 0) + (isPearl(ctx, ship) ? n.pearlSteps : 0);
+  let price = 0;
+  if (sails <= 0) {
+    if (oars === undefined) return new Map();
+    steps = 1;
+    price = oars;
+  }
+  const out = new Map<number, { steps: number; reefs: number; price: number }>();
+  for (const [cell, w] of reachable(seaMapOf(s), r, ship.pos, steps, sails)) if (cell !== ship.pos) out.set(cell, { ...w, price });
+  return out;
+}
+
+function isPearl(ctx: Ctx, ship: ShipState): boolean {
+  return hasAbility(ctx.data, ship, ABILITY.fasterThanWind) && !ship.sunk;
+}
+
+export function seaMoveRefusal(ctx: Ctx, side: Side, code: string, to: number): string | null {
+  const { s } = ctx;
+  if (s.active !== side) return 'Двигаться можно только в свой ход';
+  const ship = getShip(s, code);
+  if (ship.side !== side || ship.sunk) return 'Двигать можно только свой корабль на плаву';
+  if (ship.submerged) return 'Корабль под водой не двигается';
+  if (seaKey(ctx) === 'calm') return 'Штиль: корабли не двигаются';
+  if (ship.blockaded) return 'Корабль под «Блокадой» не двигается';
+  if ((s.turn.seaMoved ?? []).includes(code)) return 'Этот корабль уже ходил в этот ход';
+  const team = seaRulesOf(s)!.teamMoves;
+  if (team !== undefined && (s.turn.seaMoved ?? []).length >= team) return team === 1 ? 'За ход ходит один корабль команды' : `За ход ходят ${team} корабля команды`;
+  if (s.redesign!.field!.beforeVolley && (s.turn.firstTarget !== null || Object.values(s.turn.volleys).some((n) => n > 0))) return 'Ходить можно до первого Залпа команды';
+  const map = seaMapOf(s);
+  if (!map.cells[to]) return 'Такой клетки нет';
+  if (!canEnter(map, seaRulesOf(s)!, to, ship.tracks.sails)) return map.cells[to].type === 'shoal' ? 'На мель заходит корабль с Парусами 2 и больше' : 'Сюда не пройти';
+  const w = seaMoves(ctx, code).get(to);
+  if (!w) return ship.tracks.sails <= 0 && s.redesign!.field!.oars === undefined ? 'Корабль с Парусами 0 не двигается' : 'Так далеко не дойти';
+  if (w.price > s.teams[side].powder) return 'Не хватает Пороха на вёсла';
+  return null;
+}
+
+/** The move: the ship goes to `to`; reefs on the way hurt it, wreckage at the end gives Powder. */
+export function seaMove(ctx: Ctx, side: Side, code: string, to: number): void {
+  const refusal = seaMoveRefusal(ctx, side, code, to);
+  if (refusal) throw new RuleError(refusal);
+  const w = seaMoves(ctx, code).get(to)!;
+  if (w.price > 0) pay(ctx, side, w.price, 'regroup');
+  ctx.s.turn.seaMoved = [...(ctx.s.turn.seaMoved ?? []), code];
+  ctx.s.turn.regrouped = true;
+  ctx.events.push({ type: 'regrouped', side, ships: [code] });
+  put(ctx, getShip(ctx.s, code), to, w.reefs, 'regroup');
+  takeLoot(ctx, getShip(ctx.s, code));
+}
+
+/** Puts a ship into a cell; `reefs` — the reefs it entered on the way (each hurts). */
+function put(ctx: Ctx, ship: ShipState, to: number, reefs: number, reason: SwapReason): void {
+  ship.pos = to;
+  ctx.events.push({ type: 'swapped', side: ship.side, reason, ships: [ship.code] });
+  // A reef hurts a ship at most once a round (critic: «Меч Тритона» into a reef every turn).
+  const st = (ctx.s.seaCells ??= { fort: {}, loot: [] });
+  if (reefs > 0 && (st.reefHit ??= {})[ship.code] !== ctx.s.round) {
+    st.reefHit[ship.code] = ctx.s.round;
+    reefs = 1;
+    const n = seaNumbers(seaRulesOf(ctx.s)!).reefDamage + (seaKey(ctx) === 'reefs' ? ctx.data.rules.seaReefs : 0);
+    pushSteps(ctx.s, { k: 'damage', ship: ship.code, track: 'hull', n: n * reefs, src: null });
+  }
+}
+
+function takeLoot(ctx: Ctx, ship: ShipState): void {
+  const st = ctx.s.seaCells;
+  if (!st || !st.loot.includes(ship.pos)) return;
+  st.loot = st.loot.filter((c) => c !== ship.pos);
+  ctx.events.push({ type: 'seaEffect', key: 'loot' });
+  addPowder(ctx, ship.side, seaNumbers(seaRulesOf(ctx.s)!).loot, 'sea');
+}
+
+/** «Меч Тритона» on the sea map: the enemy ship goes one cell (where it may stand); a reef hurts it. */
+export function seaSwordRefusal(s: GameState, side: Side, target: string | undefined, to: number | undefined): string | null {
+  if (target === undefined || to === undefined) return 'Меч Тритона: выберите вражеский корабль и клетку';
+  const t = getShip(s, target);
+  if (t.side === side || t.sunk || t.submerged) return 'Меч Тритона двигает только вражеский корабль на плаву';
+  if (t.blockaded) return 'Корабль под «Блокадой» не двигается';
+  const map = seaMapOf(s);
+  if (!map.adj[t.pos]?.includes(to)) return 'Меч Тритона — на соседнюю клетку';
+  if (!canEnter(map, seaRulesOf(s)!, to, t.tracks.sails)) return 'Туда этот корабль не пройдёт';
+  if (!swordCellOk(s, side, to)) return 'Меч Тритона не тянет врага в упор к своим кораблям';
+  return null;
+}
+
+/** Critic: the sword may not bring an enemy «в упор» to a ship of its own team (it would skip «с хода»). */
+export function swordCellOk(s: GameState, side: Side, to: number): boolean {
+  const r = seaRulesOf(s)!;
+  if (r.swordToOwn) return true;
+  const map = seaMapOf(s);
+  return !aliveShips(s, side).some((x) => !x.submerged && reachBetween(map, r, x.pos, to) === 0);
+}
+
+export function seaSwordMove(ctx: Ctx, target: string, to: number): void {
+  const t = getShip(ctx.s, target);
+  put(ctx, t, to, seaMapOf(ctx.s).cells[to].type === 'reef' ? 1 : 0, 'sword');
+}
+
+/**
+ * The cards and the sea that «change places» on the sea map: «Течение» — the currents carry every ship of the team;
+ * «Джек ускользает» — the Pearl goes one cell away from the enemy; «Мальстрём» moves nobody (its Volleys at a distance
+ * have no penalty, as before); a «change of places» by a card — nothing.
+ */
+export function seaSwap(ctx: Ctx, side: Side, reason: SwapReason): boolean {
+  const { s } = ctx;
+  if (seaKey(ctx) === 'calm' && reason !== 'sword') return false;
+  if (reason === 'current') return drift(ctx, side);
+  if (reason === 'jack') {
+    const pearl = aliveShips(s, side).find((x) => isPearl(ctx, x));
+    if (!pearl || pearl.blockaded) return false;
+    const map = seaMapOf(s);
+    const r = seaRulesOf(s)!;
+    const enemies = aliveShips(s, otherSide(side)).filter((x) => !x.submerged);
+    const cells = map.adj[pearl.pos].filter((c) => canEnter(map, r, c, pearl.tracks.sails) && map.cells[c].type !== 'reef');
+    if (cells.length === 0) return false;
+    const threat = (c: number) => enemies.reduce((n, e) => n + (2 - reachBetween(map, r, e.pos, c)), 0);
+    const to = cells.reduce((a, b) => (threat(b) < threat(a) ? b : a));
+    put(ctx, pearl, to, 0, 'jack');
+    return true;
+  }
+  return false;
+}
+
+/** The currents carry the ships of the side one cell along the arrow (a reef there hurts, a shoal may stop). */
+function drift(ctx: Ctx, side: Side): boolean {
+  const map = seaMapOf(ctx.s);
+  const r = seaRulesOf(ctx.s)!;
+  let moved = false;
+  for (const ship of aliveShips(ctx.s, side)) {
+    const to = map.cells[ship.pos].to;
+    if (ship.submerged || ship.blockaded || to === null || !canEnter(map, r, to, ship.tracks.sails)) continue;
+    put(ctx, ship, to, map.cells[to].type === 'reef' ? 1 : 0, 'current');
+    takeLoot(ctx, ship);
+    moved = true;
+  }
+  return moved;
+}
+
+/** End of the team's turn on the sea map: the currents carry its ships (not in «Штиль»). */
+export function seaEndTurn(ctx: Ctx, side: Side): void {
+  if (seaKey(ctx) === 'calm') return;
+  drift(ctx, side);
+}
+
+/** Start of a round: each fort fires at the ships of the other team (all ships, if nobody holds it) «в упор» of it (its zone; on a grid, next to it). */
+export function seaRoundStart(ctx: Ctx): void {
+  const { s } = ctx;
+  const map = seaMapOf(s);
+  const { fortDamage: n, near: reach } = seaNumbers(seaRulesOf(s)!);
+  const steps: Step[] = [];
+  map.cells.forEach((c, i) => {
+    if (c.type !== 'fort') return;
+    const owner = s.seaCells?.fort[i];
+    const idle = seaRulesOf(s)!.fortIdleOwner;
+    const near = (x: ShipState) => !x.sunk && (x.pos === i || map.adj[i].includes(x.pos));
+    if (idle && (!owner || Object.values(s.ships).some((x) => x.side === owner && near(x)))) return;
+    for (const x of Object.values(s.ships)) {
+      if (x.sunk || x.submerged || x.side === owner) continue;
+      if (map.dist[i][x.pos] <= reach) steps.push({ k: 'damage', ship: x.code, track: 'hull', n, src: null });
+    }
+  });
+  if (steps.length) {
+    ctx.events.push({ type: 'seaEffect', key: 'fort' });
+    pushSteps(s, ...oneEffect(steps));
+  }
+}
+
+/** The fort a ship may take now (in it or next to it, not yet its team's), or null. */
+export function fortFor(s: GameState, ship: ShipState): number | null {
+  if (s.round < seaNumbers(seaRulesOf(s)!).fortFrom) return null;
+  const map = seaMapOf(s);
+  const owners = s.seaCells?.fort ?? {};
+  const i = map.cells.findIndex((c, j) => c.type === 'fort' && owners[j] !== ship.side && (ship.pos === j || map.adj[j].includes(ship.pos)));
+  return i >= 0 ? i : null;
+}
+
+/** A ship raises its team's flag over a fort instead of its Volley. */
+export function takeFort(ctx: Ctx, side: Side, code: string): void {
+  const { s } = ctx;
+  if (s.active !== side) throw new RuleError('Только в свой ход');
+  const ship = getShip(s, code);
+  if (ship.side !== side || ship.sunk || ship.submerged) throw new RuleError('Форт берёт свой корабль на плаву');
+  if ((s.turn.volleys[code] ?? 0) > 0) throw new RuleError('Форт берут вместо Залпа, а корабль уже стрелял');
+  const fort = fortFor(s, ship);
+  if (fort === null) throw new RuleError(s.round < seaNumbers(seaRulesOf(s)!).fortFrom ? `Флаг над фортом — начиная с раунда ${seaNumbers(seaRulesOf(s)!).fortFrom}` : 'Рядом нет чужого форта');
+  s.turn.volleys[code] = (s.turn.volleys[code] ?? 0) + 1;
+  (s.seaCells ??= { fort: {}, loot: [] }).fort[fort] = side;
+  ctx.events.push({ type: 'seaEffect', key: 'fortTaken' });
+}
+
+/** The start of a sea-map game: the ships on the map's starts (in the given order), loot tokens on the map. */
+export function seaSetup(s: GameState): void {
+  const map = seaMapOf(s);
+  s.seaCells = { fort: {}, loot: map.cells.flatMap((c, i) => (c.loot ? [i] : [])) };
+}

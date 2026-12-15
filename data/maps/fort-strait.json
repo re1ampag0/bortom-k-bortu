@@ -1,0 +1,34 @@
+{
+  "id": "fort-strait",
+  "name": "Пролив с фортом",
+  "version": 1,
+  "grid": "zones",
+  "w": 14,
+  "h": 9,
+  "cells": [
+    "aaaaa....ddddd",
+    "aaaaabb.cddddd",
+    "aaaabbbccccddd",
+    "eeeebbFFccchhh",
+    "eeeeeF..Fhhhhh",
+    "eeeeffFFgghhhh",
+    "iiiifffgggjjjj",
+    "iiiiiff.gjjjjj",
+    "iiiii....jjjjj"
+  ],
+  "zones": [
+    { "id": "a", "type": "sea", "label": "Западная бухта" },
+    { "id": "b", "type": "current", "to": "c", "label": "Течение на восток" },
+    { "id": "c", "type": "reef", "label": "Северные рифы" },
+    { "id": "d", "type": "sea", "label": "Восточная бухта" },
+    { "id": "e", "type": "sea", "label": "Западный рейд" },
+    { "id": "F", "type": "fort", "label": "Под пушками форта" },
+    { "id": "h", "type": "sea", "label": "Восточный рейд" },
+    { "id": "f", "type": "reef", "label": "Южные рифы" },
+    { "id": "g", "type": "current", "to": "f", "label": "Течение на запад" },
+    { "id": "i", "type": "sea", "label": "Юго-западная бухта" },
+    { "id": "j", "type": "sea", "label": "Юго-восточная бухта" }
+  ],
+  "starts": { "ПИРАТЫ": ["a", "i"], "КОМПАНИЯ": ["d", "j"] },
+  "notes": "Узкий пролив: короткий путь — мимо форта, течения несут на рифы. Кто поднял флаг над фортом, закрывает середину."
+}
