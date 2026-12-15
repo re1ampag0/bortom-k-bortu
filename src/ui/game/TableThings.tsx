@@ -11,9 +11,7 @@ import ink from './art/rig/prop-ink.svg';
 import candle from './art/rig/prop-candle.svg';
 import { tableThings, wheelSvg } from './art/table';
 import { stageK } from '../stage';
-import { isLookV3 } from './v3/lookV3';
-
-const LOOK_V3 = isLookV3();
+import { lookV3Now } from './v3/lookV3';
 
 const THINGS = tableThings();
 const WHEEL = wheelSvg();
@@ -482,9 +480,10 @@ export function useSeaClip() {
       const k = stageK();
       // «Вид: стол» (?look=v3): the room of the open sea and the width of a plank, for the size of the ships on the water —
       // variables of the sea only (its subtree), read here with the other sizes and written after (docs/ui/RULES.md 8, 11)
+      const LOOK_V3 = lookV3Now();
       const mid = LOOK_V3 ? sea.querySelector<HTMLElement>(':scope > .middle') : null,
         plank = LOOK_V3 ? sea.querySelector<HTMLElement>(':scope > .planks .plank') : null;
-      const v3vars: [string, number][] = LOOK_V3 ? [['--v3-mid', mid ? mid.getBoundingClientRect().height / k : 0], ['--v3-col', plank ? plank.getBoundingClientRect().width / k : 0]] : [];
+      const v3vars: [string, number][] = LOOK_V3 ? [['--vt-mid', mid ? mid.getBoundingClientRect().height / k : 0], ['--vt-col', plank ? plank.getBoundingClientRect().width / k : 0]] : [];
       const insets: [string, number][] = [['--sea-t', r.top - b.top], ['--sea-l', r.left - b.left], ['--sea-r', b.right - r.right], ['--sea-b', b.bottom - r.bottom]];
       for (const layer of board.querySelectorAll<HTMLElement>(':scope > .fx-weather, :scope > .fx-scars'))
         for (const [name, v] of insets) {
@@ -493,7 +492,7 @@ export function useSeaClip() {
         }
       if (LOOK_V3) {
         const room = mid && mid.getBoundingClientRect().height / k >= 96 ? 'open' : 'tight';
-        if (sea.dataset.v3Room !== room) sea.dataset.v3Room = room;
+        if (sea.dataset.vtRoom !== room) sea.dataset.vtRoom = room;
       }
       for (const [name, v] of v3vars) {
         const px = `${Math.round(v)}px`;

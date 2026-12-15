@@ -25,12 +25,7 @@ import diveIcon from './art/icons/dive.svg';
 import soulIcon from './art/icons/soul.svg';
 import { TRACK_RULE } from './memo';
 import { Boat } from './v3/Boat';
-import { isLookV3, markLookV3 } from './v3/lookV3';
 import './v3/table-v3.css';
-
-/** «Вид: стол» (?look=v3): the new table — ships on the water by their planks; <html> is marked once for its CSS. */
-const LOOK_V3 = isLookV3();
-markLookV3();
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 const TRACK_LABEL: Record<Track, string> = { hull: 'Корпус', sails: 'Паруса', guns: 'Пушки', crew: 'Команда' };
@@ -724,7 +719,8 @@ function PlankView({
       {/* FX-A: the traces the effects leave on this ship (fx/scars.ts). React never fills it, so they live through the
           renders and ride with the ship when it changes places (the planks are keyed by the ship). */}
       <div className="plank-scars" aria-hidden />
-      {LOOK_V3 && <Boat code={ship.code} near={own} sunk={ship.sunk} submerged={!!ship.submerged} fires={ship.fires} />}
+      {/* «Вид: стол» (?look=v3): the ship on the water by its plank — renders nothing in the current look */}
+      <Boat code={ship.code} near={own} sunk={ship.sunk} submerged={!!ship.submerged} fires={ship.fires} />
     </section>
   );
 

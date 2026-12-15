@@ -6,12 +6,13 @@
 import { memo, useMemo } from 'react';
 import { FLAME } from '../art/fire';
 import { boatUrl, wreckUrl } from './boats';
-import { tableVariant } from './lookV3';
+import { tableVariant, useLookV3 } from './lookV3';
 
 export const Boat = memo(function Boat({ code, near, sunk, submerged, fires }: { code: string; near: boolean; sunk: boolean; submerged: boolean; fires: number }) {
+  const v3 = useLookV3();
   const sea = tableVariant();
-  const url = sunk ? wreckUrl(sea) : boatUrl(code, near ? 'near' : 'far', sea);
-  const flames = useMemo(() => (fires > 0 && !sunk ? Array.from({ length: Math.min(3, fires) }, () => FLAME(16, false)).join('') : ''), [fires, sunk]);
+  const url = !v3 ? null : sunk ? wreckUrl(sea) : boatUrl(code, near ? 'near' : 'far', sea);
+  const flames = useMemo(() => (v3 && fires > 0 && !sunk ? Array.from({ length: Math.min(3, fires) }, () => FLAME(16, false)).join('') : ''), [v3, fires, sunk]);
   if (!url) return null;
   return (
     <span className={`v3-boat ${near ? 'near' : 'far'}${sunk ? ' wreck' : ''}${submerged ? ' under' : ''}`} data-fx-boat={code} aria-hidden>

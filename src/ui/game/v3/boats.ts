@@ -56,7 +56,7 @@ export function boatSvg(kind: BigShipKind, row: BoatRow, sea: BoatSea): string {
     // the shadow of the hull on the water: the light is top left, so it falls to the bottom right
     `<ellipse cx="72" cy="74.6" rx="54" ry="4.6" fill="url(#sh-${id})"/>` +
     // the reflection: the ship mirrored at the waterline, fading with the depth, toned by the water
-    `<g mask="url(#rm-${id})" opacity="${far ? '.5' : '.62'}"><use href="#s-${id}" transform="translate(0 ${2 * BOAT_VB.water}) scale(1 -1)"/></g>` +
+    `<g mask="url(#rm-${id})" opacity="${far ? '.6' : '.78'}"><use href="#s-${id}" transform="translate(0 ${2 * BOAT_VB.water}) scale(1 -1)"/></g>` +
     `<rect x="0" y="71" width="${BOAT_VB.w}" height="25" fill="${t.haze}" opacity=".18" mask="url(#rm-${id})"/>` +
     ripples +
     flip(wake) +
