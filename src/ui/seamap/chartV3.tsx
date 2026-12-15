@@ -120,6 +120,12 @@ export function V3Defs({ id, w, h, loops }: { id: string; w: number; h: number; 
         <stop offset="0.55" stopColor="#6e4a22" stopOpacity="0" />
         <stop offset="1" stopColor="#6e4a22" stopOpacity="0.42" />
       </radialGradient>
+      {/* The lamp light from the upper left on the sheet. */}
+      <radialGradient id={`${id}-light`} cx="0.16" cy="0.08" r="0.9">
+        <stop offset="0" stopColor="#fffaf0" stopOpacity="0.42" />
+        <stop offset="0.45" stopColor="#fffaf0" stopOpacity="0.1" />
+        <stop offset="1" stopColor="#fffaf0" stopOpacity="0" />
+      </radialGradient>
       <radialGradient id={`${id}-stain`}>
         <stop offset="0.6" stopColor="#8a6a3a" stopOpacity="0" />
         <stop offset="0.86" stopColor="#8a6a3a" stopOpacity="0.16" />
@@ -210,6 +216,7 @@ export function V3Sheet({ id, w, h: hMap }: { id: string; w: number; h: number }
       <path d={`M${-V3_MARGIN} ${h / 2} H${w + V3_MARGIN}`} className="v3c-fold-dark" />
       <path d={`M${-V3_MARGIN} ${h / 2 + 1.2} H${w + V3_MARGIN}`} className="v3c-fold-light" />
       <path d={edge} fill={`url(#${id}-vignette)`} />
+      <path d={edge} fill={`url(#${id}-light)`} />
       <path d={edge} className="v3c-edge" />
       <rect x={-b} y={-b} width={w + 2 * b} height={h + 2 * b} className="v3c-neat" />
       <rect x={-b + 3} y={-b + 3} width={w + 2 * b - 6} height={h + 2 * b - 6} className="v3c-neat" />
