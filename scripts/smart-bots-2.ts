@@ -106,6 +106,17 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
     if (!bare.startsWith('ahead')) throw new Error(`Запрет приёмов — только у «Наперёд»: ${spec}`);
     return aheadBanned(bare, off, side, seed, banned.split('+'), stats);
   }
+  // Window «Боты и баланс», a middle level for the site: «mix<P>:<bot>» — each turn and each answer is played by <bot>
+  // with the chance P %, else by the base bot (mix50:strong).
+  const mix = /^mix(\d+):(.+)$/.exec(spec);
+  if (mix) {
+    const p = Number(mix[1]) / 100;
+    const strong = makeAgent(mix[2], off, side, seed, stats);
+    const weak = baseAgent(off[side], seed);
+    const rng = createRng(seed ^ 0x51ed27);
+    const pick = () => (rng.next() < p ? strong : weak);
+    return { name: spec, turn: (s, d, answer) => pick().turn(s, d, answer), answer: (s, d) => pick().answer(s, d) };
+  }
   if (spec === 'base') return baseAgent(off[side], seed);
   if (spec === 'mc') return chooserAgent('mc', monteCarloChooser({ guesses: 4, limit: 24, off }), seed);
   if (spec === 'w' || spec.startsWith('w:')) {
