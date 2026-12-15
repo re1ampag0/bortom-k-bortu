@@ -11,7 +11,7 @@
     hints: true, nowLine: true, steps: true, skipAnim: false, bots: 'normal', botSpeed: 'normal',
     seaMap: false, seaMapId: 'open-sea', set0912: false, legend3: false, lastStand: false, lessons: 1, mode: 'bots' }, JSON.parse(localStorage.getItem(KEY) || '{}'));
   if (Q.get('look')) S.look = Q.get('look');
-  const tableURL = (extra = '') => `table.html?look=${S.look}${S.set0912 || S.legend3 ? '&r2=1' : ''}${S.lastStand ? '&last=1' : ''}${S.seaMap ? `&field=grid&map=${S.seaMapId}` : ''}${extra}`;
+  const tableURL = (extra = '') => `table.html?look=${S.look}${S.set0912 || S.legend3 ? '&r2=1' : ''}${S.lastStand ? '&last=1' : ''}${S.seaMap ? `&field=grid&map=${S.seaMapId}` : ''}${/[?&]fps=1/.test(location.search) ? '&fps=1' : ''}${extra}`;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode */ } };
   const apply = () => {
     if (S.look === 'poster' && !document.getElementById('poster-css')) document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" id="poster-css" href="shared/poster.css">');
