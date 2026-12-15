@@ -477,7 +477,27 @@
     return d;
   }
 
-  const api = { KIND_BY_TRACK, layoutShots, createPlanner, applyVisible, termSrc, ABSORB, QUIET };
+  // Окно «Анимации», вторая волна: имя «cue» клипа — момент начала эффекта для звука (окно «Звук»).
+  // Имя — вид клипа, у некоторых — разновидность через двоеточие. Тот же код — cueName в src/ui/game/fx/planFx.ts.
+  function cueName(c) {
+    switch (c.kind) {
+      case 'sea': return 'sea:' + (c.key || 'card');
+      case 'swap': return 'swap:' + c.reason;
+      case 'ability': return 'ability:' + c.what;
+      case 'status': return 'status:' + c.flag;
+      case 'end': return 'end:' + c.reason;
+      case 'powder': return c.n >= 0 ? 'powder:gain' : 'powder:spend';
+      case 'souls': return c.n >= 0 ? 'souls:gain' : 'souls:spend';
+      case 'impact': return c.cause === 'fire' ? 'impact:fire' : 'impact';
+      case 'reaction': return c.r ? 'reaction:' + c.r : 'reaction';
+      case 'cancel': return c.r ? 'cancel:' + c.r : 'cancel';
+      case 'legend': return 'legend:' + c.card;
+      case 'fallback': return 'fallback:' + (c.type || '');
+      default: return c.kind;
+    }
+  }
+
+  const api = { KIND_BY_TRACK, layoutShots, createPlanner, applyVisible, termSrc, ABSORB, QUIET, cueName };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.FX = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
