@@ -15,6 +15,7 @@ import {MenuSurface,Icon,Dock,shipName,Arrow} from '../menus/Menus';
 import {PlacementBoard} from '../menus/PlacementBoard';
 import { SeaMapPick } from '../start/SeaMapPick';
 import { urlSeaMap } from '../seed';
+import { rememberPlacement, rememberedPlacement } from '../../net/comfort';
 
 const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
 const BASE = import.meta.env.BASE_URL;
@@ -414,7 +415,10 @@ function Check({ value, label, disabled, onChange }: { value: boolean; label: Re
 function NetPlacement({ data, client, room }: { data: GameData; client: NetClient; room: RoomInfo }) {
   const side = room.you.seats.length > 0 ? data.ships.find((x) => x.code === room.you.seats[0])!.side : null;
   const ships = side ? data.ships.filter((x) => x.side === side) : [];
-  const [order, setOrder] = useState<[string, string]>(ships.length === 2 ? [ships[0].code, ships[1].code] : ['', '']);
+  // window «Фичи онлайн 2», idea 34: the order this side chose last time (a setting, on by default)
+  const [order, setOrder] = useState<[string, string]>(() =>
+    ships.length === 2 ? ((side && rememberedPlacement(side, [ships[0].code, ships[1].code])) ?? [ships[0].code, ships[1].code]) : ['', ''],
+  );
   const placed = side ? room.placed.includes(side) : true;
   const playing = side && room.you.seats.some((x) => !room.seats[x].bot);
   // A player who left during the placement: «Заменить ботом» (Ревизор R-04), as at the table (NetParts).
@@ -442,7 +446,7 @@ function NetPlacement({ data, client, room }: { data: GameData; client: NetClien
             <button className="btn" onClick={() => setOrder([order[1], order[0]])}>
               <Icon name="swap"/>Переставить корабли
             </button>
-            <button className="btn primary" data-testid="placement-done" onClick={() => client.send({ t: 'place', side, positions: order })}>
+            <button className="btn primary" data-testid="placement-done" onClick={() => (rememberPlacement(side, order), client.send({ t: 'place', side, positions: order }))}>
               Готово
             </button>
           </div>
