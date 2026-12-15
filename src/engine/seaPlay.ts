@@ -71,7 +71,7 @@ export function seaZoneName(s: GameState, zone: number): string {
   return c ? (c.label ?? ZONE_KIND[c.type] ?? 'Море') : 'Море';
 }
 
-const ZONE_KIND: Partial<Record<string, string>> = { sea: 'Открытое море', reef: 'Риф', shoal: 'Мель', current: 'Течение', fog: 'Туман', fort: 'Форт', wind: 'Попутный ветер', bay: 'Бухта' };
+const ZONE_KIND: Partial<Record<string, string>> = { sea: 'Открытое море', reef: 'Риф', shoal: 'Мель', current: 'Течение', fog: 'Туман', fort: 'Форт', wind: 'Пассат', bay: 'Бухта' };
 
 /**
  * The start zones of a team on the map (indexes). Zone maps and hex grids («Клетки»: a hex is a zone, several ships may
@@ -96,7 +96,7 @@ export function seaMoves(ctx: Ctx, code: string): Map<number, { steps: number; r
   const ship = getShip(s, code);
   const oars = s.redesign!.field!.oars;
   const sails = ship.tracks.sails;
-  // «Попутный ветер» (a cell of «Клетки»): a ship that starts its move there goes one cell farther.
+  // «Пассат» (a cell of «Клетки»; it adds to the sea card «Попутный ветер»): a ship that starts its move there goes one cell farther.
   const tailwind = seaMapOf(s).cells[ship.pos]?.type === 'wind' ? 1 : 0;
   let steps = n.steps + (seaKey(ctx) === 'wind' ? 1 : 0) + (isPearl(ctx, ship) ? n.pearlSteps : 0) + tailwind;
   let price = 0;

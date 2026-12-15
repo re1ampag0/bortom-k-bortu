@@ -322,11 +322,10 @@ export function ZoneIcon({ type, x, y, to, from, owner }: { type: string; x: num
       );
     }
     case 'wind':
-      // «Попутный ветер»: two gusts and an arrowhead (the way the ship goes farther).
+      // «Пассат»: three gusts without an arrow (the cell has no direction: the ship goes one cell farther any way).
       return (
         <g className="sm-ico">
-          <path d={`M${x - 12},${y - 3} q5,-4 10,0 t10,0 M${x - 9},${y + 4} q5,-4 10,0`} />
-          <path d={`M${x + 8},${y - 6} l4,3 l-4,3`} />
+          <path d={`M${x - 12},${y - 4} q5,-4 10,0 t10,0 M${x - 9},${y + 1} q5,-4 10,0 t8,0 M${x - 12},${y + 6} q5,-4 10,0`} />
         </g>
       );
     case 'bay':

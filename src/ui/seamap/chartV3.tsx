@@ -632,13 +632,12 @@ export function V3ZoneIcon({ type, x, y, to, from, owner }: { type: string; x: n
       );
     }
     case 'wind':
-      // A puff of cloud blowing gusts to the right, the last ending in an arrowhead.
+      // «Пассат»: a puff of cloud blowing even gusts; no arrowhead — the cell has no direction.
       return (
         <g className="v3i v3i-wind">
           <path d={`M${f(x - 12)} ${f(y + 2)}a3.2 3.2 0 0 1 2.4 -5.6a4 4 0 0 1 7 -0.6a3 3 0 0 1 2.6 5.4z`} className="v3i-cloud" />
           <path d={`M${f(x - 8)} ${f(y - 1)}q2 -2.2 4 -0.4`} className="v3i-hatch" />
           <path d={`M${f(x - 1)} ${f(y - 2.5)}q5 -2.5 9 0M${f(x)} ${f(y + 0.8)}q6 -2.5 12 0M${f(x - 2)} ${f(y + 4)}q4 -2 8 0`} className="v3i-gust" />
-          <path d={`M${f(x + 10)} ${f(y - 2)}l3.4 2.8l-3.4 2.8z`} className="v3i-head-dark" />
         </g>
       );
     case 'bay':

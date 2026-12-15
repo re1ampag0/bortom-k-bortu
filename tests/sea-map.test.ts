@@ -205,7 +205,7 @@ describe('sea map: «Клетки» (hex grid, window «Поле и мир 2»)'
     expect(seaGameRedesign('open-sea').field!.sea!.steps).toBeUndefined();
   });
 
-  it('«Попутный ветер»: a ship that starts its move there goes one cell farther', () => {
+  it('«Пассат»: a ship that starts its move there goes one cell farther', () => {
     const s = game('hex-windward', 'hK');
     s.ships.М.pos = at(s, 0, 2); // wind
     expect(seaMapOf(s).cells[s.ships.М.pos].type).toBe('wind');

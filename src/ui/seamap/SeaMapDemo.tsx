@@ -15,7 +15,7 @@ import { GOOD_RANDOM, registerSeaMap, seaMapFile } from '../../engine/seaMaps';
 import { loaded } from '../data';
 import { MapEditor } from './MapEditor';
 import { SeaChart, SeaLegend } from './SeaChart';
-import { LOOT_RULE, SEA_ON_MAP, SHORT, ZONE_NAME, ZONE_RULE, whyVolley } from './texts';
+import { LOOT_RULE, SEA_ON_MAP, SHORT, ZONE_NAME, ZONE_RULE, cellWords, whyVolley } from './texts';
 import './seamap.css';
 
 const OFF = new Set(['trick:regroup']);
@@ -219,13 +219,13 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
   const info = (() => {
     if (pick.k === 'zone') {
       const c = map.cells[pick.zone];
-      return { title: zoneName(pick.zone), lines: [`${ZONE_NAME[c.type]}: ${ZONE_RULE[c.type]}`, ...(s.seaCells?.loot.includes(pick.zone) ? [LOOT_RULE] : [])] };
+      return { title: zoneName(pick.zone), lines: [`${ZONE_NAME[c.type]}: ${cellWords(ZONE_RULE[c.type], map.grid === 'hex')}`, ...(s.seaCells?.loot.includes(pick.zone) ? [LOOT_RULE] : [])] };
     }
     if (selected) {
       const lines = [`Корпус ${selected.tracks.hull} · Паруса ${selected.tracks.sails} · Пушки ${selected.tracks.guns}`, `Стоит: ${zoneName(selected.pos)} (${ZONE_NAME[map.cells[selected.pos].type].toLowerCase()}).`];
       if (selected.side === side && mine) {
         if (movable && moves.size) {
-          lines.push('Светлые зоны — куда можно пойти (до первого Залпа команды).');
+          lines.push(cellWords('Светлые зоны — куда можно пойти (до первого Залпа команды).', map.grid === 'hex'));
           // Window «Фичи онлайн», «Что даст Манёвр» (src/engine/movePreview.ts): the best moves against staying.
           lines.push(...shipMoveLines(movePreview(s, data, side), selected.code, 3, zoneName));
         }
@@ -328,7 +328,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
             </div>
             {s.sea?.current && (
               <p className="sm-sea">
-                <b>Море: {seaCardByCode(data, s.sea.current).name}.</b> {SEA_ON_MAP[sea ?? ''] ?? 'На карте ничего не меняет.'}
+                <b>Море: {seaCardByCode(data, s.sea.current).name}.</b> {cellWords(SEA_ON_MAP[sea ?? ''] ?? 'На карте ничего не меняет.', map.grid === 'hex')}
               </p>
             )}
           </section>
@@ -345,7 +345,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
               {mine ? (
                 <>
                   <p className="sm-help">
-                    Нажмите свой корабль: светлые зоны — куда идти, обведённые враги — кого достаёте. Нажмите зону — что она делает.
+                    {cellWords('Нажмите свой корабль: светлые зоны — куда идти, обведённые враги — кого достаёте. Нажмите зону — что она делает.', map.grid === 'hex')}
                   </p>
                   <div className="sm-actions">
                     {swordOk && (
@@ -362,7 +362,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
                       В бой: помощник доиграет ход
                     </button>
                   </div>
-                  {pick.k === 'sword' && <p className="sm-help">{pick.target ? 'Теперь — светлая зона, куда сдвинуть.' : 'Меч: выберите вражеский корабль.'}</p>}
+                  {pick.k === 'sword' && <p className="sm-help">{pick.target ? cellWords('Теперь — светлая зона, куда сдвинуть.', map.grid === 'hex') : 'Меч: выберите вражеский корабль.'}</p>}
                 </>
               ) : (
                 <p className="sm-help">Ходит {s.active === 'ПИРАТЫ' ? 'команда Пиратов' : 'команда Компании'}…</p>

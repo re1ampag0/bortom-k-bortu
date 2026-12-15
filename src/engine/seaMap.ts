@@ -14,7 +14,7 @@ import type { Side } from './types';
 export type CellType = 'sea' | 'island' | 'reef' | 'shoal' | 'current' | 'fog' | 'fort' | 'wreck' | 'cove' | 'deep' | 'wind' | 'bay';
 
 /**
- * 'wind' and 'bay' — the cells of the hex variant «Клетки» (window «Поле и мир 2»): «Попутный ветер» — a ship that
+ * 'wind' and 'bay' — the cells of the hex variant «Клетки» (window «Поле и мир 2»): «Пассат» — a ship that
  * starts its move here goes one cell farther; «Бухта» — a Volley «в упор» at a ship in a bay counts as «на дистанции» (−1).
  */
 export const CELL_TYPES: CellType[] = ['sea', 'island', 'reef', 'shoal', 'current', 'fog', 'fort', 'wreck', 'cove', 'deep', 'wind', 'bay'];
