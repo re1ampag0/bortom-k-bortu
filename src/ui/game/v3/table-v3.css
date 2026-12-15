@@ -257,3 +257,30 @@ html[data-look='v3'] .game .hand-head .hand-label {
     min-height: 34px;
   }
 }
+
+/* ——— the top strip: the instruction is a parchment scroll with rolled ends (the rolls lit from the top left), the sea
+   card plaque is parchment in a brass rim; the same on a phone and a laptop ——— */
+html[data-look='v3'] .game .status-text {
+  padding-inline: 14px;
+  background:
+    linear-gradient(90deg, #6e4a22 0, #c9a46a 3px, #f3e3bf 5px, #a07c46 8px, rgba(90, 60, 25, 0.35) 9px, rgba(0, 0, 0, 0) 14px),
+    linear-gradient(270deg, #4e3416 0, #a8844c 3px, #e6d3a8 5px, #7a5a2e 8px, rgba(70, 45, 18, 0.4) 9px, rgba(0, 0, 0, 0) 14px),
+    linear-gradient(180deg, rgba(255, 250, 232, 0.55), rgba(255, 250, 232, 0) 55%, rgba(110, 74, 34, 0.14)),
+    var(--v3-tex-parch) 0 0 / 256px 256px,
+    var(--v3-parch, #efe2c6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 rgba(110, 74, 34, 0.35),
+    3px 4px 7px rgba(0, 0, 0, 0.42);
+}
+html[data-look='v3'] .game .chip.sea {
+  background:
+    linear-gradient(170deg, rgba(255, 250, 232, 0.6), rgba(255, 250, 232, 0) 50%, rgba(110, 74, 34, 0.12)),
+    var(--v3-tex-parch) 0 0 / 256px 256px,
+    var(--v3-parch, #efe2c6);
+  box-shadow:
+    inset 0 0 0 1px rgba(40, 20, 5, 0.55),
+    inset 0 0 0 2.5px var(--v3-brass, #c99a44),
+    inset 0 0 0 3.5px rgba(40, 20, 5, 0.4),
+    3px 4px 7px rgba(0, 0, 0, 0.42);
+}
