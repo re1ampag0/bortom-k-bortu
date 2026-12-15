@@ -13,6 +13,8 @@
 <script>/* «Плакат» styles load only when that look is chosen: no extra request for the other looks on a slow network */
 (function () { var q = new URLSearchParams(location.search).get('look'), s; try { s = JSON.parse(localStorage.getItem('bkb-ui') || '{}').look; } catch (e) {}
   if ((q || s) === 'poster') document.write('<link rel="stylesheet" id="poster-css" href="shared/poster.css">'); })();</script>
+<script>/* ?fps=1: the frame counter for a real phone, loaded only when asked */
+if (/[?&]fps=1/.test(location.search)) document.write('<script src="shared/fps.js" defer><\/script>');</script>
 </head>
 <body>
 <div class="stage"><div class="bd" id="bd"></div><main class="scr" id="splash"></main></div>

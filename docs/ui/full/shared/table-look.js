@@ -67,7 +67,7 @@
 
     // the table's ••• menu is the Pause screen of MAP.md: continue, memo, rules, settings, surrender, leave
     window.openMenu = () => {
-      const m = el('modal'); ev('menu'); const L = `look=${LOOK}`;
+      const m = el('modal'); ev('menu'); const L = `look=${LOOK}${/[?&]fps=1/.test(location.search) ? '&fps=1' : ''}`;
       el('modalBox').innerHTML = '<h3>Пауза</h3><p>Партия сохраняется сама.</p><div class="act" style="flex-direction:column">' +
         '<button type="button" data-k="nav" class="yes" id="mBack">Продолжить</button><button type="button" data-k="nav" id="mMemo">Памятка: жесты и шаги хода</button>' +
         `<button type="button" data-k="nav" onclick="location.href='app.html?${L}#rules'">Правила</button><button type="button" data-k="nav" onclick="location.href='app.html?${L}#settings'">Настройки</button>` +
