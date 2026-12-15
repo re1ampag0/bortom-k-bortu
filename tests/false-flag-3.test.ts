@@ -73,6 +73,16 @@ describe('«Ложный флаг» 3: the flag at any Company Volley', () => {
     expect(s.ships.Г.tracks.hull).toBe(Math.max(0, other - (guns - 1)));
   });
 
+  it('a lone Pirate ship opens the flag only at the first Volley at it', () => {
+    let s = armed(false);
+    s.ships.Ж.sunk = true;
+    s.ships.Ж.tracks.hull = 0;
+    s = close(step(s, { type: 'volley', ship: 'Г', target: 'М' }));
+    s = step(s, { type: 'volley', ship: 'И', target: 'М' });
+    expect(s.pending?.kind).toBe('reactions');
+    expect(() => step(s, { type: 'openFlag', seat: 'М' })).toThrow(/первый Залп/);
+  });
+
   it('the flag ends with the Company turn; the Company does not see where it lies', () => {
     const s = armed(false);
     expect(viewFor(s, ['И', 'Г']).r2!.l3!.trap!.flag).not.toBe('М');

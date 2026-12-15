@@ -7,7 +7,9 @@ import { charges } from './rules2';
 import { discard, useCardPlay } from './turn';
 import { aim } from './volley';
 import {
+  ABILITY,
   RuleError,
+  hasAbility,
   aliveShips,
   cardByCode,
   seaKey,
@@ -104,6 +106,8 @@ export const L3_NUMBERS: Record<string, number> = {
   ransomFull: 3,
   // ---- Window «Механики и командная игра» (docs/rules-2/false-flag-3.md): the author's edit of «Ложный флаг» (09.12).
   ambushAsk: 0, // 1: the flag opens at ANY Company Volley at its ship in the Company turn (once a Legend), as the Pirates' answer in the Reaction window before the damage (action openFlag)
+  depthDutch: 0, // 1: «Удар из глубины» — only a ship that can dive («Погружение», the Flying Dutchman) plays it (the theme: only the Dutchman dives)
+  ambushLoneFirst: 1, // «Ложный флаг» 3: a lone Pirate ship opens the flag only at the first Volley at it (as П2; the critic of 15.12)
   ambushOpenAt: 3, // the site's bot opens the flag when the Volley deals this much or would sink the ship
 };
 
@@ -217,6 +221,7 @@ export function legend3(ctx: Ctx, seat: string, full: boolean, target?: string, 
       break;
     }
     case 'depth':
+      if (l3n(s, 'depthDutch') && !hasAbility(data, ship, ABILITY.dive)) throw new RuleError('Нырять умеет только «Летучий голландец»');
       if (ship.submerged || volleyed(s, data, ship)) throw new RuleError('Уйти под воду — вместо Залпа этого корабля');
       if (!ally || ally.submerged) throw new RuleError('Нужен союзник на плаву');
       if (ship.lastDive === s.round - 1) throw new RuleError('Не два хода подряд');
@@ -602,7 +607,12 @@ export function l3Declare(ctx: Ctx, v: VolleyState, damage: number): Step[] {
   const shooter = getShip(s, v.shooter);
   const ours = aliveShips(s, trap.side).filter((x) => !x.submerged && !x.adrift);
   const answer = ours.find((x) => x.code !== target.code) ?? (ours.includes(target) ? target : undefined);
-  if (trap.side === PIRATES && trap.flag) return l3n(s, 'ambushAsk') ? [] : falseFlag(ctx, v, damage, trap.flag, trap.full);
+  if (trap.side === PIRATES && trap.flag) {
+    if (!l3n(s, 'ambushAsk')) return falseFlag(ctx, v, damage, trap.flag, trap.full);
+    // «Ложный флаг» 3: the Volleys at the flag ship are counted — a lone ship opens it only at the first (the critic).
+    if (v.target === trap.flag && !v.noReact) trap.uses = (trap.uses ?? 0) + 1;
+    return [];
+  }
   if (trap.side === PIRATES) {
     const other = ours.find((x) => x.code !== target.code);
     if (!trap.full) {
@@ -797,6 +807,7 @@ export function flagRefusal(ctx: Ctx, seat: string, any = false): string | null 
   if (ship.side !== PIRATES || ship.sunk || target.side !== PIRATES) return 'Залп не по Пиратам';
   if (!any && v.target !== trap.flag) return 'Под этим кораблём — пустышка';
   if (getShip(s, trap.flag).sunk) return 'Корабль с флагом утонул';
+  if (!any && l3n(s, 'ambushLoneFirst') && aliveShips(s, PIRATES).length === 1 && (trap.uses ?? 0) > 1) return 'Один корабль: флаг — только на первый Залп по нему';
   return null;
 }
 
