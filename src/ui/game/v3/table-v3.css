@@ -302,6 +302,10 @@ html[data-look='v3'] .game .chip.sea {
   html[data-look='v3'] .game .sea-table {
     padding: 6px;
   }
+  /* the 24 px plank head: «Души» of the Голландец stays in the head, off the Hull track (art-check) */
+  html[data-look='v3'] .game[data-game-scale] .plank[data-has-souls] .plank-body > .badges {
+    top: 3px;
+  }
   html[data-look='v3'] .game .sea-table .plank .btn.cmd {
     height: 28px;
     min-height: 0;
@@ -323,8 +327,8 @@ html[data-look='v3'] .game .chip.sea {
   }
   html[data-look='v3'] .game .sea-table .plank .plank-head .star .medal-art,
   html[data-look='v3'] .game .sea-table .plank .plank-head .star .medal-art > svg {
-    width: 20px;
-    height: 20px;
+    width: 18px;
+    height: 18px;
   }
   html[data-look='v3'] .game[data-game-scale] .hand-head {
     margin-top: 0;
