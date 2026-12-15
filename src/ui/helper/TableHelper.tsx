@@ -6,7 +6,7 @@
 // The look is the current site's: the deck planks, the brass Holds with the kegs, the oak board with the anchor, the
 // painted sea posters. Colours and sizes go through the --th-* variables of helper.css, so the «Вид» windows can repaint
 // the screen for «?look=v3» without touching this file.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { cardByCode, seaCardByCode, shipData } from '../../engine/state';
 import { helperAct, helperForgotten, helperStart, helperSteps, type Helper, type HelperAct, type HelperOptions } from '../../engine/tableHelper';
 import type { StepKey, TurnStep } from '../../engine/turnSteps';
@@ -23,6 +23,10 @@ import { SIDE_LABEL } from '../game/text';
 import { seedFrom, urlSeedText } from '../seed';
 import { loadHelperSave, storeHelperSave, type HelperSave } from './store';
 import './helper.css';
+
+const DECK_STYLE: CSSProperties = { backgroundImage: DECK_TILE_URL, backgroundSize: `${DECK_TILE_W}px ${DECK_TILE_H}px` };
+/** The planks of the table for the wooden plaques too (helper.css --th-deck-img): grain, not a flat fill. */
+const WOOD_VAR = { '--th-deck-img': DECK_TILE_URL } as CSSProperties;
 
 const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
 const other = (side: Side): Side => (side === 'ПИРАТЫ' ? 'КОМПАНИЯ' : 'ПИРАТЫ');
@@ -70,8 +74,8 @@ export default function TableHelper({ data, onBack }: { data: GameData; onBack: 
   const nextAfter = steps.find((x) => x.status === 'open' && x.key !== 'end' && x.key !== now.key);
 
   return (
-    <main className={`th th-${sideClass(h.active)}`} data-testid="helper" data-round={h.round} data-active={h.active} data-step={now.key}>
-      <div className="th-deck" aria-hidden style={{ backgroundImage: DECK_TILE_URL, backgroundSize: `${DECK_TILE_W}px ${DECK_TILE_H}px` }} />
+    <main className={`th th-${sideClass(h.active)}`} style={WOOD_VAR} data-testid="helper" data-round={h.round} data-active={h.active} data-step={now.key}>
+      <div className="th-deck" aria-hidden style={DECK_STYLE} />
       <header className="th-top">
         <div className="th-round" data-testid="helper-round">
           <small>Раунд</small>
@@ -488,8 +492,8 @@ function HelperSetup({ data, onStart, onBack }: { data: GameData; onStart: (o: H
     </button>
   );
   return (
-    <main className="th th-setup" data-testid="helper-setup">
-      <div className="th-deck" aria-hidden style={{ backgroundImage: DECK_TILE_URL, backgroundSize: `${DECK_TILE_W}px ${DECK_TILE_H}px` }} />
+    <main className="th th-setup" style={WOOD_VAR} data-testid="helper-setup">
+      <div className="th-deck" aria-hidden style={DECK_STYLE} />
       <div className="th-window th-setup-card">
         <p className="th-window-kicker">Бортом к борту · картонная партия</p>
         <h1 className="th-window-title">Помощник за столом</h1>
