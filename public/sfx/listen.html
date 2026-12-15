@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Звуки «Бортом к борту» — прослушивание</title>
+<style>
+  :root { --ink: #2b2118; --paper: #f4ead6; --line: #cdb994; --accent: #7a3b1f; --ok: #2f6b3a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.4 Georgia, 'Times New Roman', serif; color: var(--ink); background: var(--paper); }
+  header { padding: 16px; border-bottom: 2px solid var(--line); }
+  h1 { font-size: 22px; margin: 0 0 6px; }
+  h2 { font-size: 19px; margin: 22px 16px 8px; color: var(--accent); }
+  p.note { margin: 4px 0; font-size: 14px; }
+  .row { margin: 0 12px 8px; padding: 10px 12px; background: #fffaf0; border: 1px solid var(--line); border-radius: 10px; }
+  .where { font-weight: bold; }
+  .id { font: 12px/1.2 monospace; color: #6b5a44; margin-left: 6px; }
+  .line { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; align-items: center; }
+  button { font: inherit; font-size: 15px; min-height: 40px; padding: 6px 12px; border-radius: 8px; border: 1px solid #a88d62; background: #efe2c6; color: var(--ink); cursor: pointer; }
+  button.play { background: #3d2a1c; color: #f8eedb; border-color: #3d2a1c; }
+  button.play.on { background: var(--accent); }
+  button.mark.sel { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button.mark.sel[data-v="ок"] { background: var(--ok); border-color: var(--ok); }
+  .info { font-size: 12px; color: #6b5a44; }
+  input.comment { flex: 1 1 180px; min-height: 40px; font: inherit; font-size: 15px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  footer { position: sticky; bottom: 0; padding: 10px 12px; background: #efe2c6; border-top: 2px solid var(--line); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  footer textarea { width: 100%; min-height: 70px; font: 13px/1.3 monospace; display: none; }
+  footer textarea.shown { display: block; }
+  #count { font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Звуки игры «Бортом к борту»</h1>
+  <p class="note">Все звуки свои: синтезированы кодом, без чужих записей. Громкость здесь — как в игре по умолчанию (эффекты 80, фон 50, музыка 40).</p>
+  <p class="note">Нажмите «Слушать», потом отметьте: <b>ок</b>, <b>заменить</b>, <b>громче</b> или <b>тише</b>; можно добавить слово в поле. Внизу — «Скопировать отзыв»: текст для чата.</p>
+</header>
+<main id="list"></main>
+<footer>
+  <button id="copy" class="play">Скопировать отзыв</button>
+  <button id="stop">Остановить всё</button>
+  <span id="count"></span>
+  <textarea id="out" readonly></textarea>
+</footer>
+<script>
+const DATA = {"groups":[["ui","Интерфейс"],["battle","Бой"],["legend","Легенды"],["sea","Морская карта"],["amb","Фон"],["music","Музыка (проба)"]],"sounds":[{"id":"ui-tap","group":"ui","where":"Нажатие кнопки: щелчок латуни","loop":false,"gain":0.6400000000000001,"files":[{"src":"./ui-tap-1.mp3","label":"1","info":"0.13 с, 2.2 КБ"},{"src":"./ui-tap-2.mp3","label":"2","info":"0.13 с, 2.2 КБ"},{"src":"./ui-tap-3.mp3","label":"3","info":"0.13 с, 2.2 КБ"}]},{"id":"ui-open","group":"ui","where":"Открыть лист (карта, корабль, журнал, настройки)","loop":false,"gain":0.6400000000000001,"files":[{"src":"./ui-open-1.mp3","label":"1","info":"0.31 с, 4.3 КБ"}]},{"id":"ui-close","group":"ui","where":"Закрыть лист","loop":false,"gain":0.6400000000000001,"files":[{"src":"./ui-close-1.mp3","label":"1","info":"0.3 с, 4.3 КБ"}]},{"id":"card-draw","group":"ui","where":"Взять карту из колоды","loop":false,"gain":0.6400000000000001,"files":[{"src":"./card-draw-1.mp3","label":"1","info":"0.24 с, 3.7 КБ"},{"src":"./card-draw-2.mp3","label":"2","info":"0.21 с, 3.4 КБ"},{"src":"./card-draw-3.mp3","label":"3","info":"0.26 с, 4 КБ"}]},{"id":"card-play","group":"ui","where":"Сыграть карту: карта ложится на стол","loop":false,"gain":0.6400000000000001,"files":[{"src":"./card-play-1.mp3","label":"1","info":"0.21 с, 3.4 КБ"},{"src":"./card-play-2.mp3","label":"2","info":"0.22 с, 3.4 КБ"}]},{"id":"coins","group":"ui","where":"Продать карту: монеты","loop":false,"gain":0.6400000000000001,"files":[{"src":"./coins-1.mp3","label":"1","info":"0.8 с, 10.1 КБ"},{"src":"./coins-2.mp3","label":"2","info":"0.82 с, 10.5 КБ"}]},{"id":"powder-hold","group":"ui","where":"Порох в трюм: бочонок и сыплющийся порох","loop":false,"gain":0.6400000000000001,"files":[{"src":"./powder-hold-1.mp3","label":"1","info":"0.63 с, 8.3 КБ"},{"src":"./powder-hold-2.mp3","label":"2","info":"0.64 с, 8.3 КБ"}]},{"id":"turn-end","group":"ui","where":"«Ход окончен»: два стука по дереву","loop":false,"gain":0.6400000000000001,"files":[{"src":"./turn-end-1.mp3","label":"1","info":"0.58 с, 7.7 КБ"}]},{"id":"turn-yours","group":"ui","where":"«Ваш ход»: судовой колокол, два удара","loop":false,"gain":0.6400000000000001,"files":[{"src":"./turn-yours-1.mp3","label":"1","info":"2.15 с, 26.1 КБ"}]},{"id":"volley-light","group":"battle","where":"Залп в 1–2 Пушки: один выстрел","loop":false,"gain":0.6400000000000001,"files":[{"src":"./volley-light-1.mp3","label":"1","info":"2.45 с, 29.4 КБ"},{"src":"./volley-light-2.mp3","label":"2","info":"2.45 с, 29.4 КБ"}]},{"id":"volley","group":"battle","where":"Залп в 3–4 Пушки: два выстрела подряд","loop":false,"gain":0.6400000000000001,"files":[{"src":"./volley-1.mp3","label":"1","info":"2.85 с, 34.3 КБ"},{"src":"./volley-2.mp3","label":"2","info":"2.85 с, 34.3 КБ"}]},{"id":"volley-heavy","group":"battle","where":"Залп в 5 и больше Пушек: бортовой залп","loop":false,"gain":0.6400000000000001,"files":[{"src":"./volley-heavy-1.mp3","label":"1","info":"3.25 с, 38.9 КБ"},{"src":"./volley-heavy-2.mp3","label":"2","info":"3.25 с, 38.9 КБ"}]},{"id":"hit-hull","group":"battle","where":"Попадание в Корпус: треск досок и щепки","loop":false,"gain":0.6400000000000001,"files":[{"src":"./hit-hull-1.mp3","label":"1","info":"0.55 с, 7.4 КБ"},{"src":"./hit-hull-2.mp3","label":"2","info":"0.54 с, 7.1 КБ"},{"src":"./hit-hull-3.mp3","label":"3","info":"0.57 с, 7.4 КБ"}]},{"id":"hit-sails","group":"battle","where":"Попадание в Паруса: рвётся парусина","loop":false,"gain":0.6400000000000001,"files":[{"src":"./hit-sails-1.mp3","label":"1","info":"0.48 с, 6.5 КБ"},{"src":"./hit-sails-2.mp3","label":"2","info":"0.53 с, 7.1 КБ"}]},{"id":"miss-water","group":"battle","where":"Промах: ядро в воду","loop":false,"gain":0.6400000000000001,"files":[{"src":"./miss-water-1.mp3","label":"1","info":"0.94 с, 12 КБ"},{"src":"./miss-water-2.mp3","label":"2","info":"0.95 с, 12 КБ"}]},{"id":"boarding","group":"battle","where":"Абордаж и урон Команде: сабли и шум команды (без слов)","loop":false,"gain":0.6400000000000001,"files":[{"src":"./boarding-1.mp3","label":"1","info":"2.33 с, 28.2 КБ"}]},{"id":"fire","group":"battle","where":"Пожар на корабле: вспышка и треск огня","loop":false,"gain":0.6400000000000001,"files":[{"src":"./fire-1.mp3","label":"1","info":"1.83 с, 22.4 КБ"}]},{"id":"sink","group":"battle","where":"Корабль идёт ко дну: стон дерева, вода, пузыри","loop":false,"gain":0.6400000000000001,"files":[{"src":"./sink-1.mp3","label":"1","info":"3.85 с, 46 КБ"}]},{"id":"legend-jack","group":"legend","where":"Легенда «Джек ускользает» (Чёрная жемчужина): лукавый пробег щипковых вверх","loop":false,"gain":0.6400000000000001,"files":[{"src":"./legend-jack-1.mp3","label":"1","info":"1.87 с, 22.7 КБ"}]},{"id":"legend-bottle","group":"legend","where":"Легенда «Корабль в бутылке» (Месть королевы Анны): стеклянный перезвон","loop":false,"gain":0.6400000000000001,"files":[{"src":"./legend-bottle-1.mp3","label":"1","info":"2.45 с, 29.4 КБ"}]},{"id":"legend-armada","group":"legend","where":"Легенда «Армада Компании» (Индевор): медь и барабанная дробь","loop":false,"gain":0.6400000000000001,"files":[{"src":"./legend-armada-1.mp3","label":"1","info":"2.65 с, 31.9 КБ"}]},{"id":"legend-kraken","group":"legend","where":"Легенда «Кракен» (Летучий голландец): гул из глубины","loop":false,"gain":0.6400000000000001,"files":[{"src":"./legend-kraken-1.mp3","label":"1","info":"3.05 с, 36.5 КБ"}]},{"id":"sea-sail","group":"sea","where":"Морская карта: ход под парусом","loop":false,"gain":0.6400000000000001,"files":[{"src":"./sea-sail-1.mp3","label":"1","info":"1.33 с, 16.3 КБ"},{"src":"./sea-sail-2.mp3","label":"2","info":"1.33 с, 16.3 КБ"}]},{"id":"sea-oars","group":"sea","where":"Морская карта: ход на вёслах (корабль без Парусов)","loop":false,"gain":0.6400000000000001,"files":[{"src":"./sea-oars-1.mp3","label":"1","info":"1.79 с, 21.8 КБ"}]},{"id":"sea-reef","group":"sea","where":"Морская карта: риф скребёт по днищу","loop":false,"gain":0.6400000000000001,"files":[{"src":"./sea-reef-1.mp3","label":"1","info":"1.23 с, 15.3 КБ"}]},{"id":"sea-current","group":"sea","where":"Морская карта: течение несёт корабль","loop":false,"gain":0.6400000000000001,"files":[{"src":"./sea-current-1.mp3","label":"1","info":"1.53 с, 18.7 КБ"}]},{"id":"sea-fog","group":"sea","where":"Морская карта: туман, далёкий колокол","loop":false,"gain":0.6400000000000001,"files":[{"src":"./sea-fog-1.mp3","label":"1","info":"3.05 с, 36.5 КБ"}]},{"id":"sea-fort","group":"sea","where":"Морская карта: выстрел форта издалека","loop":false,"gain":0.6400000000000001,"files":[{"src":"./sea-fort-1.mp3","label":"1","info":"3.05 с, 36.5 КБ"}]},{"id":"sea-loot","group":"sea","where":"Морская карта: обломки, добыча Пороха","loop":false,"gain":0.6400000000000001,"files":[{"src":"./sea-loot-1.mp3","label":"1","info":"1.01 с, 12.6 КБ"}]},{"id":"amb-table","group":"amb","where":"Фон под столом: море, ветер, скрип палубы, редкие чайки","loop":true,"gain":0.25,"files":[{"src":"./amb-table-1.mp3","label":"1","info":"30 с, 352.4 КБ"}]},{"id":"amb-menu","group":"amb","where":"Фон в меню: море","loop":true,"gain":0.25,"files":[{"src":"./amb-menu-1.mp3","label":"1","info":"24 с, 282 КБ"}]},{"id":"music-menu","group":"music","where":"Музыка меню (проба): своя петля, щипковые и тихий гул","loop":true,"gain":0.16000000000000003,"files":[{"src":"./music-menu-1.mp3","label":"1","info":"32 с, 500.9 КБ"}]}]};
+const MARKS = ['ок', 'заменить', 'громче', 'тише'];
+const state = {};
+let ctx = null;
+const buffers = {};
+const playing = new Set();
+function audio() {
+  if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; ctx = new C(); }
+  if (ctx.state !== 'running') ctx.resume();
+  return ctx;
+}
+async function bufferOf(src) {
+  if (buffers[src]) return buffers[src];
+  let bytes;
+  if (src.startsWith('data:')) {
+    const bin = atob(src.slice(src.indexOf(',') + 1));
+    bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    bytes = bytes.buffer;
+  } else {
+    const r = await fetch(src);
+    if (!r.ok) throw new Error(r.status + ' ' + src);
+    bytes = await r.arrayBuffer();
+  }
+  buffers[src] = await new Promise((res, rej) => audio().decodeAudioData(bytes, res, rej));
+  return buffers[src];
+}
+function stopAll() {
+  for (const p of playing) { try { p.src.stop(); } catch (e) {} p.btn && p.btn.classList.remove('on'); }
+  playing.clear();
+}
+async function play(s, f, btn) {
+  const c = audio();
+  if (s.loop) {
+    const was = [...playing].find((p) => p.btn === btn);
+    if (was) { try { was.src.stop(); } catch (e) {} playing.delete(was); btn.classList.remove('on'); btn.textContent = 'Слушать'; return; }
+  }
+  try {
+    const b = await bufferOf(f.src);
+    const src = c.createBufferSource();
+    src.buffer = b;
+    src.loop = s.loop;
+    const g = c.createGain();
+    g.gain.value = s.gain;
+    src.connect(g).connect(c.destination);
+    src.start();
+    const p = { src, btn: s.loop ? btn : null };
+    playing.add(p);
+    src.onended = () => playing.delete(p);
+    if (s.loop) { btn.classList.add('on'); btn.textContent = 'Стоп'; }
+  } catch (e) {
+    btn.textContent = 'не загрузился';
+  }
+}
+function render() {
+  const list = document.getElementById('list');
+  for (const [g, title] of DATA.groups) {
+    const items = DATA.sounds.filter((s) => s.group === g);
+    if (!items.length) continue;
+    const h = document.createElement('h2'); h.textContent = title; list.appendChild(h);
+    for (const s of items) {
+      const row = document.createElement('div'); row.className = 'row';
+      const top = document.createElement('div');
+      const w = document.createElement('span'); w.className = 'where'; w.textContent = s.where;
+      const id = document.createElement('span'); id.className = 'id'; id.textContent = s.id;
+      top.append(w, id); row.appendChild(top);
+      const line1 = document.createElement('div'); line1.className = 'line';
+      for (const f of s.files) {
+        const b = document.createElement('button'); b.className = 'play';
+        b.textContent = s.loop ? 'Слушать' : (s.files.length > 1 ? 'Слушать ' + f.label : 'Слушать');
+        b.onclick = () => play(s, f, b);
+        line1.appendChild(b);
+      }
+      const info = document.createElement('span'); info.className = 'info';
+      info.textContent = s.files.map((f) => f.info).filter(Boolean).join(' · ') + (s.files.length > 1 ? ' — варианты чередуются в игре' : '');
+      line1.appendChild(info);
+      row.appendChild(line1);
+      const line2 = document.createElement('div'); line2.className = 'line';
+      for (const m of MARKS) {
+        const b = document.createElement('button'); b.className = 'mark'; b.textContent = m; b.dataset.v = m;
+        b.onclick = () => {
+          const st = (state[s.id] ||= { mark: null, text: '' });
+          st.mark = st.mark === m ? null : m;
+          line2.querySelectorAll('button.mark').forEach((x) => x.classList.toggle('sel', x.dataset.v === st.mark));
+          count();
+        };
+        line2.appendChild(b);
+      }
+      const inp = document.createElement('input'); inp.className = 'comment'; inp.placeholder = 'слово о звуке (по желанию)';
+      inp.oninput = () => { (state[s.id] ||= { mark: null, text: '' }).text = inp.value; count(); };
+      line2.appendChild(inp);
+      row.appendChild(line2);
+      list.appendChild(row);
+    }
+  }
+}
+function feedback() {
+  const lines = [];
+  for (const s of DATA.sounds) {
+    const st = state[s.id];
+    if (!st || (!st.mark && !st.text.trim())) continue;
+    lines.push('- ' + s.id + ' (' + s.where + '): ' + (st.mark || 'заметка') + (st.text.trim() ? ' — ' + st.text.trim() : ''));
+  }
+  return lines.length ? 'Отзыв о звуках (' + lines.length + '):\n' + lines.join('\n') : 'Отзыв о звуках: пока ничего не отмечено.';
+}
+function count() {
+  const n = DATA.sounds.filter((s) => state[s.id] && (state[s.id].mark || state[s.id].text.trim())).length;
+  document.getElementById('count').textContent = n ? 'отмечено: ' + n : '';
+}
+document.getElementById('copy').onclick = async () => {
+  const text = feedback();
+  const out = document.getElementById('out');
+  out.value = text; out.classList.add('shown');
+  try { await navigator.clipboard.writeText(text); document.getElementById('copy').textContent = 'Скопировано'; }
+  catch (e) { out.focus(); out.select(); try { document.execCommand('copy'); document.getElementById('copy').textContent = 'Скопировано'; } catch (e2) { document.getElementById('copy').textContent = 'Выделите текст ниже'; } }
+  setTimeout(() => (document.getElementById('copy').textContent = 'Скопировать отзыв'), 2500);
+};
+document.getElementById('stop').onclick = stopAll;
+render();
+</script>
+</body>
+</html>
