@@ -4,14 +4,18 @@
 //   ships/  — the four ships of the game from the print kit's parametric ship (claude/fervent-fermat-pzvh53, PR #100:
 //             tools/card-art/scenes/kit/ship.cjs): shrouds with ratlines and stays, yards and sails in light and shade,
 //             planking, gun ports, the stern with lit lanterns, flags in the wind; light from the upper left (RULES.md 3.2).
-//             <ship>.svg — the ship alone on a transparent ground (the source, 0.5–1.1 MB); <ship>.webp — the same, 600 px
-//             wide with alpha; <ship>-sea.webp — with sky, water, wake and reflection, 800 px wide (the SVG of the sea view
-//             is 0.7–1.6 MB, so only its raster is kept); <ship>-silhouette.svg — one flat tone, for the 64 px blind check.
+//             <ship>.svg — the ship alone on a transparent ground (the source, 0.5–1.1 MB; integration has this ship only
+//             as rasters: docs/ui/look/assets/ships/*.webp, so a plain WebP of it is not made here); <ship>-sea.webp — with
+//             sky, water, wake and reflection, 800 px wide (the SVG of the sea view is 0.7–1.6 MB, so only its raster is
+//             kept); <ship>-silhouette.svg — one flat tone, for the 64 px blind check.
 //             WebP is encoded by the browser's own canvas (as tools/card-art/export.mjs does), no image library.
-//   icons/  — the engraved icon set of the print kit (#100: tools/print/parts/icons.ts, icons-story.ts): 22 base icons
-//             and 12 story icons, sepia tone, 100×100; types/ — the Soul flask of the print cards
-//             (#100: docs/mockups/print/icons/soul-flask.svg, byte for byte; the four type medals of that folder are
-//             already in main as docs/mockups/menus/assets/icons/ic_t_*.svg, so they are not copied).
+//   icons/  — the engraved icons of the print kit (#100: tools/print/parts/icons.ts, icons-story.ts), sepia, 100×100,
+//             ONLY those that integration does not have yet: the same drawings are already there as
+//             docs/ui/proto/assets/svg/icon-<name>.svg (checked against the integration tree on every run);
+//   types/  — the Soul flask of the print cards (#100: docs/mockups/print/icons/soul-flask.svg, byte for byte; integration
+//             has it only as rasters docs/ui/proto/assets/icons/flask*.webp; the four type medals of that folder are
+//             already there as docs/mockups/menus/assets/icons/ic_t_*.svg, so they are not copied).
+//   Files of the library that the run no longer makes are removed (the folder is generated, nothing in it is hand-made).
 //
 //   node scripts/art-library.mjs            # rebuild everything (same output every time: the kit is seeded)
 //   node scripts/art-library.mjs --check    # only report what would change
@@ -19,9 +23,9 @@
 // The source commit is pinned (SOURCE below) so a later push to #100 does not change the library silently.
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync, existsSync, rmSync, readdirSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, resolve, dirname } from 'node:path';
+import { join, resolve, dirname, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { tmpdir } from 'node:os';
 
@@ -29,6 +33,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCE = '99b54b1f'; // claude/fervent-fermat-pzvh53 (PR #100), 08.12
 const out = join(root, 'src/ui/art/library');
 const check = process.argv.includes('--check');
+const BASE = 'origin/integration/2026-12'; // what the library must not repeat
 
 const git = (...a) => execFileSync('git', a, { cwd: root, maxBuffer: 256 << 20 });
 try { git('cat-file', '-e', SOURCE + '^{commit}'); } catch {
@@ -60,7 +65,6 @@ for (const kind of Object.keys(SHIPS)) {
   put(`ships/${kind}.svg`, clean(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${top} 200 ${h}">${ship}</svg>`));
   const sea = K.sky(u + 's', L, { horizon: 120 }) + K.sunMoon(u + 's', L) + K.cloudBank(u + 's', L, { y: 106, h: 16, x0: 0, x1: 200, n: 4, seed: 5, far: .6 })
     + K.water(u + 's', L, { horizon: 120, bottom: 200 }) + K.ship(u + 's', L, { kind, x, y, scale: sc, detail: 'near', lights: true, wake: true, reflect: true });
-  rasters.push([`ships/${kind}.webp`, files[`ships/${kind}.svg`], 600]);
   rasters.push([`ships/${kind}-sea.webp`, (`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${Math.min(top, 40)} 200 ${200 - Math.min(top, 40)}">${sea}</svg>`), 800]);
   put(`ships/${kind}-silhouette.svg`, clean(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 ${top} 200 ${h}">${K.shipSilhouette(kind, { x, y, scale: sc, u: u + 'k' })}</svg>`));
 }
@@ -70,8 +74,11 @@ const { build } = await import('esbuild');
 const bundle = join(tmp, 'icons.mjs');
 await build({ entryPoints: [join(tmp, 'tools/print/parts/icons.ts')], bundle: true, format: 'esm', platform: 'node', outfile: bundle, logLevel: 'silent', external: ['@playwright/test'] });
 const I = await import(pathToFileURL(bundle).href);
-for (const name of I.ICON_NAMES) put(`icons/${name}.svg`, clean(I.iconSvg(name, 100, I.TONE.sepia).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"').replace(/xmlns="[^"]+" xmlns=/, 'xmlns=')));
-const titles = Object.fromEntries(I.ICON_NAMES.map((n) => [n, I.ICON_TITLES[n] || n]));
+const inBase = new Set(git('ls-tree', '--name-only', BASE + ':docs/ui/proto/assets/svg').toString().split('\n'));
+const NEW_ICONS = I.ICON_NAMES.filter((n) => !inBase.has(`icon-${n}.svg`));
+if (NEW_ICONS.length === I.ICON_NAMES.length) throw new Error('no engraved icons found in ' + BASE + ' — check the path');
+for (const name of NEW_ICONS) put(`icons/${name}.svg`, clean(I.iconSvg(name, 100, I.TONE.sepia).replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"').replace(/xmlns="[^"]+" xmlns=/, 'xmlns=')));
+const titles = Object.fromEntries(NEW_ICONS.map((n) => [n, I.ICON_TITLES[n] || n]));
 // The four type medals (ic_t_*.svg) are already in main as docs/mockups/menus/assets/icons/ (same bytes): not copied.
 for (const f of ['soul-flask'])
   put(`types/${f}.svg`, readFileSync(join(tmp, 'docs/mockups/print/icons', f + '.svg'), 'utf8'));
@@ -87,16 +94,18 @@ put('index.ts', `// The art library (window «Свод рисунка», scripts
 const url = (m: Record<string, string>, dir: string, ext = false): Record<string, string> =>
   Object.fromEntries(Object.entries(m).map(([k, v]) => { const n = k.slice(dir.length + 3); return [ext ? n : n.replace(/\.svg$/, ''), v]; }));
 
-/** The four ships, light from the upper left: the SVG source, a 600 px WebP (transparent), at sea 800 px WebP, a flat silhouette. */
+/** The four ships, light from the upper left: the SVG source, at sea 800 px WebP, a flat silhouette.
+ *  A plain raster of the ship alone is in integration: docs/ui/look/assets/ships/<ship>-day.webp. */
 export const LIBRARY_SHIPS = url(import.meta.glob<string>('./ships/*.{svg,webp}', { eager: true, query: '?url', import: 'default' }), 'ships', true);
 export type LibraryShip = ${Object.keys(SHIPS).map(q).join(' | ')};
 export const SHIP_NAMES: Record<LibraryShip, string> = ${JSON.stringify(SHIPS)};
-export const shipArt = (kind: LibraryShip, view: 'svg' | 'webp' | 'sea' | 'silhouette' = 'webp'): string =>
-  LIBRARY_SHIPS[{ svg: \`\${kind}.svg\`, webp: \`\${kind}.webp\`, sea: \`\${kind}-sea.webp\`, silhouette: \`\${kind}-silhouette.svg\` }[view]];
+export const shipArt = (kind: LibraryShip, view: 'svg' | 'sea' | 'silhouette' = 'svg'): string =>
+  LIBRARY_SHIPS[{ svg: \`\${kind}.svg\`, sea: \`\${kind}-sea.webp\`, silhouette: \`\${kind}-silhouette.svg\` }[view]];
 
-/** The engraved icons of the print kit, 100×100, sepia. */
+/** The engraved icons of the print kit that integration lacks, 100×100, sepia
+ *  (the other ${I.ICON_NAMES.length - NEW_ICONS.length} are in docs/ui/proto/assets/svg/icon-<name>.svg). */
 export const LIBRARY_ICONS = url(import.meta.glob<string>('./icons/*.svg', { eager: true, query: '?url', import: 'default' }), 'icons');
-export type LibraryIcon = ${I.ICON_NAMES.map(q).join(' | ')};
+export type LibraryIcon = ${NEW_ICONS.map(q).join(' | ')};
 export const ICON_TITLES: Record<LibraryIcon, string> = ${JSON.stringify(titles)};
 
 /** The Soul flask of the print cards (the type medals are in docs/mockups/menus/assets/icons/). */
@@ -123,6 +132,14 @@ export const LIBRARY_TYPES = url(import.meta.glob<string>('./types/*.svg', { eag
 
 // ---------- write ----------
 let changed = 0;
+const walk = (d) => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)])) : []);
+for (const p of walk(out)) {
+  const rel = relative(out, p).split('\\').join('/');
+  if (rel in files) continue;
+  changed++;
+  console.log('  убрать: ' + rel);
+  if (!check) rmSync(p);
+}
 for (const [rel, text] of Object.entries(files)) {
   const p = join(out, rel);
   const old = existsSync(p) ? readFileSync(p) : null;

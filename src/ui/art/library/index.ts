@@ -7,17 +7,19 @@
 const url = (m: Record<string, string>, dir: string, ext = false): Record<string, string> =>
   Object.fromEntries(Object.entries(m).map(([k, v]) => { const n = k.slice(dir.length + 3); return [ext ? n : n.replace(/.svg$/, ''), v]; }));
 
-/** The four ships, light from the upper left: the SVG source, a 600 px WebP (transparent), at sea 800 px WebP, a flat silhouette. */
+/** The four ships, light from the upper left: the SVG source, at sea 800 px WebP, a flat silhouette.
+ *  A plain raster of the ship alone is in integration: docs/ui/look/assets/ships/<ship>-day.webp. */
 export const LIBRARY_SHIPS = url(import.meta.glob<string>('./ships/*.{svg,webp}', { eager: true, query: '?url', import: 'default' }), 'ships', true);
 export type LibraryShip = "pearl" | "revenge" | "endeavour" | "dutch";
 export const SHIP_NAMES: Record<LibraryShip, string> = {"pearl":"Чёрная жемчужина","revenge":"Месть королевы Анны","endeavour":"Индевор","dutch":"Летучий голландец"};
-export const shipArt = (kind: LibraryShip, view: 'svg' | 'webp' | 'sea' | 'silhouette' = 'webp'): string =>
-  LIBRARY_SHIPS[{ svg: `${kind}.svg`, webp: `${kind}.webp`, sea: `${kind}-sea.webp`, silhouette: `${kind}-silhouette.svg` }[view]];
+export const shipArt = (kind: LibraryShip, view: 'svg' | 'sea' | 'silhouette' = 'svg'): string =>
+  LIBRARY_SHIPS[{ svg: `${kind}.svg`, sea: `${kind}-sea.webp`, silhouette: `${kind}-silhouette.svg` }[view]];
 
-/** The engraved icons of the print kit, 100×100, sepia. */
+/** The engraved icons of the print kit that integration lacks, 100×100, sepia
+ *  (the other 26 are in docs/ui/proto/assets/svg/icon-<name>.svg). */
 export const LIBRARY_ICONS = url(import.meta.glob<string>('./icons/*.svg', { eager: true, query: '?url', import: 'default' }), 'icons');
-export type LibraryIcon = "sails" | "crew" | "guns" | "hull" | "fire" | "powder" | "souls" | "reaction" | "plan" | "once" | "cards" | "legend" | "effects" | "seaDeck" | "seaCard" | "underwater" | "surfaced" | "sinking" | "volley" | "phaseSea" | "phasePirates" | "phaseCompany" | "madPlan" | "swiftWind" | "greekFire" | "tritonSword" | "treasury" | "heartChest" | "soulService" | "dive" | "legendJack" | "legendBottle" | "legendArmada" | "legendKraken";
-export const ICON_TITLES: Record<LibraryIcon, string> = {"sails":"Паруса","crew":"Команда","guns":"Пушки","hull":"Корпус","fire":"Пожар","powder":"Порох","souls":"Души","reaction":"Реакция","plan":"План","once":"Раз в ход","cards":"Карты","legend":"Легенда","effects":"Эффекты","seaDeck":"Колода моря","seaCard":"Карта моря","underwater":"Под водой","surfaced":"Всплыл","sinking":"Тонет","volley":"Залп дан","phaseSea":"Фаза: Море","phasePirates":"Фаза: ходят Пираты","phaseCompany":"Фаза: ходит Компания","madPlan":"Безумный план","swiftWind":"Быстрее ветра","greekFire":"Греческий огонь","tritonSword":"Меч Тритона","treasury":"Казна Компании","heartChest":"Сердце Дейви Джонса","soulService":"Вечная служба","dive":"Погружение","legendJack":"Легенда: Джек ускользает","legendBottle":"Легенда: Корабль в бутылке","legendArmada":"Легенда: Армада Компании","legendKraken":"Легенда: Кракен"};
+export type LibraryIcon = "swiftWind" | "tritonSword" | "treasury" | "soulService" | "legendJack" | "legendBottle" | "legendArmada" | "legendKraken";
+export const ICON_TITLES: Record<LibraryIcon, string> = {"swiftWind":"Быстрее ветра","tritonSword":"Меч Тритона","treasury":"Казна Компании","soulService":"Вечная служба","legendJack":"Легенда: Джек ускользает","legendBottle":"Легенда: Корабль в бутылке","legendArmada":"Легенда: Армада Компании","legendKraken":"Легенда: Кракен"};
 
 /** The Soul flask of the print cards (the type medals are in docs/mockups/menus/assets/icons/). */
 export const LIBRARY_TYPES = url(import.meta.glob<string>('./types/*.svg', { eager: true, query: '?url', import: 'default' }), 'types');
