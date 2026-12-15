@@ -1,0 +1,55 @@
+// The sounds of a game (window «Звук»): the table's background while Game is open, and the sounds of each new action
+// (src/ui/sound/events.ts). One line in Game.tsx. Without the sound nothing is computed.
+import { useEffect, useRef } from 'react';
+import { isSea, seaMapOf } from '../../engine/seaPlay';
+import type { GameState } from '../../engine/state';
+import type { Side } from '../../engine/types';
+import { eventsFor, type Viewer } from '../../engine/view';
+import type { Recent } from '../../net/local';
+import { cuesForEvents, type SoundCtx } from './events';
+import { soundCue, soundScene } from './player';
+import { getSoundSettings } from './settings';
+
+/** More actions at once than this (back after a lost connection): no sounds, «Пока вас не было» tells it. */
+const JUMP = 3;
+/** Two actions that arrive together: the second sounds a little later. */
+const STAGGER_MS = 400;
+
+export function useGameSound(p: { recent: Recent[]; version: number; kind: 'local' | 'net'; state: GameState; viewer: Viewer; bottom: Side; animated: boolean; myTurn: boolean }): void {
+  const seen = useRef((p.recent.at(-1)?.n ?? -1) + 1);
+  const live = useRef(p);
+  live.current = p;
+
+  useEffect(() => {
+    soundScene('table');
+    return () => soundScene('menu');
+  }, []);
+
+  useEffect(() => {
+    if (p.myTurn) soundCue('turn-yours');
+  }, [p.myTurn]);
+
+  useEffect(() => {
+    const { recent, kind, state, viewer, bottom, animated } = live.current;
+    const fresh = recent.filter((r) => r.n >= seen.current);
+    if (fresh.length === 0) {
+      // undo: the actions are gone
+      seen.current = Math.min(seen.current, (recent.at(-1)?.n ?? -1) + 1);
+      return;
+    }
+    seen.current = fresh.at(-1)!.n + 1;
+    if (!getSoundSettings().on || fresh.length > JUMP) return;
+    const sea = isSea(state) ? seaMapOf(state) : null;
+    const ctx: SoundCtx = {
+      mine: Object.values(state.ships).filter((x) => x.side === bottom).map((x) => x.code),
+      guns: (ship) => state.ships[ship]?.tracks.guns ?? 0,
+      sails: (ship) => state.ships[ship]?.tracks.sails ?? 1,
+      cell: (zone) => sea?.cells[zone]?.type ?? null,
+      animated,
+    };
+    fresh.forEach((r, k) => {
+      const events = kind === 'local' ? eventsFor(state, viewer, r.events) : r.events;
+      for (const c of cuesForEvents(events, ctx)) soundCue(c.id, { delayMs: c.delayMs + k * STAGGER_MS, short: !animated });
+    });
+  }, [p.version]);
+}
