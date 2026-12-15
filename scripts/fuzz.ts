@@ -2,6 +2,7 @@
 // engine accepts — not a smart bot, so rare places get reached. After every action the invariants are checked.
 //   npm run fuzz -- --games 10000 --seed 1
 //   npm run fuzz -- --config full --games 2000 --seed 1   — the same with the rules behind the flags (battlefield-configs)
+//   npm run fuzz -- --sea zK --map archipelago --games 1000 — on the sea map (pole-mir-configs)
 // A failure is printed as «seed S, action N» with the action; `--only S` replays one game and prints its actions.
 import raw from '../data/game-data.json';
 import { TRACKS, loadGameData } from '../src/engine/data';
@@ -23,6 +24,7 @@ import {
   type Variant,
 } from '../src/engine/state';
 import { BF_CONFIGS } from './battlefield-configs';
+import { seaRedesign } from './pole-mir-configs';
 import type { GameData } from '../src/engine/types';
 
 const data: GameData = loadGameData(raw);
@@ -141,7 +143,10 @@ function redesignAction(s: GameState, rng: Rng, roll: number): Action {
       n: rng.next() < 0.3 ? rng.int(4) : undefined,
     };
   }
-  if (roll === 1) return { type: 'bfMove', side, ship: pick(rng, own)!.code, to: rng.int(4), pearl: rng.next() < 0.3 };
+  // On the sea map a cell is a zone (up to ~15 of them); on the other fields 0–2 (and one too many).
+  const sea = s.redesign?.field?.kind === 'sea';
+  if (roll === 1) return { type: 'bfMove', side, ship: pick(rng, own)!.code, to: rng.int(sea ? 16 : 4), pearl: rng.next() < 0.3 };
+  if (sea && rng.next() < 0.5) return { type: 'seaFort', side, ship: pick(rng, own)!.code };
   return { type: 'bfHook', side, ship: pick(rng, own)!.code, target: pick(rng, anyShip)?.code };
 }
 
@@ -277,7 +282,11 @@ function main(): void {
   // --config <name>: the rules behind the flags from scripts/battlefield-configs.ts (full, gridB, …); none by default.
   const ci = args.indexOf('--config');
   const configName = ci >= 0 ? args[ci + 1] : undefined;
-  const redesign = configName ? BF_CONFIGS[configName]?.redesign : undefined;
+  // --sea <variant> --map <map>: the sea map of «Поле и мир» (scripts/pole-mir-configs.ts) over FULL.
+  const si = args.indexOf('--sea');
+  const mi = args.indexOf('--map');
+  const seaName = si >= 0 ? `${args[si + 1]} / ${mi >= 0 ? args[mi + 1] : 'open-sea'}` : undefined;
+  const redesign = si >= 0 ? seaRedesign(args[si + 1], mi >= 0 ? args[mi + 1] : 'open-sea') : configName ? BF_CONFIGS[configName]?.redesign : undefined;
   if (configName && !redesign) throw new Error(`нет конфига ${configName}: ${Object.keys(BF_CONFIGS).join(', ')}`);
   const variants: Variant[] = ['standard', 'standard', 'quick', 'first'];
   if (only) {
@@ -303,7 +312,8 @@ function main(): void {
       console.log(`СБОЙ seed ${seed} (${variant}, --variant ${g % variants.length}), действие ${r.at}: ${r.failure.split('\n').slice(0, 4).join(' | ')}\n  ${JSON.stringify(r.action)}`);
     } else winners[r.winner ?? '—'] = (winners[r.winner ?? '—'] ?? 0) + 1;
   }
-  if (configName) console.log(`Правила за флагами: ${configName} — ${BF_CONFIGS[configName].name}`);
+  if (seaName) console.log(`Правила за флагами: морская карта ${seaName} (поверх FULL)`);
+  else if (configName) console.log(`Правила за флагами: ${configName} — ${BF_CONFIGS[configName].name}`);
   console.log(`Партий: ${games}, действий: ${actions}, сбоев: ${failures.length}, ${Math.round((Date.now() - t0) / 1000)} с`);
   console.log(`Победы: ${JSON.stringify(winners)}`);
   console.log(`Счётчики: ${JSON.stringify(totals)}`);
