@@ -1,5 +1,6 @@
 // Round and turn order, drawing, card limits and free actions (RULES.md 4, 5, 7, 8).
 import { hookTurn } from './field';
+import { isSea, seaEndTurn, seaRoundStart } from './seaPlay';
 import { addPowder, dealDamage, pay, sinkShip } from './damage';
 import { survEndTurn } from './survival';
 import { l3EndTurn, l3SwapRefusal } from './legend3';
@@ -47,6 +48,8 @@ export function startRound(ctx: Ctx): void {
   ctx.events.push({ type: 'roundStarted', round: s.round });
   pushSteps(s, { k: 'startTurn', side: firstSide(s) });
   if (s.sea) revealSea(ctx);
+  // Window «Поле и мир»: the forts fire.
+  if (isSea(s)) seaRoundStart(ctx);
 }
 
 /** The previous card goes to the discard; an empty deck is made again from all 17 cards (RULES.md 4.2, 4.3). */
@@ -180,6 +183,8 @@ export function endTurn(ctx: Ctx, side: Side, plans: string[] = []): void {
   if (s.redesign?.survival) survEndTurn(ctx, side, (code) => sinkShip(ctx, code));
   ctx.events.push({ type: 'turnEnded', side });
   pushSteps(s, side === firstSide(s) ? { k: 'startTurn', side: otherSide(side) } : { k: 'startRound' });
+  // Window «Поле и мир»: the currents carry the team's ships (their reef damage comes before the next turn).
+  if (isSea(s)) seaEndTurn(ctx, side);
 }
 
 export function requireActive(ctx: Ctx, side: Side): void {

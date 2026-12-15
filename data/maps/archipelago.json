@@ -1,0 +1,35 @@
+{
+  "id": "archipelago",
+  "name": "Архипелаг",
+  "version": 3,
+  "grid": "zones",
+  "w": 14,
+  "h": 9,
+  "cells": [
+    "aaaabbbcccdddd",
+    "aaaabbbcccdddd",
+    "aaa..bbcc..ddd",
+    "eee..ffgg..hhh",
+    "eeeefffggghhhh",
+    "eee..ffgg..hhh",
+    "iii..jjkk..lll",
+    "iiiijjjkkkllll",
+    "iiiijjjkkkllll"
+  ],
+  "zones": [
+    { "id": "a", "type": "sea", "label": "Наветренная бухта" },
+    { "id": "b", "type": "shoal", "label": "Мели Бимини" },
+    { "id": "c", "type": "reef", "label": "Рифы Змеиного острова" },
+    { "id": "d", "type": "sea", "label": "Северный рейд" },
+    { "id": "e", "type": "sea", "label": "Западный пролив" },
+    { "id": "f", "type": "sea", "loot": true, "label": "Затонувший галеон" },
+    { "id": "g", "type": "sea", "loot": true, "label": "Затонувший фрегат" },
+    { "id": "h", "type": "sea", "label": "Восточный пролив" },
+    { "id": "i", "type": "sea", "label": "Подветренная бухта" },
+    { "id": "j", "type": "reef", "label": "Рифы Черепашьего острова" },
+    { "id": "k", "type": "shoal", "label": "Песчаная отмель" },
+    { "id": "l", "type": "sea", "label": "Южный рейд" }
+  ],
+  "starts": { "ПИРАТЫ": ["a", "i"], "КОМПАНИЯ": ["d", "l"] },
+  "notes": "Острова, мели и рифы: лёгкие корабли срезают путь по отмели, тяжёлый «Индевор» идёт в обход или через рифы; в середине два затонувших корабля с добычей."
+}

@@ -27,6 +27,7 @@ import { l3AfterVolley, l3Aim, l3Declare, l3Fire, l3Hit, l3TargetRefusal } from 
 import { burningDamage, jointAllowed, payGuard, survAimed, survPrize, untargetable, survTerms, volleysAllowed } from './survival';
 import type { Fx } from './types';
 import { hookLock, inReach, isHook, isRange, partner, rangeOf } from './field';
+import { isSea, seaReach, seaRulesOf } from './seaPlay';
 
 export interface VolleyOrder {
   ship: string;
@@ -205,7 +206,8 @@ export function aim(ctx: Ctx, v: VolleyState, code: string): void {
   const key = seaKey(ctx);
   v.target = code;
   // «Дистанция»: «Далеко» works as the old diagonal (−1, removed by the same cards).
-  v.diagonal = isRange(s) ? rangeOf(s) === 0 : shooter.pos !== target.pos;
+  // Window «Поле и мир»: on the sea map «на дистанции» is the diagonal.
+  v.diagonal = isRange(s) ? rangeOf(s) === 0 : isSea(s) ? seaReach(s, shooter, target) !== 0 : shooter.pos !== target.pos;
   v.seaNoDiag = key === 'maelstrom';
   v.lineNoDiag = s.turn.noDiag;
   v.bonus = s.turn.volleyBonus;
@@ -294,6 +296,9 @@ export function volleyTerms(ctx: Ctx, v: VolleyState): Term[] {
     const n = 'fixed' in params.diagDamage ? params.diagDamage.fixed - v.guns : params.diagDamage.offset;
     terms.push({ what: 'диагональ', n, src: { kind: 'diag' } });
   }
+  // Window «Поле и мир»: «с хода» — a ship that moved this turn fires weaker.
+  const moveFire = isSea(ctx.s) ? (seaRulesOf(ctx.s)!.moveFire ?? 0) : 0;
+  if (moveFire && (ctx.s.turn.seaMoved ?? []).includes(v.shooter) && !(seaRulesOf(ctx.s)!.moveFireClose && v.diagonal)) terms.push({ what: 'с хода', n: -moveFire, src: { kind: 'field' } });
   if (isHook(ctx.s) && ctx.s.redesign!.field!.hookBonus && partner(ctx.s, getShip(ctx.s, v.shooter))?.code === v.target) {
     terms.push({ what: 'сцепка', n: ctx.s.redesign!.field!.hookBonus!, src: { kind: 'field' } });
   }
