@@ -38,13 +38,16 @@ ${lines}
 </svg>`;
 }
 
+/** The water of each band (also the band's background below its crests, so the bands leave no gaps). */
+export const WAVE_FILL = ['#245a66', '#1a4652', '#123642'];
+
 /**
  * A band of waves: a seamless tile two periods wide (the wrapper slides by one period). Crests lit from the top left —
  * a light line on the left flank, a dark trough under the right one; foam flecks on some crests.
  */
 export function waveSVG(k: number): string {
   const P = 400, W = P * 2, H = 60, amp = 4 + k * 3, n = 5 + k, base = 22;
-  const col = ['#245a66', '#1a4652', '#123642'][k], lit = ['#9cc3c8', '#7fa9b0', '#6a9aa2'][k];
+  const col = WAVE_FILL[k], lit = ['#9cc3c8', '#7fa9b0', '#6a9aa2'][k];
   let body = `M0 ${H}`, crest = '', shade = '', foam = '';
   for (let rep = 0; rep < 2; rep++) for (let i = 0; i < n; i++) {
     const w = P / n, x0 = rep * P + i * w, j = noise(i * 5 + k * 31), a = amp * (0.75 + j * 0.5);
@@ -59,17 +62,23 @@ export function waveSVG(k: number): string {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" preserveAspectRatio="none"><path d="${body}" fill="${col}"/>${shade}${crest}${foam}</svg>`;
 }
 
-/** A cloud: soft heaps, the light edge on the top left, a darker belly on the bottom right. */
+/**
+ * A cloud, engraved: uneven heaps clipped flat at the bottom, the light rim on the top left, hatching of the shade on the
+ * lower right (the print's way of shading), a few loose wisps.
+ */
 export function cloudSVG(k: number): string {
-  const W = 300, H = 90;
-  let heaps = '', rims = '';
-  const n = 5 + (k % 2);
+  const W = 320, H = 110, flat = 84;
+  let heaps = '', rims = '', hatch = '', wisps = '';
+  const n = 6 + (k % 2);
   for (let i = 0; i < n; i++) {
-    const cx = 40 + (i / (n - 1)) * 220 + (noise(i + k * 9) - 0.5) * 20, r = 18 + noise(i * 2 + k) * 18 + (i > 0 && i < n - 1 ? 10 : 0), cy = 58 - r * 0.55;
-    heaps += `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(r * 1.25)}" ry="${f(r)}"/>`;
-    rims += `<path d="M${f(cx - r * 1.1)} ${f(cy)} A${f(r * 1.25)} ${f(r)} 0 0 1 ${f(cx + r * 0.2)} ${f(cy - r * 0.98)}" fill="none" stroke="#f3e6c8" stroke-width="1.6" opacity=".55"/>`;
+    const t = i / (n - 1), mid = 1 - Math.abs(t - 0.45) * 1.6;
+    const cx = 34 + t * 252 + (noise(i + k * 9) - 0.5) * 18, r = 14 + Math.max(0, mid) * 26 + noise(i * 2 + k) * 10, cy = flat - r * 0.7;
+    heaps += `<ellipse cx="${f(cx)}" cy="${f(cy)}" rx="${f(r * 1.2)}" ry="${f(r)}"/>`;
+    rims += `<path d="M${f(cx - r * 1.12)} ${f(cy + r * 0.15)} A${f(r * 1.2)} ${f(r)} 0 0 1 ${f(cx + r * 0.35)} ${f(cy - r * 0.95)}" fill="none" stroke="#f3e6c8" stroke-width="${f(1 + mid)}" stroke-linecap="round" opacity=".6"/>`;
   }
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs><linearGradient id="lsC${k}" x1="0" y1="0" x2=".4" y2="1"><stop offset="0" stop-color="#8a9aa0"/><stop offset=".6" stop-color="#4d5f68"/><stop offset="1" stop-color="#2a3c48"/></linearGradient></defs><g fill="url(#lsC${k})">${heaps}<rect x="30" y="52" width="240" height="14" rx="7"/></g>${rims}</svg>`;
+  for (let y = 40; y < flat; y += 3.2) hatch += `<path d="M0 ${f(y)} H${W}" stroke="#132531" stroke-width=".7" opacity="${f(0.15 + ((y - 40) / (flat - 40)) * 0.35)}"/>`;
+  for (let i = 0; i < 3; i++) { const y = flat + 4 + i * 5, x = 50 + noise(i + k * 4) * 120; wisps += `<path d="M${f(x)} ${f(y)} q${f(40 + i * 10)} -3 ${f(90 + i * 20)} 0" fill="none" stroke="#5c6f78" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>`; }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}"><defs><linearGradient id="lsC${k}" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#9aa8aa"/><stop offset=".5" stop-color="#5d7079"/><stop offset="1" stop-color="#33464f"/></linearGradient><clipPath id="lsK${k}"><rect width="${W}" height="${flat}"/></clipPath><mask id="lsM${k}"><g fill="#fff" clip-path="url(#lsK${k})">${heaps}</g></mask></defs><g mask="url(#lsM${k})"><rect width="${W}" height="${H}" fill="url(#lsC${k})"/>${hatch}</g><g clip-path="url(#lsK${k})">${rims}</g><path d="M22 ${flat} H298" stroke="#2a3c48" stroke-width="1.2" opacity=".5"/>${wisps}</svg>`;
 }
 
 /** A glint on the water: a small four-point star of lamp light. */

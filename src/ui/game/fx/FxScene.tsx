@@ -154,7 +154,7 @@ function urlSpeed(): Speed {
 function MenuSeaPreview() {
   const ship = new URLSearchParams(location.search).get('ship');
   useEffect(() => { const t = setTimeout(() => { document.body.dataset.fxDone = '1'; }, 6000); return () => clearTimeout(t); }, []);
-  return <div style={{ position: 'fixed', inset: 0 }}><LiveSea ship={ship === 'revenge' || ship === 'endeavour' || ship === 'dutch' ? ship : 'pearl'} /></div>;
+  return <div style={{ position: 'fixed', inset: 0 }} data-fx-scene="menu-sea"><LiveSea ship={ship === 'revenge' || ship === 'endeavour' || ship === 'dutch' ? ship : 'pearl'} /></div>;
 }
 
 export default function FxScene({ id, data }: { id: string; data: GameData }) {

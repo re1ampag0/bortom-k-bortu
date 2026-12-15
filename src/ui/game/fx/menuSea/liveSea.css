@@ -1,34 +1,36 @@
 /* «Живое море в меню» (LiveSea.tsx). Only transform and opacity move; the pictures are still images. The parent gives the
    size: .lsea fills it. One light — from the top left; the ship's shadow is in its picture. */
-.lsea { position: absolute; inset: 0; overflow: hidden; pointer-events: none; contain: strict; background: #0d1c27; }
+.lsea { position: absolute; inset: 0; overflow: hidden; pointer-events: none; contain: strict; container-type: size; background: #0d1c27; }
 .lsea img { display: block; user-select: none; -webkit-user-drag: none; }
 .lsea * { animation-play-state: var(--lsea-play, running); }
 .lsea-sky { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 /* clouds drift across the sky: the wrapper is as wide as the sea, so translateX(100%) is one width of the view */
 .lsea-drift { position: absolute; left: 0; width: 100%; will-change: transform; animation: lsea-drift linear infinite; }
-.lsea-drift img { width: 34%; height: auto; opacity: 0.85; }
+.lsea-drift img { width: max(34%, 46cqmin); height: auto; opacity: 0.9; }
 .lsea-drift.c0 { top: 6%; animation-duration: 120s; animation-delay: -40s; }
 .lsea-drift.c1 { top: 16%; animation-duration: 160s; animation-delay: -110s; }
-.lsea-drift.c1 img { width: 26%; opacity: 0.7; }
+.lsea-drift.c1 img { width: max(26%, 36cqmin); opacity: 0.75; }
 .lsea-drift.c2 { top: 1%; animation-duration: 140s; animation-delay: -10s; }
-.lsea-drift.c2 img { width: 22%; opacity: 0.6; }
+.lsea-drift.c2 img { width: max(22%, 30cqmin); opacity: 0.6; }
 @keyframes lsea-drift { from { transform: translateX(-36%); } to { transform: translateX(104%); } }
 
-/* bands of waves: a tile two periods wide slides by one period; nearer bands are bigger and faster, and they bob */
-.lsea-band { position: absolute; left: 0; width: 100%; overflow: hidden; will-change: transform; animation: lsea-bob ease-in-out infinite alternate; }
-.lsea-band img { width: 200%; height: 100%; will-change: transform; animation: lsea-roll linear infinite; }
-.lsea-band.b0 { top: calc(var(--lsea-horizon) + 9%); height: 9%; animation-duration: 3.6s; }
-.lsea-band.b0 img { animation-duration: 26s; opacity: 0.8; }
-.lsea-band.b1 { top: calc(var(--lsea-horizon) + 19%); height: 13%; animation-duration: 3.1s; animation-delay: -1.2s; }
+/* bands of waves: crests on top, the band's own water below them down to the bottom (no gaps between bands); the tile is
+   two periods wide and slides by one; nearer bands are bigger and faster, and they bob */
+.lsea-band { position: absolute; left: 0; width: 100%; bottom: -6px; overflow: hidden; will-change: transform; animation: lsea-bob ease-in-out infinite alternate; }
+.lsea-band img { width: 200%; height: var(--crest); will-change: transform; animation: lsea-roll linear infinite; }
+.lsea-band::after { content: ''; position: absolute; left: 0; right: 0; top: calc(var(--crest) - 1px); bottom: 0; background: var(--fill); }
+.lsea-band.b0 { top: calc(var(--lsea-horizon) + 8%); --fill: #245a66; --crest: 7cqh; animation-duration: 3.6s; }
+.lsea-band.b0 img { animation-duration: 26s; }
+.lsea-band.b1 { top: calc(var(--lsea-horizon) + 18%); --fill: #1a4652; --crest: 9cqh; animation-duration: 3.1s; animation-delay: -1.2s; }
 .lsea-band.b1 img { animation-duration: 17s; animation-direction: reverse; }
-.lsea-band.b2 { top: calc(var(--lsea-horizon) + 31%); height: 16%; animation-duration: 2.7s; animation-delay: -0.6s; }
+.lsea-band.b2 { top: calc(var(--lsea-horizon) + 30%); --fill: #123642; --crest: 11cqh; animation-duration: 2.7s; animation-delay: -0.6s; }
 .lsea-band.b2 img { animation-duration: 11s; }
 @keyframes lsea-roll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @keyframes lsea-bob { from { transform: translateY(-2px); } to { transform: translateY(2px); } }
 
 /* the ship at anchor: rocks about its keel (≤ 2.2°), rises and falls on the swell */
-.lsea-ship { position: absolute; left: 50%; top: calc(var(--lsea-horizon) + 4%); width: 30%; margin-left: -15%; transform-origin: 50% 88%; will-change: transform; animation: lsea-rock 5.8s ease-in-out infinite alternate; }
+.lsea-ship { position: absolute; left: 50%; top: calc(var(--lsea-horizon) + 3%); width: max(30cqw, 62cqmin); margin-left: calc(max(30cqw, 62cqmin) / -2); transform-origin: 50% 88%; will-change: transform; animation: lsea-rock 5.8s ease-in-out infinite alternate; }
 .lsea-ship img { width: 100%; height: auto; }
 @keyframes lsea-rock {
   0% { transform: translateY(0) rotate(-2deg); }
