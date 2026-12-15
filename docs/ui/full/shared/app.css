@@ -366,3 +366,12 @@ a{color:inherit;text-decoration:none}
 /* results, PC: the stats fill the column */
 .pc .kpi .panel{padding:var(--sp-3)}
 .pc .fleet{height:170px}.pc .fleet .a-ship{width:210px}
+
+/* tutorial: the three rule candidates (author's priority, 15.12) */
+.news .nw{display:flex;align-items:center;gap:var(--sp-3);margin:0 0 var(--sp-2);padding:var(--sp-2) var(--sp-3)}
+.news .nwi{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:var(--mat-accent);color:var(--accent-ink)}
+.news .nwi svg{width:22px;height:22px}
+.news .nwt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.news .nwt span{font-size:var(--fs-s);color:var(--surface-ink-dim);line-height:1.3}
+.news .btn{flex:none;min-height:40px;padding:0 var(--sp-3)}
+.news .nwn{font-size:var(--fs-s);color:var(--text-dim);margin:var(--sp-1) 0 0}

@@ -179,7 +179,12 @@
     mid.innerHTML = `<svg class="hexmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Морская карта «${m.name}»">${g}${toks}${leg}</svg><span class="gridnote">ПОЛЕ «ПОЛЯ И МИРА» · ${window.SEA_MAPS_SRC || ''}</span>`;
   }
   if (GRID) document.getElementById('app').classList.add('grid');
+  // a lesson from «Обучение → Новое в правилах» opens the table with its hint in the coach line
+  const TUT = { r2: '<b>Урок · Манёвр (набор 09.12).</b> Дайте первый Залп, потом тяните свой корабль на союзника: корабли поменяются местами бесплатно.',
+    leg: '<b>Урок · Легенда команды.</b> Звезда с зарядами — в полосе Пороха. Тяните её на свой корабль, чтобы сыграть.',
+    last: '<b>Урок · «Последний бой».</b> «Месть» с Корпусом 0 горит, но воюет до конца хода Пиратов, и её Залпы +1. Её плитка — в красной рамке с надписью «Последний бой».' };
   window.LOOK_START = function () {
+    const tu = TUT[Q.get('tut')]; if (tu) setTimeout(() => { S.coachHold = true; setCoach(tu); setTimeout(() => { S.coachHold = false; }, 8000); }, Q.get('at') ? 500 : 5500);
     if (Q.get('sheet') === 'card') setTimeout(() => openCardSheet(Q.get('card') || 'yadra'), Q.get('at') ? 300 : 5200);
   };
 })();

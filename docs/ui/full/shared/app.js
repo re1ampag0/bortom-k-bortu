@@ -151,7 +151,15 @@
     ['Ответ в ход врага', 'Карта-ответ на стрелку врага или «Не отвечать»'],
     ['Легенда и корабль', 'Звезда на корабле · особенности · Перестроение']
   ];
-  SCR.tutorial = () => `${hd('Обучение', '5 уроков · по 1–2 минуты')}<div class="body"><div class="tut">
+  // the author said «можно» to these three candidates (board, 15.12): their showing, hints and lessons come first.
+  // Texts are the same as on the table and in the settings; the rules themselves are not changed here.
+  const NEWS_ = () => [
+    ['swords', 'Набор 09.12: Манёвр', 'Корабли меняются местами бесплатно, раз в ход, между двумя Залпами. «Месть» отвечает выстрелом. Порох — одним шагом с картой моря.', `table.html?look=${S.look}&r2=1&at=actions&tut=r2`],
+    ['star', 'Легенда команды', '+1 заряд в начале хода команды и за каждые 3 потерянных Корпуса. 3 заряда — слабая версия, 5 — полная. Сыграть: тянуть звезду на свой корабль.', `table.html?look=${S.look}&r2=1&at=actions&tut=leg`],
+    ['spark', '«Последний бой»', 'Корабль с Корпусом 0 горит и воюет до конца ближайшего хода своей команды. Его Залпы +1. Бить его можно только Залпом и только по Пушкам.', `table.html?look=${S.look}&last=1&r2=1&at=actions&tut=last`]
+  ];
+  let NEWS = [];
+  SCR.tutorial = () => (NEWS = NEWS_(), '') + `${hd('Обучение', '5 уроков по 1–2 минуты · 3 новых правила')}<div class="body"><div class="tut">
     <div class="lessons">${LESSONS.map(([t, s], i) => `<div class="panel" style="margin:0;padding:var(--sp-2) var(--sp-3)"><button class="lesson${i < S.lessons ? ' done' : ''}" style="background:none;color:inherit"><span class="n">${i < S.lessons ? pic('check') : i + 1}</span><span><b>${t}</b><span>${s}</span></span>${i === S.lessons ? pic('play') : ''}</button></div>`).join('')}</div>
     <div><div class="caps sect" style="margin-top:${PC ? 0 : 'var(--sp-4)'}">Урок 2 · Залп</div>
       <div class="demo" id="demo"><div style="position:absolute;left:8%;bottom:10%;width:38%">${A.ship('pir')}</div><div style="position:absolute;right:6%;top:6%;width:34%;transform:scaleX(-1)">${A.ship('com')}</div>
@@ -159,6 +167,9 @@
         <div class="finger" style="position:absolute;width:44px;height:44px;border-radius:50%;border:3px solid var(--text);background:color-mix(in srgb,var(--text) 25%,transparent);left:24%;top:62%;animation:fing 2.4s var(--ease-out) infinite"></div></div>
       <div class="steps4"><i class="done">МОРЕ</i><i class="done">ТРЮМ</i><i class="on">ДЕЙСТВИЯ</i><i>ХОД ОКОНЧЕН</i></div>
       <p style="margin:var(--sp-3) 0 0">Тяните <b>свой корабль</b> на <b>вражеский</b>. Пока тянете, на цели написан итог: «−3 Корпус». Отпустили мимо — ничего не случилось.</p></div>
+    <div class="news"><div class="caps sect" style="margin-top:var(--sp-4)">Новое в правилах · предложения автору</div>
+      ${NEWS.map(([ic, t, d, url]) => `<div class="panel nw"><span class="nwi">${pic(ic)}</span><span class="nwt"><b>${t}</b><span>${d}</span></span><a class="btn btn--sec" href="${url}">Попробовать</a></div>`).join('')}
+      <p class="nwn">Это варианты правил «за флагом»: в обычной партии их нет. Включить для своих партий — Настройки → «Правила партии».</p></div>
   </div></div><div class="foot"><a class="btn btn--main" href="${tableURL('&tut=2')}">Начать урок 2</a></div>`;
 
   SCR.rules = () => {
