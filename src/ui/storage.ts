@@ -26,7 +26,15 @@ export interface Settings {
   view: TableView;
   /** ⚙ «Новый вид (проба)»: the look «Каюта капитана» (src/ui/look/look.ts); off by default. */
   lookV3: boolean;
+  /** ⚙ «Размер текста» of the new look: md (default), lg (+15 %), xl (+30 %). */
+  textSize: TextSize;
+  /** ⚙ «Контраст» of the new look. */
+  contrast: 'normal' | 'high';
+  /** ⚙ «Меньше движения»: menus and windows without movement (the system setting does the same). */
+  lessMotion: boolean;
 }
+
+export type TextSize = 'md' | 'lg' | 'xl';
 
 /** «Залп на планшете»: the Guns track as icons (default) or as the gun ports of a ship's side. */
 export type GunsView = 'icons' | 'ports';
@@ -46,7 +54,7 @@ export interface TableView {
 
 export const DEFAULT_VIEW: TableView = { guns: 'icons', hand: 'deck', frame: 'bulwark', damage: 'show', play: 'sheet' };
 
-export const DEFAULT_SETTINGS: Settings = { speed: 'normal', effects: 'rich', hints: null, sound: false, fastEnd: false, tapSkip: false, view: DEFAULT_VIEW, lookV3: false };
+export const DEFAULT_SETTINGS: Settings = { speed: 'normal', effects: 'rich', hints: null, sound: false, fastEnd: false, tapSkip: false, view: DEFAULT_VIEW, lookV3: false, textSize: 'md', contrast: 'normal', lessMotion: false };
 
 function read(key: string): string | null {
   try {

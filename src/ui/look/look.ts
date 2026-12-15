@@ -5,6 +5,7 @@
 // old CSS is not touched. The attribute changes only when the switch does (once), not on every press (RULES.md, 9).
 import { useSyncExternalStore } from 'react';
 import { loadSettings, subscribeSettings } from '../storage';
+import './tokens.css';
 
 export type Look = 'classic' | 'v3';
 
@@ -27,8 +28,17 @@ export function isLookV3(): boolean {
 /** Marks <html data-look>; called on import and when the settings change. */
 function mark(): void {
   if (typeof document === 'undefined') return;
-  const look = currentLook();
-  if (document.documentElement.dataset.look !== look) document.documentElement.dataset.look = look;
+  const root = document.documentElement;
+  const s = loadSettings();
+  const set = (name: string, value: string | null) => {
+    if (value === null) root.removeAttribute(name);
+    else if (root.getAttribute(name) !== value) root.setAttribute(name, value);
+  };
+  set('data-look', currentLook());
+  // tokens.css: ⚙ «Размер текста», «Контраст», «Меньше движения».
+  set('data-v3-text', s.textSize === 'lg' || s.textSize === 'xl' ? s.textSize : null);
+  set('data-v3-contrast', s.contrast === 'high' ? 'high' : null);
+  set('data-v3-motion', s.lessMotion ? 'less' : null);
 }
 
 const listeners = new Set<() => void>();
