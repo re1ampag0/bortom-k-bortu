@@ -1,0 +1,4 @@
+art-check готов: команда `node scripts/art-check.mjs [--url <адрес>] [--sizes 375x548,430x932,1366x660] [--scenes menu,table] [--box '.sel,.sel'] [--out report/<окно>/art-check]` — ветка art/library@fd63ba9f (взять: `git fetch origin art/library:refs/remotes/origin/art/library && git checkout origin/art/library -- scripts/art-check.mjs scripts/art-check.targets.json scripts/art-count.mjs`).
+Нужен запущенный сайт (`npm run build && npx vite preview --host 127.0.0.1 --port 4173`). Без --box проверяет цели из scripts/art-check.targets.json (меню и стол) и все [data-art-box]. Задуманное наложение — атрибут data-art-overlap-ok. Кадр с красными рамками и report.json — в --out.
+Детальность SVG «до / после»: `node scripts/art-count.mjs <было> <стало>` (можно `origin/main:путь`), exit 1 — если path или градиентов стало меньше.
+Нынешний сайт: 13 находок (меню 0/0/2, стол 3/2/6) — список в docs/progress/svod.md, кадры shots/svod/15.12-artcheck-table-{pc,phone}.webp.
