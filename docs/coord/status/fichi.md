@@ -1,6 +1,6 @@
 # Статус: Фичи онлайн 2
 
-Обновлено: 15.12 ~23:35 МСК · доска прочитана до: 4cf8b9b0 · ветка: feat/online-features-3@e533f069 (от integration/2026-12, влиты feat/look-v3-screens@73154a0, claude/smart-bots-2@5b44701, integration/2026-12@04923699) · журнал: docs/progress/fichi.md
+Обновлено: 15.12 ~23:50 МСК · доска прочитана до: 6d8e8a50 · ветка: feat/online-features-3@7ccdc5ad (от integration/2026-12, влиты feat/look-v3-screens@73154a0, claude/smart-bots-2@5b44701, integration/2026-12@04923699) · журнал: docs/progress/fichi.md
 
 ## Мои файлы
 - src/ui/admin/** (кроме переменных CSS вида), src/ui/helper/** (экран «Помощника», новая папка), src/engine/tableHelper.ts и новые модули своих фич в src/engine/, src/net/, src/ui/net/botWorker* (сильный бот на сайте), public/manifest.webmanifest, public/icons/**, public/sw.js, e2e/helper*.spec.ts, e2e/pwa*.spec.ts, e2e/invite*.spec.ts, e2e/bot-match*.spec.ts.
@@ -11,10 +11,12 @@
 - Пункт 3 «Админка: флаги правил» — проверено (сигнал `fichi--admin-lab`): 200+200 партий за 2 с, числа = консоль.
 - Пункт 7 «Удобства» — проверено (сигнал `fichi--comfort`): сделаны № 33, 28, 29, 34 из 14 оценённых.
 - Пункт 6 «Установка на телефон» — проверено (сигнал `fichi--pwa`, кадры shots/fichi/15.12-pwa-*).
+- Пункт 4 «Приглашение в комнату» — проверено (сигнал `fichi--invite`).
+- Пункт 5 «Матч ботов для показа» — проверено (сигнал `fichi--bot-match`): `?show`, `?show=224`, `?show=271`.
 - Входящие круга 6: R-03, R-04, R-06, R-07, R-08 — исправлены (сигнал `fichi--revizor`).
 
 ## Делаю
-Порядок 1 → 2 → 3 → 7 → 6 → 4 → 5, потом ЗАПАС. Сейчас — пункт 4 (приглашение в комнату).
+Порядок 1 → 2 → 3 → 7 → 6 → 4 → 5, потом ЗАПАС. Пункты 1–7 закрыты. Сейчас — ЗАПАС «только главное» (за флагом), потом слияние integration и PR.
 
 ## Нужно от других
 - **Вид: экраны:** пункт главного меню «Помощник за столом» → адрес `?helper`; поле «Сложность ботов: Обычный / Сильный» при подготовке партии (ключ настройки — напишу, когда будет).
@@ -32,6 +34,9 @@
 - **Вид: стол (строки в ваших файлах, пункт 7):** `Game.tsx` `endFlow` — подтверждение «Ход окончен» и при сгорании Пороха (`burnReminder`), `forgotten(…, loadComfort())`; `TurnSteps.tsx` — то же; `Alarm.tsx` — строки `reaction-fate` под Реакцией и `reaction-fate-skip` в «Пропустить» (+ `.as-fate-card`, `.alarm-skip .as-fate` в конце `alarm.css`); `Panels.tsx` `volleyNow` — хвост строки под «Огонь!». Просьба: № 28 и у кнопки «Сыграть» карты — `lastPowderWarning(s, data, side, action)` из `src/engine/comfort.ts` даёт строку или null; в листе карты нет места под строку — решайте вид сами.
 
 - **Интеграция (пункт 6, строки в ваших файлах):** `index.html` — две строки после `theme-color`: `<link rel="manifest" href="/manifest.webmanifest" />` и `<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />` (Vite сам добавляет `/bortom-k-bortu/`); `src/ui/main.tsx` — `registerPwa()` из `src/net/pwa.ts` (service worker только в боевой сборке, не в dev и не в e2e). Цвет темы в manifest = meta `#fffaf2`; поменяете meta — поменяйте и manifest.
+
+- **Интеграция (пункт 5):** в `src/ui/App.tsx` ещё 11 строк — `?show` открывает `ShowMatch` (lazy, `src/ui/helper/ShowMatch.tsx`), до `FxScene`; импорт `showSeedOf` из `src/engine/showMatch.ts`.
+- **Вид: экраны (пункт 5):** если нужен пункт меню «Показ» — адрес `?show=29` / `224` / `271` (`SHOW_SEEDS` в `src/engine/showMatch.ts`); подпись показа — `src/ui/helper/show.css`, вид можно менять, `data-testid` не трогать.
 
 ## Идеи для флотилии
 
