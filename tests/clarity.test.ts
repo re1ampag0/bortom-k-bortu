@@ -112,7 +112,7 @@ describe('«Быстрый конец хода» in the settings', () => {
     storageWith(null);
     expect(loadSettings().fastEnd).toBe(false);
     storageWith(JSON.stringify({ speed: 'slow', effects: 'simple', hints: true, sound: true }));
-    expect(loadSettings()).toEqual({ speed: 'slow', effects: 'simple', hints: true, sound: true, fastEnd: false, tapSkip: false, view: { guns: 'icons', hand: 'deck', frame: 'bulwark', damage: 'show', play: 'sheet' } });
+    expect(loadSettings()).toEqual({ speed: 'slow', effects: 'simple', hints: true, sound: true, fastEnd: false, tapSkip: false, view: { guns: 'icons', hand: 'deck', frame: 'bulwark', damage: 'show', play: 'sheet' }, lookV3: false, textSize: 'md', contrast: 'normal', lessMotion: false });
   });
 
   it('«Вид стола»: the first variant of each switch by default; the old «brass|wood» frame is read as the default', () => {
