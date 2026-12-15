@@ -39,6 +39,16 @@
    engraved hatch instead of a flat disc */
 [data-look='v3'] .fx-layer .ball:not(.fire):not(.hot):not(.gold):not(.ghost):not(.trail) { background: radial-gradient(circle at 32% 28%, #b9ad9c 0, #5a5048 22%, #221d19 62%, #0c0a09); box-shadow: 0 0 0 1.2px rgba(255, 236, 200, 0.5), 2px 3px 2px rgba(0, 0, 0, 0.35); }
 [data-look='v3'] .fx-layer .puff { background: radial-gradient(circle at 38% 34%, rgba(255, 252, 244, 0.95), rgba(226, 216, 198, 0.78) 45%, rgba(160, 150, 136, 0.5) 62%, transparent 72%), repeating-linear-gradient(-40deg, rgba(90, 80, 66, 0.28) 0 1px, transparent 1px 4px); -webkit-mask-image: radial-gradient(circle, #000 55%, transparent 72%); mask-image: radial-gradient(circle, #000 55%, transparent 72%); }
+/* the round's sea card in the new look: a parchment card in a brass frame (face) and the night chart with a brass rose (back) */
+[data-look='v3'] .fx-layer .seacard .sc-face { position: relative; border-radius: 10px; background: radial-gradient(120% 90% at 30% 20%, var(--v3-parch-hi), var(--v3-parch) 55%, var(--v3-parch-mid) 85%, var(--v3-parch-edge)); box-shadow: inset 0 0 0 2px var(--v3-brass), inset 0 0 0 5px var(--v3-parch), inset 0 0 0 6px var(--v3-brass-lo), inset 0 0 18px rgba(120, 72, 28, 0.35), 0 16px 34px rgba(8, 14, 24, 0.55); color: var(--v3-text-on-light); }
+[data-look='v3'] .fx-layer .seacard .sc-face::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: radial-gradient(60% 40% at 85% 90%, rgba(150, 90, 40, 0.18), transparent 70%), radial-gradient(40% 30% at 12% 70%, rgba(150, 90, 40, 0.12), transparent 70%); }
+[data-look='v3'] .fx-layer .seacard .kind { padding: 12px 14px 0; text-align: center; font: 700 12px/1 var(--v3-font-sc); letter-spacing: 0.12em; color: var(--v3-bordo); opacity: 1; }
+[data-look='v3'] .fx-layer .seacard .artmain svg { filter: sepia(0.35) saturate(0.85) drop-shadow(1px 2px 0 rgba(90, 60, 30, 0.3)); }
+[data-look='v3'] .fx-layer .seacard .body { padding: 6px 16px 15px; border-top: 1px solid rgba(120, 82, 40, 0.35); margin: 0 14px; }
+[data-look='v3'] .fx-layer .seacard .t { font-family: var(--v3-font-head); font-weight: 800; color: var(--v3-text-on-light); }
+[data-look='v3'] .fx-layer .seacard .fxl { font-family: var(--v3-font-num); font-size: 16px; color: var(--v3-bordo); }
+[data-look='v3'] .fx-layer .seacard .dur { font: 700 12px/1.3 var(--v3-font-text); color: var(--v3-text-on-light); background: rgba(255, 248, 230, 0.55); border: 1px solid var(--v3-brass-lo); }
+[data-look='v3'] .fx-layer .seacard .sc-back { border-radius: 10px; background: radial-gradient(circle at 50% 42%, var(--v3-night-600), var(--v3-night-800) 70%, var(--v3-night-900)); box-shadow: inset 0 0 0 2px var(--v3-brass), inset 0 0 0 6px var(--v3-night-800), inset 0 0 0 7px var(--v3-brass-lo), inset 0 0 30px rgba(0, 0, 0, 0.5), 0 14px 26px rgba(0, 0, 0, 0.6); font-family: var(--v3-font-sc); color: var(--v3-brass-hi); }
 
 /* game: the frame of a hit comes from the reference table (style.css); .shooter and .targeted are in game.css. */
 /* game: «Под водой» — a class from the displayed state (reference table, style.css), not an animation with 'forwards'. */
