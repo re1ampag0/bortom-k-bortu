@@ -1,11 +1,12 @@
 // Window «Умные боты» (docs/rules-2/smart-bots-2.md): games between agents of src/engine/ai/ahead.ts. Bot games only.
 //   npm run sim:smart2 -- --mode match --config set --pirates ahead --company base --games 400 --seed 1 --jobs 4
-//     agents: base (the site's bot), mc («Перебор»), w («Эволюция», base weights; w:<file> — weights from a file),
+//     agents: strong (the best strong bot, = STRONG), base (the site's bot), mc («Перебор»), w («Эволюция», base weights; w:<file> — weights from a file),
 //             ahead («Наперёд»; --budget 48 --horizon 0), ahead:<file> («Наперёд» with the weights, scale and horizon
 //             of a file, e.g. data/bots/best.json#set)
 //     --jobs N — N processes in parallel (each plays every N-th game); the results are merged.
 //   --config: main | set | l4 (set + «На абордаж всей командой» + «Удар из глубины») | l4f (set + «Ложный флаг» +
-//             «Удар из глубины») | Pboarding+Cdepth (any pair by name; --l3 "k=v,…" numbers) ; «+lb» — «Последний бой».
+//             «Удар из глубины») | Pboarding+Cdepth (any pair by name; --l3 "k=v,…" numbers) ; «+lb» — «Последний бой» ;
+//             bf:<name> — a config of scripts/battlefield-configs.ts (bf:full = FULL, bf:gridB = field D, bf:hookE = E2).
 // Writes JSON into report/umnye-boty/ (not in git).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -19,6 +20,7 @@ import { createRng } from '../src/engine/rng';
 import { SET_0912, charges } from '../src/engine/rules2';
 import { MEH_CONFIGS } from './mehaniki-configs';
 import { labSeeds } from '../src/engine/sim/lab';
+import { BF_CONFIGS } from './battlefield-configs';
 import { aliveShips, type L3Company, type L3Pirates, type Redesign } from '../src/engine/state';
 import type { Side } from '../src/engine/types';
 
@@ -43,9 +45,17 @@ export function config(name: string, l3spec = ''): { redesign?: Redesign; off: B
     return { ...(r ?? {}), survival: { lastStand: { volley: 1, gunsOnly: true } } };
   };
   if (base === 'main') return { redesign: withLb(undefined), off: new Set() };
-  // Window «Механики»: «mh:<name>» of scripts/mehaniki-configs.ts.
+  const loaded = WINDOW_CONFIGS[base];
+  if (loaded) return { redesign: withLb(loaded.redesign), off: new Set(loaded.off ?? []) };
+  // Window «Механики»: «mh:<name>» of scripts/mehaniki-configs.ts (as «mehaniki:MEH_CONFIGS.<name>»).
   if (base.startsWith('mh:')) {
     const c = MEH_CONFIGS[base.slice(3)];
+    if (!c) throw new Error(`Нет конфигурации ${name}`);
+    return { redesign: withLb(c.redesign), off: new Set(c.off ?? []) };
+  }
+  // Window «Поле боя»: «bf:<name>» of scripts/battlefield-configs.ts (full = FULL: set + Legend 4 + «Последний бой»).
+  if (base.startsWith('bf:')) {
+    const c = BF_CONFIGS[base.slice(3)];
     if (!c) throw new Error(`Нет конфигурации ${name}`);
     return { redesign: withLb(c.redesign), off: new Set(c.off ?? []) };
   }
@@ -60,6 +70,30 @@ export function config(name: string, l3spec = ''): { redesign?: Redesign; off: B
   return { redesign: withLb({ ...SET_0912, legend3: { p, c, ...(n ? { n } : {}) } }), off };
 }
 
+/**
+ * Window «Боты и баланс»: configs of other windows (CONTRACTS, section 5): «<window>:<name>» is the export <name> of
+ * scripts/<window>-configs.ts — a Redesign, or { redesign, off? } as BF_CONFIGS; or an object of them by name
+ * («mehaniki:SETS.x» — the key x of the export SETS), or a call of an exported function with plain words
+ * («pole-mir:seaRedesign(zJ,open-sea)»). Loaded once before the games (main).
+ */
+const WINDOW_CONFIGS: Record<string, { redesign?: Redesign; off?: string[] }> = {};
+
+async function loadWindowConfig(name: string): Promise<void> {
+  const base = name.split('+lb')[0];
+  const m = /^([a-z][\w-]*):([\w.]+)(?:\(([\w ,.-]*)\))?$/.exec(base);
+  if (!m || m[1] === 'bf' || !fs.existsSync(`scripts/${m[1]}-configs.ts`)) return;
+  const mod = (await import(`./${m[1]}-configs.ts`)) as Record<string, unknown>;
+  let v: unknown = mod;
+  for (const k of m[2].split('.')) v = (v as Record<string, unknown> | undefined)?.[k];
+  if (m[3] !== undefined) {
+    if (typeof v !== 'function') throw new Error(`${m[2]} в scripts/${m[1]}-configs.ts — не функция`);
+    v = (v as (...a: string[]) => unknown)(...m[3].split(',').map((x) => x.trim()).filter(Boolean));
+  }
+  if (!v || typeof v !== 'object') throw new Error(`Нет конфигурации ${name} в scripts/${m[1]}-configs.ts`);
+  const o = v as { redesign?: Redesign; off?: string[] };
+  WINDOW_CONFIGS[base] = 'redesign' in o ? o : { redesign: v as Redesign, off: ['trick:regroup'] };
+}
+
 /** A weights file: { weights, scale?, horizon? } or { <config>: {…} } (data/bots/best.json#set). */
 export function weightsFile(spec: string): { weights: number[]; scale?: number; horizon?: number; budget?: number } {
   const [file, key] = spec.split('#');
@@ -67,10 +101,18 @@ export function weightsFile(spec: string): { weights: number[]; scale?: number; 
   return key ? j[key] : j;
 }
 
+/** Window «Боты и баланс»: the best strong bot of the tournament on FULL (docs/rules-2/smart-bots-2.md, «Турнир ботов»). */
+export const STRONG = 'ahead';
+
 export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, seed: number, stats?: AheadStats): Agent {
-  const budget = Number(arg('budget', String(AHEAD_DEFAULT.budget)));
-  const horizon = Number(arg('horizon', String(AHEAD_DEFAULT.horizon)));
-  const answers = arg('answers', '1') === '1';
+  // «strong» (also «strong^pass») — the best bot, so other windows need not know its name.
+  if (spec === 'strong' || spec.startsWith('strong^')) spec = STRONG + spec.slice(6);
+  // Window «Боты и баланс»: «<bot>^pass+sell» — «Наперёд» that never tries these kinds of actions (the search for holes).
+  const [bare, banned] = spec.split('^');
+  if (banned !== undefined) {
+    if (!bare.startsWith('ahead')) throw new Error(`Запрет приёмов — только у «Наперёд»: ${spec}`);
+    return aheadBanned(bare, off, side, seed, banned.split('+'), stats);
+  }
   if (spec === 'base') return baseAgent(off[side], seed);
   // «Ложный флаг» 3 (window «Механики»): «Перебор» decides the flag by rollouts; without a flag nothing changes.
   if (spec === 'mc') return chooserAgent('mc', monteCarloChooser({ guesses: 4, limit: 24, off }), seed, { guesses: 4, off });
@@ -78,15 +120,20 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
     const weights = spec === 'w' ? BASE_WEIGHTS : weightsFile(spec.slice(2)).weights;
     return chooserAgent(spec, weightedChooser({ weights, guesses: 2, limit: 24, off }), seed);
   }
-  if (spec === 'ahead' || spec.startsWith('ahead:')) {
-    const file = spec === 'ahead' ? {} : (weightsFile(spec.slice(6)) as Record<string, unknown>);
-    // A file may hold one set for both sides or one per side.
-    const w = (file[side] ?? file) as { weights?: number[]; scale?: number; horizon?: number };
-    // The file's numbers, then the command line's (what is given on the command line wins).
-    const cli = { ...(arg('budget', '') ? { budget } : {}), ...(arg('horizon', '') ? { horizon } : {}), ...(arg('answers', '') ? { answers } : {}) };
-    return aheadAgent({ ...AHEAD_DEFAULT, ...w, ...cli, off, stats }, seed, spec);
-  }
+  if (spec === 'ahead' || spec.startsWith('ahead:')) return aheadBanned(spec, off, side, seed, [], stats);
   throw new Error(`Нет бота ${spec}`);
+}
+
+function aheadBanned(spec: string, off: Record<Side, BotOff>, side: Side, seed: number, ban: string[], stats?: AheadStats): Agent {
+  const budget = Number(arg('budget', String(AHEAD_DEFAULT.budget)));
+  const horizon = Number(arg('horizon', String(AHEAD_DEFAULT.horizon)));
+  const answers = arg('answers', '1') === '1';
+  const file = spec === 'ahead' ? {} : (weightsFile(spec.slice(6)) as Record<string, unknown>);
+  // A file may hold one set for both sides or one per side.
+  const w = (file[side] ?? file) as { weights?: number[]; scale?: number; horizon?: number };
+  // The file's numbers, then the command line's (what is given on the command line wins).
+  const cli = { ...(arg('budget', '') ? { budget } : {}), ...(arg('horizon', '') ? { horizon } : {}), ...(arg('answers', '') ? { answers } : {}) };
+  return aheadAgent({ ...AHEAD_DEFAULT, ...w, ...cli, off, stats, ...(ban.length ? { ban } : {}) }, seed, ban.length ? `${spec}^${ban.join('+')}` : spec);
 }
 
 const f = (x: number, d = 1) => x.toFixed(d).replace('.', ',');
@@ -105,6 +152,9 @@ export interface MatchOut {
   firstSink: number;
   firstSinkGames: number;
   lone: number;
+  /** Window «Боты и баланс»: the turns played, and those of a team with one ship afloat (as «одиночных ходов» of survival.md). */
+  turns?: number;
+  loneTurns?: number;
   legendBy: Record<string, number>;
   legendRound: Record<string, number>;
   stats: Record<string, AheadStats>;
@@ -123,9 +173,15 @@ export function runPart(cfgName: string, pSpec: string, cSpec: string, games: nu
     const agents = { ПИРАТЫ: makeAgent(pSpec, off, 'ПИРАТЫ', gs ^ 0x1111, stats.ПИРАТЫ), КОМПАНИЯ: makeAgent(cSpec, off, 'КОМПАНИЯ', gs ^ 0x2222, stats.КОМПАНИЯ) };
     let sinkRound = 0;
     let lone = false;
+    let turnKey = '';
     const r = playAgents(data, start, agents, (before, after) => {
       const side = before.active;
       if (aliveShips(before, side).length === 1) lone = true;
+      if (`${before.round}:${side}` !== turnKey && !before.winner) {
+        turnKey = `${before.round}:${side}`;
+        out.turns = (out.turns ?? 0) + 1;
+        if (aliveShips(before, side).length === 1) out.loneTurns = (out.loneTurns ?? 0) + 1;
+      }
       if (!sinkRound && Object.values(after.ships).some((x) => x.sunk)) sinkRound = before.round;
       // The team Legend: its charges go down only when it is played.
       if (charges(after, side) < charges(before, side)) {
@@ -169,6 +225,8 @@ export function merge(parts: MatchOut[]): MatchOut {
     a.firstSink += b.firstSink;
     a.firstSinkGames += b.firstSinkGames;
     a.lone += b.lone;
+    a.turns = (a.turns ?? 0) + (b.turns ?? 0);
+    a.loneTurns = (a.loneTurns ?? 0) + (b.loneTurns ?? 0);
     for (const side of Object.keys(b.legendBy)) {
       a.legendBy[side] = (a.legendBy[side] ?? 0) + b.legendBy[side];
       a.legendRound[side] = (a.legendRound[side] ?? 0) + b.legendRound[side];
@@ -180,7 +238,7 @@ export function merge(parts: MatchOut[]): MatchOut {
 
 export function line(o: MatchOut): string {
   const p = o.pirateWins / o.games;
-  return `${o.config}: Пираты ${o.pirates} — Компания ${o.company}, ${o.games} партий: Пираты ${f(p * 100)} % ±${f(ci(p, o.games))}, раундов ${f(o.rounds / o.games)}, ${f(o.seconds, 0)} с`;
+  return `${o.config}: Пираты ${o.pirates} — Компания ${o.company}, ${o.games} партий: Пираты ${f(p * 100)} % ±${f(ci(p, o.games))}, раундов ${f(o.rounds / o.games)}, первое потопление в ${f(o.firstSink / Math.max(1, o.firstSinkGames))} раунде, ходов одним кораблём ${f((100 * (o.loneTurns ?? 0)) / Math.max(1, o.turns ?? 0))} %, ${f(o.seconds, 0)} с`;
 }
 
 /** Runs this script in `jobs` processes with --part i/jobs and the same other arguments; returns their outputs. */
@@ -213,6 +271,7 @@ export async function pool<T>(argLists: string[][], jobs: number): Promise<T[]> 
 
 async function main() {
   fs.mkdirSync('report/umnye-boty', { recursive: true });
+  await loadWindowConfig(arg('config', 'set'));
   const mode = arg('mode', 'match');
   if (mode === 'evolve') return evolve();
   if (mode === 'fitness') return fitnessChild();

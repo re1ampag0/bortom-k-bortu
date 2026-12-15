@@ -412,6 +412,8 @@ describe('game server', () => {
     expect(cleanSettings({ seaMap: 'random-22' }).seaMap).toBe('random-22');
     expect(cleanSettings({ seaMap: 'my-drawn-map' }).seaMap).toBeNull();
     expect(cleanSettings({ seaMap: 7 as unknown as string }).seaMap).toBeNull();
+    // Names of Object.prototype are not maps (a room with «toString» did not start: reviewer 2, 15.12).
+    for (const name of ['toString', 'constructor', '__proto__', 'hasOwnProperty']) expect(cleanSettings({ seaMap: name }).seaMap).toBeNull();
     expect(cleanSettings({}).seaMap).toBeNull();
     const { srv } = await server();
     const { all } = await table(srv, { Аня: ['Ж'], Вера: ['И'] }, { seed: 7, seaMap: 'fort-strait' });
