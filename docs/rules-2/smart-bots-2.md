@@ -130,7 +130,28 @@ base --company base --games 3000 --seed 1`; ±1,8):
 
 ## Как другим окнам запустить лучшего бота
 
-<!-- RUN -->
+Одна команда (лучший бот зовётся `strong`, сейчас это «Наперёд»; меняется в одном месте — `STRONG` в
+`scripts/smart-bots-2.ts`):
+
+```
+npm run sim:smart2 -- --mode match --config bf:full --pirates strong --company strong --games 400 --seed 1 --jobs 4
+```
+
+- `--config`: `main` · `set` (набор 09.12) · `l4` (+ Легенда 4) · `set+lb` (+ «Последний бой») · `bf:<имя>` из
+  `scripts/battlefield-configs.ts` (`bf:full` = FULL, `bf:gridB` = поле Д, `bf:hookE` = Е2) · **`<окно>:<имя>`** —
+  экспорт `<имя>` из `scripts/<окно>-configs.ts` (`Redesign` или `{ redesign, off }`; `mehaniki:SETS.x` — ключ `x`
+  объекта `SETS`). К любому можно дописать `+lb`.
+- `--pirates` / `--company`: `strong`, `base` (обычный бот сайта), `ahead`, `ahead:data/bots/best.json#set`, `mc`, `w`;
+  `strong^pass+sell` — лучший бот, который не передаёт и не продаёт карты (поиск дыр).
+- Время: «оба сильные» — ~10 с на партию на ядро; 400 партий на 4 ядрах ≈ 17 мин. Один сильный против обычного —
+  вдвое быстрее.
+- Ответ — строка: доля Пиратов ± (половина 95 % интервала), раундов, первое потопление, доля ходов одним кораблём;
+  полный JSON — в `report/umnye-boty/`.
+
+Строка для `CONTRACTS.md` (таблица флагов / раздел 5): *«Сильный бот: `--pirates strong --company strong`
+(`scripts/smart-bots-2.ts`, ветка `claude/smart-bots-2`); свой конфиг — `--config <окно>:<имя>` из
+`scripts/<окно>-configs.ts`.»*
+
 
 ## Предложение: «Сильный бот» на сайте
 
