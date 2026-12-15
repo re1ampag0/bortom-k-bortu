@@ -1,0 +1,1253 @@
+/* «Помощник за столом» (TableHelper.tsx): the phone on the table, read from a metre. The look is the current site's —
+   the deck planks, brass and parchment, the oak board with the anchor (game.css .oak-btn), the round brass tools
+   (.btn.round). One light from the top left: the shadows fall right and down. Every colour and size the «Вид» windows
+   may change is a --th-* variable here (a «?look=v3» rule can set them on .th). */
+
+.th {
+  --th-ink: var(--ink-a5, #2a2521);
+  --th-ink-soft: var(--ink-soft-a5, #4a4036);
+  --th-paper: var(--paper, #efe2c6);
+  --th-paper-hi: var(--paper-hi, #f8f0de);
+  --th-brass: var(--brass, #c9a048);
+  --th-brass-hi: var(--brass-hi, #e0bd62);
+  --th-brass-dark: var(--brass-dark, #8a6a24);
+  --th-pir: var(--bordo, #8e2b22);
+  --th-com: #234a6e;
+  --th-side: var(--th-pir);
+  --th-wood: #3b2414;
+  --th-shadow: rgba(10, 5, 2, 0.6);
+  --th-font-head: var(--font-head, Alegreya, Georgia, serif);
+  --th-font-sc: var(--font-sc, 'Alegreya SC', Alegreya, Georgia, serif);
+  --th-font-num: var(--font-num, 'Old Standard TT', Georgia, serif);
+  --th-font-text: var(--font-text, 'Alegreya Sans', sans-serif);
+  --th-title: clamp(34px, 10vw, 48px);
+  --th-detail: clamp(18px, 5vw, 22px);
+  --th-pad: clamp(10px, 3vw, 16px);
+
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  height: 100dvh;
+  box-sizing: border-box;
+  overflow: hidden;
+  color: var(--th-paper-hi);
+  font-family: var(--th-font-text);
+  background: var(--th-wood);
+  isolation: isolate;
+}
+.th.th-com {
+  --th-side: var(--th-com);
+}
+.th *,
+.th *::before,
+.th *::after {
+  box-sizing: border-box;
+}
+/* the deck: the planks of the table (art/deckTile.ts) under the lamp at the top left, the far corner in the shade */
+.th-deck {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-repeat: repeat;
+}
+.th-deck::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 70% at 12% 0%, rgba(255, 214, 150, 0.22), rgba(255, 214, 150, 0) 55%),
+    radial-gradient(140% 90% at 100% 100%, rgba(8, 4, 1, 0.62), rgba(8, 4, 1, 0) 60%),
+    linear-gradient(rgba(20, 10, 4, 0.18), rgba(20, 10, 4, 0.42));
+}
+
+/* ——— the top: the round on a brass coin, whose turn, the tools ——— */
+.th-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: calc(var(--th-pad) * 0.7) var(--th-pad) 6px;
+  background:
+    repeating-linear-gradient(178deg, rgba(0, 0, 0, 0.08) 0 1px, rgba(0, 0, 0, 0) 1px 6px),
+    linear-gradient(#5a3a22, #3a2414);
+  box-shadow:
+    inset 0 -1px 0 rgba(224, 189, 98, 0.45),
+    3px 4px 10px var(--th-shadow);
+}
+.th-round {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  color: #3a2606;
+  background:
+    radial-gradient(circle at 34% 28%, #fff3c4 0 6%, rgba(255, 243, 196, 0) 26%),
+    radial-gradient(circle at 40% 35%, #f2d98a, #c99a3a 50%, #8f6b20 85%);
+  box-shadow:
+    inset 0 0 0 2px #4a3208,
+    inset 0 0 0 4px rgba(255, 240, 200, 0.35),
+    inset -3px -4px 6px rgba(60, 36, 4, 0.35),
+    3px 4px 6px var(--th-shadow);
+  line-height: 1;
+}
+.th-round small {
+  margin-top: 6px;
+  font-family: var(--th-font-sc);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+.th-round b {
+  margin-top: -6px;
+  font-family: var(--th-font-num);
+  font-size: 28px;
+}
+.th-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.1;
+}
+.th-title small {
+  font-family: var(--th-font-sc);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: var(--th-brass-hi);
+}
+.th-title b {
+  font-family: var(--th-font-head);
+  font-size: clamp(22px, 6.4vw, 30px);
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 1px 2px 2px rgba(0, 0, 0, 0.7);
+}
+.th-tools {
+  display: flex;
+  gap: 6px;
+}
+.th-tools .btn.round {
+  --ring: 46px;
+}
+
+/* ——— the body: holds, sea, ribbon, step ——— */
+.th-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  padding: 10px var(--th-pad);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* the Holds: two brass plaques with the kegs (cells.ts KEG / KEG_E), the number, − and + */
+.th-holds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.th-hold {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 10px 10px;
+  border-radius: 8px;
+  color: var(--th-paper-hi);
+  /* the planks of the table (--th-deck-img, art/deckTile) under a dark stain: grain and nails, lit at the top left */
+  background:
+    radial-gradient(90% 60% at 18% 0%, rgba(255, 230, 170, 0.2), rgba(255, 230, 170, 0) 60%),
+    radial-gradient(120% 100% at 100% 100%, rgba(10, 5, 2, 0.45), rgba(10, 5, 2, 0) 60%),
+    linear-gradient(rgba(70, 40, 20, 0.42), rgba(28, 14, 6, 0.62)),
+    var(--th-deck-img, linear-gradient(#55361f, #2f1c0f)) -40px -12px / 400px 117px,
+    #3b2414;
+  box-shadow:
+    inset 0 0 0 1px #1e1008,
+    inset 0 0 0 3px rgba(201, 160, 72, 0.55),
+    inset 0 0 0 4px #1e1008,
+    4px 6px 10px var(--th-shadow);
+  opacity: 0.86;
+}
+.th-hold.active {
+  opacity: 1;
+  box-shadow:
+    inset 0 0 0 1px #1e1008,
+    inset 0 0 0 3px var(--th-brass-hi),
+    inset 0 0 0 4px #1e1008,
+    0 0 0 2px rgba(255, 220, 140, 0.35),
+    4px 6px 12px var(--th-shadow);
+}
+/* brass corner rivets — a lit dome, the shadow to the bottom right */
+.th-hold::before,
+.th-hold::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff1bf, #c99a3a 55%, #5a3c0c);
+  box-shadow: 1px 1px 1px rgba(0, 0, 0, 0.6);
+}
+.th-hold::before {
+  left: 7px;
+}
+.th-hold::after {
+  right: 7px;
+}
+.th-hold-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+}
+.th-hold-head b {
+  font-family: var(--th-font-sc);
+  font-size: clamp(15px, 4.4vw, 19px);
+  letter-spacing: 0.08em;
+  color: var(--th-brass-hi);
+  text-shadow: 1px 1px 1px rgba(0, 0, 0, 0.8);
+}
+.th-hold-turn {
+  padding: 0 6px;
+  border-radius: 3px;
+  font-family: var(--th-font-sc);
+  font-size: 12px;
+  color: #fff6dc;
+  background: var(--th-side);
+  box-shadow: inset 0 0 0 1px rgba(255, 220, 150, 0.5);
+}
+.th-hold.th-pir .th-hold-turn {
+  background: var(--th-pir);
+}
+.th-hold.th-com .th-hold-turn {
+  background: var(--th-com);
+}
+.th-hold-gain {
+  margin-top: -3px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.1;
+  color: #f2d9b0;
+}
+.th-kegs {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  padding: 3px 4px;
+  border-radius: 4px;
+  background: #24160b;
+  box-shadow:
+    inset 2px 2px 6px rgba(0, 0, 0, 0.7),
+    0 0 0 1px rgba(224, 189, 98, 0.35);
+}
+.th-kegs i {
+  aspect-ratio: 22 / 28;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2222%22%20height%3D%2228%22%20viewBox%3D%220%200%2022%2028%22%3E%3Cpath%20d%3D%22M4%203.2%20C1.6%209%201.6%2019%204%2024.8%20C8.6%2026.4%2013.4%2026.4%2018%2024.8%20C20.4%2019%2020.4%209%2018%203.2%20C13.4%201.6%208.6%201.6%204%203.2%20Z%22%20fill%3D%22none%22%20stroke%3D%22%238a6a44%22%20stroke-width%3D%221%22%20stroke-dasharray%3D%222%201.6%22%20opacity%3D%22.8%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
+}
+.th-kegs i.on {
+  background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2222%22%20height%3D%2228%22%20viewBox%3D%220%200%2022%2028%22%3E%3Cpath%20d%3D%22M4%203.2%20C1.6%209%201.6%2019%204%2024.8%20C8.6%2026.4%2013.4%2026.4%2018%2024.8%20C20.4%2019%2020.4%209%2018%203.2%20C13.4%201.6%208.6%201.6%204%203.2%20Z%22%20fill%3D%22%239a6232%22%20stroke%3D%22%233a2412%22%20stroke-width%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M7.4%202.4%20C6%209%206%2019%207.4%2025.6%20M11%202.2%20V25.8%20M14.6%202.4%20C16%209%2016%2019%2014.6%2025.6%22%20stroke%3D%22%236e431e%22%20stroke-width%3D%22.6%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M4.6%204.6%20C4%209.6%204%2018.4%204.6%2023.4%22%20stroke%3D%22%23c08a52%22%20stroke-width%3D%221%22%20fill%3D%22none%22%20opacity%3D%22.8%22%2F%3E%3Cpath%20d%3D%22M2.6%208.4%20C8.4%209.8%2013.6%209.8%2019.4%208.4%20M2.6%2019.6%20C8.4%2018.2%2013.6%2018.2%2019.4%2019.6%22%20stroke%3D%22%232c2a28%22%20stroke-width%3D%221.7%22%20fill%3D%22none%22%2F%3E%3Cpath%20d%3D%22M2.8%207.7%20C8.4%209%2013.6%209%2019.2%207.7%20M2.8%2018.9%20C8.4%2017.6%2013.6%2017.6%2019.2%2018.9%22%20stroke%3D%22%238a857e%22%20stroke-width%3D%22.45%22%20fill%3D%22none%22%2F%3E%3Cellipse%20cx%3D%2211%22%20cy%3D%223%22%20rx%3D%227%22%20ry%3D%221.3%22%20fill%3D%22%237a4b22%22%20stroke%3D%22%233a2412%22%20stroke-width%3D%22.6%22%2F%3E%3Crect%20x%3D%229.4%22%20y%3D%2212.6%22%20width%3D%223.2%22%20height%3D%222.4%22%20rx%3D%22.6%22%20fill%3D%22%235a3818%22%20stroke%3D%22%232c1a0a%22%20stroke-width%3D%22.4%22%2F%3E%3C%2Fsvg%3E");
+}
+.th-hold-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 4px;
+}
+.th-hold-n {
+  text-align: center;
+  font-family: var(--th-font-num);
+  font-weight: 700;
+  font-size: clamp(40px, 12vw, 54px);
+  line-height: 1;
+  color: transparent;
+  background: linear-gradient(#fffbe6, #fbe7a6 40%, #d9ae52 62%, #fff0b8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: drop-shadow(1px 2px 0 rgba(0, 0, 0, 0.7));
+}
+.th-hold-n small {
+  font-size: 0.4em;
+}
+/* − and +: brass buttons, lit from the top left */
+.th-step-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font: 700 30px/1 var(--th-font-num);
+  /* the sign is cut into the brass: dark in the cut, lit on its lower right edge */
+  color: #6a4a14;
+  text-shadow:
+    1px 1px 0 rgba(255, 240, 190, 0.7),
+    -1px -1px 0 rgba(40, 24, 2, 0.55);
+  /* worn brass: a bright top left, dull scuffs and dark pits */
+  background:
+    radial-gradient(circle at 30% 26%, rgba(255, 248, 210, 0.9) 0 6%, rgba(255, 248, 210, 0) 26%),
+    radial-gradient(circle at 72% 68%, rgba(70, 46, 8, 0.45) 0 1px, rgba(70, 46, 8, 0) 2px),
+    radial-gradient(circle at 24% 70%, rgba(70, 46, 8, 0.35) 0 1px, rgba(70, 46, 8, 0) 2px),
+    radial-gradient(circle at 60% 22%, rgba(70, 46, 8, 0.3) 0 1px, rgba(70, 46, 8, 0) 2px),
+    radial-gradient(60% 40% at 66% 80%, rgba(120, 92, 40, 0.35), rgba(120, 92, 40, 0) 70%),
+    radial-gradient(circle at 38% 32%, #f2d98a, #c99a3a 50%, #8f6b20 85%);
+  box-shadow:
+    inset 0 0 0 1.5px #4a3208,
+    inset 0 0 0 3px rgba(255, 240, 200, 0.3),
+    inset -2px -3px 4px rgba(60, 36, 4, 0.35),
+    2px 3px 4px var(--th-shadow);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.th-step-btn:active {
+  transform: translate(1px, 1px);
+}
+.th-step-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* the sea card of the round: the painted poster (weather-window/posters) over a parchment plate */
+.th-sea {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  text-align: left;
+  color: var(--th-ink);
+  background: #1a2a30;
+  box-shadow:
+    inset 0 0 0 1px #1e1008,
+    0 0 0 3px rgba(201, 160, 72, 0.7),
+    0 0 0 4px #1e1008,
+    5px 7px 12px var(--th-shadow);
+  cursor: pointer;
+}
+.th-sea-pic {
+  display: block;
+  height: clamp(70px, 24vw, 104px);
+  overflow: hidden;
+}
+.th-sea-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.th-sea-plate {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  position: relative;
+  margin-top: -7px;
+  padding: 12px 12px 10px;
+  background:
+    radial-gradient(40% 60% at 92% 30%, rgba(140, 96, 40, 0.18), rgba(140, 96, 40, 0) 70%),
+    radial-gradient(30% 50% at 8% 90%, rgba(120, 80, 30, 0.16), rgba(120, 80, 30, 0) 70%),
+    radial-gradient(120% 90% at 20% 0%, rgba(255, 252, 240, 0.6), rgba(255, 252, 240, 0) 60%),
+    repeating-linear-gradient(92deg, rgba(120, 90, 50, 0.05) 0 2px, rgba(120, 90, 50, 0) 2px 7px),
+    linear-gradient(var(--th-paper-hi), var(--th-paper) 70%, #e2cfa6);
+  box-shadow: inset 0 0 18px rgba(110, 70, 20, 0.3);
+  /* the torn top edge of the sheet over the poster */
+  clip-path: polygon(0 7px, 6% 3px, 13% 6px, 21% 1px, 30% 5px, 38% 2px, 47% 6px, 55% 1px, 64% 5px, 72% 2px, 81% 6px, 89% 1px, 95% 4px, 100% 2px, 100% 100%, 0 100%);
+}
+.th-sea-words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+.th-sea-words small {
+  font-family: var(--th-font-sc);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--th-ink-soft);
+}
+.th-sea-words b {
+  font-family: var(--th-font-head);
+  font-weight: 800;
+  font-size: clamp(22px, 6.4vw, 28px);
+}
+.th-sea-words span {
+  font-size: clamp(16px, 4.6vw, 19px);
+  color: var(--th-ink-soft);
+}
+
+/* the ribbon of the steps: little brass tabs; the step of now is lit */
+.th-ribbon {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.th-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 34px;
+  padding: 3px 9px 3px 4px;
+  border: 0;
+  border-radius: 4px;
+  font: 700 13.5px/1 var(--th-font-sc);
+  letter-spacing: 0.03em;
+  color: var(--th-paper-hi);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.7);
+  /* an oak tab: grain, lit at the top left, a brass rim and a dark seam, the shadow to the bottom right */
+  background:
+    radial-gradient(80% 90% at 10% 0%, rgba(255, 220, 160, 0.16), rgba(255, 220, 160, 0) 70%),
+    repeating-linear-gradient(177deg, rgba(0, 0, 0, 0.12) 0 1px, rgba(0, 0, 0, 0) 1px 4px),
+    linear-gradient(#5e3c22, #3a2414);
+  box-shadow:
+    inset 0 0 0 1px #1e1008,
+    inset 0 0 0 2px rgba(201, 160, 72, 0.55),
+    inset 0 1px 0 2px rgba(255, 230, 170, 0.12),
+    2px 3px 3px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.th-chip span small {
+  font: 400 12px/1 var(--th-font-text);
+  letter-spacing: 0;
+  opacity: 0.85;
+}
+/* the number — a brass rivet-coin, lit from the top left */
+.th-chip i {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font: 700 14px/1 var(--th-font-num);
+  font-style: normal;
+  color: #2a1a06;
+  text-shadow: 0 1px 0 rgba(255, 240, 200, 0.5);
+  background:
+    radial-gradient(circle at 32% 28%, #fff3c4 0 8%, rgba(255, 243, 196, 0) 30%),
+    radial-gradient(circle at 40% 35%, #f2d98a, #c99a3a 55%, #8f6b20);
+  box-shadow:
+    inset 0 0 0 1px #4a3208,
+    inset -1px -2px 2px rgba(60, 36, 4, 0.35),
+    1px 1px 1px rgba(0, 0, 0, 0.5);
+}
+.th-chip.done {
+  color: rgba(248, 240, 222, 0.66);
+}
+.th-chip.done i {
+  background:
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M3.6%208.4%20L6.8%2011.4%20L12.6%204.6%22%20fill%3D%22none%22%20stroke%3D%22%23f6efe0%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center / 70% no-repeat,
+    radial-gradient(circle at 32% 28%, #b8f0c8 0 8%, rgba(184, 240, 200, 0) 30%),
+    radial-gradient(circle at 40% 35%, #6fbf8c, #2f7d4a 60%, #1c4a2c);
+}
+.th-chip.skip {
+  opacity: 0.5;
+  cursor: default;
+}
+/* the step of now: a polished brass plate with an engraved word */
+.th-chip.now {
+  color: #2a1a06;
+  text-shadow: 0 1px 0 rgba(255, 244, 205, 0.7);
+  background:
+    radial-gradient(70% 120% at 15% 0%, rgba(255, 248, 215, 0.85), rgba(255, 248, 215, 0) 55%),
+    repeating-linear-gradient(90deg, rgba(90, 60, 12, 0.06) 0 1px, rgba(90, 60, 12, 0) 1px 3px),
+    linear-gradient(#f2d98a, #d3a94b 45%, #a47a2a 80%, #c99a3a);
+  box-shadow:
+    inset 0 0 0 1px #4a3208,
+    inset 0 -2px 3px rgba(60, 36, 4, 0.35),
+    0 0 0 2px rgba(255, 220, 140, 0.35),
+    2px 3px 4px rgba(0, 0, 0, 0.55);
+}
+.th-chip.now i {
+  background:
+    radial-gradient(circle at 32% 28%, #fff 0 6%, rgba(255, 255, 255, 0) 30%),
+    radial-gradient(circle at 40% 35%, #a33a28, #7a2016 60%, #4a0e08);
+  color: #fff3d8;
+  text-shadow: none;
+}
+
+/* the step, big, on a sheet of parchment with a ragged edge; the colour of the team on turn at the top */
+.th-card {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 18px 20px;
+  color: var(--th-ink);
+  filter: drop-shadow(5px 7px 8px var(--th-shadow));
+}
+/* the sheet itself: the shadow above falls from its ragged outline */
+.th-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(28% 22% at 88% 18%, rgba(130, 88, 34, 0.18), rgba(130, 88, 34, 0) 70%),
+    radial-gradient(22% 18% at 12% 84%, rgba(120, 80, 30, 0.16), rgba(120, 80, 30, 0) 70%),
+    radial-gradient(120% 90% at 20% 0%, rgba(255, 252, 240, 0.65), rgba(255, 252, 240, 0) 60%),
+    repeating-linear-gradient(92deg, rgba(120, 90, 50, 0.04) 0 2px, rgba(120, 90, 50, 0) 2px 7px),
+    linear-gradient(var(--th-paper-hi), var(--th-paper) 70%, #e2cfa6);
+  clip-path: polygon(0.6% 1.2%, 18% 0.2%, 41% 1%, 63% 0%, 84% 0.9%, 99.4% 0.3%, 100% 22%, 99.3% 48%, 100% 74%, 99.5% 99.2%, 77% 100%, 52% 99.1%, 29% 100%, 8% 99.3%, 0.2% 100%, 0.8% 72%, 0% 46%, 0.7% 21%);
+  box-shadow: inset 0 0 22px rgba(110, 70, 20, 0.35);
+}
+.th-card-who {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 3px;
+  font-family: var(--th-font-sc);
+  font-size: 15px;
+  letter-spacing: 0.1em;
+  color: #fff6dc;
+  background: var(--th-side);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 220, 150, 0.45),
+    2px 2px 3px rgba(0, 0, 0, 0.35);
+}
+.th-card-title {
+  margin: 0;
+  font-family: var(--th-font-head);
+  font-weight: 800;
+  font-size: var(--th-title);
+  line-height: 1.05;
+  color: #2a1a0c;
+}
+.th-card-detail {
+  margin: 0;
+  font-size: var(--th-detail);
+  line-height: 1.3;
+  color: var(--th-ink-soft);
+}
+.th-card-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* a parchment act button: big, a brass rim, lit at the top */
+.th-act {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 160px;
+  min-height: 56px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  font: 700 18px/1.15 var(--th-font-text);
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: #2a1a0c;
+  background:
+    radial-gradient(60% 80% at 15% 0%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 60%),
+    radial-gradient(30% 40% at 90% 85%, rgba(130, 88, 34, 0.12), rgba(130, 88, 34, 0) 70%),
+    linear-gradient(#fbf3df, #e6d3aa);
+  box-shadow:
+    inset 0 0 0 1px #6b4c1c,
+    inset 0 2px 0 rgba(255, 255, 255, 0.6),
+    0 0 0 2px rgba(201, 160, 72, 0.6),
+    3px 4px 5px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.th-act small {
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--th-ink-soft);
+}
+.th-act:active {
+  transform: translate(1px, 1px);
+}
+.th-act:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.th-act-strong {
+  color: #fff6dc;
+  background: linear-gradient(#80281d, #561710);
+  box-shadow:
+    inset 0 0 0 1px #2a0a06,
+    inset 0 2px 0 rgba(255, 200, 160, 0.25),
+    0 0 0 2px rgba(224, 189, 98, 0.75),
+    3px 4px 5px rgba(0, 0, 0, 0.4);
+}
+.th-act-strong small {
+  color: #f2d9b0;
+}
+
+/* a coil of rope left of the links, the gun with its balls right of them (art/rig of the table), in the lamp's light */
+.th-props {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.th-props img {
+  position: absolute;
+  filter: drop-shadow(3px 4px 2px rgba(8, 4, 1, 0.6));
+}
+.th-prop-coil {
+  left: 0;
+  bottom: -4px;
+  width: clamp(54px, 17vw, 76px);
+  transform: rotate(-6deg);
+}
+.th-prop-cannon {
+  right: -2px;
+  bottom: -2px;
+  width: clamp(70px, 22vw, 104px);
+  transform: rotate(-2deg);
+}
+.th-prop-balls {
+  left: clamp(52px, 16vw, 74px);
+  bottom: -4px;
+  width: clamp(28px, 8vw, 38px);
+}
+
+/* ——— the foot: the oak board, a row of links ——— */
+.th-foot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px var(--th-pad) calc(8px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(rgba(30, 16, 8, 0), rgba(30, 16, 8, 0.75) 30%);
+}
+.th .th-next {
+  --oak-w: 560px;
+  --oak-h: 84px;
+  --oak-med: 68px;
+  --oak-fs: clamp(22px, 6.6vw, 30px);
+}
+.th .th-next .oak-pan small {
+  font-size: 14px;
+}
+.th-foot-row {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  max-width: 560px;
+}
+.th-foot-row .th-link {
+  position: relative;
+  z-index: 1;
+}
+.th-link {
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 6px;
+  font: 700 16px/1 var(--th-font-text);
+  color: var(--th-brass-hi);
+  background: rgba(20, 10, 4, 0.55);
+  box-shadow: inset 0 0 0 1px rgba(224, 189, 98, 0.35);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* ——— windows: a dark veil (no backdrop-filter on a phone), a parchment window that rises ——— */
+.th-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  padding: 12px;
+  background: rgba(14, 7, 2, 0.72);
+  animation: th-fade 0.18s ease-out;
+}
+.th-window {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: min(100%, 560px);
+  max-height: calc(100dvh - 24px);
+  padding: 18px 16px 16px;
+  overflow-y: auto;
+  border-radius: 6px;
+  color: var(--th-ink);
+  background:
+    radial-gradient(30% 20% at 86% 12%, rgba(130, 88, 34, 0.16), rgba(130, 88, 34, 0) 70%),
+    radial-gradient(26% 18% at 14% 88%, rgba(120, 80, 30, 0.14), rgba(120, 80, 30, 0) 70%),
+    radial-gradient(120% 80% at 20% 0%, rgba(255, 252, 240, 0.7), rgba(255, 252, 240, 0) 60%),
+    linear-gradient(var(--th-paper-hi), var(--th-paper) 70%, #e2cfa6);
+  box-shadow:
+    inset 0 0 26px rgba(110, 70, 20, 0.35),
+    0 0 0 3px rgba(201, 160, 72, 0.7),
+    0 0 0 4px #1e1008,
+    6px 10px 24px rgba(0, 0, 0, 0.6);
+  animation: th-rise 0.22s ease-out;
+}
+.th-window .th-next {
+  align-self: center;
+  margin-top: 4px;
+}
+.th-window-kicker {
+  margin: 0;
+  text-align: center;
+  font-family: var(--th-font-sc);
+  font-size: 14px;
+  letter-spacing: 0.14em;
+  color: var(--th-ink-soft);
+}
+.th-window-title {
+  margin: 0;
+  text-align: center;
+  font-family: var(--th-font-head);
+  font-weight: 800;
+  font-size: var(--th-title);
+  line-height: 1.05;
+  color: #2a1a0c;
+}
+.th-window-pic {
+  height: clamp(90px, 30vw, 150px);
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow:
+    0 0 0 2px rgba(201, 160, 72, 0.8),
+    0 0 0 3px #1e1008,
+    3px 4px 6px rgba(0, 0, 0, 0.4);
+}
+.th-window-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.th-window-when {
+  margin: 4px 0 0;
+  text-align: center;
+  font-family: var(--th-font-sc);
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  color: var(--th-ink-soft);
+}
+.th-window-name {
+  margin: 0;
+  text-align: center;
+  font-family: var(--th-font-head);
+  font-weight: 800;
+  font-size: clamp(30px, 9vw, 42px);
+  line-height: 1.05;
+}
+.th-window-big {
+  margin: 0;
+  text-align: center;
+  font-size: clamp(20px, 6vw, 26px);
+  font-weight: 700;
+  color: var(--th-pir);
+}
+.th-window-text {
+  margin: 0;
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.35;
+  color: var(--th-ink-soft);
+}
+.th-window-holds {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+.th-mini-hold {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px 4px 10px;
+  border-radius: 5px;
+  color: var(--th-paper-hi);
+  background:
+    repeating-linear-gradient(176deg, rgba(0, 0, 0, 0.1) 0 1px, rgba(0, 0, 0, 0) 1px 5px),
+    linear-gradient(#55361f, #2f1c0f);
+  box-shadow:
+    inset 0 0 0 1px #1e1008,
+    inset 0 0 0 2px rgba(201, 160, 72, 0.6),
+    2px 3px 4px rgba(0, 0, 0, 0.35);
+}
+.th-mini-hold.active {
+  box-shadow:
+    inset 0 0 0 1px #1e1008,
+    inset 0 0 0 2px var(--th-brass-hi),
+    0 0 0 2px rgba(255, 220, 140, 0.45),
+    2px 3px 4px rgba(0, 0, 0, 0.35);
+}
+.th-mini-hold b {
+  font: 700 15px/1 var(--th-font-sc);
+  color: var(--th-brass-hi);
+}
+.th-mini-hold em {
+  font: 700 26px/1 var(--th-font-num);
+  font-style: normal;
+}
+.th-mini-keg {
+  width: 17px;
+  height: 22px;
+  background: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2222%22%20height%3D%2228%22%20viewBox%3D%220%200%2022%2028%22%3E%3Cpath%20d%3D%22M4%203.2%20C1.6%209%201.6%2019%204%2024.8%20C8.6%2026.4%2013.4%2026.4%2018%2024.8%20C20.4%2019%2020.4%209%2018%203.2%20C13.4%201.6%208.6%201.6%204%203.2%20Z%22%20fill%3D%22%239a6232%22%20stroke%3D%22%233a2412%22%20stroke-width%3D%22.9%22%2F%3E%3Cpath%20d%3D%22M2.6%208.4%20C8.4%209.8%2013.6%209.8%2019.4%208.4%20M2.6%2019.6%20C8.4%2018.2%2013.6%2018.2%2019.4%2019.6%22%20stroke%3D%22%232c2a28%22%20stroke-width%3D%221.7%22%20fill%3D%22none%22%2F%3E%3Cellipse%20cx%3D%2211%22%20cy%3D%223%22%20rx%3D%227%22%20ry%3D%221.3%22%20fill%3D%22%237a4b22%22%20stroke%3D%22%233a2412%22%20stroke-width%3D%22.6%22%2F%3E%3C%2Fsvg%3E") center / contain no-repeat;
+}
+.th-window-note {
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--th-ink-soft);
+}
+.th-window-note:empty {
+  display: none;
+}
+.th-sheet-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.th-sheet-btns.th-col {
+  flex-direction: column;
+}
+.th-sheet-btns.th-col .th-act {
+  flex: none;
+}
+.th-forgot {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.th-forgot li {
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 18px;
+  line-height: 1.3;
+  background:
+    radial-gradient(40% 70% at 92% 20%, rgba(130, 88, 34, 0.12), rgba(130, 88, 34, 0) 70%),
+    radial-gradient(60% 90% at 8% 0%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(rgba(255, 252, 240, 0.5), rgba(226, 207, 166, 0.45));
+  box-shadow: inset 0 0 0 1px rgba(107, 76, 28, 0.35);
+}
+.th-forgot li.warn {
+  color: #6e1a12;
+  background: rgba(168, 31, 23, 0.1);
+  box-shadow: inset 4px 0 0 var(--th-pir), inset 0 0 0 1px rgba(142, 43, 34, 0.35);
+}
+.th-ships {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.th-ship {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  grid-template-areas: 'pic name' 'acts acts';
+  align-items: center;
+  gap: 4px 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background:
+    radial-gradient(40% 70% at 92% 20%, rgba(130, 88, 34, 0.12), rgba(130, 88, 34, 0) 70%),
+    radial-gradient(60% 90% at 8% 0%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(rgba(255, 252, 240, 0.5), rgba(226, 207, 166, 0.45));
+  box-shadow: inset 4px 0 0 var(--th-pir), inset 0 0 0 1px rgba(107, 76, 28, 0.35);
+}
+.th-ship.th-com {
+  box-shadow: inset 4px 0 0 var(--th-com), inset 0 0 0 1px rgba(107, 76, 28, 0.35);
+}
+.th-ship.sunk {
+  opacity: 0.5;
+}
+.th-ship-pic {
+  grid-area: pic;
+}
+.th-ship-pic svg {
+  display: block;
+}
+.th-ship-name {
+  grid-area: name;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+.th-ship-name b {
+  font-family: var(--th-font-head);
+  font-size: 22px;
+}
+.th-ship-name small {
+  font-size: 15px;
+  color: var(--th-ink-soft);
+}
+.th-ship-acts {
+  grid-area: acts;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.th-mini {
+  min-height: 40px;
+  padding: 4px 12px;
+  border: 0;
+  border-radius: 6px;
+  font: 700 15px/1 var(--th-font-text);
+  color: #2a1a0c;
+  background: linear-gradient(#fbf3df, #e6d3aa);
+  box-shadow:
+    inset 0 0 0 1px #6b4c1c,
+    2px 2px 3px rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+.th-mini-red {
+  color: #fff6dc;
+  background: linear-gradient(#80281d, #561710);
+}
+.th-log {
+  margin: 0;
+  padding-left: 30px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+
+/* ——— a new game ——— */
+.th-setup {
+  display: grid;
+  grid-template-rows: 1fr;
+  place-items: center;
+  padding: 12px;
+  overflow-y: auto;
+}
+.th-setup-card {
+  animation: none;
+}
+.th-opts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.th-opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  text-align: left;
+  color: var(--th-ink);
+  background:
+    radial-gradient(40% 70% at 92% 20%, rgba(130, 88, 34, 0.12), rgba(130, 88, 34, 0) 70%),
+    radial-gradient(60% 90% at 8% 0%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(rgba(255, 252, 240, 0.5), rgba(226, 207, 166, 0.45));
+  box-shadow: inset 0 0 0 1px rgba(107, 76, 28, 0.35);
+  cursor: pointer;
+}
+.th-opt i {
+  /* off: a dark socket in the wood; on: a polished brass seal with a check cut into it */
+  position: relative;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 65% 70%, rgba(255, 220, 160, 0.12), rgba(255, 220, 160, 0) 50%),
+    radial-gradient(circle at 40% 35%, #4a2e18, #2a180b 70%);
+  box-shadow:
+    inset 2px 3px 5px rgba(0, 0, 0, 0.7),
+    0 0 0 2px rgba(201, 160, 72, 0.45),
+    1px 1px 0 2px rgba(255, 240, 200, 0.25);
+}
+.th-opt i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  opacity: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M4.2%208.6%20L7%2011.2%20L12%205%22%20fill%3D%22none%22%20stroke%3D%22%23fff0c0%22%20stroke-width%3D%221.6%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20transform%3D%22translate(.5%20.6)%22%2F%3E%3Cpath%20d%3D%22M4.2%208.6%20L7%2011.2%20L12%205%22%20fill%3D%22none%22%20stroke%3D%22%235a3c0c%22%20stroke-width%3D%221.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E") center / 64% no-repeat,
+    radial-gradient(circle at 30% 26%, rgba(255, 248, 210, 0.9) 0 6%, rgba(255, 248, 210, 0) 28%),
+    radial-gradient(circle at 70% 70%, rgba(70, 46, 8, 0.4) 0 1px, rgba(70, 46, 8, 0) 2px),
+    radial-gradient(circle at 38% 32%, #f2d98a, #c99a3a 52%, #8f6b20 88%);
+  box-shadow:
+    inset 0 0 0 1.5px #4a3208,
+    inset -2px -3px 4px rgba(60, 36, 4, 0.35),
+    2px 3px 4px rgba(0, 0, 0, 0.45);
+  transition: opacity 0.15s;
+}
+.th-opt.on i::after {
+  opacity: 1;
+}
+.th-opt span {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.th-opt b {
+  font-size: 18px;
+}
+.th-opt small {
+  font-size: 14px;
+  color: var(--th-ink-soft);
+}
+.th-seg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.th-seg > span {
+  flex: 1 0 100%;
+  font-family: var(--th-font-sc);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: var(--th-ink-soft);
+}
+.th-seg button {
+  /* an oak tab with a brass rim, as the steps of the turn; the chosen one — a polished brass plate */
+  flex: 1 1 0;
+  min-height: 46px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  font: 700 16px/1.1 var(--th-font-sc);
+  letter-spacing: 0.03em;
+  color: var(--th-paper-hi);
+  text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.7);
+  background:
+    radial-gradient(80% 90% at 10% 0%, rgba(255, 220, 160, 0.16), rgba(255, 220, 160, 0) 70%),
+    linear-gradient(rgba(70, 40, 20, 0.35), rgba(28, 14, 6, 0.55)),
+    var(--th-deck-img, linear-gradient(#5e3c22, #3a2414)) -10px -4px / 300px 88px,
+    #3b2414;
+  box-shadow:
+    inset 0 0 0 1px #1e1008,
+    inset 0 0 0 2px rgba(201, 160, 72, 0.55),
+    2px 3px 3px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+}
+.th-seg button.on {
+  color: #2a1a06;
+  text-shadow: 1px 1px 0 rgba(255, 244, 205, 0.7);
+  background:
+    radial-gradient(70% 120% at 15% 0%, rgba(255, 248, 215, 0.85), rgba(255, 248, 215, 0) 55%),
+    repeating-linear-gradient(90deg, rgba(90, 60, 12, 0.06) 0 1px, rgba(90, 60, 12, 0) 1px 3px),
+    linear-gradient(#f2d98a, #d3a94b 45%, #a47a2a 80%, #c99a3a);
+  box-shadow:
+    inset 0 0 0 1px #4a3208,
+    inset -1px -2px 3px rgba(60, 36, 4, 0.35),
+    0 0 0 2px rgba(255, 220, 140, 0.35),
+    2px 3px 4px rgba(0, 0, 0, 0.5);
+}
+.th-back {
+  align-self: center;
+}
+
+@keyframes th-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes th-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+/* a short phone (375×548): the poster and the gaps shrink so the step stays on the screen */
+@media (max-height: 700px) {
+  .th {
+    --th-title: clamp(28px, 8vw, 38px);
+    --th-detail: 17px;
+  }
+  .th-round {
+    width: 48px;
+    height: 48px;
+  }
+  .th-round b {
+    font-size: 22px;
+  }
+  .th-body {
+    gap: 7px;
+    padding-top: 7px;
+  }
+  .th-sea-pic {
+    display: none;
+  }
+  .th-hold-n {
+    font-size: 38px;
+  }
+  .th .th-next {
+    --oak-h: 70px;
+    --oak-med: 56px;
+  }
+  .th-card {
+    order: 0;
+    gap: 5px;
+    padding: 12px 14px 14px;
+  }
+  .th-holds {
+    order: -3;
+  }
+  .th-ribbon {
+    order: -2;
+  }
+  .th-card-who {
+    display: none;
+  }
+  .th-act {
+    min-height: 48px;
+    padding: 5px 12px;
+  }
+  .th-step-btn {
+    width: 40px;
+    height: 40px;
+  }
+  .th-hold {
+    gap: 4px;
+    padding: 6px 8px 8px;
+  }
+  .th-foot {
+    gap: 4px;
+    padding-top: 6px;
+  }
+  .th-link {
+    min-height: 34px;
+  }
+}
+/* a short phone: the sea of the round — one line of parchment above the step, never under the foot; the number of
+   Powder without the row of kegs */
+@media (max-height: 700px) and (max-width: 899px) {
+  /* the sea of the round: one line of torn parchment above the step, never under the foot */
+  .th-sea {
+    order: -1;
+  }
+  .th-sea-plate {
+    margin-top: 0;
+    padding: 6px 12px;
+    clip-path: none;
+  }
+  .th-sea-words {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+  }
+  .th-sea-words b {
+    font-size: 22px;
+  }
+  .th-sea-words span {
+    font-size: 15px;
+  }
+  .th-kegs {
+    display: none;
+  }
+}
+/* a phone: the ribbon — one line that scrolls sideways, the step of now kept in view (a laptop keeps it wrapped) */
+@media (max-width: 899px) {
+  .th-ribbon {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 0 14px 4px;
+    margin: 0 calc(var(--th-pad) * -1);
+    scroll-padding: 0 40px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent);
+    mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent);
+  }
+  .th-chip {
+    flex: none;
+  }
+}
+/* a laptop: the holds and the sea on the left, the steps on the right */
+@media (min-width: 900px) {
+  .th-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: 'holds ribbon' 'sea card' '. card';
+    align-items: start;
+    gap: 14px 22px;
+    width: min(100%, 1180px);
+    margin: 0 auto;
+  }
+  .th-holds {
+    grid-area: holds;
+  }
+  .th-sea {
+    grid-area: sea;
+  }
+  .th-ribbon {
+    grid-area: ribbon;
+  }
+  .th-card {
+    grid-area: card;
+  }
+
+  .th-sea-pic {
+    display: block;
+    height: 170px;
+  }
+  .th-body {
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas: 'holds ribbon' 'sea card' 'sea card';
+    align-items: stretch;
+  }
+  .th-sea {
+    align-self: start;
+  }
+  .th-card {
+    --th-title: 60px;
+    --th-detail: 24px;
+    align-self: stretch;
+    justify-content: center;
+    padding: 28px 32px 30px;
+  }
+  .th-hold-n {
+    font-size: 66px;
+  }
+  .th-step-btn {
+    width: 52px;
+    height: 52px;
+  }
+  .th-hold-row {
+    grid-template-columns: 52px minmax(0, 1fr) 52px;
+  }
+  .th-foot-row {
+    max-width: 1000px;
+  }
+  .th-prop-coil {
+    width: 110px;
+    left: 20px;
+  }
+  .th-prop-balls {
+    width: 52px;
+    left: 130px;
+  }
+  .th-prop-cannon {
+    width: 180px;
+    right: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .th-veil,
+  .th-window {
+    animation: none;
+  }
+}
+/* a window taller than the screen scrolls; its parts keep their height (the oak board has min-height 0) */
+.th-window > *,
+.th-body > * {
+  flex-shrink: 0;
+}

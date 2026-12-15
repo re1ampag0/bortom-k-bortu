@@ -5,6 +5,7 @@ import {memo, useState} from 'react';
 import type {GameState} from '../../engine/state';
 import type {GameData, Side} from '../../engine/types';
 import {forgotten, turnSteps, type StepKey} from '../../engine/turnSteps';
+import {loadComfort} from '../../net/comfort';
 import './turn-steps.css';
 
 const MARK: Record<string, string> = {done: 'сделано', open: 'впереди', skip: 'не нужно'};
@@ -12,7 +13,7 @@ const MARK: Record<string, string> = {done: 'сделано', open: 'впере�
 export const TurnSteps = memo(function TurnSteps({s, data, side}: {s: GameState; data: GameData; side: Side}) {
   const [open, setOpen] = useState<StepKey | null>(null);
   const steps = turnSteps(s, data, side).filter((x) => x.status !== 'skip' && x.key !== 'end');
-  const warn = forgotten(s, data, side).find((x) => x.level === 'warn');
+  const warn = forgotten(s, data, side, loadComfort()).find((x) => x.level === 'warn');
   const shown = steps.find((x) => x.key === open);
   if (steps.length === 0) return null;
   return (

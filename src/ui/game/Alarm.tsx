@@ -2,6 +2,8 @@
 // and its sheet (a phone). The Reaction cards are the cards of the hand (Hand.tsx, `alarm`); nothing here blocks the input.
 import { useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore, type CSSProperties, type RefObject } from 'react';
 import { reactionNow } from '../../engine/hints';
+import { reactionFate } from '../../engine/comfort';
+import { loadComfort } from '../../net/comfort';
 import { cardByCode, shipData, type Action, type GameState } from '../../engine/state';
 import type { GameData } from '../../engine/types';
 import { alarmInfo, fuseLeft, type AlarmInfo } from './alarm';
@@ -202,6 +204,17 @@ export function ReactionSheet({
     if (!v) nows.set(k, (v = reactionNow(s, data, seat, card)));
     return v;
   };
+  // «Фичи онлайн 2» № 33 «Что даст Реакция»: the target «уцелеет / утонет» with each Reaction and without one
+  const fates = useMemo(() => new Map<string, string | null>(), [s, data]);
+  const showFate = useMemo(() => loadComfort().reactionFate, []);
+  const fateOf = (seat: string, card: string | null) => {
+    if (!showFate) return null;
+    const k = `${seat}:${card ?? '-'}`;
+    if (!fates.has(k)) fates.set(k, reactionFate(s, data, seat, card));
+    return fates.get(k) ?? null;
+  };
+  // the target is named in the head of the sheet: under «Пропустить» only what happens to it
+  const skipFate = seats.length > 0 ? fateOf(seats[0], null)?.replace(/^«[^»]+» (уцелеет: )?/, '') ?? null : null;
   if (folded) {
     return (
       <section className="panel alarm-sheet folded" data-testid="reaction-panel">
@@ -258,6 +271,11 @@ export function ReactionSheet({
                 </button>
                 {/* ui-fixes: faded, without the strip over it; the reason in short under it, in full behind «i» */}
                 {a?.why && <span className="as-why" data-testid="reaction-why">сейчас нельзя</span>}
+                {!a?.why && now.ok && fateOf(it.seat, it.card) && (
+                  <span className="as-fate-card" data-testid="reaction-fate">
+                    {fateOf(it.seat, it.card)}
+                  </span>
+                )}
               </div>
             );
           })}
@@ -270,6 +288,7 @@ export function ReactionSheet({
           onClick: () => selected && onAct([{ type: 'react', seat: selected.seat, card: selected.card }]) }} sign="muzzle" className="reaction-play" />
         <button className="alarm-skip" data-testid="skip-reaction" onClick={() => onAct(seats.map((seat) => ({ type: 'noReaction', seat })))}>
           Пропустить
+          {skipFate && <small className="as-fate" data-testid="reaction-fate-skip">{`без Реакции: ${skipFate}`}</small>}
         </button>
       </div>
     </section>
