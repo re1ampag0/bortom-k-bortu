@@ -45,6 +45,16 @@
     INFO.last = '«Последний бой» (предложение, флаг): корабль с Корпусом 0 горит и воюет до конца ближайшего хода своей команды. Его Залпы +1. Бить его можно только Залпом и только по Пушкам.';
     if (LAST) { Object.assign(S.ships.revenge, { hull: 0, last: true }); S.status.revenge = 'горит · воюет до конца хода Пиратов'; }
 
+    // the table's ••• menu is the Pause screen of MAP.md: continue, memo, rules, settings, surrender, leave
+    window.openMenu = () => {
+      const m = el('modal'); ev('menu'); const L = `look=${LOOK}`;
+      el('modalBox').innerHTML = '<h3>Пауза</h3><p>Партия сохраняется сама.</p><div class="act" style="flex-direction:column">' +
+        '<button type="button" data-k="nav" class="yes" id="mBack">Продолжить</button><button type="button" data-k="nav" id="mMemo">Памятка: жесты и шаги хода</button>' +
+        `<button type="button" data-k="nav" onclick="location.href='app.html?${L}#rules'">Правила</button><button type="button" data-k="nav" onclick="location.href='app.html?${L}#settings'">Настройки</button>` +
+        `<button type="button" data-k="button" id="mGive">Сдаться…</button><button type="button" data-k="nav" onclick="location.href='app.html?${L}#menu'">Выйти в главное меню</button></div>`;
+      m.classList.add('on'); el('mBack').onclick = closeModal; el('mMemo').onclick = () => { closeModal(); openSheet('memo'); };
+      el('mGive').onclick = () => confirmBox('Сдаться?', 'Партия закончится победой Компании. Это нельзя отменить.', () => { location.href = `app.html?${L}#results`; });
+    };
     // the card sheet: long press on a card opens it and it stays; elsewhere ux-2's peek
     window.showPeek = node => { if (node.dataset.card && !PC) openCardSheet(node.dataset.card); else o.showPeek(node); };
     const hp = window.hidePeek; window.hidePeek = () => { if (!SHEET) hp(); };

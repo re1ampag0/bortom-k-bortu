@@ -11,7 +11,7 @@
     hints: true, nowLine: true, steps: true, skipAnim: false, bots: 'normal', botSpeed: 'normal',
     seaMap: false, set0912: false, legend3: false, lastStand: false, lessons: 1, mode: 'bots' }, JSON.parse(localStorage.getItem(KEY) || '{}'));
   if (Q.get('look')) S.look = Q.get('look');
-  const tableURL = (extra = '') => `${tableURL()}${S.set0912 || S.legend3 ? '&r2=1' : ''}${S.lastStand ? '&last=1' : ''}${S.seaMap ? '&field=grid' : ''}${extra}`;
+  const tableURL = (extra = '') => `table.html?look=${S.look}${S.set0912 || S.legend3 ? '&r2=1' : ''}${S.lastStand ? '&last=1' : ''}${S.seaMap ? '&field=grid' : ''}${extra}`;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode */ } };
   const apply = () => {
     html.dataset.look = S.look; html.dataset.text = S.text; html.dataset.contrast = S.contrast ? 'high' : 'normal'; html.dataset.motion = S.motion ? 'reduce' : 'full';
@@ -25,7 +25,10 @@
     chart: { manner: 'brass', ink: '#20170a', hues: { wood: '#c9a24a', cloth: '#e8d6a8', cloth2: '#c9a24a', iron: '#9aa3a6', skin: '#d8b48a', hat: '#5b4a2c', side: '#c8452c', side2: '#3f8fb8', fire: '#d8b25a', fire2: '#c8452c', ghost: '#d8b25a', gold: '#d8b25a', gold2: '#f5e2a8', red: '#b8392a', good: '#c9a24a', paper: '#e8d6a8', brass: '#c9a24a', ink: '#20170a' }, enamel: ['fire2', 'side', 'side2', 'red'], mark: '#1f5c3c' },
     dusk: { manner: 'line', ink: '#fff6e8', weight: 1.35, fill: .24, hues: { wood: '#e0a060', cloth: '#ffe7c4', cloth2: '#ffcf96', iron: '#b9c4cf', skin: '#ffcf9e', hat: '#ffb066', side: '#ff6b4a', side2: '#7cbcff', fire: '#ff7a3a', fire2: '#ffd36a', ghost: '#9fe6d2', gold: '#ffc95e', gold2: '#fff0b8', red: '#ff6b4a', good: '#78e0a0', paper: '#f4e6cc', brass: '#ffc95e', ink: '#0b1820' } }
   };
-  const gi = (name, cls = '') => window.ICONS ? window.ICONS.icon(name, ICON_P[S.look] || ICON_P.chart, cls) : '';
+  const gi = (name, cls = '') => window.ICONS ? window.ICONS.icon(name, ICON_P[S.look] || ICON_P.chart, cls) : `<svg class="ic" aria-hidden="true"></svg>`;
+  // game icons are not needed for the first paint of the menu: load them after it, then redraw the screen
+  let iconsP = null;
+  const loadIcons = () => iconsP || (iconsP = new Promise(res => { const s = document.createElement('script'); s.src = '../look2/kit/icons.js'; s.onload = res; document.head.appendChild(s); }));
 
   // ——— backdrop: the same sea under every screen; living ships only on splash and menu ———
   function backdrop() {
@@ -68,7 +71,7 @@
       <a class="btn btn--ghost" href="#tutorial">${pic('cap')}Обучение</a>
       <a class="btn btn--ghost" href="#rules">${pic('book')}Правила</a>
       <a class="btn btn--ghost" href="#collection">${pic('cards')}Коллекция</a>
-      <a class="btn btn--ghost" href="#settings">${gi('settings')}Настройки</a>
+      <a class="btn btn--ghost" href="#settings">${pic('spark')}Настройки</a>
     </div><div class="menu-foot">Прототип интерфейса · игра на сайте не менялась</div>`;
 
   SCR.modes = () => `${hd('Новая партия', 'Как играем?')}<div class="body">
@@ -190,7 +193,7 @@
   SCR.pause = () => `<div class="wash"></div><div class="dlg panel" style="padding:var(--sp-4)"><h2>Пауза</h2>
     <a class="btn btn--main" href="${tableURL()}">Продолжить</a>
     <a class="btn btn--ghost" href="#rules">${pic('book')}Правила</a>
-    <a class="btn btn--ghost" href="#settings">${gi('settings')}Настройки</a>
+    <a class="btn btn--ghost" href="#settings">${pic('spark')}Настройки</a>
     <a class="btn btn--ghost" href="#confirm">${pic('flag')}Сдаться</a>
     <a class="btn btn--ghost" href="#menu">${pic('exit')}Выйти в меню<small style="margin-left:6px">партия сохранится</small></a></div>`;
   SCR.confirm = () => `<div class="wash"></div><div class="dlg panel" style="padding:var(--sp-4)"><h2 style="font-family:var(--font-display);font-size:var(--fs-xl);margin-bottom:var(--sp-2)">Сдаться?</h2>
@@ -220,6 +223,7 @@
     if (!SCR[id]) id = 'menu';
     ev('screen', id);
     if ((id === 'rules' || id === 'collection') && !window.GD) { loadData().then(show); return; }
+    if (!window.ICONS && !['menu', 'splash'].includes(id)) { loadIcons().then(show); return; }
     const el = $('.scr');
     el.className = 'scr on' + (OVER.includes(id) ? ' overlay' : '');
     el.id = id;
@@ -265,4 +269,5 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && location.hash !== '#menu') { const b = document.querySelector('.hd .ib'); if (b) location.hash = b.getAttribute('href'); else location.hash = '#menu'; } });
   addEventListener('hashchange', show);
   backdrop(); show();
+  addEventListener('load', () => setTimeout(loadIcons, 300));
 })();
