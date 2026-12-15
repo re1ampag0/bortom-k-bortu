@@ -8,6 +8,8 @@
 // is a part of the clip «turn», A4). The route of the real game does not change.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import scenesSrc from '../../../../docs/mockups/anim/level1/scenes.js?raw';
+import scenesWave2Src from '../../../../docs/mockups/anim/level1/scenes-wave2.js?raw';
+import { seaGameRedesign } from '../../../engine/seaPlay';
 import { createGame } from '../../../engine/setup';
 import type { Action, GameEvent, GameState } from '../../../engine/state';
 import type { GameData, Side, Track } from '../../../engine/types';
@@ -43,6 +45,10 @@ interface SceneShip {
 interface SceneStart extends Display {
   handSeat?: string;
   ships: Record<string, SceneShip>;
+  /** Wave 2 (scenes-wave2.js): the sea map's id, the forts and wreckage on it, the ships in «Последний бой». */
+  map?: string;
+  seaCells?: GameState['seaCells'];
+  burning?: string[];
 }
 export interface RefScene {
   id: string;
@@ -52,10 +58,11 @@ export interface RefScene {
   actions: { a: Action; ev: GameEvent[] }[];
 }
 
-/** The scenes of the reference: scenes.js sets window.SCENES. */
-export function refScenes(src: string = scenesSrc): RefScene[] {
+/** The scenes of the reference: scenes.js sets window.SCENES, scenes-wave2.js adds to it (wave 2). */
+export function refScenes(src: string = scenesSrc, more: string = scenesWave2Src): RefScene[] {
   const w: { SCENES?: RefScene[] } = {};
   new Function('window', src)(w);
+  if (more) new Function('window', more)(w);
   return w.SCENES ?? [];
 }
 
@@ -100,7 +107,8 @@ function handsAfter(st: SceneStart, e: GameEvent) {
 
 /** A GameState for the table from a start of the reference: the displayed fields and the hands, the rest from a new game. */
 function stateOf(data: GameData, st: SceneStart): GameState {
-  const s = structuredClone(createGame(data, { seed: 1 }).state);
+  const s = structuredClone(createGame(data, { seed: 1, ...(st.map ? { redesign: seaGameRedesign(st.map) } : {}) } as never).state);
+  if (st.map && st.seaCells) s.seaCells = structuredClone(st.seaCells);
   s.round = st.round;
   s.active = st.active;
   s.pending = null;
@@ -110,6 +118,7 @@ function stateOf(data: GameData, st: SceneStart): GameState {
     const ship = s.ships[code];
     Object.assign(ship, { pos: x.pos, tracks: { ...x.tracks }, fires: x.fires, sunk: x.sunk, submerged: x.submerged, souls: x.souls, legend: x.legend });
     ship.hand = Array.isArray(x.hand) ? [...x.hand] : Array(x.hand).fill(HIDDEN);
+    if (st.burning?.includes(code)) ship.burning = true;
   }
   return s;
 }

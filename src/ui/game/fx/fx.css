@@ -363,3 +363,30 @@
 .reaction-whirl .reaction-whirl-spin { position:relative;width:100%;height:auto;aspect-ratio:1;transform-origin:50% 50%; }
 
 @keyframes sink-wreck-rock {0%,100% {transform:rotate(-6deg)} 50% {transform:rotate(6deg)}}
+
+/* ——— wave 2: the sea map (seamap.ts, from play-seamap.js) and «Последний бой», the team Legend (stand.ts, from play-stand.js) ——— */
+.smfx-card { transform-origin: 50% 60%; }
+.smfx-card img { display: block; width: 100%; height: 100%; }
+.smfx-ship { width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; display: grid; place-items: center; font-family: var(--fx-font); font-weight: 800; font-size: 13px; line-height: 1; border: 2px solid #c8a24a; }
+.smfx-ship.p { color: #f6ead0; background: radial-gradient(circle at 35% 30%, #8a3a2e, #4a1712 62%, #2a0c09); }
+.smfx-ship.c { color: #24465c; background: radial-gradient(circle at 35% 30%, #ffffff, #e3e8ea 55%, #a9b6bd); }
+.smfx-ship.under { border-style: dashed; }
+.smfx-ship b { transform: translateY(-1px); text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25); }
+.smfx-wake { width: 9px; height: 3px; margin: -1.5px 0 0 -4.5px; border-radius: 50%; background: rgba(255, 255, 255, 0.95); }
+.smfx-stream { width: 48px; height: 10px; margin: -5px 0 0 -24px; }
+.smfx-sand { width: 28px; height: 12px; margin: -6px 0 0 -14px; border-radius: 50%; background: radial-gradient(closest-side, rgba(196, 160, 92, 0.9), rgba(196, 160, 92, 0.35) 60%, rgba(196, 160, 92, 0)); }
+.smfx-fog { width: 96px; height: 54px; margin: -27px 0 0 -48px; border-radius: 50%; background: radial-gradient(closest-side, rgba(248, 248, 244, 0.95), rgba(226, 230, 226, 0.7) 55%, rgba(226, 230, 226, 0)); }
+.smfx-chest { width: 30px; height: 30px; }
+.smfx-pole { width: 6px; height: 40px; transform-origin: 50% 100%; }
+.smfx-flag { width: 26px; height: 16px; margin: 0 0 0 1px; }
+.tag.sm { font-size: 11px; color: #4a3320; border-color: #8a6a3a; background: #fbf3dd; }
+.sflame { width: 34px; height: 48px; transform-origin: 50% 100%; }
+.ssmoke { width: 40px; height: 40px; }
+.banner.fire { background: linear-gradient(180deg, #8e1f14, #4a1712); color: #fff3c4; }
+.srope { height: 4px; margin-top: -2px; transform-origin: 0 50%; background: repeating-linear-gradient(60deg, #8a6a3a 0 4px, #c8a24a 4px 7px); border-radius: 2px; }
+.shook { width: 20px; height: 20px; margin: -10px 0 0 -10px; }
+.ssabres { width: 44px; height: 44px; }
+.tlegend { display: grid; justify-items: center; gap: 2px; padding: 8px 20px 10px; border-radius: 12px; border: 2px solid #c8a24a; white-space: nowrap; background: linear-gradient(180deg, #2a241d, #13100d); color: #f6ead0; }
+.tlegend.c { background: linear-gradient(180deg, #24465c, #122634); }
+.tlegend .k { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #e3c46a; }
+.tlegend .t { font-family: var(--fx-font); font-weight: 800; font-size: 20px; line-height: 1.05; }

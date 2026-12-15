@@ -34,6 +34,11 @@ import { dropPlates, setScarClock } from './scars';
 import { PLAY_SEA, renderWeather } from './sea';
 import { PLAY_VOLLEY, VOLLEY_SCENE, setDamagePlateVisibility } from './volley';
 import { startClip } from './cue';
+import { PLAY_SEAMAP } from './seamap';
+import { PLAY_STAND } from './stand';
+import { onSeaMap } from '../seaTable';
+import { seaMapOf } from '../../../engine/seaPlay';
+import type { SeaMap } from '../../../engine/seaMap';
 import './fx.css';
 
 export type ClipPlayer = (c: PlayClip, ctx: FxCtx) => Promise<void>;
@@ -65,7 +70,16 @@ export const SCENES: FxScene[] = [];
 
 // The clips ported: the Volley (A2), the ships in motion (A3), the turn, the cards, the statuses … (A4), the sea (S1),
 // the Legends (L1).
-Object.assign(PLAY, PLAY_VOLLEY, PLAY_MISC, PLAY_SEA, PLAY_LEGENDS);
+/** Wave 2: the sea map of a game is built once (by the map's id): it does not change in a game. */
+const SEA_MAPS = new Map<string, SeaMap>();
+function seaMapCached(v: GameState): SeaMap {
+  const id = v.redesign?.field?.kind === 'sea' ? JSON.stringify(v.redesign.field) : '';
+  let m = SEA_MAPS.get(id);
+  if (!m) { m = seaMapOf(v); SEA_MAPS.set(id, m); }
+  return m;
+}
+
+Object.assign(PLAY, PLAY_VOLLEY, PLAY_MISC, PLAY_SEA, PLAY_LEGENDS, PLAY_SEAMAP, PLAY_STAND);
 SCENES.push(VOLLEY_SCENE, CARD_SCENE);
 
 interface Item extends QueueItem {
@@ -263,6 +277,8 @@ export function useFxQueue({
       layer,
       // read at the first animation of the clip, then kept for it
       get narrow() { return (narrow ??= board.ownerDocument.defaultView?.matchMedia('(max-width: 700px)').matches); },
+      // wave 2: the sea map of the real game (the map does not change in a game; the wreckage left — from the view)
+      get seaMap() { const v = live.current.view; return onSeaMap(v) ? { map: seaMapCached(v), loot: v.seaCells?.loot ?? [] } : null; },
       display: display ?? D.current ?? base.current!,
       // game: behind the game (more actions queued than the one on screen) the show catches up — twice as fast — instead
       // of dropping the clips (see skipAhead).
