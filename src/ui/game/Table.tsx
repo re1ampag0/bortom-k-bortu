@@ -409,6 +409,9 @@ export function statuses(s: GameState, data: GameData, ship: ShipState): Status[
         : { label: 'Утонул', hint: 'Корабль потоплен', icon: 'sunk' },
     ];
   }
+  // «Последний бой» (the window «Живучесть», bot games only): Hull 0, the ship burns until the end of its team's next turn
+  // and then sinks — a lasting mark, or it looks like an ordinary ship that somehow did not sink (Анимации, 15.12)
+  if (ship.burning) out.push({ label: 'Горит', hint: 'Корпус 0: до конца следующего хода своей команды действует, урона не получает, целью не выбирается; потом тонет', icon: 'fire' });
   if (ship.submerged) out.push({ label: 'Под водой', hint: 'До своего хода: нельзя выбрать целью, не играет Реакции', icon: 'under' });
   if (ship.surfaced) out.push({ label: 'Всплыл', hint: 'Первый Залп в этот ход: +1 и без Реакций', flag: 'surfaced', icon: 'surfaced' });
   if (ship.blockaded) out.push({ label: 'Блокада', hint: 'До конца своего следующего хода: без Ремонта и смены мест', flag: 'blockade', icon: 'blockade' });
@@ -594,7 +597,7 @@ function PlankView({
       {captainOnBoard&&<span title={`Капитан «${captainName}» на борту`} className="polish-captain-tab" data-testid={`captain-${ship.code}`} data-art-overlap-ok={lookV3Now() ? '' : undefined}>Капитан «{captainName}» на борту</span>}
         <span className="ship-art">
           <span className="ship-pic" dangerouslySetInnerHTML={svg(shipSvg(ship.code, 58, 28, `plank-${ship.code}`))} />
-          {phone && ship.fires > 0 && <HeadFire n={ship.fires} />}
+          {phone && (ship.fires > 0 || ship.burning) && <HeadFire n={ship.burning ? 3 : ship.fires} />}
           {marked && (phone ? <MarkStamp cls="blot" hidden={markHidden} art={MARK_BLOT_SVG} /> : <MarkStamp cls="wide" hidden={markHidden} />)}
         </span>
         <b className="plank-name">
@@ -721,7 +724,7 @@ function PlankView({
           renders and ride with the ship when it changes places (the planks are keyed by the ship). */}
       <div className="plank-scars" aria-hidden />
       {/* «Вид: стол» (?look=v3): the ship on the water by its plank — renders nothing in the current look */}
-      <Boat code={ship.code} near={own} sunk={ship.sunk} submerged={!!ship.submerged} fires={ship.fires} />
+      <Boat code={ship.code} near={own} sunk={ship.sunk} submerged={!!ship.submerged} fires={ship.burning ? 3 : ship.fires} />
     </section>
   );
 
