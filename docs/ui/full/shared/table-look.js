@@ -38,7 +38,8 @@
     };
     window.cardHTML = (id, cls) => {
       const c = CARDS[id];
-      return o.cardHTML(id, cls).replace('<div class="card ', `<div data-type="${c.type}" class="card `).replace('<span class="ty">', `<span class="cart" style="--img:url(${artURL(id)})"></span><span class="ty">`);
+      const lng = c.name.split(' ').some(w => w.length > 9) ? 'long ' : '';
+      return o.cardHTML(id, cls).replace('<div class="card ', `<div data-type="${c.type}" class="card ${lng}`).replace('<span class="ty">', `<span class="cart" style="--img:url(${artURL(id)})"></span><span class="ty">`);
     };
     // sounds by the table's own events (shared/sound.js); the picture never waits for them
     const ev0 = window.ev; window.ev = (type, detail = '') => { ev0(type, detail); if (!window.SND) return;
@@ -75,6 +76,12 @@
     // the card sheet: long press on a card opens it and it stays; elsewhere ux-2's peek
     window.showPeek = node => { if (node.dataset.card && !PC) openCardSheet(node.dataset.card); else o.showPeek(node); };
     const hp = window.hidePeek; window.hidePeek = () => { if (!SHEET) hp(); };
+    // novice round 2: a tapped card did not show its text; offer it right in the coach line
+    const ss = window.setSel; window.setSel = sel => {
+      ss(sel);
+      if (sel && sel.kind === 'card' && !PC) el('coach').insertAdjacentHTML('beforeend', ` <button type="button" class="cread" data-read="${sel.id}">Текст карты</button>`);
+    };
+    el('coach').addEventListener('click', e => { const b = e.target.closest('.cread'); if (b) { e.stopPropagation(); openCardSheet(b.dataset.read); } });
   };
 
   // ——— card sheet ———

@@ -53,7 +53,7 @@
 
   // ——— small builders ———
   const hd = (title, sub = '', back = '#menu', right = '') => `<div class="hd"><a class="ib" href="${back}" aria-label="Назад">${pic('back')}</a><h2>${title}${sub ? `<span class="sub">${sub}</span>` : ''}</h2>${right}</div>`;
-  const sw = (key, label, expl, extra = '') => `<div class="row"><div class="lbl"><b>${label}${extra}</b>${expl ? `<span>${expl}</span>` : ''}</div><button class="sw" role="switch" data-k="${key}" aria-checked="${!!S[key]}" aria-label="${label}"></button></div>`;
+  const sw = (key, label, expl, extra = '') => `<div class="row"><div class="lbl"><b>${label}${extra}</b>${expl ? `<span>${expl}</span>` : ''}</div><button class="sw" role="switch" data-k="${key}" aria-checked="${!!S[key]}" aria-label="${label}"><span class="swt"></span></button></div>`;
   const seg = (key, opts, wide = false) => `<div class="seg${wide ? ' seg--wide' : ''}" data-k="${key}">${opts.map(([v, l]) => `<button aria-pressed="${S[key] === v}" data-v="${v}">${l}</button>`).join('')}</div>`;
   const shipOf = code => (window.GD ? window.GD.ships.find(s => s.code === code) : null);
   const SHIPS = { Ж: { nick: 'Жемчужина', k: 'pir', side: 'pir' }, М: { nick: 'Месть', k: 'pir', side: 'pir' }, И: { nick: 'Индевор', k: 'com', side: 'com' }, Г: { nick: 'Голландец', k: 'ghost', side: 'com' } };
@@ -66,7 +66,7 @@
 
   SCR.menu = () => `<div class="logo"><small>Пираты против Ост-Индской компании</small><b>Бортом<br>к борту</b><i>2 на 2 · Карибы, 1720-е</i></div>
     <div class="menu-btns">
-      <a class="btn btn--ghost cont" href="${tableURL()}"><span class="col"><span>Продолжить партию</span><small>Раунд II · ваш ход · Пираты</small></span>${pic('play')}</a>
+      <a class="btn btn--ghost cont" href="${tableURL('&at=actions')}"><span class="col"><span>Продолжить партию</span><small>Раунд II · ваш ход · Пираты</small></span>${pic('play')}</a>
       <a class="btn btn--main" href="#modes">${pic('swords')}Играть</a>
       <a class="btn btn--ghost" href="#tutorial">${pic('cap')}Обучение</a>
       <a class="btn btn--ghost" href="#rules">${pic('book')}Правила</a>
@@ -193,7 +193,7 @@
   };
 
   SCR.pause = () => `<div class="wash"></div><div class="dlg panel" style="padding:var(--sp-4)"><h2>Пауза</h2>
-    <a class="btn btn--main" href="${tableURL()}">Продолжить</a>
+    <a class="btn btn--main" href="${tableURL('&at=actions')}">Продолжить</a>
     <a class="btn btn--ghost" href="#rules">${pic('book')}Правила</a>
     <a class="btn btn--ghost" href="#settings">${pic('spark')}Настройки</a>
     <a class="btn btn--ghost" href="#confirm">${pic('flag')}Сдаться</a>
@@ -276,8 +276,10 @@
     });
     const f = $('#found');
     if (q.length < 3) { f.hidden = true; return; }
-    const hits = [...document.querySelectorAll('#rdoc section')].filter(x => x.style.display !== 'none').map(x => [x.id.slice(6), x.querySelector('h3').textContent, x.querySelectorAll('mark').length]);
-    f.hidden = false; f.innerHTML = hits.length ? `<span class="caps">Найдено в ${hits.length} разд.:</span>` + hits.map(([n, t, k]) => `<a href="#rules-${n}" data-sec="${n}" class="fd">${t} <b>${k}</b></a>`).join('') : '<span>Ничего не нашлось. Попробуйте другое слово: «Порох», «Залп», «Пожар».</span>';
+    // novice round 2: show the matching sentence itself, so the answer is visible without opening the section
+    const snip = sec => { const m = sec.querySelector('p mark'); if (!m) return ''; const tx = m.closest('p').textContent, i = tx.toLowerCase().indexOf(q); let a = 0, z = tx.length; if (z > 120) { a = Math.max(0, tx.lastIndexOf(' ', Math.max(0, i - 45)) + 1); if (a < 8) a = 0; z = tx.indexOf(' ', Math.min(tx.length, a + 115)); if (z < 0) z = tx.length; } const w = (a ? '…' : '') + tx.slice(a, z).trim() + (z < tx.length ? '…' : ''); return w.replace(/</g, '&lt;').replace(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'), '<mark>$1</mark>'); };
+    const hits = [...document.querySelectorAll('#rdoc section')].filter(x => x.style.display !== 'none').map(x => [x.id.slice(6), x.querySelector('h3').textContent, x.querySelectorAll('mark').length, snip(x)]);
+    f.hidden = false; f.innerHTML = hits.length ? `<span class="caps">Найдено в ${hits.length} разд.:</span>` + hits.map(([n, t, k, w]) => `<a href="#rules-${n}" data-sec="${n}" class="fd"><span>${t} <b>${k}</b></span>${w ? `<small>${w}</small>` : ''}</a>`).join('') : '<span>Ничего не нашлось. Попробуйте другое слово: «Порох», «Залп», «Пожар».</span>';
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && location.hash !== '#menu') { const b = document.querySelector('.hd .ib'); if (b) location.hash = b.getAttribute('href'); else location.hash = '#menu'; } });
   addEventListener('hashchange', show);

@@ -262,3 +262,11 @@ svg.ic.gi{width:16px;height:16px}
 .pc #calc,.pc #cardInfo{color:var(--text)}
 [data-look="chart"] .pc #side{background:linear-gradient(90deg,#0e2629,#123033);color:var(--text);--ink:var(--text);--ink2:var(--text-dim);--ink3:var(--text-dim);box-shadow:inset -1.5px 0 0 #c9a24a}
 [data-look="dusk"] .pc #side{background:linear-gradient(90deg,#0b141b,#101c24);color:var(--text);--ink:var(--text);--ink2:var(--text-dim);--ink3:var(--text-dim);box-shadow:inset -1px 0 0 #f2b86a66}
+
+/* novice round 2: "Текст карты" right in the coach line */
+.cread{display:inline-flex;align-items:center;min-height:30px;margin-left:6px;padding:0 10px;border:0;border-radius:var(--r-pill);background:var(--mat-accent);color:var(--accent-ink);font:inherit;font-weight:700;position:relative;vertical-align:middle}
+.cread::before{content:"";position:absolute;inset:-7px -2px}
+.card.long .nm{font-size:11px;letter-spacing:-.02em}
+.card .nm{flex:none}
+.card .bg{min-height:0;overflow:hidden}
+.card.long .bg{font-size:11px}
