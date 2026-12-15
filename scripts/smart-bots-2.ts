@@ -72,7 +72,8 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
   const horizon = Number(arg('horizon', String(AHEAD_DEFAULT.horizon)));
   const answers = arg('answers', '1') === '1';
   if (spec === 'base') return baseAgent(off[side], seed);
-  if (spec === 'mc') return chooserAgent('mc', monteCarloChooser({ guesses: 4, limit: 24, off }), seed);
+  // «Ложный флаг» 3 (window «Механики»): «Перебор» decides the flag by rollouts; without a flag nothing changes.
+  if (spec === 'mc') return chooserAgent('mc', monteCarloChooser({ guesses: 4, limit: 24, off }), seed, { guesses: 4, off });
   if (spec === 'w' || spec.startsWith('w:')) {
     const weights = spec === 'w' ? BASE_WEIGHTS : weightsFile(spec.slice(2)).weights;
     return chooserAgent(spec, weightedChooser({ weights, guesses: 2, limit: 24, off }), seed);
