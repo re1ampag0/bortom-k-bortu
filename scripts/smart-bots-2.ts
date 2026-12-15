@@ -5,7 +5,8 @@
 //             of a file, e.g. data/bots/best.json#set)
 //     --jobs N — N processes in parallel (each plays every N-th game); the results are merged.
 //   --config: main | set | l4 (set + «На абордаж всей командой» + «Удар из глубины») | l4f (set + «Ложный флаг» +
-//             «Удар из глубины») | Pboarding+Cdepth (any pair by name; --l3 "k=v,…" numbers) ; «+lb» — «Последний бой».
+//             «Удар из глубины») | Pboarding+Cdepth (any pair by name; --l3 "k=v,…" numbers) ; «+lb» — «Последний бой» ;
+//             bf:<name> — a config of scripts/battlefield-configs.ts (bf:full = FULL, bf:gridB = field D, bf:hookE = E2).
 // Writes JSON into report/umnye-boty/ (not in git).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -18,6 +19,7 @@ import { createGame } from '../src/engine/engine';
 import { createRng } from '../src/engine/rng';
 import { SET_0912, charges } from '../src/engine/rules2';
 import { labSeeds } from '../src/engine/sim/lab';
+import { BF_CONFIGS } from './battlefield-configs';
 import { aliveShips, type L3Company, type L3Pirates, type Redesign } from '../src/engine/state';
 import type { Side } from '../src/engine/types';
 
@@ -42,6 +44,12 @@ export function config(name: string, l3spec = ''): { redesign?: Redesign; off: B
     return { ...(r ?? {}), survival: { lastStand: { volley: 1, gunsOnly: true } } };
   };
   if (base === 'main') return { redesign: withLb(undefined), off: new Set() };
+  // Window «Поле боя»: «bf:<name>» of scripts/battlefield-configs.ts (full = FULL: set + Legend 4 + «Последний бой»).
+  if (base.startsWith('bf:')) {
+    const c = BF_CONFIGS[base.slice(3)];
+    if (!c) throw new Error(`Нет конфигурации ${name}`);
+    return { redesign: withLb(c.redesign), off: new Set(c.off ?? []) };
+  }
   const off = new Set(['trick:regroup']);
   if (base === 'set') return { redesign: withLb(SET_0912), off };
   const pair: Record<string, [L3Pirates, L3Company]> = { l4: ['boarding', 'depth'], l4f: ['ambush', 'depth'] };

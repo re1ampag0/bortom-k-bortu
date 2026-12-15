@@ -110,6 +110,29 @@ describe('smart bots 2: «Наперёд»', () => {
     }
   });
 
+  it('field (window «Боты и баланс»): the Manoeuvres of Д, the hook of Е2; at least one is allowed; none without a field', () => {
+    const labelsOf = (redesign: GameState['redesign']) => {
+      const s = createGame(data, { seed: 3, redesign }).state;
+      const cs = turnCandidates(s, data, off.ПИРАТЫ);
+      const ok = cs.filter((c) => {
+        try {
+          applyAction(structuredClone(s), c.action, data);
+          return true;
+        } catch (e) {
+          expect((e as Error).name).toBe('RuleError');
+          return false;
+        }
+      });
+      return { all: cs.map((c) => c.label), ok: ok.map((c) => c.label) };
+    };
+    const grid = labelsOf({ ...SET_0912, field: { kind: 'grid3', pearl: 'long', oars: 1, beforeVolley: true } });
+    expect(grid.ok.some((l) => l.startsWith('манёвр'))).toBe(true);
+    const hook = labelsOf({ ...SET_0912, field: { kind: 'hook', cut: 'volley' } });
+    expect(hook.ok.some((l) => l.startsWith('крюк'))).toBe(true);
+    const none = labelsOf(SET_0912);
+    expect(none.all.some((l) => /^(манёвр|крюк|рубить|дистанция)/.test(l))).toBe(false);
+  });
+
   it('answer candidates: «без Реакции» is always among them in a Reaction window', () => {
     // Play until a Reaction window opens for the Company.
     let s = start(6);
