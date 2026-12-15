@@ -54,6 +54,7 @@ export function LiveSea({ ship = 'pearl', className = '' }: { ship?: LiveSeaShip
     <div ref={ref} className={'lsea ' + className} aria-hidden="true" style={{ ['--lsea-horizon' as string]: `${HORIZON * 100}%` }}>
       <img className="lsea-sky" src={a.sky} alt="" draggable={false} />
       <img className="lsea-moon" src={a.moon} alt="" draggable={false} />
+      <img className="lsea-drift-hi" src={a.clouds[1]} alt="" draggable={false} />
       {a.clouds.map((src, k) => (
         <div key={k} className={`lsea-drift c${k}`}><img src={src} alt="" draggable={false} /></div>
       ))}
@@ -68,7 +69,7 @@ export function LiveSea({ ship = 'pearl', className = '' }: { ship?: LiveSeaShip
       </div>
       <div className="lsea-band b1" style={{ ['--ripple' as string]: `url("${a.ripples[1]}")` }}><img src={a.waves[1]} alt="" draggable={false} /></div>
       <img className="lsea-path near" src={a.path} alt="" draggable={false} />
-      <div className="lsea-ship"><img src={shipUrl(ship)} alt="" draggable={false} /><img className="lsea-foam" src={a.foam} alt="" draggable={false} /></div>
+      <div className="lsea-ship" style={{ ['--ship-url' as string]: `url("${shipUrl(ship)}")` }}><img src={shipUrl(ship)} alt="" draggable={false} /><i className="lsea-lit" /><img className="lsea-foam" src={a.foam} alt="" draggable={false} /><img className="lsea-bow" src={a.foam} alt="" draggable={false} /></div>
       <div className="lsea-band b2" style={{ ['--ripple' as string]: `url("${a.ripples[2]}")` }}><img src={a.waves[2]} alt="" draggable={false} /></div>
       <img className="lsea-path front" src={a.path} alt="" draggable={false} />
       <div className="lsea-reflect"><img src={shipUrl(ship)} alt="" draggable={false} /></div>
