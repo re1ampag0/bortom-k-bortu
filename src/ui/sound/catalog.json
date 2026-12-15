@@ -1,0 +1,42 @@
+{
+  "about": "The sounds of the site: one entry per cue. Files: public/sfx/<id>-<n>.mp3, n = 1..variants. Made by scripts/sound-build.mjs from the recipes in scripts/sound-synth/recipes.js. group: ui | battle | legend | sea | amb | music; channel: fx | amb | music. shortMs: how long the cue plays when its animation is skipped (then a quick fade, no tail). load: menu (at once) or game (after the menu, lazily).",
+  "cues": [
+    { "id": "ui-tap", "group": "ui", "channel": "fx", "variants": 3, "dur": 0.12, "load": "menu", "where": "Нажатие кнопки: щелчок латуни" },
+    { "id": "ui-open", "group": "ui", "channel": "fx", "variants": 1, "dur": 0.32, "load": "menu", "where": "Открыть лист (карта, корабль, журнал, настройки)" },
+    { "id": "ui-close", "group": "ui", "channel": "fx", "variants": 1, "dur": 0.28, "load": "menu", "where": "Закрыть лист" },
+    { "id": "card-draw", "group": "ui", "channel": "fx", "variants": 3, "dur": 0.26, "load": "game", "where": "Взять карту из колоды" },
+    { "id": "card-play", "group": "ui", "channel": "fx", "variants": 2, "dur": 0.3, "load": "game", "where": "Сыграть карту: карта ложится на стол" },
+    { "id": "coins", "group": "ui", "channel": "fx", "variants": 2, "dur": 0.7, "load": "game", "where": "Продать карту: монеты" },
+    { "id": "powder-hold", "group": "ui", "channel": "fx", "variants": 2, "dur": 0.75, "load": "game", "where": "Порох в трюм: бочонок и сыплющийся порох" },
+    { "id": "turn-end", "group": "ui", "channel": "fx", "variants": 1, "dur": 0.6, "load": "game", "where": "«Ход окончен»: два стука по дереву" },
+    { "id": "turn-yours", "group": "ui", "channel": "fx", "variants": 1, "dur": 1.9, "load": "menu", "where": "«Ваш ход»: судовой колокол, два удара" },
+
+    { "id": "volley-light", "group": "battle", "channel": "fx", "variants": 2, "dur": 2.2, "load": "game", "shortMs": 450, "where": "Залп в 1–2 Пушки: один выстрел" },
+    { "id": "volley", "group": "battle", "channel": "fx", "variants": 2, "dur": 2.6, "load": "game", "shortMs": 550, "where": "Залп в 3–4 Пушки: два выстрела подряд" },
+    { "id": "volley-heavy", "group": "battle", "channel": "fx", "variants": 2, "dur": 3.0, "load": "game", "shortMs": 650, "where": "Залп в 5 и больше Пушек: бортовой залп" },
+    { "id": "hit-hull", "group": "battle", "channel": "fx", "variants": 3, "dur": 0.9, "load": "game", "shortMs": 300, "where": "Попадание в Корпус: треск досок и щепки" },
+    { "id": "hit-sails", "group": "battle", "channel": "fx", "variants": 2, "dur": 0.75, "load": "game", "shortMs": 300, "where": "Попадание в Паруса: рвётся парусина" },
+    { "id": "miss-water", "group": "battle", "channel": "fx", "variants": 2, "dur": 1.0, "load": "game", "shortMs": 350, "where": "Промах: ядро в воду" },
+    { "id": "boarding", "group": "battle", "channel": "fx", "variants": 1, "dur": 2.4, "load": "game", "shortMs": 700, "where": "Абордаж и урон Команде: сабли и шум команды (без слов)" },
+    { "id": "fire", "group": "battle", "channel": "fx", "variants": 1, "dur": 1.8, "load": "game", "shortMs": 500, "where": "Пожар на корабле: вспышка и треск огня" },
+    { "id": "sink", "group": "battle", "channel": "fx", "variants": 1, "dur": 3.6, "load": "game", "shortMs": 900, "where": "Корабль идёт ко дну: стон дерева, вода, пузыри" },
+
+    { "id": "legend-jack", "group": "legend", "channel": "fx", "variants": 1, "dur": 2.0, "load": "game", "shortMs": 600, "where": "Легенда «Джек ускользает» (Чёрная жемчужина): лукавый пробег щипковых вверх" },
+    { "id": "legend-bottle", "group": "legend", "channel": "fx", "variants": 1, "dur": 2.2, "load": "game", "shortMs": 600, "where": "Легенда «Корабль в бутылке» (Месть королевы Анны): стеклянный перезвон" },
+    { "id": "legend-armada", "group": "legend", "channel": "fx", "variants": 1, "dur": 2.4, "load": "game", "shortMs": 700, "where": "Легенда «Армада Компании» (Индевор): медь и барабанная дробь" },
+    { "id": "legend-kraken", "group": "legend", "channel": "fx", "variants": 1, "dur": 2.8, "load": "game", "shortMs": 800, "where": "Легенда «Кракен» (Летучий голландец): гул из глубины" },
+
+    { "id": "sea-sail", "group": "sea", "channel": "fx", "variants": 2, "dur": 1.4, "load": "game", "shortMs": 400, "where": "Морская карта: ход под парусом" },
+    { "id": "sea-oars", "group": "sea", "channel": "fx", "variants": 1, "dur": 1.9, "load": "game", "shortMs": 500, "where": "Морская карта: ход на вёслах (корабль без Парусов)" },
+    { "id": "sea-reef", "group": "sea", "channel": "fx", "variants": 1, "dur": 1.3, "load": "game", "shortMs": 400, "where": "Морская карта: риф скребёт по днищу" },
+    { "id": "sea-current", "group": "sea", "channel": "fx", "variants": 1, "dur": 1.6, "load": "game", "shortMs": 400, "where": "Морская карта: течение несёт корабль" },
+    { "id": "sea-fog", "group": "sea", "channel": "fx", "variants": 1, "dur": 2.8, "load": "game", "shortMs": 700, "where": "Морская карта: туман, далёкий колокол" },
+    { "id": "sea-fort", "group": "sea", "channel": "fx", "variants": 1, "dur": 2.8, "load": "game", "shortMs": 600, "where": "Морская карта: выстрел форта издалека" },
+    { "id": "sea-loot", "group": "sea", "channel": "fx", "variants": 1, "dur": 1.1, "load": "game", "shortMs": 400, "where": "Морская карта: обломки, добыча Пороха" },
+
+    { "id": "amb-table", "group": "amb", "channel": "amb", "variants": 1, "dur": 30, "loop": true, "stereo": true, "load": "game", "where": "Фон под столом: море, ветер, скрип палубы, редкие чайки" },
+    { "id": "amb-menu", "group": "amb", "channel": "amb", "variants": 1, "dur": 24, "loop": true, "stereo": true, "load": "menu", "where": "Фон в меню: море" },
+
+    { "id": "music-menu", "group": "music", "channel": "music", "variants": 1, "dur": 32, "loop": true, "stereo": true, "load": "menu", "where": "Музыка меню (проба): своя петля, щипковые и тихий гул" }
+  ]
+}

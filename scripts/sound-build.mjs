@@ -1,0 +1,187 @@
+// Builds the sounds of the site (window «Звук»): renders every recipe of scripts/sound-synth/recipes.js in an
+// OfflineAudioContext of the preinstalled Chromium, finishes the samples here (start, tail, loop seam, level of the
+// group, a soft peak limiter) and encodes mp3 with the system ffmpeg (libmp3lame) into public/sfx/.
+// WAV copies go to report/zvuk/wav/ (not in git). Usage: node scripts/sound-build.mjs [id …]
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const SR = 44100;
+const catalog = JSON.parse(readFileSync(join(root, 'src/ui/sound/catalog.json'), 'utf8'));
+const only = process.argv.slice(2);
+const outDir = join(root, 'public/sfx');
+const wavDir = join(root, 'report/zvuk/wav');
+mkdirSync(outDir, { recursive: true });
+mkdirSync(wavDir, { recursive: true });
+
+/** Level of each group: one-shots by the loudest 300 ms (RMS, dBFS), loops by integrated loudness (LUFS). */
+const TARGET = { ui: { rms: -22 }, battle: { rms: -13 }, legend: { rms: -15 }, sea: { rms: -15 }, amb: { lufs: -28 }, music: { lufs: -22 } };
+const CEILING = -2.0; // dBFS before mp3: the encoder adds a few tenths; the decoded file must stay ≤ −1
+const XFADE = 3; // s, the crossfade that closes an ambience loop
+const db = (x) => 20 * Math.log10(Math.max(x, 1e-12));
+const undb = (d) => Math.pow(10, d / 20);
+
+function writeWav(path, chans) {
+  const n = chans[0].length, ch = chans.length;
+  const b = Buffer.alloc(44 + n * ch * 4);
+  b.write('RIFF', 0); b.writeUInt32LE(36 + n * ch * 4, 4); b.write('WAVE', 8);
+  b.write('fmt ', 12); b.writeUInt32LE(16, 16); b.writeUInt16LE(3, 20); b.writeUInt16LE(ch, 22);
+  b.writeUInt32LE(SR, 24); b.writeUInt32LE(SR * ch * 4, 28); b.writeUInt16LE(ch * 4, 32); b.writeUInt16LE(32, 34);
+  b.write('data', 36); b.writeUInt32LE(n * ch * 4, 40);
+  let o = 44;
+  for (let i = 0; i < n; i++) for (let c = 0; c < ch; c++) { b.writeFloatLE(chans[c][i], o); o += 4; }
+  writeFileSync(path, b);
+}
+
+function peakOf(chans) { let p = 0; for (const d of chans) for (let i = 0; i < d.length; i++) p = Math.max(p, Math.abs(d[i])); return p; }
+
+/** The loudest RMS over windows of `win` s (hop 10 ms), all channels together. */
+function loudRms(chans, win = 0.3) {
+  const n = chans[0].length, w = Math.min(n, Math.round(win * SR)), hop = Math.round(0.01 * SR);
+  let best = 0;
+  for (let s = 0; s + w <= n; s += hop) {
+    let e = 0;
+    for (const d of chans) for (let i = s; i < s + w; i++) e += d[i] * d[i];
+    best = Math.max(best, Math.sqrt(e / (w * chans.length)));
+  }
+  return best;
+}
+
+function scale(chans, g) { for (const d of chans) for (let i = 0; i < d.length; i++) d[i] *= g; }
+
+/** A soft limiter: gain from a 1.5 ms look-around minimum, released smoothly both ways (no steps, no clicks). */
+function limit(chans, ceilDb) {
+  const ceil = undb(ceilDb), n = chans[0].length;
+  const need = new Float32Array(n).fill(1);
+  for (const d of chans) for (let i = 0; i < n; i++) { const a = Math.abs(d[i]); if (a > ceil) need[i] = Math.min(need[i], ceil / a); }
+  const W = Math.round(0.0015 * SR);
+  const mn = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let m = 1; for (let j = Math.max(0, i - W); j <= Math.min(n - 1, i + W); j++) m = Math.min(m, need[j]); mn[i] = m; }
+  const rel = 1 - Math.exp(-1 / (0.06 * SR));
+  const fw = new Float32Array(n), bw = new Float32Array(n);
+  let g = 1;
+  for (let i = 0; i < n; i++) { g = Math.min(mn[i], g + (1 - g) * rel); fw[i] = g; }
+  g = 1;
+  for (let i = n - 1; i >= 0; i--) { g = Math.min(mn[i], g + (1 - g) * rel); bw[i] = g; }
+  for (const d of chans) for (let i = 0; i < n; i++) d[i] = Math.max(-ceil, Math.min(ceil, d[i] * Math.min(fw[i], bw[i])));
+}
+
+/** One-shot: start at the first sound (≤ 1 ms before it), 3 ms fade-in, tail cut at −60 dB of the peak and faded. */
+function finishShot(chans, dur) {
+  const n0 = chans[0].length, pk = peakOf(chans);
+  let first = 0;
+  while (first < n0 && chans.every((d) => Math.abs(d[first]) < pk * 1e-3)) first++;
+  first = Math.max(0, first - Math.round(0.001 * SR));
+  let last = n0 - 1;
+  while (last > first && chans.every((d) => Math.abs(d[last]) < pk * 1e-3)) last--;
+  const end = Math.min(n0, last + Math.round(0.03 * SR), first + Math.round((dur + 0.25) * SR));
+  const out = chans.map((d) => d.slice(first, end));
+  const n = out[0].length;
+  const fi = Math.round(0.003 * SR);
+  const fo = Math.max(Math.round(0.06 * SR), Math.round(n * 0.2));
+  for (const d of out) {
+    for (let i = 0; i < fi && i < n; i++) d[i] *= 0.5 - 0.5 * Math.cos((Math.PI * i) / fi);
+    for (let i = 0; i < fo && i < n; i++) d[n - 1 - i] *= 0.5 - 0.5 * Math.cos((Math.PI * i) / fo);
+  }
+  // 4 ms of silence ahead: the mp3 pre-echo of the attack lands there, not on the first sample
+  const pad = Math.round(0.004 * SR);
+  return out.map((d) => { const o = new Float32Array(d.length + pad); o.set(d, pad); return o; });
+}
+
+/** Ambience: L + XFADE rendered; the first XFADE seconds become an equal-power mix with the overhang → a seamless loop. */
+function closeLoop(chans, len) {
+  const L = Math.round(len * SR), F = Math.round(XFADE * SR);
+  return chans.map((d) => {
+    const o = d.slice(0, L);
+    for (let i = 0; i < F; i++) {
+      const a = Math.sin((Math.PI / 2) * (i / F)), b = Math.cos((Math.PI / 2) * (i / F));
+      o[i] = d[i] * a + d[L + i] * b;
+    }
+    return o;
+  });
+}
+
+function lufsOf(path) {
+  // ebur128 prints its summary to stderr
+  return spawnSync('ffmpeg', ['-hide_banner', '-nostats', '-i', path, '-af', 'ebur128=peak=true', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
+}
+function parseLufs(text) {
+  const sum = text.slice(text.lastIndexOf('Summary:'));
+  const I = Number(/I:\s+(-?[\d.]+) LUFS/.exec(sum)?.[1]);
+  const tp = Number(/Peak:\s+(-?[\d.inf]+) dBFS/.exec(sum)?.[1]);
+  return { I, tp };
+}
+function measureLufs(chans, tmp) {
+  writeWav(tmp, chans);
+  const m = parseLufs(lufsOf(tmp));
+  if (!Number.isFinite(m.I)) throw new Error(`no loudness for ${tmp}`);
+  return m;
+}
+
+const browser = await chromium.launch({ executablePath: process.env.SOUND_CHROMIUM || '/opt/pw-browsers/chromium', args: ['--headless', '--no-sandbox'] });
+const page = await browser.newPage();
+await page.goto('about:blank');
+await page.addScriptTag({ path: join(root, 'scripts/sound-synth/recipes.js') });
+
+async function render(id, v, seconds, channels, len, pass) {
+  const b64 = await page.evaluate(async ({ id, v, seconds, channels, len, pass, SR }) => {
+    const { recipes, kit, hash } = globalThis.SOUND_SYNTH;
+    const ac = new OfflineAudioContext(channels, Math.ceil(seconds * SR), SR);
+    recipes[id](kit(ac, hash(`${id}#${v}`)), v, len, pass);
+    const buf = await ac.startRendering();
+    const out = [];
+    for (let c = 0; c < channels; c++) {
+      const bytes = new Uint8Array(buf.getChannelData(c).buffer);
+      let s = '';
+      for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+      out.push(btoa(s));
+    }
+    return out;
+  }, { id, v, seconds, channels, len, pass, SR });
+  return b64.map((s) => { const b = Buffer.from(s, 'base64'); return new Float32Array(b.buffer, b.byteOffset, b.length / 4).slice(); });
+}
+
+const report = [];
+for (const cue of catalog.cues) {
+  if (only.length && !only.includes(cue.id)) continue;
+  for (let v = 0; v < cue.variants; v++) {
+    const file = `${cue.id}-${v + 1}`;
+    const ch = cue.stereo ? 2 : 1;
+    let chans;
+    if (cue.group === 'music') {
+      const raw = await render(cue.id, v, cue.dur * 3, ch, cue.dur, 3);
+      const L = Math.round(cue.dur * SR);
+      chans = raw.map((d) => d.slice(L, 2 * L));
+    } else if (cue.loop) {
+      chans = closeLoop(await render(cue.id, v, cue.dur + XFADE + 0.1, ch, cue.dur + XFADE, 1), cue.dur);
+    } else {
+      chans = finishShot(await render(cue.id, v, cue.dur + 0.4, ch, cue.dur, 1), cue.dur);
+    }
+    const t = TARGET[cue.group];
+    const tmp = join(wavDir, `${file}.tmp.wav`);
+    if (t.rms !== undefined) {
+      scale(chans, undb(t.rms) / loudRms(chans));
+    } else {
+      const m = measureLufs(chans, tmp);
+      scale(chans, undb(t.lufs - m.I));
+    }
+    const before = db(peakOf(chans));
+    if (before > CEILING) limit(chans, CEILING);
+    const wav = join(wavDir, `${file}.wav`);
+    writeWav(wav, chans);
+    const mp3 = join(outDir, `${file}.mp3`);
+    const rate = cue.group === 'music' ? '128k' : '96k';
+    execFileSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-y', '-i', wav, '-ac', String(ch), '-codec:a', 'libmp3lame', '-b:a', rate, '-ar', String(SR), mp3]);
+    report.push({ file, group: cue.group, samples: chans[0].length, peakBeforeLimit: +before.toFixed(2), limited: before > CEILING });
+    console.log(`${file.padEnd(18)} ${(chans[0].length / SR).toFixed(2)} s  peak before limiter ${before.toFixed(1)} dBFS${before > CEILING ? ' → limited' : ''}`);
+  }
+}
+await browser.close();
+writeFileSync(join(root, 'report/zvuk/build.json'), JSON.stringify(report, null, 1));
+execFileSync('sh', ['-c', `rm -f ${JSON.stringify(wavDir)}/*.tmp.wav`]);
