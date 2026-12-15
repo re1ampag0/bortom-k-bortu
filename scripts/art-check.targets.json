@@ -1,0 +1,61 @@
+{
+  "base": "http://127.0.0.1:4173/bortom-k-bortu/",
+  "minPx": 1,
+  "scenes": {
+    "menu": {
+      "path": "?seed=1&speed=instant",
+      "steps": [],
+      "boxes": [
+        ".menu-start-hero",
+        ".menu-mode-card",
+        ".menu-start-links",
+        ".menu-plaque"
+      ]
+    },
+    "table": {
+      "path": "?seed=1&speed=instant",
+      "steps": [
+        {
+          "click": "quick-bots"
+        },
+        {
+          "click": "pick-pirates"
+        },
+        {
+          "click": "prep-start"
+        },
+        {
+          "click": "placement-done"
+        },
+        {
+          "wait": 1500
+        }
+      ],
+      "boxes": [
+        ".plank",
+        ".plank-head",
+        ".plank-buttons",
+        ".hand-head",
+        ".hand-cards",
+        ".hcard",
+        ".btn",
+        ".oak-btn",
+        ".status",
+        ".turn-plate",
+        ".team-row",
+        ".top-hold",
+        ".bottom-bar",
+        ".regroup"
+      ]
+    }
+  },
+  "pictures": [
+    ".menu-scene"
+  ],
+  "overlapOk": [
+    {
+      "selector": ".hand-cards .hcard",
+      "why": "рука веером на ПК: карты задуманно перекрывают друг друга (автор 15.12: «карты веером»); data-art-overlap-ok — у «Вида: стол»"
+    }
+  ]
+}
