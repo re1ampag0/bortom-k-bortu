@@ -8,7 +8,7 @@
 - **Лучшая версия** — где брать, если нужно доработать.
 - **Статус** — принято (автор сам слил PR в `main` — у всех слитых PR `merged_by` = владелец репозитория — или сказал словами; источник указан) /
   отвергнуто (только словами автора, с источником) / остановлено агентом (решения автора нет) / в работе / решения не было.
-- **Ветка / PR** — тот PR, который добавил файлы (сверено по `gh api repos/…/pulls/<N>/files`, 15.12); правки позже — «доработка #N».
+- **Ветка / PR** — тот PR, который добавил файлы (сверено по `gh api repos/…/pulls/<N>/files` для каждого файла строки, 15.12; если файлы строки добавили разные PR — названо, какой что); правки позже — «доработка #N». У цепочки #96 → #99 → #100 список файлов PR показывает только разницу с базой: «есть и в #99, #100» проверено по веткам.
 - Ветки, которых больше нет в `git branch -r`, читаются через PR: `git fetch origin pull/<N>/head:refs/remotes/pr/<N>`.
 
 ## 1. Корабли
@@ -21,9 +21,9 @@
 
 | Что | Путь | Ветка | main / int | Лучшая версия | Статус |
 |---|---|---|---|---|---|
-| Корабли сцен меню, вид сбоку | `src/ui/menus/art/Boat_{pearl,revenge,endeavour,dutch}-asset-ship_*.svg` | main (#78 menus-all, 25.10) | да / да | эта | принято: макеты меню 24–25.10 утверждены автором (`docs/mockups/menus/NOTES.md`) |
-| Корабли у причала (сцена подготовки) | `src/ui/menus/art/Dock_*-asset-ship_*.svg` | main (#78) | да / да | эта | принято (там же) |
-| Гравированный корабль чернилами | `src/ui/menus/art/Boat_engraved_ink-asset-ship_engraved_ink.svg` | main (#78) | да / да | эта | принято (там же) |
+| Корабли сцен меню, вид сбоку | `src/ui/menus/art/Boat_{pearl,revenge,endeavour,dutch}-asset-ship_*.svg` | main (#78 menus-all, 25.10) | да / да | эта | принято: PR слит автором; макеты меню — «Макеты, утверждённые пользователем 24.10» (описание PR #77) |
+| Корабли у причала (сцена подготовки) | `src/ui/menus/art/Dock_*-asset-ship_*.svg` | main (#78) | да / да | эта | принято: PR слит автором; макеты меню — «Макеты, утверждённые пользователем 24.10» (описание PR #77) |
+| Гравированный корабль чернилами | `src/ui/menus/art/Boat_engraved_ink-asset-ship_engraved_ink.svg` | main (#78) | да / да | эта | принято: PR слит автором; макеты меню — «Макеты, утверждённые пользователем 24.10» (описание PR #77) |
 | Растровые копии кораблей меню | `src/ui/menus/posters/Boat_*.webp`, `Dock_*.webp` | main (#81 menus-speed) | да / да | SVG выше — исходник | принято (скорость, 26.10) |
 | Исходники кораблей макета меню | `docs/mockups/menus/assets/ships/*` (8) | main (#78 menus-all) | да / да | `src/ui/menus/art` | макет, решения не было |
 | «Корабли по-настоящему» (пропорции, свет справа, корпуса по типу) | задание `docs/tasks/ships-real.md` | `task/menus-ships` (только задание) | нет / нет | — | в работе: задание с решениями автора 31.10, рисунок не делался |
@@ -33,9 +33,9 @@
 | Что | Путь | Ветка | main / int | Лучшая версия | Статус |
 |---|---|---|---|---|---|
 | Большие корабли на воде стола, v3 (+ панорама Победы) | `src/ui/game/art/bigShips.ts`, `bigships.json` | main (#42, 19.10; v3 — доработка #46 a5-art3) | да / да | эта | принято (план a5-art3 «утверждён 19.10.2026» — `docs/progress/a5-art3.md:4`) |
-| Значки кораблей у планшетов | `src/ui/game/art/ships.ts` (ships3) | main (#40; v3 — доработка #46) | да / да | эта | принято (там же) |
-| Корабли для иконок погоды | `src/ui/game/art/ship3wx.json` | main (#46) | да / да | эта | принято (там же) |
-| Корабли стилей-проб | `docs/ui/look/assets/ships/*` (40 webp), `docs/ui/look2/assets/ships/*` (40) | `proto/look` (#111), `proto/look-2` | нет / да | не брать | решения автора о них нет; автор снял прототип `proto/ui-full` 15.12 (`coord/board: docs/coord/BOARD.md:22`) с правилом «рисовка иконок, кораблей… должна совпадать или превосходить детализацию имеющихся» (`docs/coord/shturman-wave2.md:9`); по заданию свода из прототипов вид не брать (`docs/progress/svod-task.md:153`). Сами рендеры — того же корабля, что SVG в библиотеке (раздел 8) |
+| Значки кораблей у планшетов | `src/ui/game/art/ships.ts` (ships3) | main (#40; v3 — доработка #46) | да / да | эта | принято: PR слиты автором; v3 — план a5-art3 «утверждён 19.10.2026» (`docs/progress/a5-art3.md:4`) |
+| Корабли для иконок погоды | `src/ui/game/art/ship3wx.json` | main (#46) | да / да | эта | принято: PR слиты автором; v3 — план a5-art3 «утверждён 19.10.2026» (`docs/progress/a5-art3.md:4`) |
+| Корабли стилей-проб | `docs/ui/look/assets/ships/*` (40 webp), `docs/ui/look2/assets/ships/*` (40) | `proto/look` (#111), `proto/look-2` (своего PR нет; `look2/` пришёл в integration через #118 → #120) | нет / да | не брать | решения автора о них нет; автор снял прототип `proto/ui-full` 15.12 (`coord/board: docs/coord/BOARD.md:22`) с правилом «рисовка иконок, кораблей, дизайн должен быть на высшем уровне и совпадать или превосходить детализацию имеющихся» (`coord/board: docs/coord/BOARD.md:37–38`); по заданию свода из прототипов вид не брать (`docs/progress/svod-task.md:153`). Сами рендеры — того же корабля, что SVG в библиотеке (раздел 8) |
 | Корабли прототипа ui-full | `docs/ui/full/shared/*` (рисуются кодом) | `proto/ui-full` (#118) | нет / да | не брать | отвергнуто 15.12: «довольно плачевный интерфейс… почему они настолько всё упростили» (`coord/board: docs/coord/BOARD.md:37–38`) |
 
 ### 1.3. Окно корабля
@@ -52,7 +52,7 @@
 | Что | Путь | Ветка | main / int | Лучшая версия | Статус |
 |---|---|---|---|---|---|
 | Планшеты кораблей v2/v3: борт, порты, ванты, эмблема, оборот «Затонул» | `tools/print/parts/boards/{pearl,revenge,endeavour,dutch,emblem,frame,paint,wreck*}.ts` | `claude/fervent-fermat-pzvh53` (#99 → #100; #99 добавил, #100 доработал) | нет / нет | #100 | в работе: печать не трогать (задание волны 15.12, `docs/progress/svod-task.md:93`), типография — «пока нет» (`coord/board: docs/coord/BOARD.md:90`) |
-| Кораблики «Схемы боя» | `tools/print/parts/scheme.ts` | #100 | нет / нет | #100 | в работе (там же) |
+| Кораблики «Схемы боя» | `tools/print/parts/scheme.ts` | #100 | нет / нет | #100 | в работе: печать не трогать (`docs/progress/svod-task.md:93`) |
 | Задники карт кораблей | `docs/mockups/print/art/back-{pearl,revenge,endeavour,dutch}.jpg` | #96 `claude/epic-keller-w73ykl` (открыт; есть и в #99, #100 — они от него) | нет / нет | #100 | в работе |
 | Справка по кораблям-образцам | `docs/mockups/print/ships-refs.md`, `docs/mockups/print/V2ship.{html,jpg}` | #96 (есть и в #99, #100) | нет / нет | #100 | справка, решения не было |
 
@@ -77,17 +77,17 @@
 
 | Что | Путь | Ветка | main / int | Лучшая версия | Статус |
 |---|---|---|---|---|---|
-| Гравюрный набор значков печати (Порох, Душа-фляга, Пушки, Паруса, Команда, Корпус, типы карт) | `tools/print/icons.ts`, `tools/print/parts/icons*.ts`, лист `docs/mockups/print/Icons2.html/.jpg` | #100 | нет / нет | #100 | в работе: печать не трогать |
+| Гравюрный набор значков печати (Порох, Душа-фляга, Пушки, Паруса, Команда, Корпус, типы карт) | `tools/print/icons.ts`, `tools/print/parts/icons*.ts`, лист `docs/mockups/print/Icons2.html/.jpg` | `tools/print/icons.ts` — #96; `parts/icons*.ts` и лист — #100 | нет / нет | #100 | в работе: печать не трогать |
 | Медали типов карт: Заряд, Приказ, Реакция, Ремонт | `docs/mockups/menus/assets/icons/{ic_t_charge,ic_t_order,ic_t_reaction,ic_t_repair}.svg` | main (#78 menus-all, 25.10); те же байты — `docs/mockups/print/icons/` в #100 и ещё 4 ветках | да / да | эта (в коде сайта не используется) | принято (макет меню) |
 | Фляга Душ печатных карт | `docs/mockups/print/icons/soul-flask.svg` | #96 (есть и в #99, #100; копии — в `art/smooth-figures`, `task/print-kit`, `claude/print-kit-boards-memo-wxfnxa`, `claude/bortom-card-art-d9h4y7`) | нет / нет | библиотека `src/ui/art/library/types/` | в работе |
 | Карта Карибов (пергамент) | `tools/print/map/{caribbean.json,chart.ts,build-map.ts}` | #100 | нет / нет | #100 | в работе |
-| Жетоны и монета Чёрной метки | `tools/print/parts/{tokens,tokens-art,mark-coin}.ts` | #100 | нет / нет | #100 | в работе |
+| Жетоны и монета Чёрной метки | `tools/print/parts/{tokens,tokens-art,mark-coin}.ts` | `tokens.ts` — #96 (доработан в #99, #100); `tokens-art.ts`, `mark-coin.ts` — #100 | нет / нет | #100 | в работе |
 
 ### 2.3. Карты (значки на картах)
 
 | Что | Путь | Ветка | main / int | Лучшая версия | Статус |
 |---|---|---|---|---|---|
-| Значки на карте сайта (тип, стоимость Пороха) | `src/ui/CardView.tsx`, `src/ui/card-art.css` | main (#83 card-art) | да / да | эта | принято |
+| Значки на карте сайта (тип, стоимость Пороха) | `src/ui/CardView.tsx`, `src/ui/card-art.css` | main (`CardView.tsx` — #2, значки на карте в нём и `card-art.css` — #83 card-art) | да / да | эта | принято |
 | «Простые» значки печати карт | — | `card-art-detail` (#92) | убраны | — | убраны агентом 30.10 (коммит c8cbcb0 «Drop the simple print icons: the game's own icons stay»; слов автора об этом не нашёл) |
 
 ## 3. Картинки карт
@@ -98,8 +98,8 @@
 | Исходники сцен карт (генератор) | `tools/card-art/scenes/*.cjs`, `export.mjs` | main (#86 card-art-sources) | да / да | эта | принято |
 | Макеты картинок «было / стало» | `docs/mockups/2026-10-26/card-art/*` (81) | main | да / да | `src/ui/art/cards` | принято: «Макеты 26.10.2026 (утверждены владельцем)» (`docs/mockups/2026-10-26/README.md:1`) |
 | Печатные сцены: больше света и деталей, камера на карту | `tools/card-art/scenes/portrait.cjs` | #92 card-art-detail (30.10; сам файл и остальные `scenes/*.cjs` добавил #86 card-art-sources, 29.10) | да / да | эта | принято |
-| Портретные печатные картинки, все 75 карт | `tools/card-art/scenes/portrait-*.cjs` | PR #94 (`claude/kind-ramanujan-jr1725`), #95 (`claude/zealous-hypatia-c4wmj5`) | нет / нет | #100 (взял лучшие сцены) | устарели по оценке Интеграции (рекомендует закрыть без слияния; решения автора нет — `coord/board: docs/coord/status/integraciya.md:33`); образцы уровня — 6 карт из `portrait.cjs` (STYLE.md) |
-| Печатные картинки, проход 3 и s5 (Сундук, Компас Джека, Чёрная метка) | `tools/card-art/scenes/print/*.cjs`, `portrait-*.cjs` | #98 (`claude/new-session-5168ks`), `claude/bortom-card-art-d9h4y7` | нет / нет | #100 | устарели / в работе в #100 |
+| Портретные печатные картинки, все 75 карт | `tools/card-art/scenes/portrait-*.cjs` | PR #94 (`claude/kind-ramanujan-jr1725`), #95 (`claude/zealous-hypatia-c4wmj5`); те же файлы добавлены и в #96 | нет / нет | #100 (взял лучшие сцены) | устарели по оценке Интеграции (рекомендует закрыть без слияния; решения автора нет — `coord/board: docs/coord/status/integraciya.md:33`); образцы уровня — 6 карт из `portrait.cjs` (STYLE.md) |
+| Печатные картинки, проход 3 и s5 (Сундук, Компас Джека, Чёрная метка) | `tools/card-art/scenes/print/*.cjs`, `portrait-*.cjs` | основу добавил #96 (15 файлов — через #97, влит в #96), #98 (`claude/new-session-5168ks`) — ещё 29 и правки 18; s5 — `claude/bortom-card-art-d9h4y7` | нет / нет | #100 | устарели / в работе в #100 |
 | Руки и лица «гладко» (3D-манекен, тон, гравюра) | `tools/card-art/experiments/3d/frag/podkup-*.svg` (4) | `art/smooth-figures` (#108) | нет / нет | не брать | остановлено агентом 09.12 (решения автора нет): коммит 5ca26df5 «blind review prefers the accepted hands» — остаются нарисованные кулаки Норрингтона; в заголовке PR «do not merge» |
 | Тонировка «пергамент» для печати | `ART_TONE=parchment` | `art/smooth-figures` (#108) | нет / нет | — | проба, выключена по умолчанию, решения не было |
 | Библия стиля печатных картинок | `docs/mockups/print/STYLE.md` (+ `style/da-*`, `net-*`) | #96 (дополнена в #99, #100) | нет / нет | #100 | принято как правило (решения автора 12.11 о тёмном тоне и печатном профиле записаны в ней) |
@@ -110,9 +110,9 @@
 |---|---|---|---|---|---|
 | Сцены меню (ночная гавань, крепость, корабли), фон-карта | `src/ui/menus/posters/{Main,Phone,Pirates,Company,Deep,Blood,Panel,…}.webp` (25) | main (#81 menus-speed, 26.10: растр сцен меню из SVG #78) | да / да | эта | принято |
 | Карта-фон меню («Карибское море», роза ветров) | `src/ui/menus/art/chart-{main,net,prep,phone,phone-main}.webp`, `Chart_*.webp` | main (#78, #81) | да / да | эта | принято |
-| Украшения меню | `src/ui/menus/art/{flourish,bunting,swap-anchor,swap-arrows}.svg` | main (#78) | да / да | эта | принято |
+| Украшения меню | `src/ui/menus/art/{flourish,bunting,swap-anchor,swap-arrows}.svg` | main (`flourish`, `bunting` — #78 menus-all; `swap-anchor`, `swap-arrows` — #82 ui-polish) | да / да | эта | принято |
 | Стартовая карта | `public/art/start-map.svg` | main | да / да | эта | принято |
-| Макеты экранов меню | `docs/mockups/menus/{artboards,assets/bg,previews}` | main (#77) | да / да | `src/ui/menus` | принято (макеты) |
+| Макеты экранов меню | `docs/mockups/menus/{artboards,assets/bg,previews}` | main (#77 menus-mockup; светлые доски, `chart-*-light` и часть превью — #78 menus-all) | да / да | `src/ui/menus` | принято: «Макеты, утверждённые пользователем 24.10» — описание PR #77; оба PR слиты автором |
 | Светлая тема меню («день») | задание `docs/tasks/menus-light.md` | `task/menus-ships` (только задание, 31.10) | нет / нет | — | в работе: задание есть, рисунок не делался |
 
 ## 5. Эталон анимаций
@@ -121,7 +121,7 @@
 |---|---|---|---|---|---|
 | Эталон уровня 1: сцены, модули, тайминги | `docs/mockups/anim/level1/` (`anim-demo.html`, `*.js`, `PORTING.md`) | main (#12 p0-setup, 14.10; правки — #22 `re1ampag0-patch-1`, загружено автором через сайт GitHub) | да / да | эта | принято: эталон анимаций (CLAUDE.md) |
 | Правила рисования анимаций | `docs/mockups/anim/RULES.md` | main | да / да | эта | принято |
-| Перенос в игру | `src/ui/game/fx/**` | main (#23–#71) | да / да | эта | принято |
+| Перенос в игру | `src/ui/game/fx/**` | main (#14 a1-fx-data, #23–#71: по файлу на этап анимаций) | да / да | эта | принято |
 | Кожи анимаций стилей-проб | `docs/ui/look2/ANIM.md` и сцены в `docs/ui/look2/` | `proto/look-2` | нет / да | не брать | решения автора нет; вид прототипов не брать (`docs/progress/svod-task.md:153`) |
 
 ## 6. Маркеры и трекеры (3D-печать)
