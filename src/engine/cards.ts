@@ -5,6 +5,7 @@
 // A part of a card that cannot be done is skipped; a card none of whose parts can be done cannot be played (9.9).
 import { addFire, addPowder, losePowder, restore } from './damage';
 import { swapPlaces } from './sea';
+import { boardable, inReach, isHook, isRange, partner, rangeOf } from './field';
 import {
   ABILITY,
   RuleError,
@@ -149,6 +150,17 @@ function chooseTarget(ctx: Ctx, ops: Op[], ship: ShipState, target: string | und
   const kind = targetKind(ops);
   const volleyOp = ops.some((op) => op[0] === 'extra_volley_free');
   if (kind === 'opposite') {
+    // «Сцепка»: boarding only the grappled enemy.
+    if (isHook(s)) {
+      const p = partner(s, ship);
+      return p && boardable(s, ship, p) ? p.code : null;
+    }
+    // «Дистанция»: boarding only «Борт к борту», at any enemy ship.
+    if (isRange(s)) {
+      if (rangeOf(s) !== 2) return null;
+      const es = enemyTargets(s, ship);
+      return (es.find((x) => x.code === target) ?? es[0])?.code ?? null;
+    }
     return enemyTargets(s, ship).find((x) => x.pos === ship.pos)?.code ?? null;
   }
   if (kind === 'seat') {
@@ -167,6 +179,8 @@ function chooseTarget(ctx: Ctx, ops: Op[], ship: ShipState, target: string | und
     if (t.side === ship.side || t.sunk) throw new RuleError('Целью может быть только вражеский корабль на плаву');
     if (t.submerged) throw new RuleError('Корабль под водой нельзя выбрать целью');
     if (t.burning) throw new RuleError('Этот корабль уже горит и тонет: его не выбирают целью');
+    // Window «Поле боя» (bot games only): a ship two columns away is out of reach of a card too.
+    if (!inReach(s, ship, t)) throw new RuleError('Корабль вне досягаемости');
     return target;
   }
   return null;
