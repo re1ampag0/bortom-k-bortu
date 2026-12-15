@@ -11,6 +11,8 @@ export interface Comfort {
   reactionFate: boolean;
   /** № 34 «Запомнить расстановку»: the secret placement offers the team's last one first. */
   rememberPlacement: boolean;
+  /** ЗАПАС «Только главное» for a newbie: the table hides what a turn does not need (src/ui/helper/onlyMain.ts). Off. */
+  onlyMain: boolean;
 }
 
 export const COMFORT_DEFAULTS: Comfort = {
@@ -18,6 +20,7 @@ export const COMFORT_DEFAULTS: Comfort = {
   lastPowder: true,
   reactionFate: true,
   rememberPlacement: true,
+  onlyMain: false,
 };
 
 /** The fields of the settings screen, in its order: the name of the switch and one line of what it does. */
@@ -45,6 +48,11 @@ export const COMFORT_FIELDS: {
     key: 'rememberPlacement',
     name: 'Запомнить расстановку',
     line: 'На тайной расстановке первой предлагать прошлую расстановку команды',
+  },
+  {
+    key: 'onlyMain',
+    name: 'Только главное',
+    line: 'Для первой партии: без имён капитанов и длинного текста карт в руке (полный текст — по нажатию на карту)',
   },
 ];
 
@@ -87,6 +95,15 @@ export function loadComfort(): Comfort {
 
 export function saveComfort(c: Comfort): void {
   write(KEY, JSON.stringify(c));
+  for (const f of listeners) f(c);
+}
+
+const listeners = new Set<(c: Comfort) => void>();
+
+/** Called after each saveComfort (the settings screen): a switch that changes the page at once listens here. */
+export function onComfort(f: (c: Comfort) => void): () => void {
+  listeners.add(f);
+  return () => void listeners.delete(f);
 }
 
 /** № 34: the last placement of a team on this device (codes of its two ships, left first), if it fits the ships. */

@@ -100,7 +100,8 @@ describe('switches and the remembered placement (№ 34)', () => {
 
   it('all on by default, also without storage; each has a name and a line for the settings screen', () => {
     expect(loadComfort()).toEqual(COMFORT_DEFAULTS);
-    expect(Object.values(COMFORT_DEFAULTS).every(Boolean)).toBe(true);
+    // the four conveniences on, «Только главное» (ЗАПАС) off
+    expect(Object.entries(COMFORT_DEFAULTS).filter(([, v]) => !v).map(([k]) => k)).toEqual(['onlyMain']);
     expect(COMFORT_FIELDS.map((f) => f.key).sort()).toEqual(Object.keys(COMFORT_DEFAULTS).sort());
     for (const f of COMFORT_FIELDS) expect(f.name.length * f.line.length).toBeGreaterThan(0);
   });

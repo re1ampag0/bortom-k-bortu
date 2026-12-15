@@ -4,6 +4,7 @@ import { App } from './App';
 import { useStage } from './stage';
 import { armSound } from './sound';
 import { registerPwa } from '../net/pwa';
+import { applyOnlyMain } from './helper/onlyMain';
 import './fonts';
 import './styles.css';
 import './game/game.css';
@@ -22,6 +23,8 @@ import './ui-polish.css';
 armSound();
 // The site installed on a phone: the service worker of the production build (src/net/pwa.ts).
 registerPwa();
+// «Только главное» for a newbie (a switch of the settings, off by default).
+applyOnlyMain();
 
 /** The one root container of the screen: scaled as a whole on a large laptop window (stage.ts). */
 function Stage() {
