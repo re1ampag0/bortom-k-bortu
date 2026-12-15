@@ -491,7 +491,8 @@ export function useSeaClip() {
           if (layer.style.getPropertyValue(name) !== px) layer.style.setProperty(name, px);
         }
       if (LOOK_V3) {
-        const room = mid && mid.getBoundingClientRect().height / k >= 96 ? 'open' : 'tight';
+        const mh = mid ? mid.getBoundingClientRect().height / k : 0;
+        const room = mh >= 96 ? 'open' : mh >= 26 ? 'lane' : 'tight';
         if (sea.dataset.vtRoom !== room) sea.dataset.vtRoom = room;
       }
       for (const [name, v] of v3vars) {
