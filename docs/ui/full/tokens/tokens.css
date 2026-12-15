@@ -1,0 +1,146 @@
+/* «Бортом к борту» — design tokens (proposal of the «Удобство и красота» window, CONTRACTS §3).
+   One vocabulary, two looks: <html data-look="chart"> «Лоция и латунь» · <html data-look="dusk"> «Порох и закат».
+   Components use ONLY these names; a new look is a new [data-look] block. Accessibility switches:
+   data-text="large" (bigger type), data-contrast="high" (solid panels, stronger lines), data-motion="reduce".
+   Fonts: OFL files of docs/ui/look2/assets/fonts (fonts.css next to this file). */
+
+:root {
+  /* ——— type scale (px; phone). PC gets +1..2 px through --fs-k ——— */
+  --fs-k: 1;
+  --fs-xs: calc(11px * var(--fs-k));   /* small caps labels: «ЗАРЯД», «РАУНД» */
+  --fs-s: calc(13px * var(--fs-k));    /* secondary text, hints under numbers */
+  --fs-m: calc(15px * var(--fs-k));    /* body, buttons */
+  --fs-l: calc(18px * var(--fs-k));    /* card names, sheet titles */
+  --fs-xl: calc(24px * var(--fs-k));   /* numbers on ships, turn title */
+  --fs-xxl: calc(40px * var(--fs-k));  /* menu and result titles */
+  --lh: 1.3;
+  --track-caps: .14em;
+
+  /* ——— spacing, shape, hit areas (docs/ui/RULES.md §3) ——— */
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px; --sp-6: 36px;
+  --tap: 44px;          /* minimum touch target */
+  --btn-h: 46px;        /* ordinary button */
+  --btn-h-main: 56px;   /* «Ход окончен», «Играть» */
+  --btn-h-row: 34px;    /* visible height of a board-row button; hit area stays --tap */
+  --r-xs: 3px; --r-s: 6px; --r-m: 10px; --r-l: 16px; --r-pill: 999px;
+
+  /* ——— motion (RULES.md §13: only transform/opacity, 150–300 ms for sheets) ——— */
+  --dur-tap: 120ms;     /* press feedback */
+  --dur-sheet: 240ms;   /* sheets, dialogs */
+  --dur-move: 450ms;    /* ships changing places */
+  --dur-hint: 1400ms;   /* banners */
+  --ease-out: cubic-bezier(.3, .7, .3, 1);
+  --ease-in: cubic-bezier(.5, 0, .8, .4);
+
+  /* ——— layers ——— */
+  --z-arrows: 25; --z-ghost: 40; --z-float: 45; --z-tip: 48; --z-sheet: 55; --z-finger: 58; --z-peek: 60; --z-banner: 62; --z-modal: 70;
+
+  /* ——— game meaning colours: card types (same meaning as src/ui/styles.css :root) ——— */
+  --card-charge: #b5542c; --card-reaction: #2f6b8f; --card-order: #6b4f8a; --card-repair: #3f7f4a;
+}
+
+/* ═══════════ «Лоция и латунь»: a night sea chart under a lamp, brass plates with screws, ivory scales ═══════════ */
+[data-look="chart"] {
+  --font-display: 'Cormorant Garamond', 'Old Standard TT', Georgia, serif;  /* titles, ship and card names */
+  --font-ui: 'Fira Sans Condensed', 'Arial Narrow', system-ui, sans-serif; /* everything read fast */
+  --font-num: 'Fira Sans Condensed', system-ui, sans-serif;                 /* numbers (tabular) */
+  --font-note: 'Cormorant Garamond', Georgia, serif;                        /* italic flavour lines */
+
+  --bg: #0b1d20;            /* sea chart, dark teal */
+  --bg-2: #12302f;          /* lit part of the chart */
+  --bg-grid: #8fc4bb26;     /* chart lines, rhumb lines */
+  --text: #f3e6c6;          /* ivory on the dark */
+  --text-dim: #c9b88f;
+  --text-faint: #8f8366;
+  --line: #8fc4bb55;        /* hairlines on the dark */
+  --line-strong: #c9a24a;   /* brass edge */
+
+  --surface: #e6cf8f;       /* brass plate (flat fallback) */
+  --surface-2: #f3e6c6;     /* ivory insert inside a plate */
+  --surface-ink: #1d1407;   /* text on brass / ivory */
+  --surface-ink-dim: #4a3510;
+  --mat-surface: linear-gradient(170deg, #f6e2a4 0, #d8b25a 18%, #a77c2c 46%, #c9a24a 62%, #8a6220 86%, #d7b763 100%);
+  --mat-surface-flat: linear-gradient(180deg, #e7cd84, #b88e3c 55%, #9a7128);
+  --mat-surface-shadow: 0 1px 0 #fff4c890 inset, 0 -1px 0 #5a3f1290 inset, 0 3px 0 #2a1d08, 0 6px 14px #000a;
+  --mat-screw: radial-gradient(circle at 40% 35%, #fff3c4 0 1px, #c9a24a 1.6px, #5a3f12 3px, transparent 3.6px);
+  --mat-sheet: linear-gradient(180deg, #f6ead0, #ecdcb4);  /* parchment for long reading (rules, card sheet) */
+
+  --accent: #d8b25a;        /* main action = polished brass */
+  --mat-accent: linear-gradient(180deg, #ffe7a6, #e0b552 45%, #b2832f);
+  --accent-ink: #241706;
+  --accent-hot: #c8452c;    /* the one red button: «Ход окончен» glowing, «Ответить» */
+  --mat-accent-hot: linear-gradient(180deg, #e56a4c, #c8452c 50%, #8f2a17);
+  --accent-hot-ink: #fff3e0;
+  --focus: #fff0b8;
+
+  --pir: #c8452c; --pir-2: #ffb59e; --pir-ink: #fff3e0;
+  --com: #3f8fb8; --com-2: #a9dcf5; --com-ink: #f0f8ff;
+  --danger: #e2614a;  --ok: #6fbf7e;  --warn: #f0c870;
+  --powder: #e2a040;  --powder-2: #ffe2a0;
+  --legend: #f0c870;  --sea-card: #8fc4bb;
+  --wash: rgba(4, 12, 14, .66);
+  --shadow-drop: 0 6px 14px #000a;   /* only on things that do not move (RULES §17) */
+
+  --r-panel: 4px; --r-btn: 6px; --r-card: 6px;
+  --panel-border: 0 0 0 1px #5a3f1266 inset;
+}
+
+/* ═══════════ «Порох и закат»: low sun over the Caribbean, gunsmoke, HUD of smoked glass with gold edges ═══════════ */
+[data-look="dusk"] {
+  --font-display: 'Oswald', 'Arial Narrow', sans-serif;
+  --font-ui: 'Fira Sans Condensed', 'Arial Narrow', system-ui, sans-serif;
+  --font-num: 'Oswald', system-ui, sans-serif;
+  --font-note: 'Cormorant Garamond', Georgia, serif;
+
+  --bg: #0b1820;            /* deep evening water */
+  --bg-2: #18303c;
+  --bg-grid: #ffd9a014;
+  --text: #f7f1e6;          /* smoke white */
+  --text-dim: #d6cbbd;
+  --text-faint: #9c9184;
+  --line: #ffffff1f;
+  --line-strong: #f2b86a;   /* gold edge */
+
+  --surface: #142029;       /* smoked glass (flat fallback) */
+  --surface-2: #1d2c37;
+  --surface-ink: #f7f1e6;
+  --surface-ink-dim: #d6cbbd;
+  --mat-surface: linear-gradient(180deg, #16222cdd, #0b141bea);
+  --mat-surface-flat: linear-gradient(180deg, #1b2a35, #101b23);
+  --mat-surface-shadow: inset 0 1px 0 #ffffff14, 0 6px 18px #0008;
+  --mat-edge: linear-gradient(90deg, transparent, #f2b86ab0 18%, #ffd9a0 50%, #f2b86ab0 82%, transparent);
+  --mat-sheet: linear-gradient(180deg, #1a2731, #0e171e);
+
+  --accent: #f2a65a;        /* sunset orange-gold */
+  --mat-accent: linear-gradient(180deg, #ffd9a0, #f2a65a 55%, #c97a35);
+  --accent-ink: #1a0f06;
+  --accent-hot: #ff6b4a;
+  --mat-accent-hot: linear-gradient(180deg, #ff9a78, #ff6b4a 55%, #c8442b);
+  --accent-hot-ink: #1a0905;
+  --focus: #ffd9a0;
+
+  --pir: #ff6b4a; --pir-2: #ffd2c2; --pir-ink: #1a0905;
+  --com: #7cbcff; --com-2: #cfe4ff; --com-ink: #06121f;
+  --danger: #ff6b4a;  --ok: #8fe0a0;  --warn: #ffd36a;
+  --powder: #ffb04a;  --powder-2: #ffe7c4;
+  --legend: #ffd36a;  --sea-card: #a6c3d6;
+  --wash: rgba(4, 8, 12, .7);
+  --shadow-drop: 0 6px 18px #0008;
+
+  --r-panel: 3px; --r-btn: 3px; --r-card: 4px;
+  --panel-border: 0 0 0 1px #f2b86a33 inset;
+}
+
+/* ═══════════ accessibility switches (Настройки → «Удобство») ═══════════ */
+[data-text="large"] { --fs-k: 1.15; --btn-h: 50px; --btn-h-main: 60px; }
+[data-contrast="high"] {
+  --text-dim: var(--text); --text-faint: var(--text-dim);
+  --line: var(--line-strong);
+  --mat-surface: var(--surface); --mat-surface-flat: var(--surface);
+  --wash: rgba(0, 0, 0, .85);
+}
+[data-contrast="high"][data-look="chart"] { --surface: #f3e6c6; --surface-ink-dim: #1d1407; }
+[data-contrast="high"][data-look="dusk"] { --surface: #05090c; --surface-ink-dim: #f7f1e6; }
+@media (min-width: 701px) { :root { --fs-k: 1.08; } [data-text="large"] { --fs-k: 1.22; } }
+@media (prefers-reduced-motion: reduce) { :root { --dur-tap: 0ms; --dur-sheet: 0ms; --dur-move: 0ms; } }
+[data-motion="reduce"] { --dur-tap: 0ms; --dur-sheet: 0ms; --dur-move: 0ms; }
