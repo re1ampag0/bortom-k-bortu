@@ -8,6 +8,7 @@ import { holdMenuMotion } from '../menus/motion';
 import { Sheet } from '../game/Overlays';
 import { loadName, storeName } from '../../net/ws';
 import { SeaMapPick } from '../start/SeaMapPick';
+import { clearTrace, loadTrace } from '../game/fx/trace';
 import {
   DEFAULT_SETTINGS,
   clearFxErrors,
@@ -112,6 +113,9 @@ export function SettingsV3(props: SettingsSheetProps) {
   };
   const [name, setName] = useState(loadName);
   const [fxErrors, setFxErrors] = useState(loadFxErrors);
+  // «?perf=1» — the developer's animation log, as in the old sheet
+  const devTrace = new URLSearchParams(location.search).get('perf') === '1';
+  const [fxTrace, setFxTrace] = useState(loadTrace);
   const [confirmReset, setConfirmReset] = useState(false);
   const view = own.view;
 
@@ -318,6 +322,32 @@ export function SettingsV3(props: SettingsSheetProps) {
               </span>
             </div>
           </div>
+        )}
+        {devTrace && fxTrace.length > 0 && (
+          <details className="v3-set-row fx-errors" data-testid="fx-trace">
+            <summary className="v3-set-copy">
+              <b>Журнал анимаций (для разработчика)</b>
+              <small>Если анимация оборвалась или не показалась, сразу откройте и пришлите скриншот.</small>
+            </summary>
+            <ol>
+              {fxTrace.map((x, i) => (
+                <li key={i}>
+                  <code>{x}</code>
+                </li>
+              ))}
+            </ol>
+            <span className="v3-choice">
+              <button
+                type="button"
+                onClick={() => {
+                  clearTrace();
+                  setFxTrace([]);
+                }}
+              >
+                Очистить
+              </button>
+            </span>
+          </details>
         )}
       </>
     ),
