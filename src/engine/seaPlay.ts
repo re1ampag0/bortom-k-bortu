@@ -237,7 +237,7 @@ export function takeFort(ctx: Ctx, side: Side, code: string): void {
   if (ship.side !== side || ship.sunk || ship.submerged) throw new RuleError('Форт берёт свой корабль на плаву');
   if ((s.turn.volleys[code] ?? 0) > 0) throw new RuleError('Форт берут вместо Залпа, а корабль уже стрелял');
   const fort = fortFor(s, ship);
-  if (fort === null) throw new RuleError(s.round < seaNumbers(seaRulesOf(s)!).fortFrom ? 'Флаг над фортом — со 2-го раунда' : 'Рядом нет чужого форта');
+  if (fort === null) throw new RuleError(s.round < seaNumbers(seaRulesOf(s)!).fortFrom ? `Флаг над фортом — начиная с раунда ${seaNumbers(seaRulesOf(s)!).fortFrom}` : 'Рядом нет чужого форта');
   s.turn.volleys[code] = (s.turn.volleys[code] ?? 0) + 1;
   (s.seaCells ??= { fort: {}, loot: [] }).fort[fort] = side;
   ctx.events.push({ type: 'seaEffect', key: 'fortTaken' });

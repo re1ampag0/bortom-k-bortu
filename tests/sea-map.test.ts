@@ -91,23 +91,23 @@ describe('sea map: play', () => {
   it('a shoal lets in only a ship with Sails 2 or more', () => {
     let s = game('archipelago');
     s.active = 'КОМПАНИЯ';
-    s.ships.И.pos = zone(s, 'l');
-    expect(() => act(s, { type: 'bfMove', side: 'КОМПАНИЯ', ship: 'И', to: zone(s, 'k') })).toThrow(/Парусами 2/);
-    s.ships.Г.pos = zone(s, 'l');
-    s = act(s, { type: 'bfMove', side: 'КОМПАНИЯ', ship: 'Г', to: zone(s, 'k') });
-    expect(s.ships.Г.pos).toBe(zone(s, 'k'));
+    s.ships.И.pos = zone(s, 'd');
+    expect(() => act(s, { type: 'bfMove', side: 'КОМПАНИЯ', ship: 'И', to: zone(s, 'c') })).toThrow(/Парусами 2/);
+    s.ships.Г.pos = zone(s, 'd');
+    s = act(s, { type: 'bfMove', side: 'КОМПАНИЯ', ship: 'Г', to: zone(s, 'c') });
+    expect(s.ships.Г.pos).toBe(zone(s, 'c'));
   });
 
   it('a reef hurts the ship that enters it, at most once a round', () => {
     let s = game('archipelago');
-    s.ships.М.pos = zone(s, 'b');
+    s.ships.М.pos = zone(s, 'i');
     const hull = s.ships.М.tracks.hull;
-    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: zone(s, 'c') });
+    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: zone(s, 'j') });
     expect(s.ships.М.tracks.hull).toBe(hull - 1);
     s.turn.seaMoved = [];
-    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: zone(s, 'g') });
+    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: zone(s, 'f') });
     s.turn.seaMoved = [];
-    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: zone(s, 'c') });
+    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: zone(s, 'j') });
     expect(s.ships.М.tracks.hull).toBe(hull - 1);
   });
 
@@ -135,7 +135,8 @@ describe('sea map: play', () => {
   it('a fort taken instead of a Volley fires at the other team in its zone at the start of a round', () => {
     let s = game('fort-strait');
     s.ships.М.pos = zone(s, 'e');
-    expect(() => act(s, { type: 'seaFort', side: 'ПИРАТЫ', ship: 'М' })).toThrow('со 2-го раунда');
+    s.redesign!.field!.sea!.fortFrom = 2;
+    expect(() => act(s, { type: 'seaFort', side: 'ПИРАТЫ', ship: 'М' })).toThrow('с раунда 2');
     s.round = 2;
     s = act(s, { type: 'seaFort', side: 'ПИРАТЫ', ship: 'М' });
     expect(s.seaCells!.fort[zone(s, 'F')]).toBe('ПИРАТЫ');

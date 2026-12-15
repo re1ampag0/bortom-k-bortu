@@ -1,7 +1,7 @@
 {
   "id": "open-sea",
   "name": "Открытое море",
-  "version": 4,
+  "version": 3,
   "grid": "zones",
   "w": 14,
   "h": 9,
@@ -9,10 +9,10 @@
     "aaaabbbcccdddd",
     "aaaabbbcccdddd",
     "aaaabbbbccdddd",
+    "eeeeffmmgghhhh",
     "eeefffmmggghhh",
-    "eeefffmmggghhh",
-    "eeefffmmggghhh",
-    "iiiijjjkkkllll",
+    "eeeeffmmgghhhh",
+    "iiiijjkkkkllll",
     "iiiijjjkkkllll",
     "iiiijjjkkkllll"
   ],

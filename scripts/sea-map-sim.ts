@@ -1,8 +1,9 @@
 // Window «Поле и мир»: bot games on the sea map (docs/rules-2/sea-map.md).
 //   npx vite-node scripts/sea-map-sim.ts -- --variant zB --map open-sea [--games 500] [--seed 1] [--main]
-//   --main — on top of the main game (no set of 09.12), for reference.
+//   --main — on top of the main game (no set of 09.12), for reference. --map may be a path to a .json map file (drafts).
 // Measures: the Pirates' share (± 95 % Wilson), rounds, draws, the first sinking, lone turns, ships ending a turn with no
 // target, how often each cell type is used, and «стою у форта» (a ship that spends ≥ 80 % of its turns at a fort).
+import { readFileSync } from 'node:fs';
 import raw from '../data/game-data.json';
 import { loadGameData } from '../src/engine/data';
 import { mapOf } from '../src/engine/seaMap';
@@ -20,6 +21,7 @@ const games = Number(arg('games', '500'));
 const seed = Number(arg('seed', '1'));
 const variant = arg('variant', 'zB');
 const mapId = arg('map', 'open-sea');
+if (mapId.endsWith('.json')) MAPS[mapId] = JSON.parse(readFileSync(mapId, 'utf8'));
 const redesign = seaRedesign(variant, mapId, process.argv.includes('--main') ? {} : undefined);
 const map = mapOf(MAPS[mapId]);
 const data = labData(loadGameData(raw), []);

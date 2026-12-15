@@ -114,7 +114,7 @@ export interface SeaRules {
   fortIdleOwner?: boolean;
   /** Critic: «Меч Тритона» may pull an enemy into reach «в упор» of the sword's own team (default: no). */
   swordToOwn?: boolean;
-  /** Critic: the first round a flag may go up over a fort (default 2: round 1 is free of it). */
+  /** The first round a flag may go up over a fort (default 1; the critic's «from round 2» cost the Pirates 2–4 points). */
   fortFrom?: number;
 }
 
@@ -308,7 +308,7 @@ export function seaNumbers(r: SeaRules) {
     fortDamage: r.fortDamage ?? 2,
     loot: r.loot ?? 2,
     cove: r.cove ?? 2,
-    fortFrom: r.fortFrom ?? 2,
+    fortFrom: r.fortFrom ?? 1,
   };
 }
 
