@@ -84,6 +84,15 @@ describe('table helper', () => {
     expect(helperSteps(first, data).map((x) => x.key)).not.toContain('legend');
   });
 
+  it('a ship has at most maxFires Fires (Ревизор R-06)', () => {
+    let h = helperStart(data, { seed: 2 });
+    const ship = data.ships[0].code;
+    for (let i = 0; i < 5; i++) h = act(h, { type: 'fire', ship, n: 1 });
+    expect(h.fires[ship]).toBe(data.rules.maxFires);
+    h = act(h, { type: 'fire', ship, n: -1 });
+    expect(h.fires[ship]).toBe(data.rules.maxFires - 1);
+  });
+
   it('the Hold has a cap: Powder above it burns, like addPowder of the engine (RULES.md 6.2)', () => {
     let h = helperStart(data, { seed: 2 });
     h = act(h, { type: 'powder', side: 'ПИРАТЫ', n: 50 });

@@ -380,7 +380,7 @@ function ShipsSheet({ h, data, onAct, onClose }: { h: Helper; data: GameData; on
                 </span>
                 {!sunk && (
                   <span className="th-ship-acts">
-                    <button className="th-mini" onClick={() => onAct({ type: 'fire', ship: x.code, n: 1 })}>
+                    <button className="th-mini" disabled={fires >= data.rules.maxFires} onClick={() => onAct({ type: 'fire', ship: x.code, n: 1 })}>
                       +Пожар
                     </button>
                     {fires > 0 && (

@@ -280,7 +280,8 @@ export function helperAct(h: Helper, data: GameData, act: HelperAct): Helper {
       break;
     }
     case 'fire':
-      n.fires[act.ship] = Math.max(0, (n.fires[act.ship] ?? 0) + act.n);
+      // A ship never has more than maxFires Fires (RULES: «Больше 3 Пожаров на корабле не бывает»).
+      n.fires[act.ship] = Math.max(0, Math.min(data.rules.maxFires, (n.fires[act.ship] ?? 0) + act.n));
       break;
     case 'sunk':
       if (!n.sunk.includes(act.ship)) {
