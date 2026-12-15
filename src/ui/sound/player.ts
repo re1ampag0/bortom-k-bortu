@@ -91,7 +91,16 @@ export function armSound(): void {
 /** Plays a sound of the catalog (src/ui/sound/catalog.json). Does nothing when the sound is off. */
 export function soundCue(id: string, opts?: PlayOpts): boolean {
   if (!getSoundSettings().on && !opts?.force) return false;
-  return make()?.cue(id, opts) ?? false;
+  const ok = make()?.cue(id, opts) ?? false;
+  if (ok && soundLog) soundLog.push([id, Math.round(performance.now()), opts?.delayMs ?? 0, !!opts?.short]);
+  return ok;
+}
+
+// «?soundLog=1»: the cues that played go into window.__soundLog (checks of the window «Звук»; e2e/sound.spec.ts)
+let soundLog: [string, number, number, boolean][] | null = null;
+if (browser() && new URLSearchParams(window.location.search).get('soundLog') === '1') {
+  soundLog = [];
+  (window as unknown as { __soundLog: typeof soundLog }).__soundLog = soundLog;
 }
 
 /** The background: 'menu' (sea and music), 'table' (sea, wind, deck) or 'none'. Kept until the sound is on. */
