@@ -134,7 +134,16 @@ export function seaSwordRefusal(s: GameState, side: Side, target: string | undef
   const map = seaMapOf(s);
   if (!map.adj[t.pos]?.includes(to)) return 'Меч Тритона — на соседнюю клетку';
   if (!canEnter(map, seaRulesOf(s)!, to, t.tracks.sails)) return 'Туда этот корабль не пройдёт';
+  if (!swordCellOk(s, side, to)) return 'Меч Тритона не тянет врага в упор к своим кораблям';
   return null;
+}
+
+/** Critic: the sword may not bring an enemy «в упор» to a ship of its own team (it would skip «с хода»). */
+export function swordCellOk(s: GameState, side: Side, to: number): boolean {
+  const r = seaRulesOf(s)!;
+  if (r.swordToOwn) return true;
+  const map = seaMapOf(s);
+  return !aliveShips(s, side).some((x) => !x.submerged && reachBetween(map, r, x.pos, to) === 0);
 }
 
 export function seaSwordMove(ctx: Ctx, target: string, to: number): void {
@@ -213,6 +222,7 @@ export function seaRoundStart(ctx: Ctx): void {
 
 /** The fort a ship may take now (in it or next to it, not yet its team's), or null. */
 export function fortFor(s: GameState, ship: ShipState): number | null {
+  if (s.round < seaNumbers(seaRulesOf(s)!).fortFrom) return null;
   const map = seaMapOf(s);
   const owners = s.seaCells?.fort ?? {};
   const i = map.cells.findIndex((c, j) => c.type === 'fort' && owners[j] !== ship.side && (ship.pos === j || map.adj[j].includes(ship.pos)));
@@ -227,7 +237,7 @@ export function takeFort(ctx: Ctx, side: Side, code: string): void {
   if (ship.side !== side || ship.sunk || ship.submerged) throw new RuleError('Форт берёт свой корабль на плаву');
   if ((s.turn.volleys[code] ?? 0) > 0) throw new RuleError('Форт берут вместо Залпа, а корабль уже стрелял');
   const fort = fortFor(s, ship);
-  if (fort === null) throw new RuleError('Рядом нет чужого форта');
+  if (fort === null) throw new RuleError(s.round < seaNumbers(seaRulesOf(s)!).fortFrom ? `Флаг над фортом — начиная с раунда ${seaNumbers(seaRulesOf(s)!).fortFrom}` : 'Рядом нет чужого форта');
   s.turn.volleys[code] = (s.turn.volleys[code] ?? 0) + 1;
   (s.seaCells ??= { fort: {}, loot: [] }).fort[fort] = side;
   ctx.events.push({ type: 'seaEffect', key: 'fortTaken' });
