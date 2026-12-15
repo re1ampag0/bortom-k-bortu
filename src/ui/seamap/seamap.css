@@ -208,3 +208,51 @@
 
 /* The log stays in the page for screen readers, but an empty one draws no frame. */
 .sm-log:empty { display: none; }
+
+/* The map editor (MapEditor.tsx). */
+.sm-editor {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.sm-ed-tools { display: grid; gap: 10px; }
+.sm-ed-tools h2, .sm-ed-tools h3 { margin: 0 0 6px; font-family: var(--font-head, Alegreya, Georgia, serif); }
+.sm-ed-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+.sm-ed-row input:not([type='checkbox']), .sm-ed-row select {
+  font: inherit;
+  padding: 4px 6px;
+  border: 1.5px solid var(--sm-brass);
+  border-radius: 6px;
+  background: var(--sm-parch);
+  color: var(--sm-ink);
+}
+.sm-ed-brushes { display: flex; flex-wrap: wrap; gap: 4px; }
+.sm-brush {
+  min-width: 34px;
+  min-height: 34px;
+  font: inherit;
+  border: 1.5px solid var(--sm-brass);
+  border-radius: 6px;
+  background: var(--sm-parch);
+  color: var(--sm-ink);
+  cursor: pointer;
+}
+.sm-brush.on { background: var(--sm-brass); color: var(--sm-parch); }
+.sm-brush:focus-visible, .seamap-btn:focus-visible, .seamap-tab:focus-visible { outline: 3px solid var(--sm-focus); outline-offset: 2px; }
+.sm-ed-svg { touch-action: none; cursor: crosshair; user-select: none; }
+.sm-ed-letter { font-size: 11px; text-anchor: middle; fill: var(--sm-ink); opacity: 0.45; pointer-events: none; }
+.sm-ed-letter.big { font-size: 18px; font-weight: 700; opacity: 0.9; }
+.sm-ed-letter.sm-start-p { fill: #26221f; text-decoration: underline; }
+.sm-ed-letter.sm-start-k { fill: var(--sm-danger); text-decoration: underline; }
+.sm-ed-problems { color: var(--sm-danger); margin: 4px 0; padding-left: 18px; }
+.sm-ed-verdict { list-style: none; padding: 0; margin: 6px 0; }
+.sm-ed-verdict li.ok::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: #2c6658; }
+.sm-ed-verdict li.bad::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--sm-danger); }
+.sm-ed-json { width: 100%; font: 12px/1.3 ui-monospace, monospace; }
+.sm-hex.sm-sel { stroke: var(--sm-focus); stroke-width: 2; }
+@media (max-width: 800px) {
+  .sm-editor { grid-template-columns: 1fr; }
+  .sm-ed-svg { order: -1; }
+}
+.seamap-body[hidden] { display: none; }
