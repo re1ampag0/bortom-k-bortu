@@ -11,8 +11,11 @@
 - Калибровка: `docs/coord/shots/svod/calib-{site,proto}-{menu,table}.webp`. **Самопроверка текста прошла**: арт-директор вслепую (вызов 1 из 6) оценил прототип хуже нынешнего сайта по детализации и атмосфере (вердикт — docs/progress/svod.md в art/library).
 - **art-check готов** — сигнал `svod--art-check.md`: `scripts/art-check.mjs` (рамки и наложения, кадр с красными рамками), `scripts/art-count.mjs` (path, градиенты, вес; «до / после»). Нынешний сайт: 13 находок; кадры `shots/svod/15.12-artcheck-table-{pc,phone}.webp`.
 
+- `docs/art/HISTORY.md` — история рисунка по датам (27 этапов, 13.10–15.12): ветка/PR и решение автора.
+- Каталог: `node scripts/art-catalog.mjs` → report/svod/catalog.html (64 позиции MAP.md, 1857 картинок, из всех веток через git show). Листы: `shots/svod/15.12-katalog-{korabli,ikonki,karty}-pc.webp`, `15.12-katalog-korabli-phone.webp`.
+
 ## Делаю
-- HISTORY.md (этапы рисунка по датам), затем каталог `scripts/art-catalog.mjs`, библиотека `src/ui/art/library/`.
+- Библиотека `src/ui/art/library/` (лучшие версии из других веток), затем сверка MAP.md.
 
 ## Нужно от других
 
