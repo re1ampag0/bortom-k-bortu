@@ -1335,7 +1335,7 @@ export function Game({
           preset={net ? net.room.preset?.name : local?.setup.preset?.name}
         />}</Shown>
         {net && <NetBar game={net} />}
-        <div className="sea-table" ref={seaRef} data-vt-end={s.winner ? String(s.winner) : undefined}>
+        <div className="sea-table" ref={seaRef} data-vt-end={s.winner ? String(s.winner) : undefined} data-vt-steps={myTurn && hints && !dock && !alarmOn && !s.winner ? '' : undefined}>
           <div className="sea-water" aria-hidden />
           <div className="planks top">{/* a plank is built again when what it shows changes (its revision rebuilds the tracks) */}<PlankRow fx={fx} view={view} stamp={tableInteraction} render={renderRow(top)} /></div>
           <div className={`middle ${dock ? 'has-dock' : ''}`} data-fx-gap>
