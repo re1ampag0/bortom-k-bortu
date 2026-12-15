@@ -24,6 +24,7 @@ import {
   type Variant,
 } from '../src/engine/state';
 import { BF_CONFIGS } from './battlefield-configs';
+import { MEH_CONFIGS } from './mehaniki-configs';
 import { seaRedesign } from './pole-mir-configs';
 import type { GameData } from '../src/engine/types';
 
@@ -173,7 +174,19 @@ export function invariants(before: GameState, s: GameState, action: Action, even
     if (x.sunk && (x.fires > 0 || x.submerged || x.plans.length > 0 || x.legend)) bad(`${ship.code}: утонул, но Пожары/под водой/Планы/Легенда`);
     if (x.submerged && x.fires > 0) bad(`${ship.code}: под водой с Пожаром`);
     const limit = s.turn.limit[ship.code];
-    if (limit !== undefined && (s.turn.played[ship.code] ?? 0) > limit) bad(`${ship.code}: сыграно ${s.turn.played[ship.code]} при лимите ${limit}`);
+    // И3 «Одна команда на двоих» (behind the flag): the limit is the team's; one ship at most its own + sharedCap.
+    const shared = s.redesign?.team?.sharedCrew;
+    const own = limit === undefined ? undefined : limit + (shared ? (s.redesign?.team?.sharedCap ?? Infinity) : 0);
+    if (own !== undefined && (s.turn.played[ship.code] ?? 0) > own) bad(`${ship.code}: сыграно ${s.turn.played[ship.code]} при лимите ${own}`);
+  }
+  if (s.redesign?.team?.sharedCrew) {
+    for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as const) {
+      // All the team's ships: a ship that sank after playing (end of «Последний бой») keeps its plays and its share.
+      const ships = Object.values(s.ships).filter((x) => x.side === side);
+      const limit = ships.reduce((n, x) => n + (s.turn.limit[x.code] ?? 0), 0);
+      const played = ships.reduce((n, x) => n + (s.turn.played[x.code] ?? 0), 0);
+      if (played > limit) bad(`${side}: сыграно ${played} при общем лимите ${limit}`);
+    }
   }
   if (!s.pending && !s.winner && (s.queue.length > 0 || s.volley || s.card)) bad('движок остановился, не доделав шаги');
   if (s.winner && (s.pending || s.queue.length > 0)) bad('партия окончена, но движок чего-то ждёт');
@@ -286,8 +299,10 @@ function main(): void {
   const si = args.indexOf('--sea');
   const mi = args.indexOf('--map');
   const seaName = si >= 0 ? `${args[si + 1]} / ${mi >= 0 ? args[mi + 1] : 'open-sea'}` : undefined;
-  const redesign = si >= 0 ? seaRedesign(args[si + 1], mi >= 0 ? args[mi + 1] : 'open-sea') : configName ? BF_CONFIGS[configName]?.redesign : undefined;
-  if (configName && !redesign) throw new Error(`нет конфига ${configName}: ${Object.keys(BF_CONFIGS).join(', ')}`);
+  // A config name is looked up in the field's configs, then in the mechanics' ones (scripts/mehaniki-configs.ts).
+  const CONFIGS: Record<string, { name: string; redesign?: Redesign }> = { ...BF_CONFIGS, ...MEH_CONFIGS };
+  const redesign = si >= 0 ? seaRedesign(args[si + 1], mi >= 0 ? args[mi + 1] : 'open-sea') : configName ? CONFIGS[configName]?.redesign : undefined;
+  if (configName && !redesign) throw new Error(`нет конфига ${configName}: ${Object.keys(CONFIGS).join(', ')}`);
   const variants: Variant[] = ['standard', 'standard', 'quick', 'first'];
   if (only) {
     const variant = variants[arg('variant', 0)];
@@ -313,7 +328,7 @@ function main(): void {
     } else winners[r.winner ?? '—'] = (winners[r.winner ?? '—'] ?? 0) + 1;
   }
   if (seaName) console.log(`Правила за флагами: морская карта ${seaName} (поверх FULL)`);
-  else if (configName) console.log(`Правила за флагами: ${configName} — ${BF_CONFIGS[configName].name}`);
+  else if (configName) console.log(`Правила за флагами: ${configName} — ${CONFIGS[configName].name}`);
   console.log(`Партий: ${games}, действий: ${actions}, сбоев: ${failures.length}, ${Math.round((Date.now() - t0) / 1000)} с`);
   console.log(`Победы: ${JSON.stringify(winners)}`);
   console.log(`Счётчики: ${JSON.stringify(totals)}`);
