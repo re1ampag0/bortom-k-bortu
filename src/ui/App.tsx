@@ -26,6 +26,9 @@ const adminInUrl = () => new URLSearchParams(location.search).has('admin');
 /** Window «Поле и мир»: the sea map demo, its own chunk, opened by «?seaMap» (docs/rules-2/sea-map.md). */
 const SeaMapDemo = lazy(() => import('./seamap/SeaMapDemo'));
 const seaMapInUrl = () => new URLSearchParams(location.search).has('seaMap');
+/** Window «Фичи онлайн 2»: «Помощник за столом» — the phone leads a cardboard game; «?helper», its own chunk, offline. */
+const TableHelper = lazy(() => import('./helper/TableHelper'));
+const helperInUrl = () => new URLSearchParams(location.search).has('helper');
 
 type Screen =
   | { k: 'setup' }
@@ -49,6 +52,13 @@ export function App() {
     );
   }
   const data = loaded.data;
+  if (helperInUrl()) {
+    return (
+      <Suspense fallback={null}>
+        <TableHelper data={data} onBack={() => location.assign(location.pathname)} />
+      </Suspense>
+    );
+  }
   if (FxScene && fxSceneId) {
     return (
       <Suspense fallback={null}>
