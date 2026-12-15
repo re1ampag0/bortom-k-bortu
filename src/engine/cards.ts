@@ -5,6 +5,7 @@
 // A part of a card that cannot be done is skipped; a card none of whose parts can be done cannot be played (9.9).
 import { addFire, addPowder, losePowder, restore } from './damage';
 import { swapPlaces } from './sea';
+import { boardable, inReach, isHook, isRange, partner, rangeOf } from './field';
 import {
   ABILITY,
   RuleError,
@@ -64,7 +65,8 @@ export function targetKind(ops: Op[]): TargetKind {
 
 /** Enemy ships a card can hit or choose: afloat and not under water (14.8, Q14). */
 export function enemyTargets(s: GameState, ship: ShipState): ShipState[] {
-  return aliveShips(s, otherSide(ship.side)).filter((x) => !x.submerged);
+  // The window «Живучесть», «Последний бой» (bot games only): a burning ship is not chosen or hit.
+  return aliveShips(s, otherSide(ship.side)).filter((x) => !x.submerged && !x.burning);
 }
 
 /** The ship of the seat's ally, or null when it sank. For a captain it is the ship the captain is on. */
@@ -90,11 +92,20 @@ export function playCard(ctx: Ctx, seat: string, card: string, params: CardParam
   const c = cardByCode(data, card);
   if (c.type === 'ЗАРЯД') throw new RuleError('Заряд играется только вместе с Залпом своего корабля');
   if (c.type === 'РЕАКЦИЯ') throw new RuleError('Реакцию можно сыграть только в ход противника');
-  const ship = seatShip(s, seat)!;
+  let ship = seatShip(s, seat)!;
+  if (params.forAlly) {
+    // Redesign «Карта союзнику»: the card is played on the ally's board (turn.ts useCardPlay counts it).
+    if (!s.redesign?.allyCards) throw new RuleError('Играть карту на союзника можно только в варианте «Карта союзнику»');
+    const ally = allyOf(s, ship.code);
+    if (ship.code !== seat || ally.sunk) throw new RuleError('Союзника на плаву нет');
+    ship = ally;
+  }
   // «Блокада»: the ship itself plays no Repair; the ally may repair it (18.10, Q21).
   if (c.type === 'РЕМОНТ' && ship.blockaded) throw new RuleError('Корабль под «Блокадой» не может разыгрывать Ремонт');
 
   const ops = planFx(c.fx, fromPlan).ops ?? [];
+  // The window «Живучесть», «Последний бой» (bot games only): a burning ship pays no Crew.
+  if (ship.burning && ops.some((op) => op[0] === 'lose_crew')) throw new RuleError('Горящий корабль не платит Командой');
   const res: CardResolution = {
     card,
     seat,
@@ -139,6 +150,17 @@ function chooseTarget(ctx: Ctx, ops: Op[], ship: ShipState, target: string | und
   const kind = targetKind(ops);
   const volleyOp = ops.some((op) => op[0] === 'extra_volley_free');
   if (kind === 'opposite') {
+    // «Сцепка»: boarding only the grappled enemy.
+    if (isHook(s)) {
+      const p = partner(s, ship);
+      return p && boardable(s, ship, p) ? p.code : null;
+    }
+    // «Дистанция»: boarding only «Борт к борту», at any enemy ship.
+    if (isRange(s)) {
+      if (rangeOf(s) !== 2) return null;
+      const es = enemyTargets(s, ship);
+      return (es.find((x) => x.code === target) ?? es[0])?.code ?? null;
+    }
     return enemyTargets(s, ship).find((x) => x.pos === ship.pos)?.code ?? null;
   }
   if (kind === 'seat') {
@@ -156,6 +178,9 @@ function chooseTarget(ctx: Ctx, ops: Op[], ship: ShipState, target: string | und
     const t = getShip(s, target);
     if (t.side === ship.side || t.sunk) throw new RuleError('Целью может быть только вражеский корабль на плаву');
     if (t.submerged) throw new RuleError('Корабль под водой нельзя выбрать целью');
+    if (t.burning) throw new RuleError('Этот корабль уже горит и тонет: его не выбирают целью');
+    // Window «Поле боя» (bot games only): a ship two columns away is out of reach of a card too.
+    if (!inReach(s, ship, t)) throw new RuleError('Корабль вне досягаемости');
     return target;
   }
   return null;
@@ -419,7 +444,7 @@ function endCard(ctx: Ctx, c: CardResolution): void {
 /** A target chosen when the card was played, if it can still be hit: afloat and not under water. */
 function liveTarget(s: GameState, code: string | null): ShipState | null {
   const t = code ? getShip(s, code) : null;
-  return t && !t.sunk && !t.submerged ? t : null;
+  return t && !t.sunk && !t.submerged && !t.burning ? t : null;
 }
 
 /** One operation of the card. A step deals damage at most once, so damage is queued as separate steps. */
@@ -457,7 +482,10 @@ function cardOp(ctx: Ctx, c: CardResolution, op: Op): void {
       break;
     }
     case 'dmg': {
-      const [, scope, track, amount] = op as [string, string, Track, number];
+      const [, scope, track, printed] = op as [string, string, Track, number];
+      // «Правила 2.0» «Армада» по раундам (bot games only): the Hull damage of the Legend is the round, at most armadaRound.
+      const armada = s.redesign?.armadaRound && c.card === 'И-Л' && track === 'hull';
+      const amount = armada ? Math.min(s.round, s.redesign!.armadaRound!) : printed;
       // «Зомби-офицеры», «Морская пехота»: all Crew damage of the card is cancelled (11.6).
       if (track === 'crew' && c.crewCancelled) break;
       const ships = scope === 'all' ? enemyTargets(s, ship) : target ? [target] : [];

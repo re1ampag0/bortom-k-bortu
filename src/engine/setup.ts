@@ -1,8 +1,11 @@
 // Setting up a game (RULES.md 2, 20.1).
 import { deckCards, seaCards } from './data';
 import { createRng } from './rng';
-import { newTurn, type Ctx, type GameEvent, type GameState, type Pos, type ShipState, type Variant } from './state';
+import { newTurn, type Ctx, type GameEvent, type GameState, type Pos, type Redesign, type ShipState, type Variant } from './state';
 import { runQueue } from './queue';
+import { startCols } from './field';
+import { mapOf } from './seaMap';
+import { seaSetup } from './seaPlay';
 import { drawUp } from './turn';
 import type { GameData, Side } from './types';
 
@@ -21,6 +24,8 @@ export interface GameOptions {
    * first turn, the second team starts with `second_start` Powder (RULES.md 4, 5.2: «Пираты» / «Компания» stand for them).
    */
   first?: Side;
+  /** Rules of the redesign proposal (bot games, docs/ideas/redesign.md); none by default. */
+  redesign?: Redesign;
 }
 
 export function createGame(data: GameData, options: GameOptions): { state: GameState; events: GameEvent[] } {
@@ -38,11 +43,17 @@ export function createGame(data: GameData, options: GameOptions): { state: GameS
     if (order.length !== codes.length || !codes.every((c) => order.includes(c))) {
       throw new Error(`Bad positions for ${side}: ${order.join(', ')}`);
     }
+    // Window «Поле боя», «Поле в три колонки» (bot games only): the team takes two of the three cells.
+    const kind = options.redesign?.field?.kind;
+    // Window «Поле и мир»: the sea map's starts, in the order of the ships.
+    const seaStarts = kind === 'sea' ? mapOf(options.redesign!.field!.sea!.map).starts[side] : null;
+    const cols: Pos[] = seaStarts ? seaStarts.slice(0, 2) : kind === 'grid3' ? startCols(rng.int(3)) : kind === 'open' || kind === 'range' || kind === 'hook' ? [0, 0] : [0, 1];
     for (const code of codes) {
-      ships[code] = { code, side, pos: order.indexOf(code) as Pos } as ShipState;
+      ships[code] = { code, side, pos: cols[order.indexOf(code)] } as ShipState;
     }
   }
 
+  const side = (code: string) => ships[code].side;
   for (const ship of data.ships) {
     Object.assign(ships[ship.code], {
       tracks: { hull: ship.hull, sails: ship.sails, guns: ship.guns, crew: ship.crew },
@@ -50,7 +61,7 @@ export function createGame(data: GameData, options: GameOptions): { state: GameS
       fires: 0,
       sunk: false,
       submerged: false,
-      legend: withLegends,
+      legend: withLegends && (!options.redesign?.teamLegend || options.redesign.teamLegend[side(ship.code)] === ship.code),
       deck: rng.shuffle(deckCards(data, ship.code).map((c) => c.code)),
       hand: [],
       discard: [],
@@ -84,6 +95,8 @@ export function createGame(data: GameData, options: GameOptions): { state: GameS
   };
   if (options.pauseEmptyWindows) state.pauseEmptyWindows = true;
   if (first !== 'ПИРАТЫ') state.first = first;
+  if (options.redesign) state.redesign = options.redesign;
+  if (options.redesign?.field?.kind === 'sea') seaSetup(state);
 
   const ctx: Ctx = { s: state, data, rng, events: [] };
   for (const code of Object.keys(ships)) drawUp(ctx, code);

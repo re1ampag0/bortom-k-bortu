@@ -3,7 +3,8 @@
 import { botAnswer, botTurn, newBotMemory, type BotFeedback, type BotOff } from '../ai/bot';
 import { applyAction, createGame } from '../engine';
 import { createRng } from '../rng';
-import { RuleError, cardByCode, type Action, type GameEvent, type GameState, type Variant, type Winner } from '../state';
+import { hookLock, inReach } from '../field';
+import { RuleError, cardByCode, type Action, type GameEvent, type GameState, type Redesign, type Variant, type Winner } from '../state';
 import type { GameData, Side } from '../types';
 
 export const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
@@ -82,6 +83,13 @@ const MAX_GAME_ACTIONS = 20000;
 export interface PlayOptions {
   first?: Side;
   off?: BotOff;
+  /** Play with the sea deck and the Legends (GameOptions.sea, .legends); by default as the variant says. */
+  sea?: boolean;
+  legends?: boolean;
+  /** Rules of the redesign proposal (docs/ideas/redesign.md); off by default. */
+  redesign?: Redesign;
+  /** The window «Живучесть» (scripts/sim-survival.ts): every applied action with its events. Changes nothing. */
+  onEvents?: (before: GameState, action: Action | null, events: GameEvent[], after: GameState) => void;
 }
 
 /** One game of two bot teams. Throws on anything but a refused bot move (RuleError). */
@@ -94,10 +102,11 @@ export function playGame(
 ): GameResult {
   const mem = newBotMemory(seed ^ 0x2545f491, options.off);
   const stats: Record<Side, SideStats> = { ПИРАТЫ: newSideStats(), КОМПАНИЯ: newSideStats() };
-  const created = createGame(data, { seed, variant, first: options.first });
+  const created = createGame(data, { seed, variant, first: options.first, sea: options.sea, legends: options.legends, redesign: options.redesign });
   let state = created.state;
   // The first round starts inside createGame: the Pirates' first Hold is among its events.
   record(data, stats, state, null, created.events);
+  options.onEvents?.(state, null, created.events, state);
   onState?.(state);
   let actions = 0;
 
@@ -107,6 +116,7 @@ export function playGame(
     const r = applyAction(state, action, data);
     state = r.state;
     record(data, stats, before, action, r.events);
+    options.onEvents?.(before, action, r.events, state);
     onState?.(state);
   };
   /** Bots answer every pending decision. */
@@ -173,6 +183,15 @@ function record(data: GameData, stats: Record<Side, SideStats>, before: GameStat
   // The source of damage: the last event that tells it (a Volley, a card, a Reaction, a Fire, the sea…).
   let source = action ? (ACTION_SOURCE[action.type] ?? 'other') : 'other';
   if (action?.type === 'endTurn') turnOver(stats[action.side], before.teams[action.side].powder);
+  // Window «Поле боя»: a ship that ends its turn with no enemy it may fire at (out of reach, grappled elsewhere).
+  if (action?.type === 'endTurn' && before.redesign?.field) {
+    const own = Object.values(before.ships).filter((x) => x.side === action.side && !x.sunk && !x.submerged && x.tracks.guns > 0);
+    const foes = Object.values(before.ships).filter((x) => x.side !== action.side && !x.sunk && !x.submerged);
+    for (const x of own) {
+      stats[action.side].counts['team:bf:shipTurns'] = (stats[action.side].counts['team:bf:shipTurns'] ?? 0) + 1;
+      if (!foes.some((e) => inReach(before, x, e) && hookLock(before, x, e))) stats[action.side].counts['team:bf:noTarget'] = (stats[action.side].counts['team:bf:noTarget'] ?? 0) + 1;
+    }
+  }
   // A Charge is played with its Volley (sim.py counts it as a card).
   if (action?.type === 'volley' && action.charge) tier(before.ships[action.ship].side, action.charge);
   // «Сырой порох» burns Powder; «Ограбление банка» also takes it, but that Powder is not wasted.
@@ -201,6 +220,7 @@ function record(data: GameData, stats: Record<Side, SideStats>, before: GameStat
       }
       case 'cardPlayed':
         tier(sideOf(e.seat), e.card);
+        if (e.seat !== e.ship) count(sideOf(e.seat), 'allyPlays');
         break;
       case 'legendPlayed':
         tier(sideOf(e.seat), e.card);
@@ -222,6 +242,9 @@ function record(data: GameData, stats: Record<Side, SideStats>, before: GameStat
       // A Volley either hits or is cancelled; both count as fired, as in sim.py.
       case 'hit':
         count(sideOf(e.ship), 'volleys');
+        // Window «Поле боя»: a Volley at full strength — no penalty for the place (diagonal, distance, rank).
+        if (!e.terms.some((t) => (t.src?.kind === 'diag' || t.src?.kind === 'field') && t.n < 0)) count(sideOf(e.ship), 'team:bf:fullVolley');
+        if (before.redesign?.field?.kind === 'range') count(sideOf(e.ship), `team:bf:hitAt${before.bfRange ?? 0}`);
         break;
       case 'volleyCancelled':
         count(sideOf(e.ship), 'volleys');
@@ -235,6 +258,89 @@ function record(data: GameData, stats: Record<Side, SideStats>, before: GameStat
         break;
       case 'regrouped':
         count(e.side, 'regroups');
+        // Runs of December 2026, A: the Regroup between the team's Volleys.
+        if (before.turn.firstTarget !== null) count(e.side, 'team:regroupBetween');
+        break;
+      // Counters of the redesign study (scripts/sim-redesign.ts); they change no number of the main report.
+      case 'covered':
+        count(sideOf(e.seat), 'covers');
+        break;
+      // Counters of «Правила 2.0» (scripts/sim-rules2.ts).
+      case 'signal':
+        count(e.side, 'team:signal');
+        break;
+      case 'spotted':
+        count(sideOf(e.ship), 'team:spot');
+        break;
+      case 'teamUlt':
+        count(e.side, e.strong ? 'team:ultStrong' : 'team:ult');
+        break;
+      case 'glory':
+        count(e.side, 'team:glory');
+        break;
+      case 'volley':
+        if (e.joint) count(sideOf(e.ship), 'joint');
+        if (e.chargeFrom && e.chargeFrom !== e.ship) count(sideOf(e.ship), 'allyCharges');
+        break;
+      case 'passed':
+        count(sideOf(e.seat), 'passes');
+        break;
+      case 'planned':
+        count(sideOf(e.seat), 'planned', e.count);
+        break;
+      case 'fireAdded':
+        count(sideOf(e.ship), 'firesTaken');
+        break;
+      case 'swapped':
+        count(e.side, `swap:${e.reason}`);
+        break;
+      // Runs of December 2026 (docs/rules-2/runs-2026-12.md).
+      case 'sideCovered':
+        count(sideOf(e.seat), e.lone ? 'team:sideCoverLone' : 'team:sideCover');
+        break;
+      case 'crewMoved':
+        count(sideOf(e.from), 'team:crewMove');
+        break;
+      case 'held':
+        count(sideOf(e.ship), 'team:hold');
+        break;
+      case 'holdFired':
+        count(sideOf(e.ship), 'team:holdShot');
+        break;
+      case 'stanceSet':
+        count(e.side, `team:stance:${e.stance}`);
+        break;
+      case 'adrift':
+        count(sideOf(e.ship), 'team:adrift');
+        break;
+      // Runs 2 of December 2026 (docs/rules-2/runs-2026-12-2.md).
+      case 'legend2':
+        count(e.side, 'team:legend2');
+        count(e.side, e.full ? 'team:legend2:full' : 'team:legend2:weak');
+        count(e.side, `team:legend2:by:${e.ship}`);
+        count(e.side, 'team:legend2:roundSum', e.round);
+        break;
+      // Runs 3, item A: the variants of the team Legend.
+      case 'legend3':
+        count(e.side, 'team:legend2');
+        count(e.side, e.full ? 'team:legend2:full' : 'team:legend2:weak');
+        count(e.side, `team:legend2:by:${e.ship}`);
+        count(e.side, 'team:legend2:roundSum', e.round);
+        count(e.side, 'team:legend3:cards', e.cards);
+        break;
+      case 'legend3fx':
+        count(e.side, `team:fx:${e.what}`);
+        count(e.side, `team:fx:${e.what}:n`, e.n);
+        break;
+      case 'swordBlock':
+        count(sideOf(e.ship), 'team:swordBlock');
+        break;
+      case 'revengeShot':
+        count(sideOf(e.ship), 'team:revengeShot');
+        count(sideOf(e.ship), 'team:revengeDmg', e.damage);
+        break;
+      case 'pumped':
+        count(sideOf(e.ship), `team:pump:${e.by}`);
         break;
       case 'fireOut':
         count(sideOf(e.seat), 'firesOut');

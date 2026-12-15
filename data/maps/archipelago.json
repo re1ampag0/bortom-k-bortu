@@ -1,0 +1,92 @@
+{
+  "id": "archipelago",
+  "name": "Архипелаг",
+  "version": 5,
+  "grid": "zones",
+  "w": 14,
+  "h": 9,
+  "cells": [
+    "aaaabbbcccdddd",
+    "aaaabbbcccdddd",
+    "aaaabbbcccdddd",
+    "eee.fffggg.hhh",
+    "eeeefffggghhhh",
+    "eee.fffggg.hhh",
+    "iiiijjjkkkllll",
+    "iiiijjjkkkllll",
+    "iiiijjjkkkllll"
+  ],
+  "zones": [
+    {
+      "id": "a",
+      "type": "sea",
+      "label": "Наветренная бухта"
+    },
+    {
+      "id": "b",
+      "type": "shoal",
+      "label": "Мели Бимини"
+    },
+    {
+      "id": "c",
+      "type": "shoal",
+      "label": "Отмель Змеиного острова"
+    },
+    {
+      "id": "d",
+      "type": "sea",
+      "label": "Северный рейд"
+    },
+    {
+      "id": "e",
+      "type": "sea",
+      "label": "Западный пролив"
+    },
+    {
+      "id": "f",
+      "type": "sea",
+      "label": "Пролив Галеона"
+    },
+    {
+      "id": "g",
+      "type": "sea",
+      "label": "Пролив Фрегата"
+    },
+    {
+      "id": "h",
+      "type": "sea",
+      "label": "Восточный пролив"
+    },
+    {
+      "id": "i",
+      "type": "sea",
+      "label": "Подветренная бухта"
+    },
+    {
+      "id": "j",
+      "type": "reef",
+      "label": "Рифы Черепашьего острова"
+    },
+    {
+      "id": "k",
+      "type": "reef",
+      "label": "Рифы Песчаной косы"
+    },
+    {
+      "id": "l",
+      "type": "sea",
+      "label": "Южный рейд"
+    }
+  ],
+  "starts": {
+    "ПИРАТЫ": [
+      "a",
+      "i"
+    ],
+    "КОМПАНИЯ": [
+      "d",
+      "l"
+    ]
+  },
+  "notes": "Четыре острова и узкие проливы между ними. Северные проливы — мели: корабли с Парусами 2 и больше срезают путь, тяжёлый «Индевор» идёт в обход. Южные проливы — рифы: короче, но ранят. Середина открыта: здесь сходятся."
+}

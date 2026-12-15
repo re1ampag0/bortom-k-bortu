@@ -1,0 +1,359 @@
+// Window «Поле и мир» (docs/rules-2/sea-map.md): the sea map — a battlefield of cells or zones with terrain. Bot games
+// and the demo `?seaMap` only, behind `Redesign.field = { kind: 'sea', sea: SeaRules }`; the main game is untouched.
+//
+// A map file (data/maps/<id>.json, format in docs/coord CONTRACTS, section 2) becomes a graph of cells (`loadMap`). A
+// ship's `pos` is the index of its cell. Several ships may share a cell. Distances are steps on water (around
+// islands), so an island closes both the way and the fire without a line-of-fire rule:
+//   • distance ≤ `near` (0 on a zone map: the same zone) — «в упор»: full damage, boarding, cards «напротив»;
+//   • distance ≤ `far` (`near` + 1) — «на дистанции»: the old diagonal (−1);
+//   • farther — out of reach. In a fog cell only «в упор» counts, both ways.
+// Because «в упор» on a zone map is «the same cell», every place of the engine that tells «opposite» by `pos === pos`
+// keeps working unchanged.
+import type { Side } from './types';
+
+export type CellType = 'sea' | 'island' | 'reef' | 'shoal' | 'current' | 'fog' | 'fort' | 'wreck' | 'cove' | 'deep';
+
+export const CELL_TYPES: CellType[] = ['sea', 'island', 'reef', 'shoal', 'current', 'fog', 'fort', 'wreck', 'cove', 'deep'];
+
+/** One zone of a zone map: its type, the zones next to it, the centre for the screen and print. */
+export interface SeaZoneFile {
+  id: string;
+  type: CellType;
+  adj: string[];
+  xy?: [number, number];
+  /** A current: the zone it carries a ship to at the end of the ship's team turn. */
+  to?: string;
+  /** The zone starts with a token of wreckage (loot). */
+  loot?: boolean;
+  /** A name on the chart («Бухта Тортуги»). */
+  label?: string;
+  /** The outline of the zone for the screen and print: an SVG path in the coordinates of `size`. */
+  path?: string;
+}
+
+export interface SeaMapFile {
+  id: string;
+  name: string;
+  version: number;
+  grid: 'zones' | 'hex' | 'square';
+  /** The drawing area of a zone map (SVG viewBox 0 0 w h); the number of columns and rows of a grid. */
+  w: number;
+  h: number;
+  /** Grids only: a row a string, a character a cell; ' ' — no cell. */
+  cells?: string[];
+  legend?: Record<string, CellType>;
+  /** Grids only: currents (dir 0..5 on hex, 0..3 on squares, clockwise from «right») and loot. */
+  features?: { at: [number, number]; kind: 'current' | 'loot'; dir?: number }[];
+  /** Squares: corners are neighbours too. */
+  diagonal?: boolean;
+  zones?: SeaZoneFile[];
+  /** Island shapes for the drawing of a zone map (SVG paths, not cells). */
+  islands?: { path: string; label?: string }[];
+  starts: Record<Side, (string | [number, number])[]>;
+  notes?: string;
+}
+
+export interface SeaCell {
+  id: string;
+  type: CellType;
+  x: number;
+  y: number;
+  /** Current: the cell a ship is carried to, or null. */
+  to: number | null;
+  loot: boolean;
+  label?: string;
+  path?: string;
+}
+
+export interface SeaMap {
+  id: string;
+  name: string;
+  grid: SeaMapFile['grid'];
+  w: number;
+  h: number;
+  cells: SeaCell[];
+  /** Neighbours by water (islands have none). */
+  adj: number[][];
+  /** Steps on water between two cells; Infinity when there is no way. */
+  dist: number[][];
+  starts: Record<Side, number[]>;
+  islands: { path: string; label?: string }[];
+  notes?: string;
+  /** A zone map drawn on a fine hex grid: the hexes of each zone and the land hexes (for the screen and print). */
+  hexes?: number[][][];
+  land?: number[][];
+}
+
+/** The numbers of the sea map (bot games; the concept's rules, not the map's). */
+export interface SeaRules {
+  map: SeaMapFile;
+  /** Distance of «в упор» (0 on zones by default, 1 on grids). */
+  near?: number;
+  /** Distance of «на дистанции» (`near` + 1 by default). */
+  far?: number;
+  /** Cells a ship moves in the team's move (1); the Pearl afloat one more («Быстрее ветра»). */
+  steps?: number;
+  pearlSteps?: number;
+  /** Sails a ship needs now to enter a shoal (2). */
+  shoalSails?: number;
+  /** Hull damage on entering a reef (1; «Рифы» of the sea deck: +1). */
+  reefDamage?: number;
+  /** Hull damage of a fort at the start of a round to each ship of the other team in its cell and next to it (2). */
+  fortDamage?: number;
+  /** Powder of a loot token (2). */
+  loot?: number;
+  /** Hull a ship repairs in a cove when it gives no Volley in its turn (2). */
+  cove?: number;
+  /** «С хода»: the Volleys of a ship that moved this turn are this much weaker (0 — no such rule). */
+  moveFire?: number;
+  /** «С хода» only for a Volley «в упор» (the critic's first wording: who came close this turn fires weaker). */
+  moveFireClose?: boolean;
+  /** How many ships of the team may move in a turn (every ship by default; 1 — one ship, as the Manoeuvre of Д). */
+  teamMoves?: number;
+  /** A fort fires only while no ship of its owner is next to it (critic: no camping at the fort); an unowned fort is silent. */
+  fortIdleOwner?: boolean;
+  /** Fog: how many zones beyond «в упор» a Volley still reaches into / out of fog («на дистанции»); default 0. */
+  fogReach?: number;
+  /** Critic: «Меч Тритона» may pull an enemy into reach «в упор» of the sword's own team (default: no). */
+  swordToOwn?: boolean;
+  /** The first round a flag may go up over a fort (default 1; the critic's «from round 2» cost the Pirates 2–4 points). */
+  fortFrom?: number;
+}
+
+const HEX_ODD = [[1, 0], [1, 1], [0, 1], [-1, 0], [0, -1], [1, -1]];
+const HEX_EVEN = [[1, 0], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1]];
+const SQ = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const SQ_DIAG = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
+
+function neighbourDeltas(file: SeaMapFile, y: number): number[][] {
+  if (file.grid === 'hex') return y % 2 === 1 ? HEX_ODD : HEX_EVEN;
+  return file.diagonal ? [...SQ, ...SQ_DIAG] : SQ;
+}
+
+/** Reads a map file into the graph the engine, the bots and the screen work with. A pure function. */
+export function loadMap(file: SeaMapFile): SeaMap {
+  const cells: SeaCell[] = [];
+  let adj: number[][];
+  let starts: Record<Side, number[]>;
+  if (file.grid === 'zones' && file.cells) {
+    return loadDrawnZones(file);
+  }
+  if (file.grid === 'zones') {
+    const zones = file.zones ?? [];
+    const index = new Map(zones.map((z, i) => [z.id, i]));
+    const at = (id: string): number => {
+      const i = index.get(id);
+      if (i === undefined) throw new Error(`Map ${file.id}: no zone «${id}»`);
+      return i;
+    };
+    zones.forEach((z) => {
+      if (!CELL_TYPES.includes(z.type)) throw new Error(`Map ${file.id}: unknown cell type «${z.type}»`);
+      cells.push({ id: z.id, type: z.type, x: z.xy?.[0] ?? 0, y: z.xy?.[1] ?? 0, to: null, loot: !!z.loot, label: z.label, path: z.path });
+    });
+    zones.forEach((z, i) => (cells[i].to = z.to ? at(z.to) : null));
+    adj = zones.map(() => []);
+    zones.forEach((z, i) => {
+      for (const id of z.adj) {
+        const j = at(id);
+        if (cells[i].type === 'island' || cells[j].type === 'island' || j === i) continue;
+        if (!adj[i].includes(j)) adj[i].push(j);
+        if (!adj[j].includes(i)) adj[j].push(i);
+      }
+    });
+    starts = Object.fromEntries(Object.entries(file.starts).map(([side, list]) => [side, list.map((z) => at(z as string))])) as Record<Side, number[]>;
+  } else {
+    const rows = file.cells ?? [];
+    const id = (x: number, y: number) => y * file.w + x;
+    for (let y = 0; y < file.h; y++) {
+      for (let x = 0; x < file.w; x++) {
+        const ch = rows[y]?.[x] ?? ' ';
+        const type: CellType = ch === ' ' ? 'island' : (file.legend?.[ch] ?? 'sea');
+        if (!CELL_TYPES.includes(type)) throw new Error(`Map ${file.id}: unknown cell type «${type}»`);
+        cells.push({ id: `${x},${y}`, type, x, y, to: null, loot: false });
+      }
+    }
+    adj = cells.map(() => []);
+    for (const c of cells) {
+      if (c.type === 'island') continue;
+      for (const [dx, dy] of neighbourDeltas(file, c.y)) {
+        const x = c.x + dx;
+        const y = c.y + dy;
+        if (x < 0 || y < 0 || x >= file.w || y >= file.h) continue;
+        const j = id(x, y);
+        if (cells[j].type !== 'island') adj[id(c.x, c.y)].push(j);
+      }
+    }
+    for (const f of file.features ?? []) {
+      const c = cells[id(f.at[0], f.at[1])];
+      if (f.kind === 'loot') c.loot = true;
+      else {
+        const [dx, dy] = neighbourDeltas(file, c.y)[f.dir ?? 0];
+        const x = c.x + dx;
+        const y = c.y + dy;
+        if (x >= 0 && y >= 0 && x < file.w && y < file.h && cells[id(x, y)].type !== 'island') c.to = id(x, y);
+      }
+    }
+    starts = Object.fromEntries(
+      Object.entries(file.starts).map(([side, list]) => [side, list.map((p) => id((p as [number, number])[0], (p as [number, number])[1]))]),
+    ) as Record<Side, number[]>;
+  }
+  const dist = cells.map((_, from) => {
+    const d = cells.map(() => Infinity);
+    if (cells[from].type === 'island') return d;
+    d[from] = 0;
+    const queue = [from];
+    while (queue.length) {
+      const a = queue.shift()!;
+      for (const b of adj[a]) {
+        if (d[b] === Infinity) {
+          d[b] = d[a] + 1;
+          queue.push(b);
+        }
+      }
+    }
+    return d;
+  });
+  return { id: file.id, name: file.name, grid: file.grid, w: file.w, h: file.h, cells, adj, dist, starts, islands: file.islands ?? [], notes: file.notes };
+}
+
+/**
+ * A zone map drawn on a fine hex grid (rows with a shift on odd rows, like the hex maps): each character of `cells` is
+ * the id of a zone (`zones[].id`, one character), '.' — land (an island), ' ' — off the map. Two zones are next to each
+ * other when their hexes share an edge; the centre of a zone is the mean of its hexes. The screen draws the zones from
+ * the same hexes (`hexes`).
+ */
+function loadDrawnZones(file: SeaMapFile): SeaMap {
+  const rows = file.cells ?? [];
+  const zones = file.zones ?? [];
+  const index = new Map(zones.map((z, i) => [z.id, i]));
+  const at = (id: string): number => {
+    const i = index.get(id);
+    if (i === undefined) throw new Error(`Map ${file.id}: no zone «${id}»`);
+    return i;
+  };
+  const hexes: number[][][] = zones.map(() => []);
+  const land: number[][] = [];
+  const adj: number[][] = zones.map(() => []);
+  for (let y = 0; y < file.h; y++) {
+    for (let x = 0; x < file.w; x++) {
+      const ch = rows[y]?.[x] ?? ' ';
+      if (ch === ' ') continue;
+      if (ch === '.') {
+        land.push([x, y]);
+        continue;
+      }
+      const i = at(ch);
+      hexes[i].push([x, y]);
+      for (const [dx, dy] of y % 2 === 1 ? HEX_ODD : HEX_EVEN) {
+        const nx = x + dx;
+        const ny = y + dy;
+        const other = rows[ny]?.[nx];
+        if (!other || other === ' ' || other === '.' || other === ch) continue;
+        const j = at(other);
+        if (zones[i].type === 'island' || zones[j].type === 'island') continue;
+        if (!adj[i].includes(j)) adj[i].push(j);
+      }
+    }
+  }
+  const cells: SeaCell[] = zones.map((z, i) => {
+    if (!CELL_TYPES.includes(z.type)) throw new Error(`Map ${file.id}: unknown cell type «${z.type}»`);
+    if (hexes[i].length === 0) throw new Error(`Map ${file.id}: zone «${z.id}» has no hexes`);
+    const cx = hexes[i].reduce((n, [x, y]) => n + x + (y % 2 === 1 ? 0.5 : 0), 0) / hexes[i].length;
+    const cy = hexes[i].reduce((n, [, y]) => n + y, 0) / hexes[i].length;
+    return { id: z.id, type: z.type, x: z.xy?.[0] ?? cx, y: z.xy?.[1] ?? cy, to: z.to ? at(z.to) : null, loot: !!z.loot, label: z.label };
+  });
+  const starts = Object.fromEntries(Object.entries(file.starts).map(([side, list]) => [side, list.map((z) => at(z as string))])) as Record<Side, number[]>;
+  return { id: file.id, name: file.name, grid: file.grid, w: file.w, h: file.h, cells, adj, dist: distances(cells, adj), starts, islands: file.islands ?? [], notes: file.notes, hexes, land };
+}
+
+function distances(cells: SeaCell[], adj: number[][]): number[][] {
+  return cells.map((_, from) => {
+    const d = cells.map(() => Infinity);
+    if (cells[from].type === 'island') return d;
+    d[from] = 0;
+    const queue = [from];
+    while (queue.length) {
+      const a = queue.shift()!;
+      for (const b of adj[a]) {
+        if (d[b] === Infinity) {
+          d[b] = d[a] + 1;
+          queue.push(b);
+        }
+      }
+    }
+    return d;
+  });
+}
+
+const cache = new Map<string, { file: SeaMapFile; map: SeaMap }>();
+
+/** The graph of a map file, built once per map id and version (the state keeps only the file). */
+export function mapOf(file: SeaMapFile): SeaMap {
+  const key = `${file.id}@${file.version}`;
+  const hit = cache.get(key);
+  if (hit && (hit.file === file || JSON.stringify(hit.file) === JSON.stringify(file))) return hit.map;
+  const map = loadMap(file);
+  cache.set(key, { file, map });
+  return map;
+}
+
+/** The numbers of the rules with their defaults. */
+export function seaNumbers(r: SeaRules) {
+  const near = r.near ?? (r.map.grid === 'zones' ? 0 : 1);
+  return {
+    near,
+    far: r.far ?? near + 1,
+    steps: r.steps ?? 1,
+    pearlSteps: r.pearlSteps ?? 1,
+    shoalSails: r.shoalSails ?? 2,
+    reefDamage: r.reefDamage ?? 1,
+    fortDamage: r.fortDamage ?? 2,
+    loot: r.loot ?? 2,
+    cove: r.cove ?? 2,
+    fortFrom: r.fortFrom ?? 1,
+  };
+}
+
+/** «в упор» (0), «на дистанции» (1) or out of reach (2) between two cells; fog leaves only «в упор». */
+export function reachBetween(map: SeaMap, r: SeaRules, a: number, b: number): 0 | 1 | 2 {
+  const { near, far } = seaNumbers(r);
+  const d = map.dist[a]?.[b] ?? Infinity;
+  if (d <= near) return 0;
+  const fog = map.cells[a]?.type === 'fog' || map.cells[b]?.type === 'fog';
+  return d <= (fog ? Math.min(far, near + (r.fogReach ?? 0)) : far) ? 1 : 2;
+}
+
+/** Whether a ship with `sails` Sails now may stand in the cell. */
+export function canEnter(map: SeaMap, r: SeaRules, cell: number, sails: number): boolean {
+  const c = map.cells[cell];
+  if (!c || c.type === 'island') return false;
+  if (c.type === 'shoal' && sails < seaNumbers(r).shoalSails) return false;
+  return true;
+}
+
+/**
+ * The cells a ship reaches in at most `steps` steps from `from`, each with the fewest reefs entered on the way (a reef
+ * hurts the ship that enters it, also on the way through). Cells the ship may not enter stop the way.
+ */
+export function reachable(map: SeaMap, r: SeaRules, from: number, steps: number, sails: number): Map<number, { steps: number; reefs: number }> {
+  const out = new Map<number, { steps: number; reefs: number }>();
+  out.set(from, { steps: 0, reefs: 0 });
+  let frontier = [from];
+  for (let k = 1; k <= steps; k++) {
+    const next: number[] = [];
+    for (const a of frontier) {
+      const base = out.get(a)!;
+      for (const b of map.adj[a]) {
+        if (!canEnter(map, r, b, sails)) continue;
+        const reefs = base.reefs + (map.cells[b].type === 'reef' ? 1 : 0);
+        const had = out.get(b);
+        if (!had) {
+          out.set(b, { steps: k, reefs });
+          next.push(b);
+        } else if (had.steps === k && reefs < had.reefs) had.reefs = reefs;
+      }
+    }
+    frontier = next;
+  }
+  return out;
+}
