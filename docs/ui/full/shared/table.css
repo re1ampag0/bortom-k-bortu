@@ -229,3 +229,11 @@ svg.ic.gi{width:16px;height:16px}
 [data-look="chart"] .pc #calc,[data-look="chart"] .pc #cardInfo{background:linear-gradient(170deg,#173a3c,#0e2629 60%,#0b2023);color:var(--text);--ink:var(--text);--ink2:var(--text-dim);--ink3:var(--text-faint);
   box-shadow:inset 0 0 0 1.5px #c9a24a,inset 0 0 0 3px #0b2023,inset 0 0 0 4px #c9a24a55}
 .pc #calc .h,.pc #cardInfo .h{color:var(--ink3)}
+/* «Последний бой» (flag survival.lastStand, ?last=1): Корпус 0, burns until the end of its team's turn */
+.tile.last{box-shadow:inset 0 0 0 2px var(--danger),0 0 0 2px color-mix(in srgb,var(--danger) 45%,transparent)!important}
+.tile.last .hullrow .n{color:var(--danger)}
+.tile.last::before{content:"";position:absolute;left:0;right:0;bottom:0;height:55%;z-index:0;pointer-events:none;
+  background:radial-gradient(60% 80% at 70% 100%,color-mix(in srgb,var(--danger) 45%,transparent),transparent 70%);animation:emb 1.6s ease-in-out infinite alternate}
+@keyframes emb{from{opacity:.55}to{opacity:1}}
+.lastb{display:inline-flex;align-items:center;padding:1px 7px;border-radius:var(--r-pill);font-weight:800;font-size:11px;letter-spacing:.04em;background:var(--danger);color:#fff;white-space:nowrap}
+.tile .grab{position:static;margin-left:auto}

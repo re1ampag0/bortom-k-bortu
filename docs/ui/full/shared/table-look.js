@@ -33,6 +33,7 @@
     window.tileHTML = id => {
       let h = swapIcons(o.tileHTML(id)).replace('<svg class="sil"><use href="#sil"/></svg>', '<i class="tflag"></i>');
       if (!S.ships[id].sunk) h = `<span class="tart">${shipArt(id)}</span>` + h;
+      if (S.ships[id].last) h = h.replace('<div class="badges">', '<div class="badges"><span class="lastb" data-info="last">Последний бой · Залп +1</span>');
       return h;
     };
     window.cardHTML = (id, cls) => {
@@ -40,7 +41,9 @@
       return o.cardHTML(id, cls).replace('<div class="card ', `<div data-type="${c.type}" class="card `).replace('<span class="ty">', `<span class="cart" style="--img:url(${artURL(id)})"></span><span class="ty">`);
     };
     window.renderStrips = () => { o.renderStrips(); for (const n of ['estrip', 'ostrip']) { const e = document.getElementById(n); const h = swapIcons(e.innerHTML); if (h !== e.innerHTML) e.innerHTML = h; } };
-    if (GRID) window.renderTiles = () => { o.renderTiles(); drawGrid(); };
+    window.renderTiles = () => { o.renderTiles(); if (LAST) { const t = document.querySelector('.tile[data-ship=revenge]'); if (t) t.classList.toggle('last', !!S.ships.revenge.last); } if (GRID) drawGrid(); };
+    INFO.last = '«Последний бой» (предложение, флаг): корабль с Корпусом 0 горит и воюет до конца ближайшего хода своей команды. Его Залпы +1. Бить его можно только Залпом и только по Пушкам.';
+    if (LAST) { Object.assign(S.ships.revenge, { hull: 0, last: true }); S.status.revenge = 'горит · воюет до конца хода Пиратов'; }
 
     // the card sheet: long press on a card opens it and it stays; elsewhere ux-2's peek
     window.showPeek = node => { if (node.dataset.card && !PC) openCardSheet(node.dataset.card); else o.showPeek(node); };
@@ -79,6 +82,7 @@
 
   // ——— the field of cells: a hex sea map in the CONTRACTS §2 draft format (until «Поле и мир» ships ?seaMap) ———
   const GRID = Q.get('field') === 'grid';
+  const LAST = Q.get('last') === '1';
   const MAP = { id: 'demo-strait', name: 'Пролив (черновик формата)', grid: 'hex', w: 7, h: 5,
     cells: ['~~~~~~~', '~~#~~~~', '~~~^~~~', '~~~~#~~', '~~~~~~~'], legend: { '~': 'sea', '#': 'reef', '^': 'isle' },
     at: { endeavour: [2, 0], dutch: [4, 0], pearl: [2, 4], revenge: [4, 4] } };

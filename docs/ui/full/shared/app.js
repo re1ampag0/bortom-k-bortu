@@ -2,6 +2,7 @@
 // URL: ?look=chart|dusk  ?pc=1  ?still=1 (no living sea, for screenshots). Settings persist in localStorage (bkb-ui).
 (function () {
   const Q = new URLSearchParams(location.search);
+  const EV = window.__ev = []; const ev = (type, detail = '') => EV.push({ t: Math.round(performance.now()), type, detail });
   const $ = (s, el = document) => el.querySelector(s);
   const A = window.ART, pic = A.pic;
   const html = document.documentElement;
@@ -10,6 +11,7 @@
     hints: true, nowLine: true, steps: true, skipAnim: false, bots: 'normal', botSpeed: 'normal',
     seaMap: false, set0912: false, legend3: false, lastStand: false, lessons: 1, mode: 'bots' }, JSON.parse(localStorage.getItem(KEY) || '{}'));
   if (Q.get('look')) S.look = Q.get('look');
+  const tableURL = (extra = '') => `${tableURL()}${S.set0912 || S.legend3 ? '&r2=1' : ''}${S.lastStand ? '&last=1' : ''}${S.seaMap ? '&field=grid' : ''}${extra}`;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode */ } };
   const apply = () => {
     html.dataset.look = S.look; html.dataset.text = S.text; html.dataset.contrast = S.contrast ? 'high' : 'normal'; html.dataset.motion = S.motion ? 'reduce' : 'full';
@@ -61,7 +63,7 @@
 
   SCR.menu = () => `<div class="logo"><small>Пираты против Ост-Индской компании</small><b>Бортом<br>к борту</b><i>2 на 2 · Карибы, 1720-е</i></div>
     <div class="menu-btns">
-      <a class="btn btn--ghost cont" href="table.html?look=${S.look}"><span class="col"><span>Продолжить партию</span><small>Раунд II · ваш ход · Пираты</small></span>${pic('play')}</a>
+      <a class="btn btn--ghost cont" href="${tableURL()}"><span class="col"><span>Продолжить партию</span><small>Раунд II · ваш ход · Пираты</small></span>${pic('play')}</a>
       <a class="btn btn--main" href="#modes">${pic('swords')}Играть</a>
       <a class="btn btn--ghost" href="#tutorial">${pic('cap')}Обучение</a>
       <a class="btn btn--ghost" href="#rules">${pic('book')}Правила</a>
@@ -88,7 +90,7 @@
       <div><div class="team-h"><i class="flag flag--pir"></i><span class="caps">Пираты · ходят первыми</span></div><div class="team">${seat('Ж')}${seat('М')}</div></div>
       <div><div class="team-h"><i class="flag flag--com"></i><span class="caps">Ост-Индская компания</span></div><div class="team">${seat('И')}${seat('Г')}</div></div></div>
       <div class="tip" style="margin-top:var(--sp-3)">${pic('star')}<span>Корабль = место за столом. Один человек может вести два корабля своей команды — выберите «Вы» дважды.</span></div>
-    </div><div class="foot"><a class="btn btn--ghost" href="#settings-rules" style="flex:.6">${pic('flag')}Правила</a><a class="btn btn--main" href="table.html?look=${S.look}">В бой</a></div>`;
+    </div><div class="foot"><a class="btn btn--ghost" href="#settings-rules" style="flex:.6">${pic('flag')}Правила</a><a class="btn btn--main" href="${tableURL()}">В бой</a></div>`;
   };
 
   SCR.lobby = () => `${hd('По сети', 'Комната на 4 места')}<div class="body">
@@ -153,7 +155,7 @@
         <div class="finger" style="position:absolute;width:44px;height:44px;border-radius:50%;border:3px solid var(--text);background:color-mix(in srgb,var(--text) 25%,transparent);left:24%;top:62%;animation:fing 2.4s var(--ease-out) infinite"></div></div>
       <div class="steps4"><i class="done">МОРЕ</i><i class="done">ТРЮМ</i><i class="on">ДЕЙСТВИЯ</i><i>ХОД ОКОНЧЕН</i></div>
       <p style="margin:var(--sp-3) 0 0">Тяните <b>свой корабль</b> на <b>вражеский</b>. Пока тянете, на цели написан итог: «−3 Корпус». Отпустили мимо — ничего не случилось.</p></div>
-  </div></div><div class="foot"><a class="btn btn--main" href="table.html?look=${S.look}&tut=2">Начать урок 2</a></div>`;
+  </div></div><div class="foot"><a class="btn btn--main" href="${tableURL('&tut=2')}">Начать урок 2</a></div>`;
 
   SCR.rules = () => {
     const R = window.GD ? window.GD.rules : [];
@@ -186,7 +188,7 @@
   };
 
   SCR.pause = () => `<div class="wash"></div><div class="dlg panel" style="padding:var(--sp-4)"><h2>Пауза</h2>
-    <a class="btn btn--main" href="table.html?look=${S.look}">Продолжить</a>
+    <a class="btn btn--main" href="${tableURL()}">Продолжить</a>
     <a class="btn btn--ghost" href="#rules">${pic('book')}Правила</a>
     <a class="btn btn--ghost" href="#settings">${gi('settings')}Настройки</a>
     <a class="btn btn--ghost" href="#confirm">${pic('flag')}Сдаться</a>
@@ -196,7 +198,7 @@
     <a class="btn btn--hot" href="#results">Сдаться</a><a class="btn btn--ghost" href="#pause">Нет, играть дальше</a></div>`;
   SCR.handoff = () => `<div class="wash" style="background:var(--bg)"></div><div class="dlg panel handoff-card">${A.ship('pir')}<div class="caps dim">Ход Пиратов · Раунд II</div>
     <h2>Передайте телефон</h2><p><b style="font-size:var(--fs-l)">Аня · «Месть»</b><br><span class="dim">Карты скрыты, пока Аня не нажмёт.</span></p>
-    <a class="btn btn--main" href="table.html?look=${S.look}">Я Аня — показать карты</a></div>`;
+    <a class="btn btn--main" href="${tableURL()}">Я Аня — показать карты</a></div>`;
 
   SCR.results = () => `${hd('Итоги партии', '', '#menu', `<a class="ib" href="#menu" aria-label="В меню">${pic('close')}</a>`)}<div class="body"><div class="res"><div>
     <div class="win"><div class="caps k">Раунд VII · флот Компании на дне</div><h1>Победа</h1><div class="who"><i class="flag flag--pir"></i>Пираты · Вы и Аня</div></div>
@@ -216,6 +218,7 @@
     if (id.startsWith('rules-')) { anchor = id; id = 'rules'; }
     if (id === 'settings-rules') { anchor = id; id = 'settings'; }
     if (!SCR[id]) id = 'menu';
+    ev('screen', id);
     if ((id === 'rules' || id === 'collection') && !window.GD) { loadData().then(show); return; }
     const el = $('.scr');
     el.className = 'scr on' + (OVER.includes(id) ? ' overlay' : '');
@@ -240,20 +243,20 @@
       if (k === 'contrast') S.contrast = !S.contrast;
       if (k === 'motion') { S.motion = !S.motion; $('#bd').classList.toggle('paused', S.motion); }
       t.setAttribute('aria-checked', k === 'textLarge' ? S.text === 'large' : !!S[k]);
-      save(); apply(); return;
+      ev('set', k); save(); apply(); return;
     }
     const sg = t.closest('.seg[data-k]');
-    if (sg && t.dataset.v) { S[sg.dataset.k] = t.dataset.v; sg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === t)); save(); if (sg.dataset.k === 'look') { apply(); backdrop(); live(false); } return; }
+    if (sg && t.dataset.v) { S[sg.dataset.k] = t.dataset.v; sg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === t)); ev('set', sg.dataset.k); save(); if (sg.dataset.k === 'look') { apply(); backdrop(); live(false); } return; }
     const seat = t.closest('.seg[data-seat]');
-    if (seat) { seat.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === t)); return; }
-    if (t.dataset.mode) { S.mode = t.dataset.mode; save(); document.querySelectorAll('[data-mode]').forEach(b => { b.setAttribute('aria-pressed', b === t); b.parentNode.classList.toggle('is-sel', b === t); }); $('#modeGo').href = S.mode === 'net' ? '#lobby' : '#sides'; return; }
-    if (t.dataset.ctab) { SCR._ctab = t.dataset.ctab; show(); return; }
-    if (t.matches('.toc a')) { e.preventDefault(); const s = document.getElementById('rules-' + t.dataset.sec); if (s) s.scrollIntoView({ behavior: S.motion ? 'auto' : 'smooth', block: 'start' }); return; }
-    if (t.matches('.show')) { location.href = `table.html?look=${S.look}`; }
+    if (seat) { ev('seat', t.dataset.v); seat.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === t)); return; }
+    if (t.dataset.mode) { ev('mode', t.dataset.mode); S.mode = t.dataset.mode; save(); document.querySelectorAll('[data-mode]').forEach(b => { b.setAttribute('aria-pressed', b === t); b.parentNode.classList.toggle('is-sel', b === t); }); $('#modeGo').href = S.mode === 'net' ? '#lobby' : '#sides'; return; }
+    if (t.dataset.ctab) { ev('tab', t.dataset.ctab); SCR._ctab = t.dataset.ctab; show(); return; }
+    if (t.matches('.toc a')) { e.preventDefault(); ev('toc', t.dataset.sec); const s = document.getElementById('rules-' + t.dataset.sec); if (s) s.scrollIntoView({ behavior: S.motion ? 'auto' : 'smooth', block: 'start' }); return; }
+    if (t.matches('.show')) { location.href = `${tableURL()}`; }
   });
   document.addEventListener('input', e => {
     if (e.target.id !== 'q') return;
-    const q = e.target.value.trim().toLowerCase();
+    const q = e.target.value.trim().toLowerCase(); ev('search', q);
     document.querySelectorAll('#rdoc section').forEach(sec => {
       sec.querySelectorAll('p').forEach(p => { p.innerHTML = p.innerHTML.replace(/<\/?mark>/g, ''); if (q.length > 2) p.innerHTML = p.innerHTML.replace(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'), '<mark>$1</mark>'); });
       sec.style.display = !q || q.length < 3 || sec.textContent.toLowerCase().includes(q) ? '' : 'none';
