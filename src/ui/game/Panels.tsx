@@ -11,6 +11,8 @@ import {PlaySheet,PLAN_LOCK} from './PlaySheet';
 import { HandCard } from './Hand';
 import { OakButton } from './Table';
 import { DecisionSheet, DecisionActions, DecisionStepper } from './DecisionSheet';
+import { lookV3Now } from './v3/lookV3';
+import { STILL_POWDER } from './v3/stillLife';
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 const nick = (data: GameData, code: string) => `«${shipData(data, code).nick}»`;
@@ -154,6 +156,8 @@ export function ChargeSheet({
         {/* fix-ui: no Charges — the words in the middle of the sheet (the head line kept only the Hold) */}
         {charges.length === 0 && !mode.heart && (
           <p className="cs-empty" data-testid="no-charges">
+            {/* the new look: a powder keg and cannonballs fill the empty sheet (art director, round 3) */}
+            {lookV3Now() && <span className="v3-still" aria-hidden dangerouslySetInnerHTML={{ __html: STILL_POWDER }} />}
             Зарядов в руке нет: Залп без Заряда
           </p>
         )}
