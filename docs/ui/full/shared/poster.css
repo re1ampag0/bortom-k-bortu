@@ -75,3 +75,6 @@
 [data-look="poster"] .hexmap .lh{stroke:#1b2a4155}
 [data-look="poster"] .menu-foot{color:#f3e2b8;background:#1b2a41;align-self:center;padding:2px 10px}
 [data-look="poster"] .pc .bd .a-psky{transform:scaleX(-1)}
+/* art director: the card pictures are photo-like and break the flat print; until flat art exists, a plate in the card type colour with halftone */
+[data-look="poster"] .card .cart,[data-look="poster"] #csheet .cs-art{background:radial-gradient(circle,#1b2a4166 1.1px,transparent 1.5px) 0 0/5px 5px,linear-gradient(160deg,transparent 0 55%,#1b2a4126 55%),var(--ty)}
+[data-look="poster"] #csheet .cs-art{box-shadow:0 0 0 2px #1b2a41,4px 4px 0 #1b2a41}

@@ -286,3 +286,4 @@ svg.ic.gi{width:16px;height:16px}
 #mid.dimmed .sea{opacity:0;pointer-events:none}
 .hexmap .lh{stroke:color-mix(in srgb,var(--bg) 70%,transparent);stroke-width:1.6}
 .pc .gridnote{display:none}
+#top .steps b{white-space:nowrap}

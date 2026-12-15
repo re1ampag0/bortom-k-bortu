@@ -120,7 +120,7 @@
     let rays = ''; for (let i = 0; i < 18; i++) { const a0 = (i * 20 - 95) * Math.PI / 180, a1 = (i * 20 - 85) * Math.PI / 180; rays += `M0 0L${r(Math.cos(a0) * 1400)} ${r(Math.sin(a0) * 1400)}L${r(Math.cos(a1) * 1400)} ${r(Math.sin(a1) * 1400)}Z`; }
     return `<svg class="a-psky" viewBox="-300 -300 600 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
       <rect x="-300" y="-300" width="600" height="300" fill="#f3e2b8"/><path d="${rays}" fill="#eec98a"/>
-      <circle cx="40" r="62" fill="#e0603a"/><g fill="#f3e2b8"><rect x="-30" y="-36" width="140" height="6"/><rect x="-30" y="-22" width="140" height="5"/><rect x="-30" y="-10" width="140" height="4"/></g>
+      <clipPath id="psun"><circle cx="40" r="62"/></clipPath><circle cx="40" r="62" fill="#e0603a"/><g fill="#f3e2b8" clip-path="url(#psun)"><rect x="-30" y="-36" width="140" height="6"/><rect x="-30" y="-22" width="140" height="5"/><rect x="-30" y="-10" width="140" height="4"/></g>
       <path d="M-300 0V-24C-250 -30 -226 -50 -190 -52C-168 -66 -146 -64 -132 -46C-108 -42 -96 -20 -70 0Z" fill="#1b2a41"/>
       <path d="M-216 -48V-100M-216 -100C-228 -106 -244 -104 -254 -96M-216 -100C-208 -112 -192 -114 -180 -106M-216 -100C-222 -114 -214 -122 -204 -124M-216 -100C-206 -104 -196 -100 -190 -92" stroke="#1b2a41" stroke-width="5" fill="none" stroke-linecap="round"/>
       <path d="M170 0C184 -16 210 -24 236 -22C256 -32 300 -26 300 -26V0Z" fill="#2f6f73"/></svg>`;
