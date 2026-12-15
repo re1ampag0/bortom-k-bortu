@@ -120,8 +120,8 @@ html[data-look='v3'][data-v3-table='b'] .sea-table {
    bottom right (static elements only — docs/ui/RULES.md 17) ——— */
 html[data-look='v3'] .game .sea-table .plank {
   background:
-    url('./art/corner-bl.svg') left 2px bottom 2px / 14px 14px no-repeat,
-    url('./art/corner-br.svg') right 2px bottom 2px / 14px 14px no-repeat,
+    url('./art/corner-bl.svg') left 1px bottom 1px / var(--vt-corner, 13px) var(--vt-corner, 13px) no-repeat,
+    url('./art/corner-br.svg') right 1px bottom 1px / var(--vt-corner, 13px) var(--vt-corner, 13px) no-repeat,
     radial-gradient(ellipse 90% 70% at 18% 12%, rgba(255, 250, 232, 0.55), rgba(255, 250, 232, 0) 70%),
     linear-gradient(135deg, rgba(0, 0, 0, 0) 55%, rgba(110, 74, 34, 0.14) 100%),
     var(--v3-tex-parch) 0 0 / 256px 256px,
@@ -220,5 +220,40 @@ html[data-look='v3'] .game .hand-head .hand-label {
     letter-spacing: 0.04em;
     color: var(--v3-text-on-dark, #f3e6c8);
     text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
+  }
+}
+
+/* ——— a small phone (the sea has no room for the ships): the brass corners shrink to stay off the icons of the tracks, the
+   captain's tab becomes a dot in the head (as the current table does on a tight sea), the Hold row is tall enough for
+   «Перестроение / бесплатно» (art-check 375×548: it stuck out by 8 px) ——— */
+@media (max-width: 700px) {
+  html[data-look='v3'] .game .sea-table {
+    --vt-corner: 10px;
+  }
+  html[data-look='v3'] .sea-table[data-vt-room='tight'] .plank-head > .polish-captain-tab {
+    position: static !important;
+    flex: none;
+    align-self: center;
+    transform: none;
+    border-radius: 50%;
+    width: 11px;
+    height: 11px;
+    margin-right: -3px;
+    overflow: hidden;
+    font-size: 0 !important;
+    padding: 0;
+    display: grid;
+    place-items: center;
+  }
+  html[data-look='v3'] .sea-table[data-vt-room='tight'] .polish-captain-tab::before {
+    width: 5px;
+    height: 5px;
+    margin: 0;
+  }
+}
+@media (max-width: 400px) {
+  html[data-look='v3'] .game[data-game-scale] .board-bottom > .team-row,
+  html[data-look='v3'] .game .board-bottom > .team-row {
+    min-height: 34px;
   }
 }
