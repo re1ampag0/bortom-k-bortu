@@ -30,6 +30,7 @@ import { clearScars, scar, setScarTestRate, type ScarLife } from './scars';
 import { loadTrace } from './trace';
 import { withDisplay } from './queue';
 import { teamColumns } from '../seaTable';
+import { LiveSea } from './menuSea/LiveSea';
 
 interface SceneShip {
   pos: number;
@@ -149,7 +150,18 @@ function urlSpeed(): Speed {
   return v === 'slow' || v === 'fast' ? v : 'normal';
 }
 
+/** `?fxScene=menu-sea[&ship=revenge]`: «Живое море в меню» alone, full screen (wave 2, item 5; frames and fps). */
+function MenuSeaPreview() {
+  const ship = new URLSearchParams(location.search).get('ship');
+  useEffect(() => { const t = setTimeout(() => { document.body.dataset.fxDone = '1'; }, 6000); return () => clearTimeout(t); }, []);
+  return <div style={{ position: 'fixed', inset: 0 }}><LiveSea ship={ship === 'revenge' || ship === 'endeavour' || ship === 'dutch' ? ship : 'pearl'} /></div>;
+}
+
 export default function FxScene({ id, data }: { id: string; data: GameData }) {
+  return id === 'menu-sea' ? <MenuSeaPreview /> : <FxSceneTable id={id} data={data} />;
+}
+
+function FxSceneTable({ id, data }: { id: string; data: GameData }) {
   const scenes = useMemo(() => refScenes(), []);
   const found = scenes.find((x) => x.id === id) ?? null;
   // «&diag=1» (checks of A11): the Volley of the scene is weakened by «Диагональ −1», so one ball falls short into the water
