@@ -8,6 +8,7 @@ import { holdMenuMotion } from '../menus/motion';
 import { Sheet } from '../game/Overlays';
 import { loadName, storeName } from '../../net/ws';
 import { SeaMapPick } from '../start/SeaMapPick';
+import { lookFromUrl } from '../look/look';
 import { clearTrace, loadTrace } from '../game/fx/trace';
 import {
   DEFAULT_SETTINGS,
@@ -50,10 +51,16 @@ function Row({ title, note, soon, children, example, id }: { title: string; note
           {title}
           {soon && <span className="v3-soon">скоро</span>}
         </b>
-        <small>{soon ? `${note} ${soon}` : note}</small>
+        <small>{note}</small>
+        {soon && <small className="v3-soon-note">Пока не действует: выбор сохранится. {soon}</small>}
       </div>
       <div className="v3-set-control">{children}</div>
-      {example && <div className="v3-set-example" aria-hidden="true">{example}</div>}
+      {example && (
+        <div className="v3-set-example" aria-hidden="true">
+          <i>Образец</i>
+          {example}
+        </div>
+      )}
     </div>
   );
 }
@@ -162,7 +169,7 @@ export function SettingsV3(props: SettingsSheetProps) {
     ),
     look: (
       <>
-        <Row id="lookV3" title="Новый вид (проба)" note="«Каюта капитана»: новое оформление меню и окон. Выключите — вернётся прежний вид.">
+        <Row id="lookV3" title="Новый вид (проба)" note={lookFromUrl() ? 'Сейчас вид задан адресом страницы (?look=…): переключатель сработает, когда откроете сайт без него.' : '«Каюта капитана»: новое оформление меню и окон. Выключите — вернётся прежний вид.'}>
           <Toggle label="Новый вид (проба)" value={own.lookV3} onChange={(lookV3) => keep({ lookV3 })} testid="look-v3" />
         </Row>
         <Row id="textSize" title="Размер текста" note="Крупнее надписи в меню и окнах нового вида." example={<span className={`v3-ex-text t-${own.textSize}`}>Залп: урон равен Пушкам</span>}>
