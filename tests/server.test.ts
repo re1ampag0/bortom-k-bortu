@@ -19,6 +19,7 @@ import type { ClientMsg, GameInfo, RoomInfo, RoomSettings, ServerMsg } from '../
 import { startServer, type GameServer } from '../server/index';
 import { refusal as permissionRefusal } from '../server/permissions';
 import { Table, liveOffers } from '../server/table';
+import { cleanSettings } from '../server/rooms';
 import { seaCards } from '../src/engine/data';
 import { DEFAULT_ROOM_SETTINGS } from '../src/net/protocol';
 import { SIGNAL_MS, signalText } from '../src/net/signals';
@@ -403,6 +404,27 @@ describe('game server', () => {
     // The bot moved: lines of «Месть» appear in the log of its team.
     expect(a.log.some((l) => l.startsWith('«Месть»'))).toBe(true);
     for (const c of all) expect(c.problems).toEqual([]);
+  }, 180_000);
+
+  it('«Морская карта»: a room with seaMap plays on that map; a map drawn on a device is not accepted', async () => {
+    expect(cleanSettings({ seaMap: 'archipelago' }).seaMap).toBe('archipelago');
+    expect(cleanSettings({ seaMap: 'random-22' }).seaMap).toBe('random-22');
+    expect(cleanSettings({ seaMap: 'my-drawn-map' }).seaMap).toBeNull();
+    expect(cleanSettings({ seaMap: 7 as unknown as string }).seaMap).toBeNull();
+    expect(cleanSettings({}).seaMap).toBeNull();
+    const { srv } = await server();
+    const { all } = await table(srv, { Аня: ['Ж'], Вера: ['И'] }, { seed: 7, seaMap: 'fort-strait' });
+    const [a, b] = all;
+    expect(a.room!.settings.seaMap).toBe('fort-strait');
+    expect(a.view.redesign?.field?.sea?.map).toBe('fort-strait');
+    for (const c of all) {
+      c.auto = true;
+      c.autoplay();
+    }
+    for (const c of all) await c.until(() => finished(c), 'конец партии', 120_000);
+    for (const c of all) expect(c.problems).toEqual([]);
+    // Both teams read the moves on the map in their logs.
+    for (const c of [a, b]) expect(c.log.some((l) => l.includes('→'))).toBe(true);
   }, 180_000);
 
   it('actions of another seat, after «Ход окончен» and «Ход окончен» of the enemy are refused', async () => {

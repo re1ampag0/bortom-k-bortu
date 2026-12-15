@@ -27,7 +27,12 @@ export function registerSeaMap(file: SeaMapFile): void {
   drawn.set(file.id, file);
 }
 
-/** Whether a game may be started on the map (the server accepts only these: built-in or random). */
+/** A map every device has: built-in or random (the server and the room settings accept only these). */
+export function isSharedSeaMap(id: unknown): id is string {
+  return typeof id === 'string' && (id in SEA_MAPS || /^random-\d{1,9}$/.test(id));
+}
+
+/** Whether a game may be started on the map on this device: shared, or drawn here. */
 export function isKnownSeaMap(id: string): boolean {
   return id in SEA_MAPS || /^random-\d{1,9}$/.test(id) || drawn.has(id);
 }

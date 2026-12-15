@@ -335,6 +335,37 @@ describe('log lines name only the cards the reader sees', () => {
   });
 });
 
+describe('the sea map in a real game (window «Поле и мир»): nothing new to hide, the moves are public', () => {
+  it('in 6 bot games on each map no team view holds an enemy card; every seaMoved reaches both teams whole', () => {
+    for (const seaMap of ['open-sea', 'archipelago', 'fort-strait', 'random-15']) {
+      for (let seed = 1; seed <= 6; seed++) {
+        const g = new LocalGame(data, { game: { seed, seaMap }, players: { ПИРАТЫ: 'bot', КОМПАНИЯ: 'bot' }, openHands: true });
+        expect(g.state.redesign?.field?.sea?.map).toBe(seaMap);
+        for (let i = 0; i < 20000 && !g.state.winner; i++) if (!g.botStep()) throw new Error(`${seaMap} ${seed}: the game waits for nobody`);
+        expect(g.state.winner).toBeTruthy();
+        let s = createGame(data, g.setup.game).state;
+        let moved = 0;
+        for (const action of g.actions) {
+          const r = applyAction(s, action, data);
+          for (const [mine, theirs] of [[PIRATES, COMPANY], [COMPANY, PIRATES]]) {
+            const v = viewFor(r.state, mine);
+            expect(v.redesign).toEqual(r.state.redesign);
+            const leaked = visibleCards(v, theirs);
+            if (leaked.length > 0) throw new Error(`${seaMap} ${seed}: ${mine.join('')} sees ${leaked.join(', ')}`);
+            // The card events are the ordinary ones (checked above in this file); the sea map adds only seaMoved, with no card.
+            const evs = eventsFor(r.state, mine, r.events);
+            const sea = r.events.filter((e) => e.type === 'seaMoved');
+            expect(evs.filter((e) => e.type === 'seaMoved')).toEqual(sea);
+            moved += sea.length;
+          }
+          s = r.state;
+        }
+        expect(moved).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
 // During placement GameState does not exist yet. Check the actual RoomInfo sent
 // to the enemy, rather than disguising an already-disclosed order with CSS.
 describe('secret placement: the enemy client receives no left ship',()=>{
