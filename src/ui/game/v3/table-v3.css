@@ -601,3 +601,16 @@ html[data-look='v3'] .game .plans-sheet.play-sheet {
     overflow-y: hidden;
   }
 }
+
+/* ——— the oak windows (confirm, a card, a discard): the lamp light from the top left and the grain over their planks;
+   an empty discard is a narrow window, not 900 px of bare planks (art director, round 2) ——— */
+html[data-look='v3'] .sheet[data-testid='confirm-sheet'],
+html[data-look='v3'] .sheet[data-testid='card-detail'],
+html[data-look='v3'] .sheet[data-testid='discard'] {
+  background:
+    radial-gradient(ellipse 70% 80% at 12% 0%, rgba(255, 206, 140, 0.2), rgba(255, 206, 140, 0) 70%),
+    var(--vt-grain, none),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0 21px, rgba(22, 11, 7, 0.22) 22px 24px),
+    linear-gradient(100deg, #352313, #654528 48%, #352313);
+  box-shadow: 0 0 0 1px #2a1a0c, 6px 10px 24px rgba(0, 0, 0, 0.55);
+}

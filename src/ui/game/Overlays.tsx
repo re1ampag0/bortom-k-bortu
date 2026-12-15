@@ -164,7 +164,7 @@ export function SeaSheet({s,data,code,log=[],store,onClose}:{s:GameState;data:Ga
 export function DiscardSheet({ s, data, seat, onClose }: { s: GameState; data: GameData; seat: string; onClose: () => void }) {
   const ship = s.ships[seat];
   return (
-    <Sheet title={`Сброс «${({Ж:'Жемчужины',М:'Мести',И:'Индевора',Г:'Голландца'} as Record<string,string>)[seat]??shipData(data, seat).nick}» · ${ship.discard.length}`} onClose={onClose} wide testid="discard">
+    <Sheet title={`Сброс «${({Ж:'Жемчужины',М:'Мести',И:'Индевора',Г:'Голландца'} as Record<string,string>)[seat]??shipData(data, seat).nick}» · ${ship.discard.length}`} onClose={onClose} wide={ship.discard.length > 0} testid="discard">
       <div className="choice-cards">
         {ship.discard.length === 0 && <div className="discard-empty"><span className="discard-placeholder" aria-hidden="true"/><p>Сброс пуст: сыгранные карты лягут сюда</p></div>}
         {[...ship.discard].reverse().map((code, i) => (
