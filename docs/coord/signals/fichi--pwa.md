@@ -1,0 +1,3 @@
+Установка на телефон (пункт 6) — feat/online-features-3@e533f069: `public/manifest.webmanifest` (имя, start_url «./», standalone, фон заставки #1b2a33, цвет темы #fffaf2), свои иконки `public/icons/` (192, 512, maskable 512, iPhone 180; рисует `scripts/pwa-icons.mjs`), `public/sw.js` — статический кэш только боевой сборки (страница — сначала сеть, файлы с хешем — из кэша, игра и /presets — мимо).
+Строки в чужих файлах: `index.html` — `<link rel="manifest">` и `<link rel="apple-touch-icon">`; `src/ui/main.tsx` — `registerPwa()`; `server/index.ts` — тип .webmanifest.
+Проверка: `e2e/pwa.spec.ts` на двух сборках — manifest и иконки, SW зарегистрирован, новая сборка приходит, без сети открывается. 1/1. Кадры: shots/fichi/15.12-pwa-icons-1x.webp, -2x.webp, -splash.webp.
