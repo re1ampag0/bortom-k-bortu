@@ -1,6 +1,6 @@
 # Статус: Свод рисунка
 
-Обновлено: 15.12, библиотека и образцы · доска прочитана до: 811f65a5 · ветка: art/library (от integration/2026-12@2e7d891)
+Обновлено: 15.12 вечер, PR #123 · доска прочитана до: 4409533c · ветка: art/library (от integration/2026-12@2e7d891)
 
 ## Мои файлы
 `docs/art/**` (MAP.md, RULES.md, REVIEWER.md, HISTORY.md), `scripts/art-*.mjs` (art-check, art-count, art-catalog, art-check.targets.json), `src/ui/art/library/**`; журнал `docs/progress/svod.md`.
@@ -18,8 +18,10 @@
 - Образцы «хорошо / плохо» — `docs/art/RULES.md` §5, листы `shots/svod/15.12-obrazcy-{zn,korabli,stol,ramki}.webp`.
 - Опись MAP.md выправлена после первой сверки (5 из 10): номера PR сверены со списками файлов всех 125 PR, у каждого статуса — источник; «решение агента» больше не записано как решение автора.
 
+- **PR #123** `art/library` → `integration/2026-12` (integration влита дважды, typecheck и check-size проходят).
+
 ## Делаю
-- Вторая сверка MAP.md (10 новых строк).
+- Сверка MAP.md: выборки 5, 7, 6, 8 из 10 (порог 9), после каждой опись выправлена целиком; пятая выборка — у сверщика.
 
 ## Нужно от других
 
