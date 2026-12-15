@@ -14,6 +14,7 @@ import { SIDE_LABEL } from '../game/text';
 import {MenuSurface,Icon,Dock,shipName,Arrow} from '../menus/Menus';
 import {PlacementBoard} from '../menus/PlacementBoard';
 import { SeaMapPick } from '../start/SeaMapPick';
+import { loadSettings } from '../storage';
 import { urlSeaMap } from '../seed';
 
 const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
@@ -184,7 +185,7 @@ function Entry({
       <section className="quick">
         <section className="quick-btn">
           <span className="menu-medal"><Icon name="bell" size={50}/></span><b>Создать комнату</b>
-          <span>Вы получите код и ссылку для друзей, рассадите всех по кораблям и начнёте бой.</span><button className="menu-primary" data-testid="net-create" disabled={!client&&okName} onClick={()=>{if(!okName){setNameError(true);nameField.current?.focus();return;}{const seaMap=urlSeaMap();client?.create(name.trim(),seaMap?{seaMap}:undefined,preset||undefined);}}}>Создать комнату</button>{presets.length>0&&<label className="menu-room-preset"><span>Данные игры</span><select data-testid="net-preset" value={preset} onChange={e=>setPreset(e.target.value)}><option value="">Основной</option>{presets.map(p=><option key={p.name} value={p.name}>Пресет «{p.name}»</option>)}</select></label>}
+          <span>Вы получите код и ссылку для друзей, рассадите всех по кораблям и начнёте бой.</span><button className="menu-primary" data-testid="net-create" disabled={!client&&okName} onClick={()=>{if(!okName){setNameError(true);nameField.current?.focus();return;}{const seaMap=urlSeaMap()??loadSettings().trialSeaMap;client?.create(name.trim(),seaMap?{seaMap}:undefined,preset||undefined);}}}>Создать комнату</button>{presets.length>0&&<label className="menu-room-preset"><span>Данные игры</span><select data-testid="net-preset" value={preset} onChange={e=>setPreset(e.target.value)}><option value="">Основной</option>{presets.map(p=><option key={p.name} value={p.name}>Пресет «{p.name}»</option>)}</select></label>}
         </section>
         <div className={`quick-btn join-box${error||client?.error?' has-error':''}`}>
           <span className="menu-medal"><Icon name="key" size={50}/></span><b>Войти по коду</b>

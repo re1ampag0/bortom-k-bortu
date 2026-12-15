@@ -57,7 +57,8 @@ export function Prep({
   };
   const [sea, setSea] = useState(true);
   const [legends, setLegends] = useState(true);
-  const [seaMap, setSeaMap] = useState<string | null>(urlSeaMap);
+  // the sea map trial from ⚙ «Правила партии» is the default; the address still wins
+  const [seaMap, setSeaMap] = useState<string | null>(() => urlSeaMap() ?? loadSettings().trialSeaMap);
   const [openHands, setOpenHands] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // «Ещё → Данные игры»: the main data or a preset of the admin page (this browser's presets).
