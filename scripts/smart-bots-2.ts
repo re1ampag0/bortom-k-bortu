@@ -1,6 +1,6 @@
 // Window «Умные боты» (docs/rules-2/smart-bots-2.md): games between agents of src/engine/ai/ahead.ts. Bot games only.
 //   npm run sim:smart2 -- --mode match --config set --pirates ahead --company base --games 400 --seed 1 --jobs 4
-//     agents: base (the site's bot), mc («Перебор»), w («Эволюция», base weights; w:<file> — weights from a file),
+//     agents: strong (the best strong bot, = STRONG), base (the site's bot), mc («Перебор»), w («Эволюция», base weights; w:<file> — weights from a file),
 //             ahead («Наперёд»; --budget 48 --horizon 0), ahead:<file> («Наперёд» with the weights, scale and horizon
 //             of a file, e.g. data/bots/best.json#set)
 //     --jobs N — N processes in parallel (each plays every N-th game); the results are merged.
@@ -44,6 +44,8 @@ export function config(name: string, l3spec = ''): { redesign?: Redesign; off: B
     return { ...(r ?? {}), survival: { lastStand: { volley: 1, gunsOnly: true } } };
   };
   if (base === 'main') return { redesign: withLb(undefined), off: new Set() };
+  const loaded = WINDOW_CONFIGS[base];
+  if (loaded) return { redesign: withLb(loaded.redesign), off: new Set(loaded.off ?? []) };
   // Window «Поле боя»: «bf:<name>» of scripts/battlefield-configs.ts (full = FULL: set + Legend 4 + «Последний бой»).
   if (base.startsWith('bf:')) {
     const c = BF_CONFIGS[base.slice(3)];
@@ -61,6 +63,25 @@ export function config(name: string, l3spec = ''): { redesign?: Redesign; off: B
   return { redesign: withLb({ ...SET_0912, legend3: { p, c, ...(n ? { n } : {}) } }), off };
 }
 
+/**
+ * Window «Боты и баланс»: configs of other windows (CONTRACTS, section 5): «<window>:<name>» is the export <name> of
+ * scripts/<window>-configs.ts — a Redesign, or { redesign, off? } as BF_CONFIGS; or an object of them by name
+ * («mehaniki:SETS.x» — the key x of the export SETS). Loaded once before the games (main).
+ */
+const WINDOW_CONFIGS: Record<string, { redesign?: Redesign; off?: string[] }> = {};
+
+async function loadWindowConfig(name: string): Promise<void> {
+  const base = name.split('+lb')[0];
+  const m = /^([a-z][\w-]*):([\w.]+)$/.exec(base);
+  if (!m || m[1] === 'bf' || !fs.existsSync(`scripts/${m[1]}-configs.ts`)) return;
+  const mod = (await import(`./${m[1]}-configs.ts`)) as Record<string, unknown>;
+  let v: unknown = mod;
+  for (const k of m[2].split('.')) v = (v as Record<string, unknown> | undefined)?.[k];
+  if (!v || typeof v !== 'object') throw new Error(`Нет конфигурации ${name} в scripts/${m[1]}-configs.ts`);
+  const o = v as { redesign?: Redesign; off?: string[] };
+  WINDOW_CONFIGS[base] = 'redesign' in o ? o : { redesign: v as Redesign, off: ['trick:regroup'] };
+}
+
 /** A weights file: { weights, scale?, horizon? } or { <config>: {…} } (data/bots/best.json#set). */
 export function weightsFile(spec: string): { weights: number[]; scale?: number; horizon?: number; budget?: number } {
   const [file, key] = spec.split('#');
@@ -68,7 +89,12 @@ export function weightsFile(spec: string): { weights: number[]; scale?: number; 
   return key ? j[key] : j;
 }
 
+/** Window «Боты и баланс»: the best strong bot of the tournament on FULL (docs/rules-2/smart-bots-2.md, «Турнир ботов»). */
+export const STRONG = 'ahead';
+
 export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, seed: number, stats?: AheadStats): Agent {
+  // «strong» (also «strong^pass») — the best bot, so other windows need not know its name.
+  if (spec === 'strong' || spec.startsWith('strong^')) spec = STRONG + spec.slice(6);
   // Window «Боты и баланс»: «<bot>^pass+sell» — «Наперёд» that never tries these kinds of actions (the search for holes).
   const [bare, banned] = spec.split('^');
   if (banned !== undefined) {
@@ -232,6 +258,7 @@ export async function pool<T>(argLists: string[][], jobs: number): Promise<T[]> 
 
 async function main() {
   fs.mkdirSync('report/umnye-boty', { recursive: true });
+  await loadWindowConfig(arg('config', 'set'));
   const mode = arg('mode', 'match');
   if (mode === 'evolve') return evolve();
   if (mode === 'fitness') return fitnessChild();
