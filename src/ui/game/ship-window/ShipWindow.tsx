@@ -10,6 +10,7 @@ import type {GameData,Track} from '../../../engine/types';
 import {RichText} from '../../RichText';
 import {CELLS} from '../art/cells';
 import soulIcon from '../art/icons/soul.svg';
+import {useNailless} from '../v3/nailless';
 import {SIDE_LABEL} from '../text';
 import type {FxStore} from '../fx/FxLayer';
 import {statuses} from '../Table';
@@ -72,6 +73,7 @@ export const ShipWindow=memo(function ShipWindow({s,data,code,store,onClose,onDi
  const played=log.some(l=>l.kind==='action'&&l.cards.includes(`${code}-Л`)&&l.text.includes(': Легенда '));
  const stamp=played?'СЫГРАНА':'НЕ В ИГРЕ';
  const asset=(part:string)=>shipArt(`${name}-${part}`);
+ const bodySrc=useNailless(asset('body.svg')),phoneSrc=useNailless(code==='Г'?shipArt('Phone-body.svg'):undefined);
  return createPortal(<div className="ship-window-backdrop" onClick={onClose}>
   <div className="ship-window-frame" ref={frame}>
    {<section className="ship-window" style={st('root')} role="dialog" aria-modal="true" aria-label={d.name} data-testid="ship-sheet" data-ship-window={code} onClick={e=>e.stopPropagation()}>
@@ -84,7 +86,7 @@ export const ShipWindow=memo(function ShipWindow({s,data,code,store,onClose,onDi
      </div>
      <button ref={close} className="sw-close" style={st('close')} aria-label="Закрыть" onClick={onClose}><img src={asset('close.svg')} alt=""/></button>
     </header>
-    <picture className="sw-body-art" ref={bodyArt}>{code==='Г'&&<source media="(max-width:700px)" srcSet={shipArt('Phone-body.svg')}/>}<img src={asset('body.svg')} alt=""/></picture>
+    <picture className="sw-body-art" ref={bodyArt} style={bodySrc===null||(code==='Г'&&phoneSrc===null)?{opacity:0}:undefined}>{code==='Г'&&<source media="(max-width:700px)" srcSet={phoneSrc??shipArt('Phone-body.svg')}/>}<img src={bodySrc??asset('body.svg')} alt=""/></picture>
     <div className="sw-body" style={st('body')}>
      <div className="sw-main" style={st('left')}>
       <p className="sw-motto" style={st('motto')}>{d.motto}</p>

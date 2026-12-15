@@ -10,7 +10,7 @@ export type TableVariant = 'a' | 'b';
 
 /** The variant of the new table (only meaningful in the new look). */
 export function tableVariant(): TableVariant {
-  return typeof location !== 'undefined' && new URLSearchParams(location.search).get('table') === 'b' ? 'b' : 'a';
+  return typeof location !== 'undefined' && new URLSearchParams(location.search).get('table') === 'a' ? 'a' : 'b';
 }
 
 /** The new look is on now: read from <html data-look> (cheap, no settings read) — for measures outside React. */

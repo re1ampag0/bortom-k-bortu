@@ -284,3 +284,11 @@ html[data-look='v3'] .game .chip.sea {
     inset 0 0 0 3.5px rgba(40, 20, 5, 0.4),
     3px 4px 7px rgba(0, 0, 0, 0.42);
 }
+
+/* The instruction scroll: the old phone rule sets its height by the screen height (20–32 px) but a line-height of 1.2,
+   so the words sat at the top of the scroll. Same clamp for the line: the words stand in the middle. */
+@media (max-width: 700px) {
+  html[data-look='v3'] .game[data-game-scale] .status-text {
+    line-height: clamp(20px, calc((var(--app-h, 100dvh) - 640px) * 0.1 + 24px), 32px);
+  }
+}
