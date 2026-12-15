@@ -24,6 +24,7 @@ import {
   type VolleyState,
 } from './state';
 import type { GameData, Side } from './types';
+import { boardable, isRange, rangeOf } from './field';
 
 /** Numbers of the variants, [weak, full] where two; scripts/sim-rules2.ts may override them (`--l3 key=value,…`). */
 export const L3_NUMBERS: Record<string, number> = {
@@ -188,6 +189,8 @@ export function legend3(ctx: Ctx, seat: string, full: boolean, target?: string, 
     case 'boarding': {
       const t = enemy(target);
       if (t.pos !== ship.pos) throw new RuleError('Абордаж — корабль напротив');
+      if (isRange(s) && rangeOf(s) !== 2) throw new RuleError('Абордаж — только «Борт к борту»');
+      if (!boardable(s, ship, t)) throw new RuleError('Абордаж — только сцепленный корабль (с прошлого хода)');
       if (l3n(s, 'boardV2') ? volleyed(s, data, ship) : aliveShips(s, side).some((x) => volleyed(s, data, x))) throw new RuleError('Абордаж — вместо Залпа');
       const per = l3n(s, full ? 'boardFull' : 'boardWeak');
       for (const x of Object.values(s.ships).filter((y) => y.side === side)) {

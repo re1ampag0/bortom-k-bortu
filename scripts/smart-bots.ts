@@ -15,6 +15,7 @@ import { labSeeds } from '../src/engine/sim/lab';
 import type { L3Company, L3Pirates, Redesign } from '../src/engine/state';
 import type { Side } from '../src/engine/types';
 import { CONFIGS as SURVIVAL } from './survival-configs';
+import { BF_CONFIGS } from './battlefield-configs';
 
 const data = loadGameData(raw);
 const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
@@ -34,6 +35,12 @@ function config(name: string): { redesign?: Redesign; off: BotOff } {
   // The window «Живучесть»: «surv:<name>» of scripts/survival-configs.ts.
   if (name.startsWith('surv:')) {
     const c = SURVIVAL[name.slice(5)];
+    if (!c) throw new Error(`Нет конфигурации ${name}`);
+    return { redesign: c.redesign, off: new Set(c.off ?? []) };
+  }
+  // Window «Поле боя»: «bf:<name>» of scripts/battlefield-configs.ts.
+  if (name.startsWith('bf:')) {
+    const c = BF_CONFIGS[name.slice(3)];
     if (!c) throw new Error(`Нет конфигурации ${name}`);
     return { redesign: c.redesign, off: new Set(c.off ?? []) };
   }

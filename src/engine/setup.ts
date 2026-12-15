@@ -3,6 +3,7 @@ import { deckCards, seaCards } from './data';
 import { createRng } from './rng';
 import { newTurn, type Ctx, type GameEvent, type GameState, type Pos, type Redesign, type ShipState, type Variant } from './state';
 import { runQueue } from './queue';
+import { startCols } from './field';
 import { drawUp } from './turn';
 import type { GameData, Side } from './types';
 
@@ -40,8 +41,11 @@ export function createGame(data: GameData, options: GameOptions): { state: GameS
     if (order.length !== codes.length || !codes.every((c) => order.includes(c))) {
       throw new Error(`Bad positions for ${side}: ${order.join(', ')}`);
     }
+    // Window «Поле боя», «Поле в три колонки» (bot games only): the team takes two of the three cells.
+    const kind = options.redesign?.field?.kind;
+    const cols: Pos[] = kind === 'grid3' ? startCols(rng.int(3)) : kind === 'open' || kind === 'range' || kind === 'hook' ? [0, 0] : [0, 1];
     for (const code of codes) {
-      ships[code] = { code, side, pos: order.indexOf(code) as Pos } as ShipState;
+      ships[code] = { code, side, pos: cols[order.indexOf(code)] } as ShipState;
     }
   }
 
