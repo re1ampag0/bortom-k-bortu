@@ -11,6 +11,7 @@ import { loadGameData } from '../src/engine/data';
 import { applyAction, createGame } from '../src/engine/engine';
 import { SET_0912 } from '../src/engine/rules2';
 import { BF_CONFIGS } from './battlefield-configs';
+import { MEH_CONFIGS } from './mehaniki-configs';
 import { labData, labSeeds } from '../src/engine/sim/lab';
 import { playGame, SIDES, type GameResult, type PlayOptions } from '../src/engine/sim/sim';
 import { RuleError, cardByCode, type Action, type GameEvent, type GameState, type Redesign, type Variant } from '../src/engine/state';
@@ -133,6 +134,7 @@ export const CONFIGS: Record<string, Config> = {
   c1: { name: 'C1. Перестроение — раз за ход, бесплатно, в любой момент (одно правило вместо Перестроения и манёвра)', off: ['trick:regroup'], redesign: { ...SET_0912, maneuver: 'anytime' } },
   c2: { name: 'C2. Перестроения в свой ход нет вовсе (и манёвра нет)', off: ['trick:regroup'], redesign: { ...SET_0912, noRegroup: true } },
   ...BF_CONFIGS,
+  ...MEH_CONFIGS,
   flagRush: { name: 'А2, но сигнал всегда сразу (флаг не бережём для защиты)', rules: BASE_RULES, off: ['flag:always'], redesign: { ...BASE, flag: { jointExtra: 1, pearlTwice: true } } },
 };
 

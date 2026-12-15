@@ -7,6 +7,7 @@
 // estimates, not rule numbers: those come from GameData.
 import { legend3Bot } from './legend3Bot';
 import { flagRefusal, flagWorth, l3VolleyMod } from '../legend3';
+import { aidRefusal, sharedLeft, squadDamage, squadRefusal } from '../team';
 import { jointAllowed, legendRefusal, survTerms, untargetable, volleysAllowed } from '../survival';
 import { coverCost, coverRefusal, legalReactions } from '../reactions';
 import { captainCan, charges, holdDamage, holdRefusal, hullRoom, sideCoverCost, sideCoverRefusal } from '../rules2';
@@ -290,6 +291,9 @@ export class TurnBot extends View {
     let limit = t.limit[ship.code] ?? 0;
     // Runs of December 2026, C: extra card plays do not stack above the starting Crew + 1.
     if (this.s.redesign?.crewMove) limit = Math.min(limit, shipData(this.data, ship.code).crew + 1);
+    // Window «Механики»: «Одна команда на двоих» — the team's plays left.
+    const shared = sharedLeft(this.s, ship.side);
+    if (shared !== null) return shared;
     return limit - (t.played[ship.code] ?? 0);
   }
 
@@ -597,7 +601,11 @@ export class TurnBot extends View {
         if (s.surfaced) d += this.data.rules.surfaceBonus;
         // The window «Живучесть»: its addends as the engine counts them (survival.ts survTerms).
         if (this.s.redesign?.survival) d += survTerms(this.s, s, e).reduce((sum, t) => sum + t.n, 0);
-        if (turn.firstTarget === e.code && turn.firstShooter !== s.code && !turn.jointUsed && mine !== 'defence' && jointAllowed(this.s)) {
+        const tr = this.s.redesign?.team;
+        if (tr?.signal || tr?.squadron || tr?.freeSecond) {
+          // Window «Механики»: «Сигнал цели» — every later Volley at the signalled target; the others have no +1.
+          if (tr.signal && turn.tm?.signal === e.code) d += this.data.rules.jointBonus;
+        } else if (turn.firstTarget === e.code && turn.firstShooter !== s.code && !turn.jointUsed && mine !== 'defence' && jointAllowed(this.s)) {
           d += this.data.rules.jointBonus + (mine === 'attack' ? 1 : 0);
         }
         d += storm;
@@ -673,6 +681,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     if (bot.winner) return;
     if (bot.ship(code).sunk) continue;
     if (yield* maybeDive(code)) continue;
+    if (yield* maybeAid(code)) continue;
     if (yield* maybeHold(code)) continue;
     yield* doVolley(code, false);
     yield* fieldMove(true);
@@ -1139,6 +1148,22 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     return false;
   }
 
+  /**
+   * Window «Механики», «Плотники союзнику»: instead of its Volley the ship repairs the ally — when the ally is in danger
+   * (its Hull not above the enemy's threat) and the own Volley is weak (Guns 2 or less) or there is no Powder for it.
+   */
+  function* maybeAid(code: string): Generator<Action, boolean, BotFeedback> {
+    const n = bot.s.redesign?.team?.aid;
+    if (!n || off.has(`aid:${side}`) || aidRefusal(bot.ctx, code)) return false;
+    const s = bot.ship(code);
+    const ally = bot.allyOf(s);
+    if (!ally || bot.missing(ally, 'hull') < n) return false;
+    const threat = bot.alive(bot.enemy).reduce((sum, e) => sum + e.tracks.guns, 0) + 1;
+    const weak = s.tracks.guns <= 2 || bot.powder(side) < shipData(data, code).volleyCost;
+    if (ally.tracks.hull <= threat && ally.tracks.hull + n > threat - 2 && weak) return yield* act({ type: 'aid', ship: code });
+    return false;
+  }
+
   function* heart(): Generator<Action, void, BotFeedback> {
     const i = bot.alive(side).find((x) => hasAbility(data, x, ABILITY.heart));
     const d = i && bot.allyOf(i);
@@ -1159,6 +1184,12 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     const v = bot.chooseVolley(bot.ship(code));
     if (!v.target) return;
     const action: Action = { type: 'volley', ship: code, target: v.target.code, heart: heartVolley || undefined };
+    // Window «Механики», «Залп эскадры»: the ally joins when it would hit the same target anyway (it saves a Powder) —
+    // when its part is at least 2 or the Powder is short for two Volleys.
+    if (bot.s.redesign?.team?.squadron && !heartVolley && !squadRefusal(bot.ctx, s, v.target.code)) {
+      const part = squadDamage(bot.ctx, s, v.target.code);
+      if (part >= 2 || bot.powder(side) < 2 * cost) action.squad = true;
+    }
     if (v.card) Object.assign(action, { charge: v.card, chargeFrom: v.holder!.code, paid: v.paid || undefined });
     if (yield* act(action)) return;
     // The engine refused the Charge (e.g. «Залп с обоих бортов» at a diagonal target in «Туман»): fire without it.

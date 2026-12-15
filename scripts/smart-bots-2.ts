@@ -17,6 +17,7 @@ import { loadGameData } from '../src/engine/data';
 import { createGame } from '../src/engine/engine';
 import { createRng } from '../src/engine/rng';
 import { SET_0912, charges } from '../src/engine/rules2';
+import { MEH_CONFIGS } from './mehaniki-configs';
 import { labSeeds } from '../src/engine/sim/lab';
 import { aliveShips, type L3Company, type L3Pirates, type Redesign } from '../src/engine/state';
 import type { Side } from '../src/engine/types';
@@ -42,6 +43,12 @@ export function config(name: string, l3spec = ''): { redesign?: Redesign; off: B
     return { ...(r ?? {}), survival: { lastStand: { volley: 1, gunsOnly: true } } };
   };
   if (base === 'main') return { redesign: withLb(undefined), off: new Set() };
+  // Window «Механики»: «mh:<name>» of scripts/mehaniki-configs.ts.
+  if (base.startsWith('mh:')) {
+    const c = MEH_CONFIGS[base.slice(3)];
+    if (!c) throw new Error(`Нет конфигурации ${name}`);
+    return { redesign: withLb(c.redesign), off: new Set(c.off ?? []) };
+  }
   const off = new Set(['trick:regroup']);
   if (base === 'set') return { redesign: withLb(SET_0912), off };
   const pair: Record<string, [L3Pirates, L3Company]> = { l4: ['boarding', 'depth'], l4f: ['ambush', 'depth'] };

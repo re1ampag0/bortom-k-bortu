@@ -2,6 +2,7 @@
 import { deckCards, legendCards, seaCards } from './data';
 import type { Rng } from './rng';
 import type { FieldRules } from './field';
+import type { TeamRules, TeamTurn } from './team';
 import type { SurvivalRules } from './survival';
 import type { CardInstance, Fx, GameData, SeaCardInstance, Ship, Side, Track } from './types';
 
@@ -109,6 +110,7 @@ export interface Redesign {
   survival?: SurvivalRules;
   // ---- The window «Поле боя» (docs/rules-2/battlefield.md, src/engine/field.ts): bot games only.
   field?: FieldRules;
+  team?: TeamRules; // mehaniki — new team mechanics (docs/rules-2/team-ideas.md), bot games only
 }
 /** Runs 3, item A: the Pirates' team Legends of the variants (docs/rules-2/legend-ideas.md). */
 export type L3Pirates = 'barrel' | 'wager' | 'hook' | 'fireship' | 'byShip' | 'ambush' | 'relay' | 'boarding' | 'ransom';
@@ -271,6 +273,8 @@ export interface TurnState {
   firstTarget: string | null;
   firstShooter: string | null;
   jointUsed: boolean;
+  /** Window «Механики»: the team mechanics of this turn (src/engine/team.ts). */
+  tm?: TeamTurn;
   /** Ships that took damage this turn. */
   damaged: string[];
   /** Reactions played by each defending ship against the Sails limit (RULES.md 7.2). */
@@ -388,6 +392,9 @@ export interface VolleyState {
   mark: number;
   /** «Строй линии»: no diagonal penalty. */
   lineNoDiag: boolean;
+  /** Window «Механики»: «Сигнал цели» — the first declared Volley of the team; «Залп эскадры» — the ally's part. */
+  signalFirst?: boolean;
+  squad?: number;
   /** The bonus of an extra Volley given by a card («Всплытие»). */
   extra: Term | null;
 }
@@ -550,6 +557,8 @@ export type Action =
       paid?: number;
       /** The extra Volley of the Flying Dutchman by «Сердце Дейви Джонса» (RULES.md 14.6). */
       heart?: boolean;
+      /** Window «Механики» (bot games only): «Залп эскадры» — the ally joins the Volley. */
+      squad?: boolean;
     }
   | ({ type: 'playCard'; seat: string; card: string } & CardParams)
   /** An answer to a `choice` decision; see ChoiceWhat for what the cards mean. */
@@ -589,6 +598,8 @@ export type Action =
   | { type: 'noReaction'; seat: string }
   /** Window «Механики» (bot games only): «Ложный флаг» 3 — the Pirates open the flag before the damage. */
   | { type: 'openFlag'; seat: string }
+  /** Window «Механики» (bot games only): «Плотники союзнику» — instead of its Volley the ship repairs the ally. */
+  | { type: 'aid'; ship: string }
   /** The Reaction window closes: every seat still deciding plays no Reaction (the server: an empty window, a timer). */
   | { type: 'closeWindow' }
   | { type: 'jack'; play: boolean }
@@ -648,6 +659,7 @@ export type GameEvent =
   | { type: 'legend2'; side: Side; ship: string; full: boolean; round: number }
   | { type: 'legend3'; side: Side; ship: string; kind: string; full: boolean; round: number; cards: number; target: string | null }
   | { type: 'legend3fx'; side: Side; what: string; n: number }
+  | { type: 'teamFx'; side: Side; what: string; ship: string }
   | { type: 'swordBlock'; ship: string }
   | { type: 'revengeShot'; ship: string; target: string; damage: number }
   | { type: 'swapped'; side: Side; reason: SwapReason; ships: string[] }

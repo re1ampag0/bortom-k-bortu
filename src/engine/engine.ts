@@ -6,6 +6,7 @@ import { checkGameOver } from './damage';
 import { jack, playLegend } from './legends';
 import { runQueue } from './queue';
 import { legend3, openFlag } from './legend3';
+import { aid } from './team';
 import { crewMove, hold, holdShot, legend2, setStance, signal, spot, teamUlt } from './rules2';
 import { closeWindow, cover, noReaction, react } from './reactions';
 import { createRng } from './rng';
@@ -138,6 +139,9 @@ export function applyAction(
       break;
     case 'openFlag':
       openFlag(ctx, action.seat);
+      break;
+    case 'aid':
+      aid(ctx, action.ship);
       break;
     case 'stance':
       setStance(ctx, action.side, action.stance);
