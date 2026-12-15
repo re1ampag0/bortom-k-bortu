@@ -1,19 +1,20 @@
-/* Window «Поле и мир»: the sea map demo «?seaMap». Colours of the print kit (parchment, brass, engraved ink) through the
-   token names of «Удобство» with the print kit values as fallbacks; ship colours as in the task. Animations: transform
-   and opacity only. */
+/* Window «Поле и мир»: the sea map demo «?seaMap». Colours through the tokens of «Удобство»
+   (docs/ui/full/tokens/tokens.css, CONTRACTS §3) in their pairs — page --bg/--text, panels --surface-2/--surface-ink,
+   edges --line-strong, field --bg-grid --sea-card --danger --focus — with the print kit values (parchment, brass,
+   engraved ink) as fallbacks; ship colours as in the task. Animations: transform and opacity only. */
 .seamap {
-  --sm-parch: var(--paper, #f3e8cf);
-  --sm-ink: var(--text, #3b2f22);
-  --sm-brass: var(--accent, #a8843a);
+  --sm-parch: var(--surface-2, #f3e8cf);
+  --sm-ink: var(--surface-ink, #3b2f22);
+  --sm-brass: var(--line-strong, #a8843a);
   --sm-sea: #cfdcd2;
   --sm-grid: var(--bg-grid, #8f7a52);
   --sm-can: var(--sea-card, #f6e7a8);
   --sm-danger: var(--danger, #a3321f);
   --sm-focus: var(--focus, #1f5f8b);
   min-height: 100vh;
-  background: #e9dcbd;
-  color: var(--sm-ink);
-  font-family: var(--font-text, 'Alegreya Sans', system-ui, sans-serif);
+  background: var(--bg, #e9dcbd);
+  color: var(--text, #3b2f22);
+  font-family: var(--font-ui, 'Alegreya Sans', system-ui, sans-serif);
   padding: 8px;
   box-sizing: border-box;
 }
@@ -25,7 +26,7 @@
   margin-bottom: 8px;
 }
 .seamap-head h1 {
-  font-family: var(--font-head, Alegreya, Georgia, serif);
+  font-family: var(--font-display, Alegreya, Georgia, serif);
   font-size: 1.3rem;
   margin: 0 8px 0 0;
 }
@@ -173,6 +174,7 @@
 .seamap-side { display: grid; gap: 8px; }
 .sm-card {
   background: var(--sm-parch);
+  color: var(--sm-ink);
   border: 1.5px solid var(--sm-brass);
   border-radius: 10px;
   padding: 8px 10px;
@@ -217,7 +219,7 @@
   align-items: start;
 }
 .sm-ed-tools { display: grid; gap: 10px; }
-.sm-ed-tools h2, .sm-ed-tools h3 { margin: 0 0 6px; font-family: var(--font-head, Alegreya, Georgia, serif); }
+.sm-ed-tools h2, .sm-ed-tools h3 { margin: 0 0 6px; font-family: var(--font-display, Alegreya, Georgia, serif); }
 .sm-ed-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
 .sm-ed-row input:not([type='checkbox']), .sm-ed-row select {
   font: inherit;
