@@ -474,6 +474,11 @@ export interface AheadOptions {
   off: Record<Side, BotOff>;
   /** Optional cap on the thinking time of one turn, ms (makes games depend on the machine's speed; off in tournaments). */
   msPerTurn?: number;
+  /**
+   * Window «Боты и баланс», the search for holes: kinds of actions the bot does not try in its own turn ('pass', 'sell',
+   * 'treasury', 'legend', 'bfHook', …: kindOf of the action). Empty by default — the bot as it is.
+   */
+  ban?: string[];
   /** Statistics for the report. */
   stats?: AheadStats;
 }
@@ -567,7 +572,7 @@ export function turnDecision(s: GameState, data: GameData, o: AheadOptions, rng:
   // The candidates come from a guess, not the real state: the base bot reads the enemy hands for some targets.
   const guess = determinizeFor(s, side, rng, data);
   const base = baseNext(guess, data, o.off[side]);
-  const all = [...(base ? [{ label: 'база', action: base }] : []), ...turnCandidates(guess, data, o.off[side])];
+  const all = [...(base ? [{ label: 'база', action: base }] : []), ...turnCandidates(guess, data, o.off[side])].filter((c) => !o.ban?.includes(kindOf(c.action)));
   // Checked on the guess, not the real state: what is allowed must not tell anything hidden.
   const cands = prune(guess, data, all, o.maxCandidates, rng);
   if (cands.length === 0) return null;

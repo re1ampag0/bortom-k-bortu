@@ -69,24 +69,32 @@ export function weightsFile(spec: string): { weights: number[]; scale?: number; 
 }
 
 export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, seed: number, stats?: AheadStats): Agent {
-  const budget = Number(arg('budget', String(AHEAD_DEFAULT.budget)));
-  const horizon = Number(arg('horizon', String(AHEAD_DEFAULT.horizon)));
-  const answers = arg('answers', '1') === '1';
+  // Window «Боты и баланс»: «<bot>^pass+sell» — «Наперёд» that never tries these kinds of actions (the search for holes).
+  const [bare, banned] = spec.split('^');
+  if (banned !== undefined) {
+    if (!bare.startsWith('ahead')) throw new Error(`Запрет приёмов — только у «Наперёд»: ${spec}`);
+    return aheadBanned(bare, off, side, seed, banned.split('+'), stats);
+  }
   if (spec === 'base') return baseAgent(off[side], seed);
   if (spec === 'mc') return chooserAgent('mc', monteCarloChooser({ guesses: 4, limit: 24, off }), seed);
   if (spec === 'w' || spec.startsWith('w:')) {
     const weights = spec === 'w' ? BASE_WEIGHTS : weightsFile(spec.slice(2)).weights;
     return chooserAgent(spec, weightedChooser({ weights, guesses: 2, limit: 24, off }), seed);
   }
-  if (spec === 'ahead' || spec.startsWith('ahead:')) {
-    const file = spec === 'ahead' ? {} : (weightsFile(spec.slice(6)) as Record<string, unknown>);
-    // A file may hold one set for both sides or one per side.
-    const w = (file[side] ?? file) as { weights?: number[]; scale?: number; horizon?: number };
-    // The file's numbers, then the command line's (what is given on the command line wins).
-    const cli = { ...(arg('budget', '') ? { budget } : {}), ...(arg('horizon', '') ? { horizon } : {}), ...(arg('answers', '') ? { answers } : {}) };
-    return aheadAgent({ ...AHEAD_DEFAULT, ...w, ...cli, off, stats }, seed, spec);
-  }
+  if (spec === 'ahead' || spec.startsWith('ahead:')) return aheadBanned(spec, off, side, seed, [], stats);
   throw new Error(`Нет бота ${spec}`);
+}
+
+function aheadBanned(spec: string, off: Record<Side, BotOff>, side: Side, seed: number, ban: string[], stats?: AheadStats): Agent {
+  const budget = Number(arg('budget', String(AHEAD_DEFAULT.budget)));
+  const horizon = Number(arg('horizon', String(AHEAD_DEFAULT.horizon)));
+  const answers = arg('answers', '1') === '1';
+  const file = spec === 'ahead' ? {} : (weightsFile(spec.slice(6)) as Record<string, unknown>);
+  // A file may hold one set for both sides or one per side.
+  const w = (file[side] ?? file) as { weights?: number[]; scale?: number; horizon?: number };
+  // The file's numbers, then the command line's (what is given on the command line wins).
+  const cli = { ...(arg('budget', '') ? { budget } : {}), ...(arg('horizon', '') ? { horizon } : {}), ...(arg('answers', '') ? { answers } : {}) };
+  return aheadAgent({ ...AHEAD_DEFAULT, ...w, ...cli, off, stats, ...(ban.length ? { ban } : {}) }, seed, ban.length ? `${spec}^${ban.join('+')}` : spec);
 }
 
 const f = (x: number, d = 1) => x.toFixed(d).replace('.', ',');

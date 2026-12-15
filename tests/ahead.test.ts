@@ -133,6 +133,18 @@ describe('smart bots 2: «Наперёд»', () => {
     expect(none.all.some((l) => /^(манёвр|крюк|рубить|дистанция)/.test(l))).toBe(false);
   });
 
+  it('ban (window «Боты и баланс»): a banned kind of action is never picked in the own turn', () => {
+    const o = { ...AHEAD_DEFAULT, budget: 4, off, ban: ['pass', 'sell', 'endTurn'] };
+    const rng = createRng(9);
+    let s = start(5);
+    for (let i = 0; i < 6 && !s.winner; i++) {
+      const c = turnDecision(s, data, o, rng);
+      if (!c) break;
+      expect(['pass', 'sell', 'endTurn']).not.toContain(c.action.type);
+      s = applyAction(structuredClone(s), c.action, data).state;
+    }
+  });
+
   it('answer candidates: «без Реакции» is always among them in a Reaction window', () => {
     // Play until a Reaction window opens for the Company.
     let s = start(6);
