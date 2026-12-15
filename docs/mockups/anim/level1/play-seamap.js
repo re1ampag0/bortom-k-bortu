@@ -167,9 +167,11 @@ async function chartCard(run) {
   const card = mk('smfx-card', 0, 0);
   card.style.width = cw + 'px'; card.style.height = ch + 'px';
   const img = pic.img.cloneNode(); img.alt = ''; img.width = cw; img.height = ch; card.appendChild(img);
-  const pt = (z, i = 0, n = 1) => { const [cx, cy] = smZoneCentre(m, z); const d = 12; const off = n <= 1 ? [0, 0] : n === 2 ? [[-d, 0], [d, 0]][i % 2] : [[-d, -d], [d, -d], [-d, d], [d, d]][i % 4]; return { x: x0 + (P + cx + off[0]) * k, y: y0 + (P + cy + off[1]) * k }; };
+  // в зоне форта фишки стоят под его значком, иначе выстрел форта по кораблю у стен не виден
+  const pt = (z, i = 0, n = 1) => { const [cx, cy0] = smZoneCentre(m, z), cy = cy0 + (m.cells[z].type === 'fort' ? 14 : 0); const d = 12; const off = n <= 1 ? [0, 0] : n === 2 ? [[-d, 0], [d, 0]][i % 2] : [[-d, -d], [d, -d], [-d, d], [d, d]][i % 4]; return { x: x0 + (P + cx + off[0]) * k, y: y0 + (P + cy + off[1]) * k }; };
   A(card, [{ opacity: 0, transform: `translate(${x0}px,${y0 + 18}px) rotate(-1.2deg) scale(.96)` }, { opacity: 1, transform: `translate(${x0}px,${y0}px) rotate(0deg) scale(1)` }], 380, 0, 'cubic-bezier(.2,.9,.3,1.1)', 'forwards');
-  return { m, card, k, x0, y0, cw, ch, pt, tokens: {} };
+  const icon = (z) => { const [cx, cy] = smZoneCentre(m, z); return { x: x0 + (P + cx) * k, y: y0 + (P + cy - 4) * k }; };
+  return { m, card, k, x0, y0, cw, ch, pt, icon, tokens: {} };
 }
 function chartOut(C, delay) { A(C.card, [{ opacity: 1, transform: `translate(${C.x0}px,${C.y0}px)` }, { opacity: 0, transform: `translate(${C.x0}px,${C.y0 + 10}px) scale(.985)` }], 320, delay, 'ease-in', 'forwards'); for (const t of Object.values(C.tokens)) A(t.el, [{ opacity: 1 }, { opacity: 0 }], 260, delay, 'ease-in', 'forwards'); }
 
@@ -288,7 +290,7 @@ PLAY.fort = async (c, run) => {
   const C = await chartCard(run);
   chartTokens(C, 120);
   const fz = C.m.cells.findIndex((x) => x.type === 'fort');
-  const f = C.pt(fz >= 0 ? fz : 0);
+  const f = C.icon(fz >= 0 ? fz : 0);
   hint('Форт стреляет по кораблям у своих стен');
   let t = 520;
   c.hits.forEach((h, i) => {
@@ -313,7 +315,7 @@ PLAY.flag = async (c, run) => {
   const C = await chartCard(run);
   chartTokens(C, 120);
   const fz = C.m.cells.findIndex((x) => x.type === 'fort');
-  const f = C.pt(fz >= 0 ? fz : 0);
+  const f = C.icon(fz >= 0 ? fz : 0);
   const pir = c.side === P;
   hint(`${c.ship ? nick(c.ship) + ': ' : ''}флаг над фортом — ${pir ? 'Пираты' : 'Компания'}`);
   const pole = mk('smfx-pole', 0, 0, '<svg viewBox="0 0 6 40" width="8" height="54"><rect x="2" y="0" width="2" height="40" fill="#5a3f14"/><rect x="2" y="0" width="1" height="40" fill="#c8a24a" opacity=".7"/><circle cx="3" cy="1.5" r="2" fill="#e3c46a"/></svg>');

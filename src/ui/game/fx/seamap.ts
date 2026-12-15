@@ -186,7 +186,7 @@ export function prepareChart(ctx: FxCtx): void {
 }
 
 interface Token { el: HTMLElement; p: Pt; z: number }
-interface Chart { m: ChartMap; card: HTMLElement; k: number; x0: number; y0: number; cw: number; ch: number; pt: (z: number, i?: number, n?: number) => Pt; tokens: Record<string, Token> }
+interface Chart { m: ChartMap; card: HTMLElement; k: number; x0: number; y0: number; cw: number; ch: number; pt: (z: number, i?: number, n?: number) => Pt; icon: (z: number) => Pt; tokens: Record<string, Token> }
 
 /** The chart card at the middle of the table: its place, its scale, chart coordinates → table coordinates. */
 async function chartCard(ctx: FxCtx, m: ChartMap, loot: readonly number[]): Promise<Chart> {
@@ -200,9 +200,11 @@ async function chartCard(ctx: FxCtx, m: ChartMap, loot: readonly number[]): Prom
   const card = mk(ctx, 'smfx-card', 0, 0);
   card.style.width = cw + 'px'; card.style.height = ch + 'px';
   const img = pic.img.cloneNode() as HTMLImageElement; img.alt = ''; img.width = cw; img.height = ch; card.appendChild(img);
-  const pt = (z: number, i = 0, n = 1): Pt => { const [cx, cy] = smZoneCentre(m, z); const d = 12; const off = n <= 1 ? [0, 0] : n === 2 ? [[-d, 0], [d, 0]][i % 2] : [[-d, -d], [d, -d], [-d, d], [d, d]][i % 4]; return { x: x0 + (P + cx + off[0]) * k, y: y0 + (P + cy + off[1]) * k }; };
+  // in a fort's zone the tokens stand under its sign, else the fort's shot at a ship by its walls is not seen
+  const pt = (z: number, i = 0, n = 1): Pt => { const [cx, cy0] = smZoneCentre(m, z), cy = cy0 + (m.cells[z].type === 'fort' ? 14 : 0); const d = 12; const off = n <= 1 ? [0, 0] : n === 2 ? [[-d, 0], [d, 0]][i % 2] : [[-d, -d], [d, -d], [-d, d], [d, d]][i % 4]; return { x: x0 + (P + cx + off[0]) * k, y: y0 + (P + cy + off[1]) * k }; };
   A(ctx, card, [{ opacity: 0, transform: `translate(${x0}px,${y0 + 18}px) rotate(-1.2deg) scale(.96)` }, { opacity: 1, transform: `translate(${x0}px,${y0}px) rotate(0deg) scale(1)` }], 380, 0, 'cubic-bezier(.2,.9,.3,1.1)', 'forwards');
-  return { m, card, k, x0, y0, cw, ch, pt, tokens: {} };
+  const icon = (z: number): Pt => { const [cx, cy] = smZoneCentre(m, z); return { x: x0 + (P + cx) * k, y: y0 + (P + cy - 4) * k }; };
+  return { m, card, k, x0, y0, cw, ch, pt, icon, tokens: {} };
 }
 function chartOut(ctx: FxCtx, C: Chart, delay: number) { A(ctx, C.card, [{ opacity: 1, transform: `translate(${C.x0}px,${C.y0}px)` }, { opacity: 0, transform: `translate(${C.x0}px,${C.y0 + 10}px) scale(.985)` }], 320, delay, 'ease-in', 'forwards'); for (const t of Object.values(C.tokens)) A(ctx, t.el, [{ opacity: 1 }, { opacity: 0 }], 260, delay, 'ease-in', 'forwards'); }
 
@@ -329,7 +331,7 @@ async function playFort(c: FortClip, ctx: FxCtx): Promise<void> {
   const C = await chartCard(ctx, m, ctx.seaMap?.loot ?? []);
   chartTokens(ctx, C, 120);
   const fz = C.m.cells.findIndex((x) => x.type === 'fort');
-  const f = C.pt(fz >= 0 ? fz : 0);
+  const f = C.icon(fz >= 0 ? fz : 0);
   hint(ctx, 'Форт стреляет по кораблям у своих стен');
   let t = 520;
   c.hits.forEach((h, i) => {
@@ -356,7 +358,7 @@ async function playFlag(c: FlagClip, ctx: FxCtx): Promise<void> {
   const C = await chartCard(ctx, m, ctx.seaMap?.loot ?? []);
   chartTokens(ctx, C, 120);
   const fz = C.m.cells.findIndex((x) => x.type === 'fort');
-  const f = C.pt(fz >= 0 ? fz : 0);
+  const f = C.icon(fz >= 0 ? fz : 0);
   const pir = c.side === 'ПИРАТЫ';
   hint(ctx, `${c.ship ? nick(ctx, c.ship) + ': ' : ''}флаг над фортом — ${pir ? 'Пираты' : 'Компания'}`);
   const pole = mk(ctx, 'smfx-pole', 0, 0, '<svg viewBox="0 0 6 40" width="8" height="54"><rect x="2" y="0" width="2" height="40" fill="#5a3f14"/><rect x="2" y="0" width="1" height="40" fill="#c8a24a" opacity=".7"/><circle cx="3" cy="1.5" r="2" fill="#e3c46a"/></svg>');
