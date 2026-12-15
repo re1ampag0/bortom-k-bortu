@@ -33,6 +33,7 @@ import { PLAY_LEGENDS,prepareLegendIntro,invalidateLegendIntro } from './legends
 import { dropPlates, setScarClock } from './scars';
 import { PLAY_SEA, renderWeather } from './sea';
 import { PLAY_VOLLEY, VOLLEY_SCENE, setDamagePlateVisibility } from './volley';
+import { startClip } from './cue';
 import './fx.css';
 
 export type ClipPlayer = (c: PlayClip, ctx: FxCtx) => Promise<void>;
@@ -393,6 +394,7 @@ export function useFxQueue({
 
   const loop = async () => {
     const run = ++RUN.current;
+    const showStart = performance.now();
     running.current = true;
     setBusy(true);
     clipShowStart();
@@ -426,7 +428,8 @@ export function useFxQueue({
           const t0 = performance.now();
           trace(`▶ ${clip.kind}${queue.current.length > 1 ? ` (догоняет, в очереди ${queue.current.length})` : ''}`);
           try {
-            await (PLAY[clip.kind] ?? PLAY.fallback)!(clip, ctx);
+            // wave 2: the cue for the sound (cue.ts) — before the first frame of the clip, never waited for
+            await startClip(clip, ctx, (PLAY[clip.kind] ?? PLAY.fallback)!, showStart);
             trace(`✓ ${clip.kind} ${((performance.now() - t0) / 1000).toFixed(1)} с`);
           } catch (err) {
             // game: a clip that breaks (an element missing on a phone, …) is skipped, not the whole show: its events

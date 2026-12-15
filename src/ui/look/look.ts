@@ -1,0 +1,53 @@
+// The switch of the new look «Каюта капитана» (wave 2, owner: window «Вид: экраны»).
+// On: the address «?look=v3» or ⚙ «Новый вид (проба)». «?look=classic» forces the current look (checks of the old view).
+// Off by default: without both the site is as it was.
+// The look is also marked on <html data-look="v3">, so CSS of the new look is written under [data-look="v3"] and the
+// old CSS is not touched. The attribute changes only when the switch does (once), not on every press (RULES.md, 9).
+import { useSyncExternalStore } from 'react';
+import { loadSettings, subscribeSettings } from '../storage';
+
+export type Look = 'classic' | 'v3';
+
+/** What the address says: 'v3', 'classic' or nothing (then the setting decides). */
+export function lookFromUrl(search: string = typeof location === 'undefined' ? '' : location.search): Look | null {
+  const v = new URLSearchParams(search).get('look');
+  return v === 'v3' ? 'v3' : v === 'classic' || v === 'old' ? 'classic' : null;
+}
+
+/** The look now: the address first, then ⚙ «Новый вид (проба)». */
+export function currentLook(): Look {
+  return lookFromUrl() ?? (loadSettings().lookV3 ? 'v3' : 'classic');
+}
+
+/** True when the new look «Каюта капитана» is on. */
+export function isLookV3(): boolean {
+  return currentLook() === 'v3';
+}
+
+/** Marks <html data-look>; called on import and when the settings change. */
+function mark(): void {
+  if (typeof document === 'undefined') return;
+  const look = currentLook();
+  if (document.documentElement.dataset.look !== look) document.documentElement.dataset.look = look;
+}
+
+const listeners = new Set<() => void>();
+if (typeof document !== 'undefined') {
+  mark();
+  subscribeSettings(() => {
+    mark();
+    listeners.forEach((fn) => fn());
+  });
+}
+
+/** React: the component re-renders when ⚙ «Новый вид (проба)» is switched. */
+export function useLookV3(): boolean {
+  return useSyncExternalStore(
+    (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    isLookV3,
+    () => false,
+  );
+}

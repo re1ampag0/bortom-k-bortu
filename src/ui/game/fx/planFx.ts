@@ -339,6 +339,28 @@ export type FxClip =
 
 export type FxKind = FxClip['kind'];
 
+/**
+ * Window «Анимации», wave 2: the cue name of a clip — the moment an effect starts, for the sound (window «Звук»).
+ * The kind of the clip, for some kinds a variant after a colon. The same code — cueName of planfx.js (the reference).
+ */
+export function cueName(c: FxClip): string {
+  switch (c.kind) {
+    case 'sea': return `sea:${c.key || 'card'}`;
+    case 'swap': return `swap:${c.reason}`;
+    case 'ability': return `ability:${c.what}`;
+    case 'status': return `status:${c.flag}`;
+    case 'end': return `end:${c.reason}`;
+    case 'powder': return c.n >= 0 ? 'powder:gain' : 'powder:spend';
+    case 'souls': return c.n >= 0 ? 'souls:gain' : 'souls:spend';
+    case 'impact': return c.cause === 'fire' ? 'impact:fire' : 'impact';
+    case 'reaction': return c.r ? `reaction:${c.r}` : 'reaction';
+    case 'cancel': return c.r ? `cancel:${c.r}` : 'cancel';
+    case 'legend': return `legend:${c.card}`;
+    case 'fallback': return `fallback:${c.type ?? ''}`;
+    default: return c.kind;
+  }
+}
+
 /** The clips of one action; `quiet` — indices of events that show nothing by themselves. */
 export type FxPlan = FxClip[] & { quiet: number[] };
 

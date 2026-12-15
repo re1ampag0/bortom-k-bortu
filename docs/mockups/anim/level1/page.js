@@ -133,6 +133,7 @@ async function play() {
   const st = scene.start || defaultStart(scene);
   const planner = FX.createPlanner({ cards: G.cards, ships: G.ships, viewer: scene.viewer, sea: st.sea, seaKey: seaKeyOf });
   let idx = 0;
+  const T0 = performance.now();
   try {
     await wait(350, run);
     for (const a of scene.actions) {
@@ -141,6 +142,8 @@ async function play() {
         c.events = c.ev.map((i) => a.ev[i]);
         renderClips(idx++);
         if (c.kind === 'turn' && PERSIST.whirl) { A(PERSIST.whirl, [{ opacity: 1 }, { opacity: 0 }], 300, 0, 'ease-in', 'forwards'); PERSIST.whirl = null; }
+        // точка для звука (вторая волна): window.FX_CUE(name, atMs) — до первого кадра клипа, не ждёт ответа
+        if (typeof window.FX_CUE === 'function') { try { window.FX_CUE(FX.cueName(c), performance.now() - T0, c); } catch (e) { console.error(e); } }
         await (PLAY[c.kind] || PLAY.fallback)(c, run);
         // отображаемое состояние догоняет настоящее: события клипа в их исходном порядке
         for (const i of [...c.ev].sort((x, y) => x - y)) { FX.applyVisible(D, a.ev[i], RULES); applyExtra(D, a.ev[i]); }
