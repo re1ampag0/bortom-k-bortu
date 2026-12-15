@@ -9,9 +9,9 @@
   const KEY = 'bkb-ui';
   const S = Object.assign({ look: 'chart', text: 'normal', contrast: false, motion: false, music: 60, fx: 80, turnSound: true,
     hints: true, nowLine: true, steps: true, skipAnim: false, bots: 'normal', botSpeed: 'normal',
-    seaMap: false, set0912: false, legend3: false, lastStand: false, lessons: 1, mode: 'bots' }, JSON.parse(localStorage.getItem(KEY) || '{}'));
+    seaMap: false, seaMapId: 'open-sea', set0912: false, legend3: false, lastStand: false, lessons: 1, mode: 'bots' }, JSON.parse(localStorage.getItem(KEY) || '{}'));
   if (Q.get('look')) S.look = Q.get('look');
-  const tableURL = (extra = '') => `table.html?look=${S.look}${S.set0912 || S.legend3 ? '&r2=1' : ''}${S.lastStand ? '&last=1' : ''}${S.seaMap ? '&field=grid' : ''}${extra}`;
+  const tableURL = (extra = '') => `table.html?look=${S.look}${S.set0912 || S.legend3 ? '&r2=1' : ''}${S.lastStand ? '&last=1' : ''}${S.seaMap ? `&field=grid&map=${S.seaMapId}` : ''}${extra}`;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* private mode */ } };
   const apply = () => {
     html.dataset.look = S.look; html.dataset.text = S.text; html.dataset.contrast = S.contrast ? 'high' : 'normal'; html.dataset.motion = S.motion ? 'reduce' : 'full';
@@ -83,7 +83,7 @@
     <div class="panel">${rulesetRow()}</div>
   </div><div class="foot"><a class="btn btn--main" id="modeGo" href="${S.mode === 'net' ? '#lobby' : '#sides'}">Дальше</a></div>`;
   const anyFlag = () => S.seaMap || S.set0912 || S.legend3 || S.lastStand;
-  const rulesetRow = () => `<div class="row"><div class="lbl"><b>${anyFlag() ? 'Предложения 2.0' : 'Обычные правила'}</b><span>${anyFlag() ? [S.seaMap && 'поле из клеток', S.set0912 && 'набор 09.12', S.legend3 && 'Легенда команды', S.lastStand && '«Последний бой»'].filter(Boolean).join(' · ') : 'Как в своде правил 0.3. Предложения — в настройках, раздел «Правила партии».'}</span></div><a class="btn btn--sec" href="#settings-rules" style="min-height:40px">Изменить</a></div>`;
+  const rulesetRow = () => `<div class="row"><div class="lbl"><b>${anyFlag() ? 'Предложения 2.0' : 'Обычные правила'}</b><span>${anyFlag() ? [S.seaMap && 'морская карта', S.set0912 && 'набор 09.12', S.legend3 && 'Легенда команды', S.lastStand && '«Последний бой»'].filter(Boolean).join(' · ') : 'Как в своде правил 0.3. Предложения — в настройках, раздел «Правила партии».'}</span></div><a class="btn btn--sec" href="#settings-rules" style="min-height:40px">Изменить</a></div>`;
 
   SCR.sides = () => {
     const who = { Ж: 'me', М: S.mode === 'bots' ? 'bot' : 'human', И: 'bot', Г: 'bot' };
@@ -136,7 +136,8 @@
     </div><div id="settings-rules">
     <div class="caps sect">Правила партии <span class="pill" style="margin-left:6px">предложения</span></div>
     <div class="panel">
-      ${sw('seaMap', 'Поле из клеток', 'Морская карта: корабли стоят на клетках, дальность Залпа — по клеткам', ' ')}
+      ${sw('seaMap', 'Морская карта', 'Карта из морских зон («Поле и мир»): корабли стоят в зонах; в своей зоне — в упор, за 1–2 зоны — на дистанции', ' ')}
+      <div class="row"><div class="lbl"><b>Какая карта</b><span>Три карты окна «Поле и мир»</span></div>${seg('seaMapId', [['open-sea', 'Море'], ['fort-strait', 'Форт'], ['archipelago', 'Острова']])}</div>
       ${sw('set0912', 'Набор 09.12', 'Манёвр после первого Залпа бесплатно · «Месть» отвечает выстрелом · Порох — одним шагом с картой моря')}
       ${sw('legend3', 'Легенда команды', 'Заряды копятся за ход и за потерянный Корпус: «На абордаж всей командой» / «Удар из глубины»')}
       ${sw('lastStand', '«Последний бой»', 'Корабль с Корпусом 0 горит и воюет до конца хода своей команды, его Залпы +1')}

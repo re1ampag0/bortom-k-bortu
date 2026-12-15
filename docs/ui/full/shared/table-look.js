@@ -78,7 +78,7 @@
     const hp = window.hidePeek; window.hidePeek = () => { if (!SHEET) hp(); };
     // novice round 2: a tapped card did not show its text; offer it right in the coach line
     const ss = window.setSel; window.setSel = sel => {
-      ss(sel);
+      ss(sel); if (GRID) drawGrid();
       if (sel && sel.kind === 'card' && !PC) el('coach').insertAdjacentHTML('beforeend', ` <button type="button" class="cread" data-read="${sel.id}">Текст карты</button>`);
     };
     el('coach').addEventListener('click', e => { const b = e.target.closest('.cread'); if (b) { e.stopPropagation(); openCardSheet(b.dataset.read); } });
@@ -114,26 +114,69 @@
   sh.addEventListener('pointerup', e => { if (y0 !== null && e.clientY - y0 > 60) closeCardSheet(); y0 = null; });
   window.openCardSheet = openCardSheet;
 
-  // ——— the field of cells: a hex sea map in the CONTRACTS §2 draft format (until «Поле и мир» ships ?seaMap) ———
+  // ——— the field: a real sea map of window «Поле и мир» (format v2: zones drawn from fine hexes, shared/maps.js) ———
+  // This is the place and the look only: the table's rules stay ux-2's; the ships stand on the map's start zones.
   const GRID = Q.get('field') === 'grid';
   const LAST = Q.get('last') === '1';
-  const MAP = { id: 'demo-strait', name: 'Пролив (черновик формата)', grid: 'hex', w: 7, h: 5,
-    cells: ['~~~~~~~', '~~#~~~~', '~~~^~~~', '~~~~#~~', '~~~~~~~'], legend: { '~': 'sea', '#': 'reef', '^': 'isle' },
-    at: { endeavour: [2, 0], dutch: [4, 0], pearl: [2, 4], revenge: [4, 4] } };
+  let MAPV = null;
+  function zoneMap(m) {
+    const hexes = m.zones.map(() => []), land = [], zi = {}; m.zones.forEach((z, i) => { zi[z.id] = i; });
+    const at = (x, y) => (y < 0 || y >= m.h || x < 0 || x >= m.w) ? ' ' : m.cells[y][x];
+    m.cells.forEach((row, y) => [...row].forEach((ch, x) => { if (ch === '.') land.push([x, y]); else if (ch !== ' ') hexes[zi[ch]].push([x, y]); }));
+    const ODD = [[1, 0], [1, 1], [0, 1], [-1, 0], [0, -1], [1, -1]], EVEN = [[1, 0], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1]];
+    const nb = (x, y, k) => { const [dx, dy] = (y % 2 ? ODD : EVEN)[k]; return [x + dx, y + dy]; };
+    const adj = m.zones.map(() => new Set());
+    hexes.forEach((hs, i) => hs.forEach(([x, y]) => { for (let k = 0; k < 6; k++) { const [nx, ny] = nb(x, y, k), c = at(nx, ny); if (c !== ' ' && c !== '.' && zi[c] !== i) adj[i].add(zi[c]); } }));
+    const dist = from => { const d = m.zones.map(() => 99); d[from] = 0; const q = [from]; while (q.length) { const i = q.shift(); for (const j of adj[i]) if (d[j] > d[i] + 1) { d[j] = d[i] + 1; q.push(j); } } return d; };
+    return { m, hexes, land, zi, at, nb, dist };
+  }
+  function loadMaps(then) {
+    if (window.SEA_MAPS) return then();
+    const t = document.createElement('script'); t.src = 'shared/maps.js'; t.onload = then; document.head.appendChild(t);
+  }
   function drawGrid() {
     const mid = document.getElementById('mid'); if (!mid) return;
+    if (!window.SEA_MAPS) return loadMaps(drawGrid);
+    const id = Q.get('map') || 'open-sea';
+    if (!MAPV || MAPV.m.id !== id) MAPV = zoneMap(SEA_MAPS[id] || SEA_MAPS['open-sea']);
+    const { m, hexes, land, zi, at, nb, dist } = MAPV;
     const W = mid.clientWidth, H = mid.clientHeight; if (!W || !H) return;
-    const { w, h } = MAP; const r = Math.min(W / (Math.sqrt(3) * (w + .5)), H / (1.5 * h + .5));
-    const hw = Math.sqrt(3) * r, ox = (W - hw * (w + .5)) / 2 + hw / 2, oy = (H - (1.5 * h + .5) * r) / 2 + r;
+    const r = Math.min(W / (Math.sqrt(3) * (m.w + .5)), (H - 16) / (1.5 * m.h + .5));
+    const hw = Math.sqrt(3) * r, ox = (W - hw * (m.w + .5)) / 2 + hw / 2, oy = 16 + (H - 16 - (1.5 * m.h + .5) * r) / 2 + r;
     const cx = (x, y) => ox + x * hw + (y % 2 ? hw / 2 : 0), cy = y => oy + y * 1.5 * r;
-    const hex = (x, y) => { let d = ''; for (let i = 0; i < 6; i++) { const a = Math.PI / 180 * (60 * i - 30); d += (i ? 'L' : 'M') + (cx(x, y) + r * .96 * Math.cos(a)).toFixed(1) + ' ' + (cy(y) + r * .96 * Math.sin(a)).toFixed(1); } return d + 'Z'; };
+    const corner = (x, y, k, rr = r) => { const a = Math.PI / 180 * (60 * k - 30); return [cx(x, y) + rr * Math.cos(a), cy(y) + rr * Math.sin(a)]; };
+    const hex = (x, y) => { let d = ''; for (let k = 0; k < 6; k++) { const [a, b] = corner(x, y, k, r + .4); d += (k ? 'L' : 'M') + a.toFixed(1) + ' ' + b.toFixed(1); } return d + 'Z'; };
+    const centre = i => { const hs = hexes[i]; return [hs.reduce((n, [x, y]) => n + cx(x, y), 0) / hs.length, hs.reduce((n, [, y]) => n + cy(y), 0) / hs.length]; };
+    // where the ships stand: the map's start zones (pirates and company in table order)
+    const pos = { pearl: zi[m.starts['ПИРАТЫ'][0]], revenge: zi[m.starts['ПИРАТЫ'][1]], endeavour: zi[m.starts['КОМПАНИЯ'][0]], dutch: zi[m.starts['КОМПАНИЯ'][1]] };
+    const sel = S.sel && S.sel.kind === 'ship' ? S.sel.id : (S.sel && S.sel.kind === 'card' ? S.active : null);
+    const reach = sel && pos[sel] !== undefined ? dist(pos[sel]) : null;
+    const fog = m.zones.some(z => z.type === 'fog');
     let g = '';
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const t = MAP.legend[MAP.cells[y][x]]; g += `<path class="hx ${t}" d="${hex(x, y)}"/>`; }
-    const sel = S.sel && S.sel.kind === 'ship' ? S.sel.id : null;
-    let toks = '';
-    for (const [id, [x, y]] of Object.entries(MAP.at)) { const s = S.ships[id]; if (s.sunk) continue;
-      toks += `<g class="tok ${s.team}${isMine(id) ? ' me' : ''}"><circle cx="${cx(x, y)}" cy="${cy(y)}" r="${r * .62}"/><text x="${cx(x, y)}" y="${cy(y)}">${s.name[0]}</text></g>`; }
-    mid.innerHTML = `<svg class="hexmap" viewBox="0 0 ${W} ${H}">${g}${toks}<text class="seaname" x="${W / 2}" y="14">${SEA.name} · ${SEA.big}</text></svg><span class="gridnote">МЕСТО ПОД ПОЛЕ ИЗ КЛЕТОК · формат CONTRACTS §2, hex 7×5</span>`;
+    hexes.forEach((hs, i) => { const t = m.zones[i].type; const rc = reach ? (reach[i] === 0 ? ' r0' : reach[i] <= 2 && t !== 'fog' && m.zones[pos[sel]].type !== 'fog' ? ' r12' : '') : '';
+      g += `<path class="hx ${t}${rc}" d="${hs.map(([x, y]) => hex(x, y)).join('')}"/>`; });
+    const ld = land.map(([x, y]) => hex(x, y)).join('');
+    g += `<defs><pattern id="landh" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="lh" d="M0 0V5"/></pattern></defs><path class="hx land" d="${ld}"/><path d="${ld}" fill="url(#landh)"/>`;
+    // zone borders: an edge between two different zones (or the coast)
+    let e = '', coast = '';
+    hexes.forEach((hs, i) => hs.forEach(([x, y]) => { for (let k = 0; k < 6; k++) { const [nx, ny] = nb(x, y, k), c = at(nx, ny); if (c === m.zones[i].id) continue; if (c !== ' ' && c !== '.' && zi[c] < i) continue;
+      const [a, b] = corner(x, y, k), [c2, d2] = corner(x, y, (k + 1) % 6); const seg = `M${a.toFixed(1)} ${b.toFixed(1)}L${c2.toFixed(1)} ${d2.toFixed(1)}`; if (c === '.' || c === ' ') coast += seg; else e += seg; } }));
+    g += `<path class="zb" d="${e}"/><path class="coast" d="${coast}"/>`;
+    // marks: currents (arrow to the next zone), fort, reefs, shoals
+    m.zones.forEach((z, i) => { const [x, y] = centre(i);
+      if (z.type === 'current' && z.to !== undefined) { const [x2, y2] = centre(zi[z.to]); const dx = x2 - x, dy = y2 - y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, s = r * 1.6;
+        g += `<path class="cur" d="M${(x - ux * s).toFixed(1)} ${(y - uy * s).toFixed(1)}L${(x + ux * s).toFixed(1)} ${(y + uy * s).toFixed(1)}M${(x + ux * s - ux * r * .7 - uy * r * .5).toFixed(1)} ${(y + uy * s - uy * r * .7 + ux * r * .5).toFixed(1)}L${(x + ux * s).toFixed(1)} ${(y + uy * s).toFixed(1)}L${(x + ux * s - ux * r * .7 + uy * r * .5).toFixed(1)} ${(y + uy * s - uy * r * .7 - ux * r * .5).toFixed(1)}"/>`; }
+      if (z.type === 'fort') g += `<g class="fort" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(r / 10).toFixed(2)})"><path d="M-7 5V-3h3v-3h2v3h4v-3h2v3h3v8z"/></g>`;
+      if (z.type === 'reef' || z.type === 'shoal') g += `<text class="zt" x="${x.toFixed(1)}" y="${(y + r * 1.1).toFixed(1)}">${z.type === 'reef' ? 'рифы' : 'мель'}</text>`;
+    });
+    // ships: up to two in a zone stand side by side
+    let toks = ''; const inZone = {};
+    for (const sid of ['pearl', 'revenge', 'endeavour', 'dutch']) { const s = S.ships[sid]; if (!s || s.sunk || pos[sid] === undefined) continue; (inZone[pos[sid]] = inZone[pos[sid]] || []).push(sid); }
+    for (const [zid, list] of Object.entries(inZone)) { const [x0, y0] = centre(+zid);
+      list.forEach((sid, k) => { const s = S.ships[sid], x = x0 + (list.length > 1 ? (k ? 1 : -1) * r * .8 : 0), y = y0 - r * .2;
+        toks += `<g class="tok ${s.team}${isMine(sid) ? ' me' : ''}${sel === sid ? ' sel' : ''}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r * .72).toFixed(1)}"/><text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${s.name[0]}</text></g>`; }); }
+    const leg = reach ? `<text class="seaname" x="${W / 2}" y="12"><tspan class="k0">■</tspan> в упор · <tspan class="k12">■</tspan> на дистанции (1–2 зоны, −1)</text>` : `<text class="seaname" x="${W / 2}" y="12">${m.name} · ${SEA.name}: ${SEA.big}</text>`;
+    mid.innerHTML = `<svg class="hexmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Морская карта «${m.name}»">${g}${toks}${leg}</svg><span class="gridnote">ПОЛЕ «ПОЛЯ И МИРА» · ${window.SEA_MAPS_SRC || ''}</span>`;
   }
   if (GRID) document.getElementById('app').classList.add('grid');
   window.LOOK_START = function () {

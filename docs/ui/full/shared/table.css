@@ -151,16 +151,27 @@ svg.ic.gi{width:18px;height:18px}
 .app.grid .tile{padding:5px 7px;gap:1px}
 .app.grid .tile .stats,.app.grid .tile .badges,.app.grid .tile .status,.app.grid .tile .tart{display:none}
 .hexmap{position:absolute;inset:0;width:100%;height:100%}
-.hexmap .hx{stroke:color-mix(in srgb,var(--line-strong) 45%,transparent);stroke-width:1.2;fill:color-mix(in srgb,var(--sea-card) 10%,transparent)}
-.hexmap .hx.reef{fill:color-mix(in srgb,var(--text-faint) 40%,transparent)}
-.hexmap .hx.isle{fill:color-mix(in srgb,var(--surface) 55%,transparent);stroke:var(--line-strong)}
-.hexmap .hx.fire{fill:color-mix(in srgb,var(--danger) 30%,transparent)}
-.hexmap .hx.reach{fill:color-mix(in srgb,var(--focus) 20%,transparent);stroke:var(--focus)}
+.hexmap .hx{fill:color-mix(in srgb,var(--sea-card) 16%,transparent);stroke:none}
+.hexmap .hx.current{fill:color-mix(in srgb,var(--sea-card) 34%,transparent)}
+.hexmap .hx.reef{fill:color-mix(in srgb,var(--text-faint) 42%,transparent)}
+.hexmap .hx.shoal{fill:color-mix(in srgb,var(--legend) 26%,transparent)}
+.hexmap .hx.fog{fill:color-mix(in srgb,var(--text) 22%,transparent)}
+.hexmap .hx.fort{fill:color-mix(in srgb,var(--danger) 26%,transparent)}
+.hexmap .hx.land{fill:color-mix(in srgb,var(--text) 30%,var(--bg))}
+.hexmap .hx.r12{fill:color-mix(in srgb,var(--focus) 22%,transparent)}
+.hexmap .hx.r0{fill:color-mix(in srgb,var(--focus) 44%,transparent)}
+.hexmap .zb{fill:none;stroke:color-mix(in srgb,var(--line-strong) 70%,transparent);stroke-width:1.4;stroke-dasharray:3 3}
+.hexmap .coast{fill:none;stroke:var(--line-strong);stroke-width:1.8;stroke-linejoin:round}
+.hexmap .cur{fill:none;stroke:var(--text);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+.hexmap .fort path{fill:var(--danger)}
+.hexmap .zt{fill:var(--text-dim);font:600 10px var(--font-ui);text-anchor:middle;letter-spacing:.04em}
 .hexmap .tok circle{stroke-width:2.5}
 .hexmap .tok.p circle{fill:var(--pir);stroke:var(--pir-2)}.hexmap .tok.c circle{fill:var(--com);stroke:var(--com-2)}
-.hexmap .tok.me circle{stroke:var(--focus);stroke-width:4}
+.hexmap .tok.me circle{stroke:var(--focus);stroke-width:3.5}
+.hexmap .tok.sel circle{stroke:var(--focus);stroke-width:5}
 .hexmap .tok text{fill:#fff;font:700 13px var(--font-num);text-anchor:middle;dominant-baseline:central}
-.hexmap .seaname{fill:var(--text-dim);font:italic 600 13px var(--font-note);text-anchor:middle}
+.hexmap .seaname{fill:var(--text-dim);font:600 12px var(--font-ui);text-anchor:middle}
+.hexmap .seaname .k0{fill:color-mix(in srgb,var(--focus) 70%,transparent)}.hexmap .seaname .k12{fill:color-mix(in srgb,var(--focus) 40%,transparent)}
 .gridnote{position:absolute;left:8px;bottom:6px;font-size:var(--fs-xs);color:var(--text-faint);letter-spacing:.04em}
 
 /* ═══ look backdrops (static on the table: nothing moves under the cards — RULES §19) ═══ */
@@ -273,3 +284,5 @@ svg.ic.gi{width:16px;height:16px}
 /* the sea-card pill sits under the reaction question; hide it while the question is open */
 #mid .sea{transition:opacity var(--dur-tap) var(--ease-out)}
 #mid.dimmed .sea{opacity:0;pointer-events:none}
+.hexmap .lh{stroke:color-mix(in srgb,var(--bg) 70%,transparent);stroke-width:1.6}
+.pc .gridnote{display:none}
