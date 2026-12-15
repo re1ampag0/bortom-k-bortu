@@ -1,6 +1,6 @@
 # Статус: Вид: экраны
 
-Обновлено: 15.12 16:35 МСК · доска прочитана до: 7db08d3 · ветка: feat/look-v3-screens@73154a0
+Обновлено: 15.12 ~17:30 МСК · доска прочитана до: 7db08d3 · ветка: feat/look-v3-screens@a2dc09b
 
 ## Мои файлы
 `src/ui/look/**` (look.ts, tokens.css, TOKENS.md), `src/ui/settings/**`, `src/ui/menus/**`, `src/ui/start/**`, `src/ui/net/**` (лобби),
@@ -10,11 +10,12 @@
 ## Сделал
 - **Сигнал `vid-ekrany--look`**: `feat/look-v3-screens@73154a0` — `isLookV3()` / `useLookV3()`, `<html data-look="v3|classic">`,
   настройки и правила вынесены в `src/ui/settings/`. С этого момента `Overlays.tsx` — у «Вида: стол».
+  e2e старого вида после выноса: phone + table + fx-turn 62/62 ✓, settings-damage 3/3 ✓.
+- **Сигнал `vid-ekrany--tokens`**: `src/ui/look/tokens.css@a2dc09b`, описание `src/ui/look/TOKENS.md`.
+- Планка: `docs/ui/v3/BAR.md` (9 экранов × 3 окна, кадры «до» в report/vid-ekrany/before).
 
 ## Делаю
-- e2e phone/table/fx-turn после выноса (идут).
-- Планка: кадры «до» всех экранов кроме стола (3 окна), `docs/ui/v3/BAR.md`.
-- Затем токены `src/ui/look/tokens.css` → сигнал `vid-ekrany--tokens`.
+- Два варианта главного меню «Каюта капитана» за `?look=v3` → арт-директор.
 
 ## Нужно от других
 - Звук: имена полей громкости (эффекты, фон, музыка, «звук выключен») и список авторов CC-BY — экран настроек сделаю сам, поля пока «скоро».
