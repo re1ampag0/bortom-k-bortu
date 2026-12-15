@@ -1,0 +1,415 @@
+// Window «Умные боты» (docs/rules-2/smart-bots-2.md): games between agents of src/engine/ai/ahead.ts. Bot games only.
+//   npm run sim:smart2 -- --mode match --config set --pirates ahead --company base --games 400 --seed 1 --jobs 4
+//     agents: base (the site's bot), mc («Перебор»), w («Эволюция», base weights; w:<file> — weights from a file),
+//             ahead («Наперёд»; --budget 48 --horizon 0), ahead:<file> («Наперёд» with the weights, scale and horizon
+//             of a file, e.g. data/bots/best.json#set)
+//     --jobs N — N processes in parallel (each plays every N-th game); the results are merged.
+//   --config: main | set | l4 (set + «На абордаж всей командой» + «Удар из глубины») | l4f (set + «Ложный флаг» +
+//             «Удар из глубины») | Pboarding+Cdepth (any pair by name; --l3 "k=v,…" numbers) ; «+lb» — «Последний бой».
+// Writes JSON into report/umnye-boty/ (not in git).
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import raw from '../data/game-data.json';
+import { AHEAD_DEFAULT, aheadAgent, baseAgent, chooserAgent, newStats, playAgents, type Agent, type AheadStats } from '../src/engine/ai/ahead';
+import type { BotOff } from '../src/engine/ai/bot';
+import { BASE_WEIGHTS, WEIGHT_NAMES, monteCarloChooser, weightedChooser } from '../src/engine/ai/smart';
+import { loadGameData } from '../src/engine/data';
+import { createGame } from '../src/engine/engine';
+import { createRng } from '../src/engine/rng';
+import { SET_0912, charges } from '../src/engine/rules2';
+import { labSeeds } from '../src/engine/sim/lab';
+import { aliveShips, type L3Company, type L3Pirates, type Redesign } from '../src/engine/state';
+import type { Side } from '../src/engine/types';
+
+const data = loadGameData(raw);
+
+export function arg(name: string, fallback: string): string {
+  const i = process.argv.indexOf(`--${name}`);
+  return i >= 0 && process.argv[i + 1] !== undefined ? process.argv[i + 1] : fallback;
+}
+
+/** The numbers of the Legend 4 variants (docs/rules-2/legend-ideas.md, «Числа Легенд»). */
+export const L4_NUMBERS =
+  'boardV2=1,boardFixed=1,boardCap=3,boardCapFull=4,boardFull=2,boardDrawCost=1,ambushTokens=1,flagWeak=0,flagFull=1,flagNoRepeat=1,hookV2=1,hookPlus=0,depthBefore=1,depthPayNow=1,depthWeak=1,depthFull=3,dealAnswer=1,dealMinus=1,wagerV2=1,wagerMin=10,wagerLoot=1,wagerCharges=1,crossFull=0';
+
+export function config(name: string, l3spec = ''): { redesign?: Redesign; off: BotOff } {
+  const [base, ...extra] = name.split('+lb');
+  const lastStand = extra.length > 0 || name.endsWith('+lb');
+  const withLb = (r: Redesign | undefined): Redesign | undefined => {
+    if (!lastStand) return r;
+    // «Последний бой» (window «Живучесть», branch claude/rules-survival, docs/rules-2/survival.md).
+    // As «lastG» of scripts/survival-configs.ts: the burning ship's Volleys +1, it may be hit only by Volleys at Guns.
+    return { ...(r ?? {}), survival: { lastStand: { volley: 1, gunsOnly: true } } };
+  };
+  if (base === 'main') return { redesign: withLb(undefined), off: new Set() };
+  const off = new Set(['trick:regroup']);
+  if (base === 'set') return { redesign: withLb(SET_0912), off };
+  const pair: Record<string, [L3Pirates, L3Company]> = { l4: ['boarding', 'depth'], l4f: ['ambush', 'depth'] };
+  const named = /^P(\w+)\+C(\w+)$/.exec(base);
+  const [p, c] = named ? [named[1] as L3Pirates, named[2] as L3Company] : (pair[base] ?? []);
+  if (!p) throw new Error(`Нет конфигурации ${name}`);
+  const spec = l3spec || (pair[base] ? L4_NUMBERS : '');
+  const n = spec ? Object.fromEntries(spec.split(',').map((kv) => kv.split('=')).map(([k, v]) => [k, Number(v)])) : undefined;
+  return { redesign: withLb({ ...SET_0912, legend3: { p, c, ...(n ? { n } : {}) } }), off };
+}
+
+/** A weights file: { weights, scale?, horizon? } or { <config>: {…} } (data/bots/best.json#set). */
+export function weightsFile(spec: string): { weights: number[]; scale?: number; horizon?: number; budget?: number } {
+  const [file, key] = spec.split('#');
+  const j = JSON.parse(fs.readFileSync(file, 'utf8'));
+  return key ? j[key] : j;
+}
+
+export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, seed: number, stats?: AheadStats): Agent {
+  const budget = Number(arg('budget', String(AHEAD_DEFAULT.budget)));
+  const horizon = Number(arg('horizon', String(AHEAD_DEFAULT.horizon)));
+  const answers = arg('answers', '1') === '1';
+  if (spec === 'base') return baseAgent(off[side], seed);
+  if (spec === 'mc') return chooserAgent('mc', monteCarloChooser({ guesses: 4, limit: 24, off }), seed);
+  if (spec === 'w' || spec.startsWith('w:')) {
+    const weights = spec === 'w' ? BASE_WEIGHTS : weightsFile(spec.slice(2)).weights;
+    return chooserAgent(spec, weightedChooser({ weights, guesses: 2, limit: 24, off }), seed);
+  }
+  if (spec === 'ahead' || spec.startsWith('ahead:')) {
+    const file = spec === 'ahead' ? {} : (weightsFile(spec.slice(6)) as Record<string, unknown>);
+    // A file may hold one set for both sides or one per side.
+    const w = (file[side] ?? file) as { weights?: number[]; scale?: number; horizon?: number };
+    // The file's numbers, then the command line's (what is given on the command line wins).
+    const cli = { ...(arg('budget', '') ? { budget } : {}), ...(arg('horizon', '') ? { horizon } : {}), ...(arg('answers', '') ? { answers } : {}) };
+    return aheadAgent({ ...AHEAD_DEFAULT, ...w, ...cli, off, stats }, seed, spec);
+  }
+  throw new Error(`Нет бота ${spec}`);
+}
+
+const f = (x: number, d = 1) => x.toFixed(d).replace('.', ',');
+/** Half the width of the 95 % interval of a share p over n games, in points. */
+export const ci = (p: number, n: number) => 196 * Math.sqrt((p * (1 - p)) / Math.max(1, n));
+
+export interface MatchOut {
+  config: string;
+  pirates: string;
+  company: string;
+  games: number;
+  pirateWins: number;
+  rounds: number;
+  seconds: number;
+  /** The round of the first sinking (sum over the games with one), and the games where a team played a turn with one ship. */
+  firstSink: number;
+  firstSinkGames: number;
+  lone: number;
+  legendBy: Record<string, number>;
+  legendRound: Record<string, number>;
+  stats: Record<string, AheadStats>;
+}
+
+/** Plays the games of one part. */
+export function runPart(cfgName: string, pSpec: string, cSpec: string, games: number, seed: number, part: number, parts: number): MatchOut {
+  const cfg = config(cfgName, arg('l3', ''));
+  const off: Record<Side, BotOff> = { ПИРАТЫ: cfg.off, КОМПАНИЯ: cfg.off };
+  const stats = { ПИРАТЫ: newStats(), КОМПАНИЯ: newStats() };
+  const out: MatchOut = { config: cfgName, pirates: pSpec, company: cSpec, games: 0, pirateWins: 0, rounds: 0, seconds: 0, firstSink: 0, firstSinkGames: 0, lone: 0, legendBy: {}, legendRound: {}, stats };
+  const started = Date.now();
+  const seeds = labSeeds(seed, games).filter((_, i) => i % parts === part);
+  for (const gs of seeds) {
+    const start = createGame(data, { seed: gs, redesign: cfg.redesign }).state;
+    const agents = { ПИРАТЫ: makeAgent(pSpec, off, 'ПИРАТЫ', gs ^ 0x1111, stats.ПИРАТЫ), КОМПАНИЯ: makeAgent(cSpec, off, 'КОМПАНИЯ', gs ^ 0x2222, stats.КОМПАНИЯ) };
+    let sinkRound = 0;
+    let lone = false;
+    const r = playAgents(data, start, agents, (before, after) => {
+      const side = before.active;
+      if (aliveShips(before, side).length === 1) lone = true;
+      if (!sinkRound && Object.values(after.ships).some((x) => x.sunk)) sinkRound = before.round;
+      // The team Legend: its charges go down only when it is played.
+      if (charges(after, side) < charges(before, side)) {
+        out.legendBy[side] = (out.legendBy[side] ?? 0) + 1;
+        out.legendRound[side] = (out.legendRound[side] ?? 0) + before.round;
+      }
+    });
+    out.games++;
+    out.rounds += r.rounds;
+    out.pirateWins += r.winner === 'ПИРАТЫ' ? 1 : r.winner === 'НИЧЬЯ' ? 0.5 : 0;
+    if (sinkRound) {
+      out.firstSink += sinkRound;
+      out.firstSinkGames++;
+    }
+    if (lone) out.lone++;
+  }
+  out.seconds = (Date.now() - started) / 1000;
+  return out;
+}
+
+function mergeStats(a: AheadStats, b: AheadStats): AheadStats {
+  const m = (x: Record<string, number>, y: Record<string, number>) => {
+    for (const [k, v] of Object.entries(y)) x[k] = (x[k] ?? 0) + v;
+    return x;
+  };
+  a.decisions += b.decisions;
+  a.rollouts += b.rollouts;
+  m(a.differs, b.differs);
+  for (const [k, v] of Object.entries(b.picks)) a.picks[k] = m(a.picks[k] ?? {}, v);
+  a.legend.push(...b.legend);
+  return a;
+}
+
+export function merge(parts: MatchOut[]): MatchOut {
+  const [a, ...rest] = parts.map((x) => structuredClone(x));
+  for (const b of rest) {
+    a.games += b.games;
+    a.pirateWins += b.pirateWins;
+    a.rounds += b.rounds;
+    a.seconds = Math.max(a.seconds, b.seconds);
+    a.firstSink += b.firstSink;
+    a.firstSinkGames += b.firstSinkGames;
+    a.lone += b.lone;
+    for (const side of Object.keys(b.legendBy)) {
+      a.legendBy[side] = (a.legendBy[side] ?? 0) + b.legendBy[side];
+      a.legendRound[side] = (a.legendRound[side] ?? 0) + b.legendRound[side];
+    }
+    for (const side of Object.keys(b.stats)) a.stats[side] = mergeStats(a.stats[side], b.stats[side]);
+  }
+  return a;
+}
+
+export function line(o: MatchOut): string {
+  const p = o.pirateWins / o.games;
+  return `${o.config}: Пираты ${o.pirates} — Компания ${o.company}, ${o.games} партий: Пираты ${f(p * 100)} % ±${f(ci(p, o.games))}, раундов ${f(o.rounds / o.games)}, ${f(o.seconds, 0)} с`;
+}
+
+/** Runs this script in `jobs` processes with --part i/jobs and the same other arguments; returns their outputs. */
+export async function parallel(args: string[], jobs: number): Promise<MatchOut[]> {
+  return pool(Array.from({ length: jobs }, (_, i) => [...args, '--part', `${i}/${jobs}`]), jobs);
+}
+
+let tmpN = 0;
+/** Runs this script once per argument list, at most `jobs` at a time; each child writes its JSON into --out. */
+export async function pool<T>(argLists: string[][], jobs: number): Promise<T[]> {
+  const out: T[] = new Array(argLists.length);
+  let next = 0;
+  const one = (i: number) =>
+    new Promise<void>((resolve, reject) => {
+      const file = `report/umnye-boty/tmp-${process.pid}-${tmpN++}.json`;
+      const child = spawn('npx', ['vite-node', 'scripts/smart-bots-2.ts', '--', ...argLists[i], '--out', file], { stdio: ['ignore', 'ignore', 'inherit'] });
+      child.on('exit', (code) => {
+        if (code !== 0) return reject(new Error(`child ${i} exit ${code}`));
+        out[i] = JSON.parse(fs.readFileSync(file, 'utf8'));
+        fs.unlinkSync(file);
+        resolve();
+      });
+    });
+  const worker = async () => {
+    while (next < argLists.length) await one(next++);
+  };
+  await Promise.all(Array.from({ length: Math.min(jobs, argLists.length) }, worker));
+  return out;
+}
+
+async function main() {
+  fs.mkdirSync('report/umnye-boty', { recursive: true });
+  const mode = arg('mode', 'match');
+  if (mode === 'evolve') return evolve();
+  if (mode === 'fitness') return fitnessChild();
+  if (mode === 'tournament') return tournament();
+  if (mode !== 'match') throw new Error(`Нет режима ${mode}`);
+  const cfgName = arg('config', 'set');
+  const pSpec = arg('pirates', 'base');
+  const cSpec = arg('company', 'base');
+  const games = Number(arg('games', '100'));
+  const seed = Number(arg('seed', '1'));
+  const jobs = Number(arg('jobs', '1'));
+  const outFile = arg('out', '');
+  if (jobs > 1) {
+    const args = process.argv.slice(2).filter((x) => x !== '--');
+    const i = args.indexOf('--jobs');
+    args.splice(i, 2);
+    const r = merge(await parallel(args, jobs));
+    console.log(line(r));
+    const tag = [arg('horizon', ''), arg('budget', '')].some(Boolean) ? `-h${arg('horizon', 'd')}-b${arg('budget', 'd')}` : '';
+    const name = `report/umnye-boty/match-${cfgName}${arg('l3', '') ? '-t' : ''}-${pSpec.replace(/[/:.#]/g, '_')}-${cSpec.replace(/[/:.#]/g, '_')}${tag}-g${games}-s${seed}.json`;
+    fs.writeFileSync(outFile || name, JSON.stringify(r, null, 1));
+    return;
+  }
+  const [part, parts] = arg('part', '0/1').split('/').map(Number);
+  const r = runPart(cfgName, pSpec, cSpec, games, seed, part, parts);
+  if (outFile) fs.writeFileSync(outFile, JSON.stringify(r));
+  else console.log(line(r));
+}
+
+// ---------- the tournament: every bot against every bot, for each side
+
+/**
+ *   --mode tournament --config set --bots base,mc,w,ahead,ahead:data/bots/best.json#set --games 400 --parts 8 --jobs 4
+ * Cells already in report/umnye-boty/tournament-<config>-s<seed>/ are not played again (--fresh 1 replays them).
+ */
+async function tournament(): Promise<void> {
+  const cfgName = arg('config', 'set');
+  const bots = arg('bots', 'base,mc').split(',');
+  const games = arg('games', '400');
+  const seed = arg('seed', '1');
+  const parts = Number(arg('parts', '8'));
+  const jobs = Number(arg('jobs', '4'));
+  const only = arg('cells', '');
+  const dir = `report/umnye-boty/tournament-${cfgName}-s${seed}`;
+  fs.mkdirSync(dir, { recursive: true });
+  const key = (p: string, c: string) => `${p}__${c}`.replace(/[/:.#]/g, '_');
+  const cells: [string, string][] = [];
+  for (const p of bots) for (const c of bots) if (!only || only.split(';').includes(`${p}|${c}`)) cells.push([p, c]);
+  const todo = cells.filter(([p, c]) => arg('fresh', '0') === '1' || !fs.existsSync(`${dir}/${key(p, c)}.json`));
+  const extra = ['horizon', 'budget', 'l3', 'answers'].flatMap((k) => (arg(k, '') ? [`--${k}`, arg(k, '')] : []));
+  const tasks = todo.flatMap(([p, c]) => Array.from({ length: parts }, (_, i) => ({ p, c, args: ['--mode', 'match', '--config', cfgName, '--pirates', p, '--company', c, '--games', games, '--seed', seed, '--part', `${i}/${parts}`, ...extra] })));
+  const started = Date.now();
+  console.log(`турнир ${cfgName}: ${todo.length} пар по ${games} партий, ${tasks.length} частей`);
+  const res = await pool<MatchOut>(tasks.map((t) => t.args), jobs);
+  for (const [p, c] of todo) {
+    const r = merge(res.filter((_, i) => tasks[i].p === p && tasks[i].c === c));
+    fs.writeFileSync(`${dir}/${key(p, c)}.json`, JSON.stringify(r, null, 1));
+    console.log(line(r));
+  }
+  console.log(`${f((Date.now() - started) / 60000, 1)} мин`);
+  // The table: rows — the Pirates' bot, columns — the Company's; the Pirates' share of wins ± half the 95 % interval.
+  const rows = [`| Пираты \\ Компания | ${bots.join(' | ')} |`, `|---|${bots.map(() => '---').join('|')}|`];
+  for (const p of bots) {
+    const cellsOf = bots.map((c) => {
+      const file = `${dir}/${key(p, c)}.json`;
+      if (!fs.existsSync(file)) return '—';
+      const r: MatchOut = JSON.parse(fs.readFileSync(file, 'utf8'));
+      const x = r.pirateWins / r.games;
+      return `${f(x * 100)} ±${f(ci(x, r.games))}`;
+    });
+    rows.push(`| ${p} | ${cellsOf.join(' | ')} |`);
+  }
+  fs.writeFileSync(`${dir}/table.md`, rows.join('\n') + '\n');
+  console.log(rows.join('\n'));
+}
+
+// ---------- «Эволюция 2»: co-evolution of the weights of «Наперёд» for each side, with a league
+
+interface Genome {
+  weights: number[];
+  scale: number;
+}
+
+/** A child process: the genome plays `games` games as `side` against each opponent; prints the share of wins. */
+function fitnessChild(): void {
+  const g: Genome = JSON.parse(fs.readFileSync(arg('genome', ''), 'utf8'));
+  const side = arg('side', 'ПИРАТЫ') as Side;
+  const cfgName = arg('config', 'set');
+  const cfg = config(cfgName, arg('l3', ''));
+  const off: Record<Side, BotOff> = { ПИРАТЫ: cfg.off, КОМПАНИЯ: cfg.off };
+  const games = Number(arg('games', '16'));
+  const seed = Number(arg('seed', '1'));
+  const horizon = Number(arg('horizon', '2'));
+  const budget = Number(arg('budget', '16'));
+  const opps = arg('opps', 'base').split(',');
+  const enemy: Side = side === 'ПИРАТЫ' ? 'КОМПАНИЯ' : 'ПИРАТЫ';
+  const res: Record<string, number> = {};
+  let wins = 0;
+  let n = 0;
+  for (const opp of opps) {
+    let w = 0;
+    for (const gs of labSeeds(seed, games)) {
+      const start = createGame(data, { seed: gs, redesign: cfg.redesign }).state;
+      const me = aheadAgent({ ...AHEAD_DEFAULT, budget, horizon, weights: g.weights, scale: g.scale, off }, gs ^ 0x1111);
+      const them = makeAgent(opp, off, enemy, gs ^ 0x2222);
+      const r = playAgents(data, start, side === 'ПИРАТЫ' ? { ПИРАТЫ: me, КОМПАНИЯ: them } : { ПИРАТЫ: them, КОМПАНИЯ: me });
+      const v = r.winner === side ? 1 : r.winner === 'НИЧЬЯ' ? 0.5 : 0;
+      w += v;
+      wins += v;
+      n++;
+    }
+    res[opp] = w / games;
+  }
+  fs.writeFileSync(arg('out', ''), JSON.stringify({ fit: wins / n, byOpp: res }));
+}
+
+async function evolve(): Promise<void> {
+  const cfgName = arg('config', 'set');
+  const pop = Number(arg('pop', '8'));
+  const gens = Number(arg('gens', '10'));
+  const games = arg('games', '16');
+  const horizon = arg('horizon', '2');
+  const budget = arg('budget', '16');
+  const jobs = Number(arg('jobs', '4'));
+  const seed = Number(arg('seed', '1'));
+  const rng = createRng(seed * 7919 + 17);
+  const gauss = () => Math.sqrt(-2 * Math.log(1 - rng.next())) * Math.cos(2 * Math.PI * rng.next());
+  const mutate = (g: Genome, sigma: number): Genome => ({
+    weights: g.weights.map((x) => x + sigma * gauss() * Math.max(0.3, Math.abs(x))),
+    scale: Math.min(20, Math.max(0.5, g.scale * Math.exp(0.3 * sigma * gauss()))),
+  });
+  const dir = `report/umnye-boty/evolve-${cfgName}-s${seed}`;
+  fs.mkdirSync(dir, { recursive: true });
+  const start: Genome = { weights: [...BASE_WEIGHTS], scale: AHEAD_DEFAULT.scale };
+  type Member = { g: Genome; sum: number; n: number; id: string };
+  let id = 0;
+  const member = (g: Genome): Member => ({ g, sum: 0, n: 0, id: `g${id++}` });
+  const pops: Record<Side, Member[]> = {
+    ПИРАТЫ: [member(start), ...Array.from({ length: pop - 1 }, () => member(mutate(start, 0.6)))],
+    КОМПАНИЯ: [member(start), ...Array.from({ length: pop - 1 }, () => member(mutate(start, 0.6)))],
+  };
+  // The hall of fame of each side: its champions, the opponents of the other side's genomes.
+  const hof: Record<Side, string[]> = { ПИРАТЫ: [], КОМПАНИЯ: [] };
+  const save = (g: Genome, name: string) => {
+    const file = `${dir}/${name}.json`;
+    fs.writeFileSync(file, JSON.stringify({ weights: g.weights, scale: g.scale, horizon: Number(horizon), budget: Number(budget) }));
+    return file;
+  };
+  hof.ПИРАТЫ.push(save(start, 'hof-ПИРАТЫ-0'));
+  hof.КОМПАНИЯ.push(save(start, 'hof-КОМПАНИЯ-0'));
+  const history: unknown[] = [];
+  const started = Date.now();
+  const mean = (m: Member) => m.sum / Math.max(1, m.n);
+  for (let gen = 0; gen < gens; gen++) {
+    const sigma = 0.5 - (0.3 * gen) / Math.max(1, gens - 1);
+    const tasks: { side: Side; m: Member; args: string[] }[] = [];
+    for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as Side[]) {
+      const enemy: Side = side === 'ПИРАТЫ' ? 'КОМПАНИЯ' : 'ПИРАТЫ';
+      // The league: the base bot, the newest champion of the other side and a random older one («Перебор» and the base
+      // bot lose to every genome ~95 % of the games: they tell the genomes apart badly, so the champions weigh most).
+      const h = hof[enemy];
+      const older = h.length > 1 ? h[rng.int(h.length - 1)] : h[0];
+      const opps = ['base', `ahead:${h[h.length - 1]}`, `ahead:${older}`].join(',');
+      for (const m of pops[side]) {
+        const file = `${dir}/cand-${m.id}.json`;
+        fs.writeFileSync(file, JSON.stringify(m.g));
+        tasks.push({ side, m, args: ['--mode', 'fitness', '--genome', file, '--side', side, '--config', cfgName, '--games', games, '--seed', String(seed * 1000 + gen), '--horizon', horizon, '--budget', budget, '--opps', opps, ...(arg('l3', '') ? ['--l3', arg('l3', '')] : [])] });
+      }
+    }
+    const res = await pool<{ fit: number; byOpp: Record<string, number> }>(tasks.map((x) => x.args), jobs);
+    const line: string[] = [];
+    for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as Side[]) {
+      tasks.forEach((t, i) => {
+        if (t.side !== side) return;
+        t.m.sum += res[i].fit;
+        t.m.n++;
+      });
+      // The champion: the best average over all its generations (elites are played again on new seeds each time).
+      const ranked = [...pops[side]].sort((a, b) => mean(b) - mean(a));
+      const champ = ranked[0];
+      hof[side].push(save(champ.g, `hof-${side}-${gen + 1}`));
+      const byOpp = res[tasks.findIndex((t) => t.m === champ)].byOpp;
+      history.push({ gen, side, champ: champ.g, fit: mean(champ), n: champ.n, byOpp, avg: pops[side].reduce((s, m) => s + mean(m), 0) / pop });
+      line.push(`${side}: лучший ${f(mean(champ) * 100)} % (${champ.n} пок.; ${Object.entries(byOpp).map(([k, v]) => `${k.replace(/^ahead:.*hof-/, 'зал ')} ${f(v * 100, 0)}`).join(', ')})`);
+      const elite = ranked.slice(0, Math.max(2, Math.floor(pop / 4)));
+      const next: Member[] = [...elite];
+      while (next.length < pop) {
+        const a = elite[rng.int(elite.length)].g;
+        const b = elite[rng.int(elite.length)].g;
+        next.push(member(mutate({ weights: a.weights.map((x, i) => (rng.next() < 0.5 ? x : b.weights[i])), scale: rng.next() < 0.5 ? a.scale : b.scale }, sigma)));
+      }
+      pops[side] = next;
+    }
+    console.log(`поколение ${gen}: ${line.join('; ')}; ${f((Date.now() - started) / 1000, 0)} с`);
+    fs.writeFileSync(`${dir}/history.json`, JSON.stringify(history, null, 1));
+  }
+  // The result: the champion of each side with the best average among those played at least twice.
+  const best: Record<string, unknown> = { config: cfgName, names: WEIGHT_NAMES };
+  for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as Side[]) {
+    const ranked = [...pops[side]].filter((m) => m.n >= 2).sort((a, b) => mean(b) - mean(a));
+    const c = ranked[0] ?? pops[side][0];
+    best[side] = { weights: c.g.weights.map((x) => Math.round(x * 1000) / 1000), scale: Math.round(c.g.scale * 1000) / 1000, horizon: Number(horizon), fit: mean(c), generations: c.n };
+  }
+  fs.writeFileSync(`${dir}/best.json`, JSON.stringify(best, null, 1));
+  console.log(JSON.stringify(best));
+}
+
+void main();
