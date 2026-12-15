@@ -4,8 +4,7 @@ import { createRng } from './rng';
 import { newTurn, type Ctx, type GameEvent, type GameState, type Pos, type Redesign, type ShipState, type Variant } from './state';
 import { runQueue } from './queue';
 import { startCols } from './field';
-import { mapOf } from './seaMap';
-import { seaSetup } from './seaPlay';
+import { seaSetup, seaStartsOf } from './seaPlay';
 import { drawUp } from './turn';
 import type { GameData, Side } from './types';
 
@@ -46,7 +45,7 @@ export function createGame(data: GameData, options: GameOptions): { state: GameS
     // Window «Поле боя», «Поле в три колонки» (bot games only): the team takes two of the three cells.
     const kind = options.redesign?.field?.kind;
     // Window «Поле и мир»: the sea map's starts, in the order of the ships.
-    const seaStarts = kind === 'sea' ? mapOf(options.redesign!.field!.sea!.map).starts[side] : null;
+    const seaStarts = kind === 'sea' ? seaStartsOf(options.redesign!.field!.sea!.map, side) : null;
     const cols: Pos[] = seaStarts ? seaStarts.slice(0, 2) : kind === 'grid3' ? startCols(rng.int(3)) : kind === 'open' || kind === 'range' || kind === 'hook' ? [0, 0] : [0, 1];
     for (const code of codes) {
       ships[code] = { code, side, pos: cols[order.indexOf(code)] } as ShipState;

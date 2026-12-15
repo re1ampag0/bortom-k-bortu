@@ -9,12 +9,11 @@ import { canEnter, mapOf } from '../../engine/seaMap';
 import { fortFor, seaMoves } from '../../engine/seaPlay';
 import { RuleError, seaCardByCode, type Action, type GameState, type ShipState } from '../../engine/state';
 import type { GameData, Side } from '../../engine/types';
-import { MAPS, seaRedesign } from '../../../scripts/pole-mir-configs';
+import { seaRedesign } from '../../../scripts/pole-mir-configs';
+import { GOOD_RANDOM, registerSeaMap, seaMapFile } from '../../engine/seaMaps';
 import { loaded } from '../data';
 import { hexCorners, hexPoints, mapSize, neighbour, slot, zoneCentre, R } from './geometry';
-import { createRng } from '../../engine/rng';
-import { randomSeaMap } from '../../engine/seaRandom';
-import { GOOD_RANDOM, MapEditor } from './MapEditor';
+import { MapEditor } from './MapEditor';
 import { LOOT_RULE, SEA_ON_MAP, SHORT, ZONE_NAME, ZONE_RULE, whyVolley } from './texts';
 import './seamap.css';
 
@@ -65,7 +64,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
   stateRef.current = s;
   const run = useRef(0);
 
-  const mapFile = MAPS[mapId];
+  const mapFile = seaMapFile(mapId);
   const map = useMemo(() => mapOf(mapFile), [mapFile]);
   const rules = s.redesign!.field!.sea!;
   const zoneName = (z: number) => map.cells[z].label ?? ZONE_NAME[map.cells[z].type];
@@ -229,7 +228,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
         <div className="seamap-tabs" role="tablist">
           {[...MAP_IDS, ...(hasMyMap ? ['my-map'] : [])].map((id) => (
             <button key={id} type="button" role="tab" aria-selected={!editing && id === mapId} className="seamap-tab" onClick={() => (setEditing(false), restart(id, side))}>
-              {id === 'my-map' ? 'Моя карта' : MAPS[id].name}
+              {id === 'my-map' ? 'Моя карта' : seaMapFile(id).name}
             </button>
           ))}
           <button
@@ -240,13 +239,12 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
             title="Случайная карта из проверенных ботами"
             onClick={() => {
               const n = GOOD_RANDOM[Math.floor(Math.random() * GOOD_RANDOM.length)];
-              const file = randomSeaMap(createRng(n), n);
-              MAPS[file.id] = file;
+              const file = seaMapFile(`random-${n}`);
               setEditing(false);
               restart(file.id, side);
             }}
           >
-            {mapId.startsWith('random-') ? MAPS[mapId].name : 'Случайное море'}
+            {mapId.startsWith('random-') ? seaMapFile(mapId).name : 'Случайное море'}
           </button>
           <button type="button" role="tab" aria-selected={editing} className="seamap-tab" onClick={() => setEditing(true)}>
             Редактор карт
@@ -265,7 +263,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
         <MapEditor
           onClose={() => setEditing(false)}
           onPlay={(file) => {
-            MAPS[file.id] = file;
+            registerSeaMap(file);
             setHasMyMap(true);
             setEditing(false);
             restart(file.id, side);

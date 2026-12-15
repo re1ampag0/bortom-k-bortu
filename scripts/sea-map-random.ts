@@ -5,11 +5,10 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import raw from '../data/game-data.json';
 import { loadGameData } from '../src/engine/data';
-import { createRng } from '../src/engine/rng';
-import { randomSeaMap } from '../src/engine/seaRandom';
+import { seaMapFile } from '../src/engine/seaMaps';
 import { labData, labSeeds } from '../src/engine/sim/lab';
 import { playGame, SIDES } from '../src/engine/sim/sim';
-import { MAPS, seaRedesign } from './pole-mir-configs';
+import { seaRedesign } from './pole-mir-configs';
 
 function arg(name: string, fallback: string): number {
   const i = process.argv.indexOf(`--${name}`);
@@ -28,8 +27,7 @@ let kept = 0;
 const listed = process.argv.includes('--seeds') ? process.argv[process.argv.indexOf('--seeds') + 1].split(',').map(Number) : null;
 const seeds = listed ?? Array.from({ length: count }, (_, i) => from + i);
 for (const seed of seeds) {
-  const file = randomSeaMap(createRng(seed), seed);
-  MAPS[file.id] = file;
+  const file = seaMapFile(`random-${seed}`);
   const redesign = seaRedesign('zK', file.id);
   let pirates = 0;
   let rounds = 0;

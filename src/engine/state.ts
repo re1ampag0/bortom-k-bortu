@@ -465,6 +465,7 @@ export type Pending =
     };
 
 export type SwapReason = 'regroup' | 'sword' | 'jack' | 'current' | 'maelstrom';
+export type SeaMoveReason = 'move' | 'sword' | 'jack' | 'current';
 
 /**
  * A piece of work left to do. A step deals damage at most once, as its last action, so «Джек ускользает» can pause
@@ -658,6 +659,8 @@ export type GameEvent =
   | { type: 'swordBlock'; ship: string }
   | { type: 'revengeShot'; ship: string; target: string; damage: number }
   | { type: 'swapped'; side: Side; reason: SwapReason; ships: string[] }
+  /** Window «Поле и мир»: a ship goes from zone to zone of the sea map (its move, a current, the Sword, Jack). */
+  | { type: 'seaMoved'; side: Side; ship: string; from: number; to: number; reason: SeaMoveReason }
   | { type: 'hit'; ship: string; target: string; damage: number; track: Track; terms: Term[] }
   | { type: 'volleyCancelled'; ship: string; target: string }
   | { type: 'windowOpened'; window: ReactionWindow; side: Side; seats: string[] }
