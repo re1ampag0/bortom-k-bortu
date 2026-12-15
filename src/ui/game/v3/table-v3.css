@@ -25,6 +25,9 @@ html[data-look='v3'] .v3-boat {
   pointer-events: auto;
   cursor: pointer;
   translate: -50% 0;
+  /* each ship on its own layer: the smoke and the flashes of a Volley over it do not repaint the big ship picture
+     (fxScene=plain at CPU×4: median 44 fps against 42) */
+  will-change: transform;
 }
 html[data-look='v3'] .v3-boat > img {
   display: block;
