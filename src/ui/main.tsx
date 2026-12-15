@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { useStage } from './stage';
 import { armSound } from './sound';
+import { registerPwa } from '../net/pwa';
 import './fonts';
 import './styles.css';
 import './game/game.css';
@@ -19,6 +20,8 @@ import './ui-polish.css';
 
 // The sound «ваш ход» needs a first touch of the page (iPhone): listen for it from the start.
 armSound();
+// The site installed on a phone: the service worker of the production build (src/net/pwa.ts).
+registerPwa();
 
 /** The one root container of the screen: scaled as a whole on a large laptop window (stage.ts). */
 function Stage() {
