@@ -417,6 +417,11 @@ function NetPlacement({ data, client, room }: { data: GameData; client: NetClien
   const [order, setOrder] = useState<[string, string]>(ships.length === 2 ? [ships[0].code, ships[1].code] : ['', '']);
   const placed = side ? room.placed.includes(side) : true;
   const playing = side && room.you.seats.some((x) => !room.seats[x].bot);
+  // A player who left during the placement: «Заменить ботом» (Ревизор R-04), as at the table (NetParts).
+  const canReplace = room.you.creator || (!room.creatorOnline && room.you.seats.length > 0);
+  const away = canReplace
+    ? [...new Map(Object.entries(room.seats).filter(([, x]) => x.player && x.player !== room.you.id && !x.bot && !x.online).map(([code, x]) => [x.player!, { code, name: x.name }])).values()]
+    : [];
   return (
     <MenuSurface kind="prep"><main className="menu-placement" data-testid="placement">
       <header className="setup-head">
@@ -447,6 +452,14 @@ function NetPlacement({ data, client, room }: { data: GameData; client: NetClien
           {side && placed ? 'Расстановка выбрана. Ждём противника…' : 'Ждём, пока команды расставят корабли…'}
         </p>
       )}
+      {away.map((x) => (
+        <p key={x.code} className="net-line">
+          {x.name}: нет связи.{' '}
+          <button className="btn small" onClick={() => client.send({ t: 'replace', seat: x.code })} data-testid={`replace-${x.code}`}>
+            Заменить ботом
+          </button>
+        </p>
+      ))}
     </main></MenuSurface>
   );
 }

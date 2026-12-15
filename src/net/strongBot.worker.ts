@@ -5,7 +5,10 @@ import { strongStep } from './strongBot';
 
 let data: GameData | null = null;
 
-self.onmessage = (e: MessageEvent<{ type: 'data'; data: GameData } | { type: 'move'; id: number; state: GameState; leftMs: number; seed: number }>) => {
+// The worker's global scope; `globalThis`, not `self` (tests/no-implicit-globals.test.ts).
+const scope = globalThis as unknown as Worker;
+
+scope.onmessage = (e: MessageEvent<{ type: 'data'; data: GameData } | { type: 'move'; id: number; state: GameState; leftMs: number; seed: number }>) => {
   const m = e.data;
   if (m.type === 'data') {
     data = m.data;
@@ -13,5 +16,5 @@ self.onmessage = (e: MessageEvent<{ type: 'data'; data: GameData } | { type: 'mo
   }
   const t = performance.now();
   const action = data ? strongStep(m.state, data, m.leftMs, m.seed) : null;
-  (self as unknown as Worker).postMessage({ id: m.id, action, ms: performance.now() - t });
+  scope.postMessage({ id: m.id, action, ms: performance.now() - t });
 };

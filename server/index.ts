@@ -64,6 +64,12 @@ interface Conn {
   tokens: number;
   refilled: number;
   alive: boolean;
+  /**
+   * The last room and game messages sent, as text: an update that changes nothing for this connection is not sent.
+   * Otherwise a secret signal of one team sent the other team an empty update at that moment (Ревизор R-08).
+   */
+  sentRoom?: string;
+  sentGame?: string;
 }
 
 const MIME: Record<string, string> = {
@@ -101,6 +107,13 @@ export async function startServer(options: ServerOptions): Promise<GameServer> {
   const send = (c: Conn, msg: ServerMsg) => {
     if (c.ws.readyState === c.ws.OPEN) c.ws.send(JSON.stringify(msg));
   };
+  /** Sends a room or game message unless this connection already has exactly it. */
+  const sendChanged = (c: Conn, key: 'sentRoom' | 'sentGame', msg: ServerMsg) => {
+    const text = JSON.stringify(msg);
+    if (c[key] === text) return;
+    c[key] = text;
+    if (c.ws.readyState === c.ws.OPEN) c.ws.send(text);
+  };
 
   /** Sends the room and the game to everybody in it and saves it; changes of one message go out together. */
   const flush = () => {
@@ -109,7 +122,7 @@ export async function startServer(options: ServerOptions): Promise<GameServer> {
       store.save(room.toRecord());
       for (const c of conns) {
         if (c.room !== room || !c.player || !room.players.has(c.player.id)) continue;
-        send(c, { t: 'room', room: room.info(c.player.id) });
+        sendChanged(c, 'sentRoom', { t: 'room', room: room.info(c.player.id) });
         if (room.table) {
           if (c.match !== room.match) {
             c.match = room.match;
@@ -118,7 +131,7 @@ export async function startServer(options: ServerOptions): Promise<GameServer> {
           }
           const info = room.table.infoFor(room.seatsOf(c.player.id), c.logSent);
           c.logSent = info.logFrom + info.log.length;
-          send(c, { t: 'game', game: info });
+          sendChanged(c, 'sentGame', { t: 'game', game: info });
         }
       }
     }
