@@ -5,7 +5,7 @@
 // ship before the enemy's turn), minus a little for the distance to the nearest enemy (no endless standing apart).
 import { untargetable } from '../survival';
 import { reachBetween, reachable, seaNumbers, canEnter, type SeaMap, type SeaRules } from '../seaMap';
-import { fortFor, seaMapOf, seaMoves, seaRulesOf } from '../seaPlay';
+import { fortFor, seaMapOf, seaMoves, seaRulesOf, swordCellOk } from '../seaPlay';
 import { ABILITY, hasAbility, seaKey, type Action, type Ctx, type GameState, type ShipState } from '../state';
 import type { GameData, Side } from '../types';
 
@@ -214,7 +214,7 @@ export function seaBotSword(s: GameState, data: GameData, side: Side, enemy: Sid
   for (const e of alive(s, enemy)) {
     if (e.blockaded || e.submerged) continue;
     for (const to of v.map.adj[e.pos]) {
-      if (!canEnter(v.map, v.r, to, e.tracks.sails)) continue;
+      if (!canEnter(v.map, v.r, to, e.tracks.sails) || !swordCellOk(s, side, to)) continue;
       const w = { ...w0, [e.code]: to };
       const reef = v.map.cells[to].type === 'reef' && s.seaCells?.reefHit?.[e.code] !== s.round ? seaNumbers(v.r).reefDamage : 0;
       const val = score(w) - base + reef * 1.2;

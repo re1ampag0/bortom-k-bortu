@@ -112,6 +112,10 @@ export interface SeaRules {
   teamMoves?: number;
   /** A fort fires only while no ship of its owner is next to it (critic: no camping at the fort); an unowned fort is silent. */
   fortIdleOwner?: boolean;
+  /** Critic: «Меч Тритона» may pull an enemy into reach «в упор» of the sword's own team (default: no). */
+  swordToOwn?: boolean;
+  /** Critic: the first round a flag may go up over a fort (default 2: round 1 is free of it). */
+  fortFrom?: number;
 }
 
 const HEX_ODD = [[1, 0], [1, 1], [0, 1], [-1, 0], [0, -1], [1, -1]];
@@ -304,6 +308,7 @@ export function seaNumbers(r: SeaRules) {
     fortDamage: r.fortDamage ?? 2,
     loot: r.loot ?? 2,
     cove: r.cove ?? 2,
+    fortFrom: r.fortFrom ?? 2,
   };
 }
 

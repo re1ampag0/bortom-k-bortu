@@ -7,7 +7,7 @@ import { loadGameData } from '../src/engine/data';
 import { applyAction, createGame } from '../src/engine/engine';
 import { inReach } from '../src/engine/field';
 import { loadMap, reachBetween, type SeaRules } from '../src/engine/seaMap';
-import { seaMapOf } from '../src/engine/seaPlay';
+import { seaMapOf, seaSwordRefusal } from '../src/engine/seaPlay';
 import { labSeeds } from '../src/engine/sim/lab';
 import { playGame } from '../src/engine/sim/sim';
 import type { Action, GameState } from '../src/engine/state';
@@ -135,9 +135,20 @@ describe('sea map: play', () => {
   it('a fort taken instead of a Volley fires at the other team in its zone at the start of a round', () => {
     let s = game('fort-strait');
     s.ships.М.pos = zone(s, 'e');
+    expect(() => act(s, { type: 'seaFort', side: 'ПИРАТЫ', ship: 'М' })).toThrow('со 2-го раунда');
+    s.round = 2;
     s = act(s, { type: 'seaFort', side: 'ПИРАТЫ', ship: 'М' });
     expect(s.seaCells!.fort[zone(s, 'F')]).toBe('ПИРАТЫ');
     expect(() => act(s, { type: 'volley', ship: 'М', target: 'И' } as Action)).toThrow();
+  });
+
+  it('the sword does not pull an enemy «в упор» to the own ships', () => {
+    const s = game('open-sea');
+    s.ships.М.pos = zone(s, 'f');
+    s.ships.Ж.pos = zone(s, 'f');
+    s.ships.И.pos = zone(s, 'm');
+    expect(seaSwordRefusal(s, 'ПИРАТЫ', 'И', zone(s, 'f'))).toMatch('в упор');
+    expect(seaSwordRefusal(s, 'ПИРАТЫ', 'И', zone(s, 'g'))).toBeNull();
   });
 
   it('bots play every map to the end with every variant', { timeout: 120_000 }, () => {
