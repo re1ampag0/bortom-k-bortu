@@ -315,6 +315,17 @@ html[data-look='v3'] .game .chip.sea {
     height: 24px;
     min-height: 0;
   }
+  html[data-look='v3'] .game .sea-table .plank .plank-head .star {
+    align-self: center;
+    margin-block: 0;
+    max-height: 22px;
+    translate: 0 0;
+  }
+  html[data-look='v3'] .game .sea-table .plank .plank-head .star .medal-art,
+  html[data-look='v3'] .game .sea-table .plank .plank-head .star .medal-art > svg {
+    width: 20px;
+    height: 20px;
+  }
   html[data-look='v3'] .game[data-game-scale] .hand-head {
     margin-top: 0;
   }
