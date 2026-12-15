@@ -260,7 +260,7 @@ html[data-look='v3'] .game .hand-head .hand-label {
 
 /* ——— the top strip: the instruction is a parchment scroll with rolled ends (the rolls lit from the top left), the sea
    card plaque is parchment in a brass rim; the same on a phone and a laptop ——— */
-html[data-look='v3'] .game .status-text {
+html[data-look='v3'] .game .status-text:not(.alarm) {
   padding-inline: 14px;
   background:
     linear-gradient(90deg, #6e4a22 0, #c9a46a 3px, #f3e3bf 5px, #a07c46 8px, rgba(90, 60, 25, 0.35) 9px, rgba(0, 0, 0, 0) 14px),
@@ -288,7 +288,7 @@ html[data-look='v3'] .game .chip.sea {
 /* The instruction scroll: the old phone rule sets its height by the screen height (20–32 px) but a line-height of 1.2,
    so the words sat at the top of the scroll. Same clamp for the line: the words stand in the middle. */
 @media (max-width: 700px) {
-  html[data-look='v3'] .game[data-game-scale] .status-text {
+  html[data-look='v3'] .game[data-game-scale] .status-text:not(.alarm) {
     line-height: clamp(20px, calc((var(--app-h, 100dvh) - 640px) * 0.1 + 24px), 32px);
   }
 }
