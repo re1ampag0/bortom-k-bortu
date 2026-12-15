@@ -66,17 +66,22 @@ export function config(name: string, l3spec = ''): { redesign?: Redesign; off: B
 /**
  * Window «Боты и баланс»: configs of other windows (CONTRACTS, section 5): «<window>:<name>» is the export <name> of
  * scripts/<window>-configs.ts — a Redesign, or { redesign, off? } as BF_CONFIGS; or an object of them by name
- * («mehaniki:SETS.x» — the key x of the export SETS). Loaded once before the games (main).
+ * («mehaniki:SETS.x» — the key x of the export SETS), or a call of an exported function with plain words
+ * («pole-mir:seaRedesign(zJ,open-sea)»). Loaded once before the games (main).
  */
 const WINDOW_CONFIGS: Record<string, { redesign?: Redesign; off?: string[] }> = {};
 
 async function loadWindowConfig(name: string): Promise<void> {
   const base = name.split('+lb')[0];
-  const m = /^([a-z][\w-]*):([\w.]+)$/.exec(base);
+  const m = /^([a-z][\w-]*):([\w.]+)(?:\(([\w ,.-]*)\))?$/.exec(base);
   if (!m || m[1] === 'bf' || !fs.existsSync(`scripts/${m[1]}-configs.ts`)) return;
   const mod = (await import(`./${m[1]}-configs.ts`)) as Record<string, unknown>;
   let v: unknown = mod;
   for (const k of m[2].split('.')) v = (v as Record<string, unknown> | undefined)?.[k];
+  if (m[3] !== undefined) {
+    if (typeof v !== 'function') throw new Error(`${m[2]} в scripts/${m[1]}-configs.ts — не функция`);
+    v = (v as (...a: string[]) => unknown)(...m[3].split(',').map((x) => x.trim()).filter(Boolean));
+  }
   if (!v || typeof v !== 'object') throw new Error(`Нет конфигурации ${name} в scripts/${m[1]}-configs.ts`);
   const o = v as { redesign?: Redesign; off?: string[] };
   WINDOW_CONFIGS[base] = 'redesign' in o ? o : { redesign: v as Redesign, off: ['trick:regroup'] };

@@ -140,7 +140,7 @@ npm run sim:smart2 -- --mode match --config bf:full --pirates strong --company s
 - `--config`: `main` · `set` (набор 09.12) · `l4` (+ Легенда 4) · `set+lb` (+ «Последний бой») · `bf:<имя>` из
   `scripts/battlefield-configs.ts` (`bf:full` = FULL, `bf:gridB` = поле Д, `bf:hookE` = Е2) · **`<окно>:<имя>`** —
   экспорт `<имя>` из `scripts/<окно>-configs.ts` (`Redesign` или `{ redesign, off }`; `mehaniki:SETS.x` — ключ `x`
-  объекта `SETS`). К любому можно дописать `+lb`.
+  объекта `SETS`; `"pole-mir:seaRedesign(zJ,open-sea)"` — вызов функции окна). К любому можно дописать `+lb`.
 - `--pirates` / `--company`: `strong`, `base` (обычный бот сайта), `ahead`, `ahead:data/bots/best.json#set`, `mc`, `w`;
   `strong^pass+sell` — лучший бот, который не передаёт и не продаёт карты (поиск дыр).
 - Время: «оба сильные» — ~10 с на партию на ядро; 400 партий на 4 ядрах ≈ 17 мин. Один сильный против обычного —
