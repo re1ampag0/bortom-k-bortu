@@ -24,6 +24,8 @@ export interface Settings {
   tapSkip: boolean;
   /** ⚙ «Вид стола» (rig, г): the first variant of each switch is the default. */
   view: TableView;
+  /** ⚙ «Новый вид (проба)»: the look «Каюта капитана» (src/ui/look/look.ts); off by default. */
+  lookV3: boolean;
 }
 
 /** «Залп на планшете»: the Guns track as icons (default) or as the gun ports of a ship's side. */
@@ -44,7 +46,7 @@ export interface TableView {
 
 export const DEFAULT_VIEW: TableView = { guns: 'icons', hand: 'deck', frame: 'bulwark', damage: 'show', play: 'sheet' };
 
-export const DEFAULT_SETTINGS: Settings = { speed: 'normal', effects: 'rich', hints: null, sound: false, fastEnd: false, tapSkip: false, view: DEFAULT_VIEW };
+export const DEFAULT_SETTINGS: Settings = { speed: 'normal', effects: 'rich', hints: null, sound: false, fastEnd: false, tapSkip: false, view: DEFAULT_VIEW, lookV3: false };
 
 function read(key: string): string | null {
   try {
