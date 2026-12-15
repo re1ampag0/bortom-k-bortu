@@ -53,7 +53,7 @@ function check(file: SeaMapFile): { map: SeaMap | null; problems: string[] } {
   const problems: string[] = [];
   let map: SeaMap | null = null;
   try {
-    map = loadMap(file);
+    map = loadMap(file, { partial: true });
   } catch (err) {
     return { map: null, problems: [err instanceof Error ? err.message : String(err)] };
   }

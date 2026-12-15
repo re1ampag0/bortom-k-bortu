@@ -372,10 +372,13 @@ export function V3Land({ id, loops }: { id: string; loops: { loop: P[]; hexes: P
   });
   return (
     <g className="v3c-land" pointerEvents="none" data-art-overlap-ok="land">
-      <g className="v3c-coast-dots">{dots}</g>
-      {[0, 1, 2, 3].map((i) => (
-        <path key={i} d={land} className={`v3c-wline v3c-wline-${i}`} mask={`url(#${id}-ring${i})`} />
-      ))}
+      {/* The rings and the stipple lie on the sea side of the coast: cut them at the frame of the sheet (art director, call 2). */}
+      <g clipPath={`url(#${id}-box)`}>
+        <g className="v3c-coast-dots">{dots}</g>
+        {[0, 1, 2, 3].map((i) => (
+          <path key={i} d={land} className={`v3c-wline v3c-wline-${i}`} mask={`url(#${id}-ring${i})`} />
+        ))}
+      </g>
       <path d={land} fill={`url(#${id}-land)`} />
       <path d={land} fill={`url(#${id}-parch)`} opacity="0.45" />
       {/* The shore wash: a soft darker band inside the coast on the shaded side. */}
