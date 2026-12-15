@@ -14,8 +14,12 @@ import { botAnswer, newBotMemory, type BotOff } from './bot';
 export interface StrongMoveOptions {
   /** Thinking time of this one action, ms (default 1500). Past it the bot takes the best of what it has tried. */
   msPerMove?: number;
-  /** Rollouts per decision (48 — «Сильный»; 4 — still far above the base bot, ~8× faster). */
+  /** Rollouts per decision (48). Barely acts below ~128: every candidate gets 2 guesses a round at least. */
   budget?: number;
+  /** Turns looked ahead (2). 1 — ~1,3× faster. */
+  horizon?: number;
+  /** Candidates tried per decision (16). 6 — ~1,4× faster; with horizon 1 — ~2× faster. */
+  maxCandidates?: number;
   /** Seed of the bot's own guesses; the same state and seed give the same action when the time limit is not hit. */
   seed?: number;
   /** The base bot's switches, as in the simulator (the site plays with none). */
@@ -29,7 +33,13 @@ export interface StrongMoveOptions {
 export function strongMove(state: GameState, data: GameData, opts: StrongMoveOptions = {}): Action | null {
   if (state.winner) return null;
   const off = opts.off ?? new Set<string>();
-  const o: AheadOptions = { ...AHEAD_DEFAULT, budget: opts.budget ?? AHEAD_DEFAULT.budget, off: { ПИРАТЫ: off, КОМПАНИЯ: off } };
+  const o: AheadOptions = {
+    ...AHEAD_DEFAULT,
+    budget: opts.budget ?? AHEAD_DEFAULT.budget,
+    horizon: opts.horizon ?? AHEAD_DEFAULT.horizon,
+    maxCandidates: opts.maxCandidates ?? AHEAD_DEFAULT.maxCandidates,
+    off: { ПИРАТЫ: off, КОМПАНИЯ: off },
+  };
   const seed = (opts.seed ?? 1) ^ state.rng ^ (state.round << 8);
   const rng = createRng(seed);
   const deadline = Date.now() + (opts.msPerMove ?? 1500);
