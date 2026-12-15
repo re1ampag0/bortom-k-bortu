@@ -63,7 +63,7 @@
   --mat-surface-flat: linear-gradient(180deg, #e7cd84, #b88e3c 55%, #9a7128);
   --mat-surface-shadow: 0 1px 0 #fff4c890 inset, 0 -1px 0 #5a3f1290 inset, 0 3px 0 #2a1d08, 0 6px 14px #000a;
   --mat-screw: radial-gradient(circle at 40% 35%, #fff3c4 0 1px, #c9a24a 1.6px, #5a3f12 3px, transparent 3.6px);
-  --mat-sheet: linear-gradient(180deg, #f6ead0, #ecdcb4);  /* parchment for long reading (rules, card sheet) */
+  --mat-sheet: radial-gradient(120% 90% at 50% 40%, #e6d7b2, #d9c9a3 60%, #c4ae80);  /* toned parchment for long reading (rules, card sheet, journal) */
 
   --accent: #d8b25a;        /* main action = polished brass */
   --mat-accent: linear-gradient(180deg, #ffe7a6, #e0b552 45%, #b2832f);

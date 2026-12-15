@@ -238,3 +238,27 @@ svg.ic.gi{width:16px;height:16px}
 .lastb{display:inline-flex;align-items:center;padding:1px 7px;border-radius:var(--r-pill);font-weight:800;font-size:11px;letter-spacing:.04em;background:var(--danger);color:#fff;white-space:nowrap}
 .tile .grab{position:static;margin-left:auto}
 #modal .act button{min-height:var(--btn-h)}
+
+/* ——— round 2: novice and art director ——— */
+.menu{width:auto;min-width:44px;padding:0 10px;gap:6px;display:inline-flex;align-items:center;border-radius:var(--r-pill);box-shadow:inset 0 0 0 1.2px var(--line-strong);font-weight:700;font-size:var(--fs-s);height:34px;margin:0}
+.menu svg{width:16px;height:16px}
+.menu::before{content:"";position:absolute;inset:-5px}
+.menu{position:relative}
+.tile.dimmed{opacity:.45;transition:opacity var(--dur-sheet)}
+#banner{font-size:18px;padding:10px 18px}
+/* hand: names a little larger, two lines */
+.card .nm{font-size:13px;letter-spacing:-.01em;hyphens:manual;-webkit-hyphens:manual;overflow-wrap:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .bg{font-size:12px;opacity:.85}
+/* «Закат»: copper frame, warm top edge; your own ship in warm light */
+[data-look="dusk"] .tile{box-shadow:inset 0 0 0 1px #d9905a88,inset 0 1px 0 #ffd9a0,0 6px 18px #0008;background:linear-gradient(180deg,#2a2a36ee 0,#16222cee 30%,#0b141bf2)}
+[data-look="dusk"] .tile.me{box-shadow:inset 0 0 0 1.5px #ffb36a,inset 0 1px 0 #fff0d0,0 0 0 2px #ffb36a,0 0 22px #ff9a5a66}
+[data-look="dusk"] .tile.me .role{background:var(--mat-accent);color:var(--accent-ink);border:0}
+/* PC: a bigger field, a quieter journal, readable keys */
+.app.pc{grid-template-columns:250px minmax(0,1fr) 300px}
+.pc #field{--rowMax:280px;padding:4px 28px}
+.pc .strip{margin:2px 28px}
+.pc #side .log{font-size:12.5px;line-height:1.35}
+.pc #keys,.pc #keys *{color:var(--text)}
+.pc #calc,.pc #cardInfo{color:var(--text)}
+[data-look="chart"] .pc #side{background:linear-gradient(90deg,#0e2629,#123033);color:var(--text);--ink:var(--text);--ink2:var(--text-dim);--ink3:var(--text-dim);box-shadow:inset -1.5px 0 0 #c9a24a}
+[data-look="dusk"] .pc #side{background:linear-gradient(90deg,#0b141b,#101c24);color:var(--text);--ink:var(--text);--ink2:var(--text-dim);--ink3:var(--text-dim);box-shadow:inset -1px 0 0 #f2b86a66}

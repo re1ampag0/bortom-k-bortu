@@ -70,14 +70,14 @@
       <a class="btn btn--main" href="#modes">${pic('swords')}Играть</a>
       <a class="btn btn--ghost" href="#tutorial">${pic('cap')}Обучение</a>
       <a class="btn btn--ghost" href="#rules">${pic('book')}Правила</a>
-      <a class="btn btn--ghost" href="#collection">${pic('cards')}Коллекция</a>
+      <a class="btn btn--ghost" href="#collection">${pic('cards')}Справочник</a>
       <a class="btn btn--ghost" href="#settings">${pic('spark')}Настройки</a>
     </div><div class="menu-foot">Прототип интерфейса · игра на сайте не менялась</div>`;
 
   SCR.modes = () => `${hd('Новая партия', 'Как играем?')}<div class="body">
     <div class="choices">
       ${[['bots', 'bot', 'С ботами', 'Вы и 1–3 бота. Сложность — в настройках.'], ['local', 'phone', 'За одним экраном', '2–4 человека, телефон по кругу. Чужие карты скрыты.'], ['net', 'net', 'По сети', 'Комната с кодом из 4 букв. Друзья — со своих телефонов.']]
-      .map(([v, p, t, s]) => `<div class="panel${S.mode === v ? ' is-sel' : ''}"><button class="choice" style="background:none;color:inherit" data-mode="${v}" aria-pressed="${S.mode === v}">${pic(p)}<span><b>${t}</b><span>${s}</span></span></button></div>`).join('')}
+      .map(([v, p, t, s]) => `<div class="panel${S.mode === v ? ' is-sel' : ''}"><button class="choice" style="background:none;color:inherit" data-mode="${v}" aria-pressed="${S.mode === v}">${pic(p)}<span><b>${t}</b><span>${s}</span></span><i class="picked">${pic('check')}выбрано</i></button></div>`).join('')}
     </div>
     <div class="caps sect">Правила партии</div>
     <div class="panel">${rulesetRow()}</div>
@@ -163,9 +163,11 @@
   SCR.rules = () => {
     const R = window.GD ? window.GD.rules : [];
     const toc = R.map(r => `<a href="#rules-${r.n}" data-sec="${r.n}">${r.n}. ${r.title}</a>`).join('');
-    const doc = R.map(r => `<section id="rules-${r.n}"><h3>${r.n}. ${r.title}</h3>${r.paras.slice(0, 6).map(p => `<p>${p}</p>`).join('')}${[5, 10, 12].includes(r.n) ? `<button class="show">${pic('eye')}Показать на столе</button>` : ''}</section>`).join('');
-    return `${hd('Правила', 'Свод правил 0.3 · полный текст')}<div class="body"><label class="search">${pic('search')}<input id="q" placeholder="Найти: Залп, Пожар, Порох…" aria-label="Поиск по правилам"></label>
-      <div class="rules"><nav class="toc">${toc}</nav><div class="rules-doc" id="rdoc">${doc}</div></div></div>`;
+    const doc = R.map(r => `<section id="rules-${r.n}"><h3>${r.n}. ${r.title}</h3>${r.paras.map(p => `<p>${p}</p>`).join('')}${[5, 10, 12].includes(r.n) ? `<button class="show">${pic('eye')}Показать на столе</button>` : ''}</section>`).join('');
+    return `${hd('Правила', 'Свод правил 0.3 · полный текст')}<div class="body"><label class="search">${pic('search')}<input id="q" placeholder="Найти: Залп, Пожар, Порох…" aria-label="Поиск по правилам"><button class="ib qx" id="qx" aria-label="Очистить поиск" hidden>${pic('close')}</button></label>
+      <div id="found" class="found" hidden></div>
+      <a class="tip" href="#collection-tokens" style="margin-bottom:var(--sp-2)">${pic('star')}<span><b>Жетоны, маркеры и звёзды на шкалах</b> — коротко, с картинками, в Справочнике</span></a>
+      <div class="rules"><details class="tocwrap" ${PC ? 'open' : ''}><summary class="caps">Оглавление · 19 разделов</summary><nav class="toc">${toc}</nav></details><div class="rules-doc" id="rdoc">${doc}</div></div></div>`;
   };
 
   SCR.collection = () => {
@@ -187,7 +189,7 @@
       ['hull', 'Под водой', 'Жетон «Голландца»: вместо Залпа он уходит под воду, его Пожары гаснут.'],
       ['ready', 'Жетон корабля', 'Показывает, чей это корабль и место за столом. Корабль = игрок.']
     ].map(([i, t, p]) => `<div class="panel tok"><span class="t">${gi(i)}</span><div><b>${t}</b><p>${p}</p></div></div>`).join('')}</div>`;
-    return `${hd('Коллекция', 'Корабли, карты, море и жетоны')}<div class="tabs" role="tablist">${[['ships', 'Корабли'], ['cards', 'Карты'], ['sea', 'Карты моря'], ['tokens', 'Жетоны и звёзды']].map(([k, l]) => `<button role="tab" data-ctab="${k}" aria-selected="${tab === k}">${l}</button>`).join('')}</div><div class="body">${body}</div>`;
+    return `${hd('Справочник', 'Корабли, карты, карты моря, жетоны и звёзды')}<div class="tabs" role="tablist">${[['ships', 'Корабли'], ['cards', 'Карты'], ['sea', 'Карты моря'], ['tokens', 'Жетоны и звёзды']].map(([k, l]) => `<button role="tab" data-ctab="${k}" aria-selected="${tab === k}">${l}</button>`).join('')}</div><div class="body">${body}</div>`;
   };
 
   SCR.pause = () => `<div class="wash"></div><div class="dlg panel" style="padding:var(--sp-4)"><h2>Пауза</h2>
@@ -220,6 +222,7 @@
     let anchor = null;
     if (id.startsWith('rules-')) { anchor = id; id = 'rules'; }
     if (id === 'settings-rules') { anchor = id; id = 'settings'; }
+    if (id === 'collection-tokens') { SCR._ctab = 'tokens'; id = 'collection'; }
     if (!SCR[id]) id = 'menu';
     ev('screen', id);
     if ((id === 'rules' || id === 'collection') && !window.GD) { loadData().then(show); return; }
@@ -232,7 +235,7 @@
     live(id === 'menu' || id === 'splash');
     if (id === 'splash') setTimeout(() => { if (location.hash === '' || location.hash === '#splash') location.hash = '#menu'; }, 1300);
     if (anchor) { const a = document.getElementById(anchor); if (a) a.scrollIntoView({ block: 'start' }); }
-    document.title = `Бортом к борту · ${({ splash: 'Заставка', menu: 'Меню', modes: 'Режим', sides: 'Стороны', lobby: 'Лобби', settings: 'Настройки', tutorial: 'Обучение', rules: 'Правила', collection: 'Коллекция', pause: 'Пауза', confirm: 'Сдаться?', handoff: 'Передача хода', results: 'Итоги' })[id]}`;
+    document.title = `Бортом к борту · ${({ splash: 'Заставка', menu: 'Меню', modes: 'Режим', sides: 'Стороны', lobby: 'Лобби', settings: 'Настройки', tutorial: 'Обучение', rules: 'Правила', collection: 'Справочник', pause: 'Пауза', confirm: 'Сдаться?', handoff: 'Передача хода', results: 'Итоги' })[id]}`;
   }
   let dataP = null;
   const loadData = () => dataP || (dataP = new Promise(res => { const s = document.createElement('script'); s.src = 'shared/data.js'; s.onload = res; document.head.appendChild(s); }));
@@ -255,16 +258,23 @@
     if (seat) { ev('seat', t.dataset.v); seat.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === t)); return; }
     if (t.dataset.mode) { ev('mode', t.dataset.mode); S.mode = t.dataset.mode; save(); document.querySelectorAll('[data-mode]').forEach(b => { b.setAttribute('aria-pressed', b === t); b.parentNode.classList.toggle('is-sel', b === t); }); $('#modeGo').href = S.mode === 'net' ? '#lobby' : '#sides'; return; }
     if (t.dataset.ctab) { ev('tab', t.dataset.ctab); SCR._ctab = t.dataset.ctab; show(); return; }
+    if (t.id === 'qx') { const q = $('#q'); q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true })); q.focus(); return; }
+    if (t.matches('.fd')) { e.preventDefault(); ev('toc', t.dataset.sec); const s = document.getElementById('rules-' + t.dataset.sec); const m = s && (s.querySelector('mark') || s); if (m) m.scrollIntoView({ block: 'center' }); return; }
     if (t.matches('.toc a')) { e.preventDefault(); ev('toc', t.dataset.sec); const s = document.getElementById('rules-' + t.dataset.sec); if (s) s.scrollIntoView({ behavior: S.motion ? 'auto' : 'smooth', block: 'start' }); return; }
     if (t.matches('.show')) { location.href = `${tableURL()}`; }
   });
   document.addEventListener('input', e => {
     if (e.target.id !== 'q') return;
     const q = e.target.value.trim().toLowerCase(); ev('search', q);
+    $('#qx').hidden = !q;
     document.querySelectorAll('#rdoc section').forEach(sec => {
       sec.querySelectorAll('p').forEach(p => { p.innerHTML = p.innerHTML.replace(/<\/?mark>/g, ''); if (q.length > 2) p.innerHTML = p.innerHTML.replace(new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'), '<mark>$1</mark>'); });
       sec.style.display = !q || q.length < 3 || sec.textContent.toLowerCase().includes(q) ? '' : 'none';
     });
+    const f = $('#found');
+    if (q.length < 3) { f.hidden = true; return; }
+    const hits = [...document.querySelectorAll('#rdoc section')].filter(x => x.style.display !== 'none').map(x => [x.id.slice(6), x.querySelector('h3').textContent, x.querySelectorAll('mark').length]);
+    f.hidden = false; f.innerHTML = hits.length ? `<span class="caps">Найдено в ${hits.length} разд.:</span>` + hits.map(([n, t, k]) => `<a href="#rules-${n}" data-sec="${n}" class="fd">${t} <b>${k}</b></a>`).join('') : '<span>Ничего не нашлось. Попробуйте другое слово: «Порох», «Залп», «Пожар».</span>';
   });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && location.hash !== '#menu') { const b = document.querySelector('.hd .ib'); if (b) location.hash = b.getAttribute('href'); else location.hash = '#menu'; } });
   addEventListener('hashchange', show);

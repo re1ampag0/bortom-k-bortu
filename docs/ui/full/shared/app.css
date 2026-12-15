@@ -320,3 +320,42 @@ a{color:inherit;text-decoration:none}
 .pc .toc{flex-wrap:nowrap;overflow:visible;-webkit-mask-image:none;mask-image:none}
 .choice[aria-pressed="true"]{outline:none}
 .panel.is-sel{outline:3px solid var(--focus);outline-offset:2px}
+
+/* ——— round 2: novice and art director ——— */
+.search .qx{margin:0 -8px 0 0;color:inherit}
+.found{display:flex;flex-wrap:wrap;gap:var(--sp-1);align-items:center;margin:0 0 var(--sp-2);font-size:var(--fs-s);color:var(--text-dim)}
+.found a{display:inline-flex;align-items:center;gap:6px;min-height:var(--btn-h-row);padding:0 var(--sp-3);border-radius:var(--r-pill);background:var(--mat-accent);color:var(--accent-ink);font-weight:700;position:relative}
+.found a::before{content:"";position:absolute;inset:-5px 0}
+.found a b{font-family:var(--font-num)}
+.tocwrap{margin-bottom:var(--sp-3)}
+.tocwrap summary{min-height:var(--tap);display:flex;align-items:center;cursor:pointer;color:var(--text-dim);list-style:none}
+.tocwrap summary::before{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(-45deg);margin:0 10px 0 4px;transition:transform var(--dur-tap)}
+.tocwrap[open] summary::before{transform:rotate(45deg)}
+.tocwrap .toc{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}
+.pc .tocwrap summary{display:none}
+.choice .picked{display:none;margin-left:auto;align-self:center;font:700 var(--fs-xs)/1 var(--font-ui);letter-spacing:.08em;text-transform:uppercase;align-items:center;gap:4px;padding:6px 10px;border-radius:var(--r-pill);background:var(--mat-accent);color:var(--accent-ink)}
+.choice .picked .pic{width:14px;height:14px}
+.choice[aria-pressed="true"] .picked{display:inline-flex}
+.pc .choice .picked{margin-left:0;margin-top:auto}
+/* «Лоция»: less brass — panels are dark enamel in a brass frame; brass stays for the main buttons and small plates */
+[data-look="chart"] .panel{background:linear-gradient(170deg,#173a3c,#0e2629 60%,#0b2023);color:var(--text);--surface-ink:var(--text);--surface-ink-dim:var(--text-dim);
+  box-shadow:inset 0 0 0 1.5px #c9a24a,inset 0 0 0 3px #0b2023,inset 0 0 0 4px #c9a24a55,0 4px 12px #0008}
+[data-look="chart"] .panel::before{box-shadow:none}
+[data-look="chart"] .code b,[data-look="chart"] .lesson .n,[data-look="chart"] .tok .t,[data-look="chart"] .btn--sec{color:#1d1407;background:var(--mat-surface-flat);box-shadow:none}
+[data-look="chart"] .lesson.done .n{background:var(--mat-accent)}
+[data-look="chart"] .sw{background:#f3e6c62a;box-shadow:inset 0 0 0 1.5px #c9a24a99}
+[data-look="chart"] .sw::after{background:#f3e6c6;box-shadow:none}
+[data-look="chart"] .sw[aria-checked="true"]::after{background:#1d1407}
+[data-look="chart"] .seg{background:#f3e6c61f}
+[data-look="chart"] .seg button{color:var(--text)}
+[data-look="chart"] .seg button[aria-pressed="true"]{color:var(--accent-ink)}
+[data-look="chart"] .search{background:#f3e6c6;color:#1d1407}
+[data-look="chart"] .cc .art{background:#0b2023}
+[data-look="chart"] .row+.row{border-top-color:#c9a24a33}
+[data-look="chart"] .tbl td{border-top-color:#c9a24a33}
+/* «Закат», PC menu: the button column on a dark plate */
+[data-look="dusk"] .pc #menu .menu-btns{background:linear-gradient(180deg,#0b141bcc,#0b141be6);padding:var(--sp-3);border-radius:var(--r-panel);box-shadow:inset 0 1px 0 #f2b86a66}
+[data-look="dusk"] #menu .cont{box-shadow:inset 0 0 0 1.5px #e0905a}
+/* results, PC: the stats fill the column */
+.pc .kpi .panel{padding:var(--sp-3)}
+.pc .fleet{height:170px}.pc .fleet .a-ship{width:210px}

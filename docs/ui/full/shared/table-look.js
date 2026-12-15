@@ -40,8 +40,14 @@
       const c = CARDS[id];
       return o.cardHTML(id, cls).replace('<div class="card ', `<div data-type="${c.type}" class="card `).replace('<span class="ty">', `<span class="cart" style="--img:url(${artURL(id)})"></span><span class="ty">`);
     };
+    const rt = window.renderTop; window.renderTop = () => { rt(); const b = el('menuBtn'); if (b) b.innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18"><path d="M7 4v12M13 4v12" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg><span>Меню</span>'; };
+    // the enemy's banner sits on the Holds strip, not over the enemy names
+    // (the gap is taken by the «−3 Корпус · ответить?» label, so the banner covers the Holds strip for its 1.4 s)
+    const bn = window.banner; window.banner = t => { const m = el('estrip'); if (m) { const r = m.getBoundingClientRect(); document.body.style.setProperty('--banTop', (r.top + r.height / 2) + 'px'); } bn(t); };
     window.renderStrips = () => { o.renderStrips(); for (const n of ['estrip', 'ostrip']) { const e = document.getElementById(n); const h = swapIcons(e.innerHTML); if (h !== e.innerHTML) e.innerHTML = h; } };
-    window.renderTiles = () => { o.renderTiles(); if (LAST) { const t = document.querySelector('.tile[data-ship=revenge]'); if (t) t.classList.toggle('last', !!S.ships.revenge.last); } if (GRID) drawGrid(); };
+    window.renderTiles = () => { o.renderTiles();
+      const inc = S.phase === 'react' && S.incoming && !S.incoming.answered ? S.incoming : null;
+      document.querySelectorAll('.tile[data-ship]').forEach(t => t.classList.toggle('dimmed', !!inc && t.dataset.ship !== inc.from && t.dataset.ship !== inc.to)); if (LAST) { const t = document.querySelector('.tile[data-ship=revenge]'); if (t) t.classList.toggle('last', !!S.ships.revenge.last); } if (GRID) drawGrid(); };
     INFO.last = '«Последний бой» (предложение, флаг): корабль с Корпусом 0 горит и воюет до конца ближайшего хода своей команды. Его Залпы +1. Бить его можно только Залпом и только по Пушкам.';
     if (LAST) { Object.assign(S.ships.revenge, { hull: 0, last: true }); S.status.revenge = 'горит · воюет до конца хода Пиратов'; }
 
