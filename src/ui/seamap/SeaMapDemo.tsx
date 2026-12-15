@@ -12,6 +12,9 @@ import type { GameData, Side } from '../../engine/types';
 import { MAPS, seaRedesign } from '../../../scripts/pole-mir-configs';
 import { loaded } from '../data';
 import { hexCorners, hexPoints, mapSize, neighbour, slot, zoneCentre, R } from './geometry';
+import { createRng } from '../../engine/rng';
+import { randomSeaMap } from '../../engine/seaRandom';
+import { GOOD_RANDOM, MapEditor } from './MapEditor';
 import { LOOT_RULE, SEA_ON_MAP, SHORT, ZONE_NAME, ZONE_RULE, whyVolley } from './texts';
 import './seamap.css';
 
@@ -48,6 +51,8 @@ function diff(data: GameData, a: GameState, b: GameState, zoneName: (z: number) 
 export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
   const data = loaded.data!;
   const [mapId, setMapId] = useState(MAP_IDS[0]);
+  const [editing, setEditing] = useState(false);
+  const [hasMyMap, setHasMyMap] = useState(false);
   const [side, setSide] = useState<Side>('ПИРАТЫ');
   const [seed, setSeed] = useState(() => 1 + Math.floor(Math.random() * 100000));
   const [s, setS] = useState<GameState>(() => createGame(data, { seed, redesign: seaRedesign(VARIANT, mapId) }).state);
@@ -60,7 +65,8 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
   stateRef.current = s;
   const run = useRef(0);
 
-  const map = useMemo(() => mapOf(MAPS[mapId]), [mapId]);
+  const mapFile = MAPS[mapId];
+  const map = useMemo(() => mapOf(mapFile), [mapFile]);
   const rules = s.redesign!.field!.sea!;
   const zoneName = (z: number) => map.cells[z].label ?? ZONE_NAME[map.cells[z].type];
   const sea = seaKeyOf(s, data);
@@ -221,11 +227,30 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
         </button>
         <h1>Морская карта · демо</h1>
         <div className="seamap-tabs" role="tablist">
-          {MAP_IDS.map((id) => (
-            <button key={id} type="button" role="tab" aria-selected={id === mapId} className="seamap-tab" onClick={() => restart(id, side)}>
-              {MAPS[id].name}
+          {[...MAP_IDS, ...(hasMyMap ? ['my-map'] : [])].map((id) => (
+            <button key={id} type="button" role="tab" aria-selected={!editing && id === mapId} className="seamap-tab" onClick={() => (setEditing(false), restart(id, side))}>
+              {id === 'my-map' ? 'Моя карта' : MAPS[id].name}
             </button>
           ))}
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!editing && mapId.startsWith('random-')}
+            className="seamap-tab"
+            title="Случайная карта из проверенных ботами"
+            onClick={() => {
+              const n = GOOD_RANDOM[Math.floor(Math.random() * GOOD_RANDOM.length)];
+              const file = randomSeaMap(createRng(n), n);
+              MAPS[file.id] = file;
+              setEditing(false);
+              restart(file.id, side);
+            }}
+          >
+            {mapId.startsWith('random-') ? MAPS[mapId].name : 'Случайное море'}
+          </button>
+          <button type="button" role="tab" aria-selected={editing} className="seamap-tab" onClick={() => setEditing(true)}>
+            Редактор карт
+          </button>
         </div>
         <div className="seamap-tabs">
           {(['ПИРАТЫ', 'КОМПАНИЯ'] as Side[]).map((sd) => (
@@ -236,7 +261,18 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
         </div>
       </header>
 
-      <div className="seamap-body">
+      {editing && (
+        <MapEditor
+          onClose={() => setEditing(false)}
+          onPlay={(file) => {
+            MAPS[file.id] = file;
+            setHasMyMap(true);
+            setEditing(false);
+            restart(file.id, side);
+          }}
+        />
+      )}
+      <div className="seamap-body" hidden={editing}>
         <svg className="seamap-svg" viewBox={`-6 -6 ${w + 12} ${h + 12}`} role="img" aria-label={`Морская карта «${map.name}»`}>
           <defs>
             <pattern id="sm-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">

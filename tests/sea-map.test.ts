@@ -8,6 +8,8 @@ import { applyAction, createGame } from '../src/engine/engine';
 import { inReach } from '../src/engine/field';
 import { loadMap, reachBetween, type SeaRules } from '../src/engine/seaMap';
 import { seaMapOf, seaSwordRefusal } from '../src/engine/seaPlay';
+import { randomSeaMap } from '../src/engine/seaRandom';
+import { createRng } from '../src/engine/rng';
 import { labSeeds } from '../src/engine/sim/lab';
 import { playGame } from '../src/engine/sim/sim';
 import type { Action, GameState } from '../src/engine/state';
@@ -163,6 +165,22 @@ describe('sea map: play', () => {
           expect(g.winner).not.toBeNull();
         }
       }
+    }
+  });
+});
+
+describe('sea map: random maps', () => {
+  it('a seed gives the same map; every zone is reachable; the starts are 3 zones apart or more', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const file = randomSeaMap(createRng(seed), seed);
+      expect(randomSeaMap(createRng(seed), seed)).toEqual(file);
+      const m = loadMap(file);
+      expect(m.cells).toHaveLength(12);
+      expect(m.dist.flat().every(Number.isFinite)).toBe(true);
+      for (const p of m.starts.ПИРАТЫ) for (const c of m.starts.КОМПАНИЯ) expect(m.dist[p][c]).toBeGreaterThanOrEqual(3);
+      // Left/right pairs share one type.
+      const type = (id: string) => m.cells.find((c) => c.id === id)!.type;
+      for (const [a, b] of ['bc', 'eh', 'fg', 'jk']) expect(type(a)).toBe(type(b));
     }
   });
 });
