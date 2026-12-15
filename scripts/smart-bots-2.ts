@@ -113,6 +113,9 @@ export interface MatchOut {
   firstSink: number;
   firstSinkGames: number;
   lone: number;
+  /** Window «Боты и баланс»: the turns played, and those of a team with one ship afloat (as «одиночных ходов» of survival.md). */
+  turns?: number;
+  loneTurns?: number;
   legendBy: Record<string, number>;
   legendRound: Record<string, number>;
   stats: Record<string, AheadStats>;
@@ -131,9 +134,15 @@ export function runPart(cfgName: string, pSpec: string, cSpec: string, games: nu
     const agents = { ПИРАТЫ: makeAgent(pSpec, off, 'ПИРАТЫ', gs ^ 0x1111, stats.ПИРАТЫ), КОМПАНИЯ: makeAgent(cSpec, off, 'КОМПАНИЯ', gs ^ 0x2222, stats.КОМПАНИЯ) };
     let sinkRound = 0;
     let lone = false;
+    let turnKey = '';
     const r = playAgents(data, start, agents, (before, after) => {
       const side = before.active;
       if (aliveShips(before, side).length === 1) lone = true;
+      if (`${before.round}:${side}` !== turnKey && !before.winner) {
+        turnKey = `${before.round}:${side}`;
+        out.turns = (out.turns ?? 0) + 1;
+        if (aliveShips(before, side).length === 1) out.loneTurns = (out.loneTurns ?? 0) + 1;
+      }
       if (!sinkRound && Object.values(after.ships).some((x) => x.sunk)) sinkRound = before.round;
       // The team Legend: its charges go down only when it is played.
       if (charges(after, side) < charges(before, side)) {
@@ -177,6 +186,8 @@ export function merge(parts: MatchOut[]): MatchOut {
     a.firstSink += b.firstSink;
     a.firstSinkGames += b.firstSinkGames;
     a.lone += b.lone;
+    a.turns = (a.turns ?? 0) + (b.turns ?? 0);
+    a.loneTurns = (a.loneTurns ?? 0) + (b.loneTurns ?? 0);
     for (const side of Object.keys(b.legendBy)) {
       a.legendBy[side] = (a.legendBy[side] ?? 0) + b.legendBy[side];
       a.legendRound[side] = (a.legendRound[side] ?? 0) + b.legendRound[side];
@@ -188,7 +199,7 @@ export function merge(parts: MatchOut[]): MatchOut {
 
 export function line(o: MatchOut): string {
   const p = o.pirateWins / o.games;
-  return `${o.config}: Пираты ${o.pirates} — Компания ${o.company}, ${o.games} партий: Пираты ${f(p * 100)} % ±${f(ci(p, o.games))}, раундов ${f(o.rounds / o.games)}, ${f(o.seconds, 0)} с`;
+  return `${o.config}: Пираты ${o.pirates} — Компания ${o.company}, ${o.games} партий: Пираты ${f(p * 100)} % ±${f(ci(p, o.games))}, раундов ${f(o.rounds / o.games)}, первое потопление в ${f(o.firstSink / Math.max(1, o.firstSinkGames))} раунде, ходов одним кораблём ${f((100 * (o.loneTurns ?? 0)) / Math.max(1, o.turns ?? 0))} %, ${f(o.seconds, 0)} с`;
 }
 
 /** Runs this script in `jobs` processes with --part i/jobs and the same other arguments; returns their outputs. */
