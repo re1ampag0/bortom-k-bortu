@@ -1,13 +1,16 @@
 // Window «Поле и мир»: the drawing of a sea map with its ships (docs/rules-2/sea-map.md) — one component for the demo
 // «?seaMap» and for the table of a real game (ui/game/SeaMapSheet.tsx). It only draws and reports taps: what may be done
 // is decided by the caller from the real state (the engine), the picture follows the state it is given. Own SVG only.
-import { memo, useMemo } from 'react';
+import { memo, useId, useMemo } from 'react';
 import type { CellType, SeaMap } from '../../engine/seaMap';
 import type { GameState, ShipState } from '../../engine/state';
 import type { Side } from '../../engine/types';
 import { hexCorners, hexPoints, mapSize, neighbour, slot, zoneCentre, R } from './geometry';
 import { ZONE_NAME } from './texts';
+import { useLookV3 } from '../look/look';
+import { V3_MARGIN, V3Defs, V3Label, V3Land, V3Rhumbs, V3Rose, V3Sheet, V3Soundings, V3ZoneMarks, coastLoops, labelPlaces, rosePlace } from './chartV3';
 import './chart.css';
+import './chart-v3.css';
 
 export interface SeaChartProps {
   map: SeaMap;
@@ -66,6 +69,13 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
   const { map, ships, cells, selected = null, can, zone = null, marked, reach, big = false } = p;
   const st = useMemo(() => staticLayer(map), [map]);
   const { w, h } = st;
+  // The new look «Каюта капитана» (?look=v3): the engraved chart of the print kit (chartV3.tsx); the old look unchanged.
+  const v3 = useLookV3();
+  const uid = 'smv3' + useId().replace(/[^a-zA-Z0-9]/g, '');
+  const loops = useMemo(() => (v3 ? coastLoops(map) : []), [map, v3]);
+  const rose = useMemo(() => rosePlace(map, w, h), [map, w, h]);
+  const labelAt = useMemo(() => (v3 ? labelPlaces(map) : []), [map, v3]);
+  const M = V3_MARGIN;
   const picking = !!can && can.size > 0;
   // «Клетки» (a hex grid): a cell is one hex, so the icons sit inside it and the tokens shrink when ships share it.
   const grid = map.grid === 'hex';
@@ -85,14 +95,34 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
     return n <= 1 ? 0.95 : n === 2 ? 0.62 : 0.5;
   };
   return (
-    <svg className={`sm-chart${picking ? ' sm-picking' : ''} ${p.className ?? ''}`} viewBox={`-6 -6 ${w + 12} ${h + 12}`} role="img" aria-label={p.label}>
+    <svg
+      className={`sm-chart${picking ? ' sm-picking' : ''}${v3 ? ' sm-v3' : ''}${grid ? ' sm-grid-hex' : ''} ${p.className ?? ''}`}
+      viewBox={v3 ? `${-M} ${-M} ${w + 2 * M} ${h + 2 * M}` : `-6 -6 ${w + 12} ${h + 12}`}
+      role="img"
+      aria-label={p.label}
+    >
+      {v3 && <V3Defs id={uid} w={w} h={h} loops={loops} />}
+      {v3 && <V3Sheet id={uid} w={w} h={h} />}
       <defs>
         <pattern id="sm-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <line x1="0" y1="0" x2="0" y2="6" className="sm-hatch" />
         </pattern>
       </defs>
-      <rect x={-6} y={-6} width={w + 12} height={h + 12} className="sm-frame" rx="6" />
-      {(map.hexes ?? []).flatMap((hexes, z) =>
+      {!v3 && <rect x={-6} y={-6} width={w + 12} height={h + 12} className="sm-frame" rx="6" />}
+      {v3 &&
+        (map.hexes ?? []).map((hexes, z) =>
+          hexes.length ? (
+            // One path per zone: the hexes overlap a little, and one fill keeps the wash even (no grid shows through).
+            <path
+              key={`zv${z}`}
+              d={hexes.map(([x, y]) => 'M' + hexPoints(x, y, R + 0.6).replace(/ /g, 'L') + 'Z').join('')}
+              className={`sm-hex sm-${map.cells[z].type}${can?.has(z) ? ' sm-can' : ''}${zone === z ? ' sm-sel' : ''}`}
+              data-zone={z}
+              onClick={p.onZone ? () => p.onZone!(z) : undefined}
+            />
+          ) : null,
+        )}
+      {!v3 && (map.hexes ?? []).flatMap((hexes, z) =>
         hexes.map(([x, y]) => (
           <polygon
             key={`h${x},${y}`}
@@ -103,7 +133,11 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
           />
         )),
       )}
-      {(map.land ?? []).map(([x, y]) => (
+      {v3 && <V3Rhumbs id={uid} w={w} h={h} at={rose.at} />}
+      {v3 && <V3Soundings map={map} />}
+      {v3 && <V3ZoneMarks map={map} />}
+      {v3 && <V3Land id={uid} loops={loops} />}
+      {!v3 && (map.land ?? []).map(([x, y]) => (
         <g key={`l${x},${y}`} pointerEvents="none">
           <polygon points={hexPoints(x, y, R + 0.6)} className="sm-land" />
           <polygon points={hexPoints(x, y, R + 0.6)} fill="url(#sm-hatch)" />
@@ -112,7 +146,8 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
       {st.borders.map(([a, b, c, d], i) => (
         <line key={`b${i}`} x1={a} y1={b} x2={c} y2={d} className="sm-border" />
       ))}
-      {st.coasts.map(([a, b, c, d], i) => (
+      {v3 && <V3Rose at={rose.at} r={rose.r} />}
+      {!v3 && st.coasts.map(([a, b, c, d], i) => (
         <line key={`c${i}`} x1={a} y1={b} x2={c} y2={d} className="sm-coast" />
       ))}
       {can &&
@@ -141,7 +176,8 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
           <g key={`z${z}`} pointerEvents="none">
             <ZoneIcon type={c.type} x={cx} y={cy - 22} to={c.to === null ? null : st.centres[c.to]} from={[cx, cy]} owner={cells?.fort[z]} />
             {cells?.loot.includes(z) && <Chest x={cx + 16} y={cy - 22} />}
-            {c.label && (
+            {c.label && v3 && labelAt[z] && <V3Label x={labelAt[z]![0]} y={labelAt[z]![1]} text={c.label} />}
+            {c.label && !v3 && (
               <text x={cx} y={cy + 32} className="sm-label">
                 {c.label}
               </text>
@@ -172,17 +208,40 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
             >
               <g transform={k === 1 ? undefined : `scale(${k})`}>
                 <circle r={20} className="sm-hit" />
-                <circle r={16} className="sm-ring" />
-                <circle r={12.5} className={pir ? 'sm-disc-p' : 'sm-disc-c'} />
-                <text className={`sm-ship-letter ${pir ? 'p' : 'c'}`} y={4}>
-                  {x.code}
-                </text>
-                <g transform="translate(13 -12)">
-                  <circle r={7.5} className="sm-hull-badge" />
-                  <text className="sm-ship-hull" y={3.2}>
-                    {x.tracks.hull}
-                  </text>
-                </g>
+                {v3 ? (
+                  <>
+                    {/* A brass token: drawn shadow (lower right), brass rim lit from the upper left, enamel of the team. */}
+                    <ellipse cx={2.4} cy={3.4} rx={16.5} ry={15.5} className="v3c-token-shadow" />
+                    <circle r={18.5} className="v3c-token-sel" />
+                    <circle r={15.2} fill={`url(#${uid}-brass)`} className="v3c-token-rim" />
+                    <circle r={11.8} fill={`url(#${uid}-${pir ? 'pir' : 'com'})`} className="v3c-token-enamel" />
+                    <path d="M-9.6 -4.2 A10.4 10.4 0 0 1 -2.6 -10" className="v3c-token-glint" />
+                    <text className="v3c-token-letter" y={4.6}>
+                      {x.code}
+                    </text>
+                    <g transform="translate(13 -12)">
+                      <circle cx={0.8} cy={1.1} r={7.6} className="v3c-token-shadow" />
+                      <circle r={7.6} fill={`url(#${uid}-seal)`} className="v3c-seal" />
+                      <text className="v3c-seal-num" y={3.3}>
+                        {x.tracks.hull}
+                      </text>
+                    </g>
+                  </>
+                ) : (
+                  <>
+                    <circle r={16} className="sm-ring" />
+                    <circle r={12.5} className={pir ? 'sm-disc-p' : 'sm-disc-c'} />
+                    <text className={`sm-ship-letter ${pir ? 'p' : 'c'}`} y={4}>
+                      {x.code}
+                    </text>
+                    <g transform="translate(13 -12)">
+                      <circle r={7.5} className="sm-hull-badge" />
+                      <text className="sm-ship-hull" y={3.2}>
+                        {x.tracks.hull}
+                      </text>
+                    </g>
+                  </>
+                )}
                 {r && (
                   <g className={`sm-reach${r.ok ? '' : ' sm-reach-no'}`} transform="translate(0 25)">
                     <rect x={-17} y={-8} width={34} height={13} rx={3} />

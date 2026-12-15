@@ -53,7 +53,11 @@ function diff(data: GameData, a: GameState, b: GameState, zoneName: (z: number) 
 
 export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
   const data = loaded.data!;
-  const [mapId, setMapId] = useState(MAP_IDS[0]);
+  // `?seaMap&map=<id>` opens the demo on that map (checks and shots of every map by address).
+  const [mapId, setMapId] = useState(() => {
+    const id = new URLSearchParams(location.search).get('map');
+    return id && (MAP_IDS.includes(id) || HEX_IDS.includes(id)) ? id : MAP_IDS[0];
+  });
   const [editing, setEditing] = useState(false);
   const [hasMyMap, setHasMyMap] = useState(false);
   const [side, setSide] = useState<Side>('ПИРАТЫ');
