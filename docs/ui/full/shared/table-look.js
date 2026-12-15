@@ -59,7 +59,7 @@
     window.renderStrips = () => { o.renderStrips(); for (const n of ['estrip', 'ostrip']) { const e = document.getElementById(n); const h = swapIcons(e.innerHTML); if (h !== e.innerHTML) e.innerHTML = h; } };
     window.renderTiles = () => { o.renderTiles();
       const inc = S.phase === 'react' && S.incoming && !S.incoming.answered ? S.incoming : null;
-      document.querySelectorAll('.tile[data-ship]').forEach(t => t.classList.toggle('dimmed', !!inc && t.dataset.ship !== inc.from && t.dataset.ship !== inc.to)); if (LAST) { const t = document.querySelector('.tile[data-ship=revenge]'); if (t) t.classList.toggle('last', !!S.ships.revenge.last); } if (GRID) drawGrid(); };
+      document.querySelectorAll('.tile[data-ship]').forEach(t => t.classList.toggle('dimmed', !!inc && t.dataset.ship !== inc.from && t.dataset.ship !== inc.to)); const md = document.getElementById('mid'); if (md) md.classList.toggle('dimmed', !!inc); if (LAST) { const t = document.querySelector('.tile[data-ship=revenge]'); if (t) t.classList.toggle('last', !!S.ships.revenge.last); } if (GRID) drawGrid(); };
     INFO.last = '«Последний бой» (предложение, флаг): корабль с Корпусом 0 горит и воюет до конца ближайшего хода своей команды. Его Залпы +1. Бить его можно только Залпом и только по Пушкам.';
     if (LAST) { Object.assign(S.ships.revenge, { hull: 0, last: true }); S.status.revenge = 'горит · воюет до конца хода Пиратов'; }
 

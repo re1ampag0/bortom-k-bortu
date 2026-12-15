@@ -270,3 +270,6 @@ svg.ic.gi{width:16px;height:16px}
 .card .nm{flex:none}
 .card .bg{min-height:0;overflow:hidden}
 .card.long .bg{font-size:11px}
+/* the sea-card pill sits under the reaction question; hide it while the question is open */
+#mid .sea{transition:opacity var(--dur-tap) var(--ease-out)}
+#mid.dimmed .sea{opacity:0;pointer-events:none}
