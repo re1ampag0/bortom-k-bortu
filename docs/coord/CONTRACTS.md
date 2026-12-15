@@ -100,17 +100,23 @@
 
 | Окно (файл) | Владеет |
 |---|---|
-| Свод рисунка (svod) | `docs/art/` — правила рисунка, калибровка проверяющих, `docs/art/REVIEWER.md`; кода не пишет |
-| Вид: экраны (vid-ekrany) | `src/ui/look/` (`look.ts`, `tokens.css`), `src/ui/settings/`, меню и стартовые экраны (`src/ui/start/`, `src/ui/menus/`), правила и каталог; `src/ui/game/Overlays.tsx` — **до** сигнала `vid-ekrany--look` |
-| Вид: стол (vid-stol) | стол `src/ui/game/` (кроме `fx/` и `seamap`), точки привязки `data-fx-*`; `Overlays.tsx` — **после** сигнала `vid-ekrany--look` |
-| Анимации (animacii) | `src/ui/game/fx/`; эталон — `docs/mockups/anim/level1/` (сначала `PORTING.md`, `docs/mockups/anim/RULES.md`) |
-| Звук (zvuk) | `src/ui/sound/` (заменяет `src/ui/sound.ts`), `soundCue(name)`; файлы звуков — свои, без чужих записей |
+| Свод рисунка (svod) | `docs/art/**` (MAP, RULES, REVIEWER, HISTORY), `scripts/art-*.mjs`, `src/ui/art/library/**` |
+| Вид: экраны (vid-ekrany) | `src/ui/look/**`, `src/ui/settings/**`, `src/ui/menus/**`, `src/ui/start/**`, `src/ui/net/**` (лобби), `src/ui/Catalog.tsx`, `src/ui/styles.css`, `src/ui/game/Victory.tsx` + `victory.css`, поле `lookV3` в `src/ui/storage.ts`, `docs/ui/v3/**` |
+| Вид: стол (vid-stol) | `src/ui/game/**` кроме `fx/`, `perf/`, `Victory.tsx`, `victory.css`; `Overlays.tsx` (сигнал `vid-ekrany--look` подан); `src/ui/game/v3/**`, `src/ui/ShipView.tsx`, `CardView.tsx`, `CardArt.tsx`, `card-art.css`, `table-polish-2.css`, `docs/ui/v3/BAR-table.md` |
+| Анимации (animacii) | `src/ui/game/fx/**`, `src/ui/game/perf/**`, `docs/mockups/anim/**`, `scripts/dump-fx-events.ts`; «живое море в меню» — `src/ui/game/fx/menuSea/` (отдаёт «Виду: экраны») |
+| Звук (zvuk) | `src/ui/sound.ts` (вход), `src/ui/sound/**`, `public/sfx/**`, `scripts/sound-*`, `tests/sound.test.ts` |
 | Поле и мир 2 (pole-mir) | `src/ui/seamap/`, `src/engine/seaMap*.ts`, `src/engine/seaPlay.ts`, `data/maps/`; точки привязки на морской карте |
-| Фичи онлайн 2 (fichi) | логика фич `src/engine/<фича>.ts`, `src/net/`, сервер фич; установка на телефон (manifest, service worker в `public/`) |
+| Фичи онлайн 2 (fichi) | логика фич `src/engine/<фича>.ts`, `src/ui/helper/**`, `src/net/` (в т. ч. `strongBot.ts` + worker), сервер фич; установка на телефон (`public/` manifest, service worker) |
 | Боты и баланс (boty) | `src/engine/ai/`, `scripts/smart-bots-2.ts`, прогоны сильными |
-| Ревизор (revizor) | кода не пишет: проверки, вердикт «PR #120: можно / нельзя», список «что вынести из `docs/`» (без удаления) |
+| Ревизор (revizor) | кода игры не пишет: `docs/review/2026-12.md`, `tests/revizor-*.test.ts`, блок «Ревизор» в `tests/server.test.ts`; вердикт «PR #120», список «что вынести из `docs/`» |
 | Интеграция (integraciya) | `integration/2026-12`, `package.json`, CI, `.claude/settings.json` |
 
+- **Строки в чужих файлах (объявлены, владельцы их не трогают):** Звук — 2 строки в `src/ui/game/Game.tsx`
+  (`useGameSound`), 3 скрипта в `package.json`; Фичи — 7 строк в `src/ui/App.tsx` (`?helper`) и `bots?` в
+  `src/engine/match.ts`. `src/ui/App.tsx` ничей — правки только объявленные, сводит Интеграция.
+- **Сигналы второй волны поданы (15.12):** `vid-ekrany--look`, `vid-ekrany--tokens`, `vid-stol--fx-anchors`,
+  `pole-mir--fx-anchors`, `animacii--cues` (`onCue(name, atMs)`), `zvuk--cues/settings/listen`, `boty--entry`
+  (`strongMove(state, data, { msPerMove })`), `svod--v1/reviewer/art-check/gotovo`, `integraciya--osnova`.
 - **Первый коммит «Вида: экраны»** — вынести `SettingsSheet` и `RulesSheet` из `src/ui/game/Overlays.tsx` в
   `src/ui/settings/`. После этого — сигнал `signals/vid-ekrany--look.md` (там же: `isLookV3()` и `tokens.css` готовы).
 - **Точки привязки эффектов** (куда летит ядро, где горит корабль): на столе — атрибуты `data-fx-*` от «Вида: стол»; на
