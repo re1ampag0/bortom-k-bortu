@@ -22,6 +22,9 @@ export interface SoundCtx {
   animated: boolean;
 }
 
+/** The sounds of the sea map: they follow the events also with the animations on (no clips of their own yet). */
+export const SEA_CUES: ReadonlySet<string> = new Set(['sea-sail', 'sea-oars', 'sea-reef', 'sea-current', 'sea-fog', 'sea-fort', 'sea-loot']);
+
 /** The Legend cards are «<ship>-Л» (src/engine/data.ts, legendCards). */
 const LEGEND: Record<string, string> = { Ж: 'legend-jack', М: 'legend-bottle', И: 'legend-armada', Г: 'legend-kraken' };
 

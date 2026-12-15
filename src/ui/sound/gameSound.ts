@@ -1,12 +1,19 @@
-// The sounds of a game (window «Звук»): the table's background while Game is open, and the sounds of each new action
-// (src/ui/sound/events.ts). One line in Game.tsx. Without the sound nothing is computed.
+// The sounds of a game (window «Звук»): the table's background while Game is open, and the sounds of the actions.
+// With the animations on, a sound starts with its clip (onCue of the window «Анимации», src/ui/sound/clips.ts);
+// without them (the speed «мгновенно», «До конца хода», the curtain, less motion) it follows the events, short,
+// without a tail (src/ui/sound/events.ts). The sea map has no clips yet: its sounds follow the events always.
+// One line in Game.tsx. Without the sound nothing is computed.
 import { useEffect, useRef } from 'react';
+import { onCue } from '../game/fx/cue';
+import { speedFactor } from '../game/text';
+import { loadSettings } from '../storage';
+import { clipCues } from './clips';
 import { isSea, seaMapOf } from '../../engine/seaPlay';
 import type { GameState } from '../../engine/state';
 import type { Side } from '../../engine/types';
 import { eventsFor, type Viewer } from '../../engine/view';
 import type { Recent } from '../../net/local';
-import { cuesForEvents, type SoundCtx } from './events';
+import { cuesForEvents, SEA_CUES, type SoundCtx } from './events';
 import { soundCue, soundScene } from './player';
 import { getSoundSettings } from './settings';
 
@@ -29,8 +36,19 @@ export function useGameSound(p: { recent: Recent[]; version: number; kind: 'loca
     if (p.myTurn) soundCue('turn-yours');
   }, [p.myTurn]);
 
+  const mine = () => Object.values(live.current.state.ships).filter((x) => x.side === live.current.bottom).map((x) => x.code);
+  // the clips of the animation layer: a sound starts with its clip
+  useEffect(
+    () =>
+      onCue((_name, _at, cue) => {
+        if (!getSoundSettings().on || !live.current.animated) return;
+        for (const c of clipCues(cue.clip, { k: speedFactor(loadSettings().speed) || 1, mine: mine() })) soundCue(c.id, { delayMs: c.delayMs });
+      }),
+    [],
+  );
+
   useEffect(() => {
-    const { recent, kind, state, viewer, bottom, animated } = live.current;
+    const { recent, kind, state, viewer, animated } = live.current;
     const fresh = recent.filter((r) => r.n >= seen.current);
     if (fresh.length === 0) {
       // undo: the actions are gone
@@ -41,7 +59,7 @@ export function useGameSound(p: { recent: Recent[]; version: number; kind: 'loca
     if (!getSoundSettings().on || fresh.length > JUMP) return;
     const sea = isSea(state) ? seaMapOf(state) : null;
     const ctx: SoundCtx = {
-      mine: Object.values(state.ships).filter((x) => x.side === bottom).map((x) => x.code),
+      mine: mine(),
       guns: (ship) => state.ships[ship]?.tracks.guns ?? 0,
       sails: (ship) => state.ships[ship]?.tracks.sails ?? 1,
       cell: (zone) => sea?.cells[zone]?.type ?? null,
@@ -49,7 +67,11 @@ export function useGameSound(p: { recent: Recent[]; version: number; kind: 'loca
     };
     fresh.forEach((r, k) => {
       const events = kind === 'local' ? eventsFor(state, viewer, r.events) : r.events;
-      for (const c of cuesForEvents(events, ctx)) soundCue(c.id, { delayMs: c.delayMs + k * STAGGER_MS, short: !animated });
+      for (const c of cuesForEvents(events, ctx)) {
+        // with the animations, the clips sound (above); the events keep only the sea map
+        if (animated && !SEA_CUES.has(c.id)) continue;
+        soundCue(c.id, { delayMs: c.delayMs + k * STAGGER_MS, short: !animated });
+      }
     });
   }, [p.version]);
 }

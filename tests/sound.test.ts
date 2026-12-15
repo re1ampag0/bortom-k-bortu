@@ -358,3 +358,38 @@ describe('sounds of the events', () => {
     expect(ids([hit, hit, hit])).toEqual(['hit-hull']);
   });
 });
+
+describe('sounds of the animation clips (onCue of «Анимации»)', () => {
+  // imported here: the clip module reads the timings of the animation layer
+  it('a shot: the guns at the fuse, the hit when the ball lands, by the weight of the broadside', async () => {
+    const { clipCues } = await import('../src/ui/sound/clips');
+    const { T } = await import('../src/ui/game/fx/timing');
+    const shot = (n: number, amount: number, track = 'hull', fire = 0) =>
+      ({ kind: 'shot', ev: [], shooter: 'Г', declared: 'Ж', target: 'Ж', track, damage: amount, terms: [], charge: null, chargeCancelled: false, reactions: [], part: 0, amount, toHull: 0, souls: 0, fire, sea: null,
+        shots: Array.from({ length: n }, () => ({ kind: 'core', out: 'hit', label: null, units: 1, to: 'track' })) }) as never;
+    const ctx = { k: 1, mine: ['Ж'] };
+    const a = clipCues(shot(6, 3, 'sails', 1), ctx);
+    expect(a.map((x) => x.id)).toEqual(['volley-heavy', 'hit-sails', 'fire']);
+    expect(a[0].delayMs).toBe(Math.round(T.volley.fuse));
+    expect(a[1].delayMs).toBe(Math.round(T.volley.fuse + T.volley.flyHit));
+    expect(clipCues(shot(1, 0), ctx).map((x) => x.id)).toEqual(['volley-light', 'miss-water']);
+    // faster speed: earlier moments
+    expect(clipCues(shot(3, 2), { ...ctx, k: 0.6 })[1].delayMs).toBe(Math.round((T.volley.fuse + T.volley.flyHit) * 0.6));
+  });
+
+  it('cards, Legends, sinking, the turn; nothing for clips without a sound', async () => {
+    const { clipCues } = await import('../src/ui/sound/clips');
+    const ctx = { k: 1, mine: ['Ж'] };
+    const ids = (c: object) => clipCues(c as never, ctx).map((x) => x.id);
+    expect(ids({ kind: 'legend', card: 'И-Л', ev: [] })).toEqual(['legend-armada']);
+    expect(ids({ kind: 'card', card: 'x', ev: [] })).toEqual(['card-play']);
+    expect(ids({ kind: 'sink', ship: 'Ж', ev: [] })).toEqual(['sink']);
+    expect(ids({ kind: 'draw', seat: 'Ж', count: 1, cards: null, ev: [] })).toEqual(['card-draw']);
+    expect(ids({ kind: 'draw', seat: 'Г', count: 1, cards: null, ev: [] })).toEqual([]);
+    expect(ids({ kind: 'powder', n: 1, reason: 'hold', ev: [] })).toEqual(['powder-hold']);
+    expect(ids({ kind: 'turnEnd', side: 'ПИРАТЫ', plans: null, ev: [] })).toEqual(['turn-end']);
+    expect(ids({ kind: 'impact', ship: 'Ж', track: 'hull', amount: 1, toHull: 0, cause: 'fire', ev: [] })).toEqual(['fire']);
+    expect(ids({ kind: 'announce', ev: [] })).toEqual([]);
+    expect(ids({ kind: 'fallback', type: 'seaMoved', ev: [] })).toEqual([]);
+  });
+});
