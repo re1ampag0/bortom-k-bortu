@@ -205,3 +205,6 @@
   .sm-ship { transition: none; }
   .sm-target { animation: none; }
 }
+
+/* The log stays in the page for screen readers, but an empty one draws no frame. */
+.sm-log:empty { display: none; }
