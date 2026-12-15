@@ -32,16 +32,16 @@ export function registerSeaMap(file: SeaMapFile): void {
 
 /** A map every device has: built-in or random (the server and the room settings accept only these). */
 export function isSharedSeaMap(id: unknown): id is string {
-  return typeof id === 'string' && (id in SEA_MAPS || /^random-\d{1,9}$/.test(id));
+  return typeof id === 'string' && (Object.hasOwn(SEA_MAPS, id) || /^random-\d{1,9}$/.test(id));
 }
 
 /** Whether a game may be started on the map on this device: shared, or drawn here. */
 export function isKnownSeaMap(id: string): boolean {
-  return id in SEA_MAPS || /^random-\d{1,9}$/.test(id) || drawn.has(id);
+  return Object.hasOwn(SEA_MAPS, id) || /^random-\d{1,9}$/.test(id) || drawn.has(id);
 }
 
 export function seaMapFile(id: string): SeaMapFile {
-  const built = SEA_MAPS[id] ?? drawn.get(id);
+  const built = (Object.hasOwn(SEA_MAPS, id) ? SEA_MAPS[id] : undefined) ?? drawn.get(id);
   if (built) return built;
   const m = /^random-(\d{1,9})$/.exec(id);
   if (m) {
