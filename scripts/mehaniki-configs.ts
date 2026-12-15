@@ -1,7 +1,9 @@
 // Window «Механики и командная игра» (docs/rules-2/team-ideas.md, false-flag-3.md): the variants of the window, shared by
 // scripts/sim-rules2.ts («--config <name>») and scripts/smart-bots-2.ts («--config mh:<name>»). Bot games only.
+import { SET_0912 } from '../src/engine/rules2';
 import type { Redesign } from '../src/engine/state';
 import { FULL, L4_NUMBERS } from './battlefield-configs';
+import { seaRedesign } from './pole-mir-configs';
 
 export interface MehConfig {
   name: string;
@@ -34,4 +36,23 @@ export const MEH_CONFIGS: Record<string, MehConfig> = {
   mhCrew: { name: 'FULL + И3 «Одна команда на двоих» (общий лимит карт)', off: OFF, redesign: { ...FULL, team: { sharedCrew: true } } },
   mhSquad: { name: 'FULL + И4 «Залп эскадры» (два корабля одним Залпом, 1 Порох)', off: OFF, redesign: { ...FULL, team: { squadron: true } } },
   mhFree: { name: 'FULL + И5 «Подносчики» (второй Залп по первой цели — без Пороха вместо +1)', off: OFF, redesign: { ...FULL, team: { freeSecond: true } } },
+  // ---- Task 5: the recommended set of the window.
+  mhRec: { name: 'Набор окна: FULL, «Ложный флаг» 3 + «Удар из глубины» («Голландец»), «Залп эскадры»', off: OFF, redesign: { ...FULL, legend3: { p: 'ambush', c: 'depth', n: { ...FF3_NUMBERS, depthDutch: 1 } }, team: { squadron: true } } },
+  mhRecNoLb: { name: 'Набор окна без «Последнего боя» (для мерки 58,0 / 44,2)', off: OFF, redesign: { ...SET_0912, legend3: { p: 'ambush', c: 'depth', n: { ...FF3_NUMBERS, depthDutch: 1 } }, team: { squadron: true } } },
+  mhPairNoLb: { name: '«Ложный флаг» 3 + «Удар из глубины» («Голландец») без «Последнего боя»', off: OFF, redesign: { ...SET_0912, legend3: { p: 'ambush', c: 'depth', n: { ...FF3_NUMBERS, depthDutch: 1 } } } },
+  // ---- Task 3: the mechanics on the sea map of «Поле и мир» (zones, variant zJ), base FULL.
+  ...seaConfigs(),
 };
+
+/** The window's sets on the sea map: FULL (as «Поле и мир» measures it) and the recommended set of the window. */
+function seaConfigs(): Record<string, MehConfig> {
+  const pair = { ...FULL, legend3: { p: 'ambush' as const, c: 'depth' as const, n: { ...FF3_NUMBERS, depthDutch: 1, depthReach: 1 } } };
+  const out: Record<string, MehConfig> = {};
+  for (const map of ['open-sea', 'fort-strait']) {
+    const tag = map === 'open-sea' ? 'Open' : 'Fort';
+    out[`mhSea${tag}`] = { name: `Зоны zJ, ${map}: FULL`, off: OFF, redesign: seaRedesign('zJ', map, FULL) };
+    out[`mhSea${tag}Pair`] = { name: `Зоны zJ, ${map}: флаг 3 + удар из глубины («Голландец», в выстреле)`, off: OFF, redesign: seaRedesign('zJ', map, pair) };
+    out[`mhSea${tag}Squad`] = { name: `Зоны zJ, ${map}: флаг 3 + «Голландец» + «Залп эскадры»`, off: OFF, redesign: seaRedesign('zJ', map, { ...pair, team: { squadron: true } }) };
+  }
+  return out;
+}

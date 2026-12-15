@@ -26,7 +26,7 @@ import {
   type VolleyState,
 } from './state';
 import type { GameData, Side } from './types';
-import { boardable, isRange, rangeOf } from './field';
+import { boardable, inReach, isRange, rangeOf } from './field';
 
 /** Numbers of the variants, [weak, full] where two; scripts/sim-rules2.ts may override them (`--l3 key=value,…`). */
 export const L3_NUMBERS: Record<string, number> = {
@@ -106,6 +106,7 @@ export const L3_NUMBERS: Record<string, number> = {
   ransomFull: 3,
   // ---- Window «Механики и командная игра» (docs/rules-2/false-flag-3.md): the author's edit of «Ложный флаг» (09.12).
   ambushAsk: 0, // 1: the flag opens at ANY Company Volley at its ship in the Company turn (once a Legend), as the Pirates' answer in the Reaction window before the damage (action openFlag)
+  depthReach: 0, // 1: «Удар из глубины» only at a shooter in the surfacing ship's reach (fields with distance: Д, the sea map)
   depthDutch: 0, // 1: «Удар из глубины» — only a ship that can dive («Погружение», the Flying Dutchman) plays it (the theme: only the Dutchman dives)
   ambushLoneFirst: 1, // «Ложный флаг» 3: a lone Pirate ship opens the flag only at the first Volley at it (as П2; the critic of 15.12)
   ambushOpenAt: 3, // the site's bot opens the flag when the Volley deals this much or would sink the ship
@@ -721,6 +722,8 @@ export function l3AfterVolley(ctx: Ctx, v: VolleyState): void {
   const pay = l3n(s, 'depthPayNow') ? 0 : 1;
   if (!ship.submerged || ship.sunk || shooter.sunk || ship.tracks.guns <= 0 || s.teams[COMPANY].powder < pay) return;
   if (seaKey(ctx) === 'fog' && ship.pos !== shooter.pos) return;
+  // Window «Механики» (cells): the ship surfaces at a shooter in its reach only (on the old field everyone is in reach).
+  if (l3n(s, 'depthReach') && !inReach(s, ship, shooter)) return;
   const dmg = ship.tracks.guns + d.n;
   const more = aliveShips(s, PIRATES).some((x) => x.code !== shooter.code && x.tracks.guns > 0 && !x.parley && (s.turn.volleys[x.code] ?? 0) < shipData(data, x.code).volleysPerTurn);
   if (dmg < shooter.tracks.hull && more) return;
@@ -746,6 +749,8 @@ function depthBefore(ctx: Ctx, v: VolleyState, damage: number): void {
   const pay = l3n(s, 'depthPayNow') ? 0 : 1;
   if (!ship.submerged || ship.sunk || shooter.sunk || ship.tracks.guns <= 0 || s.teams[COMPANY].powder < pay) return;
   if (seaKey(ctx) === 'fog' && ship.pos !== shooter.pos) return;
+  // Window «Механики» (cells): the ship surfaces at a shooter in its reach only (on the old field everyone is in reach).
+  if (l3n(s, 'depthReach') && !inReach(s, ship, shooter)) return;
   const dmg = ship.tracks.guns + d.n;
   const more = aliveShips(s, PIRATES).some((x) => x.code !== shooter.code && x.tracks.guns > 0 && !x.parley && (s.turn.volleys[x.code] ?? 0) < shipData(data, x.code).volleysPerTurn);
   if (dmg < shooter.tracks.hull && damage < target.tracks.hull && more) return;
