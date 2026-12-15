@@ -155,7 +155,8 @@
     const reach = sel && pos[sel] !== undefined ? dist(pos[sel]) : null;
     const fog = m.zones.some(z => z.type === 'fog');
     let g = '';
-    hexes.forEach((hs, i) => { const t = m.zones[i].type; const rc = reach ? (reach[i] === 0 ? ' r0' : reach[i] <= 2 && t !== 'fog' && m.zones[pos[sel]].type !== 'fog' ? ' r12' : '') : '';
+    hexes.forEach((hs, i) => { const t = m.zones[i].type; const fogged = reach && (t === 'fog' || m.zones[pos[sel]].type === 'fog'); // zK: into or out of fog — only the next zone
+      const rc = reach ? (reach[i] === 0 ? ' r0' : reach[i] <= (fogged ? 1 : 2) ? ' r12' : '') : '';
       g += `<path class="hx ${t}${rc}" d="${hs.map(([x, y]) => hex(x, y)).join('')}"/>`; });
     const ld = land.map(([x, y]) => hex(x, y)).join('');
     g += `<defs><pattern id="landh" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path class="lh" d="M0 0V5"/></pattern></defs><path class="hx land" d="${ld}"/><path d="${ld}" fill="url(#landh)"/>`;
@@ -177,7 +178,7 @@
     for (const [zid, list] of Object.entries(inZone)) { const [x0, y0] = centre(+zid);
       list.forEach((sid, k) => { const s = S.ships[sid], x = x0 + (list.length > 1 ? (k ? 1 : -1) * r * .8 : 0), y = y0 - r * .2;
         toks += `<g class="tok ${s.team}${isMine(sid) ? ' me' : ''}${sel === sid ? ' sel' : ''}"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(r * .72).toFixed(1)}"/><text x="${x.toFixed(1)}" y="${y.toFixed(1)}">${s.name[0]}</text></g>`; }); }
-    const leg = reach ? `<text class="seaname" x="${W / 2}" y="12"><tspan class="k0">■</tspan> в упор · <tspan class="k12">■</tspan> на дистанции (1–2 зоны, −1)</text>` : `<text class="seaname" x="${W / 2}" y="12">${m.name} · ${SEA.name}: ${SEA.big}</text>`;
+    const leg = reach ? `<text class="seaname" x="${W / 2}" y="12"><tspan class="k0">■</tspan> в упор · <tspan class="k12">■</tspan> на дистанции (1–2 зоны, в тумане 1; −1)</text>` : `<text class="seaname" x="${W / 2}" y="12">${m.name} · ${SEA.name}: ${SEA.big}</text>`;
     mid.innerHTML = `<svg class="hexmap" viewBox="0 0 ${W} ${H}" role="img" aria-label="Морская карта «${m.name}»">${g}${toks}${leg}</svg><span class="gridnote">ПОЛЕ «ПОЛЯ И МИРА» · ${window.SEA_MAPS_SRC || ''}</span>`;
   }
   if (GRID) document.getElementById('app').classList.add('grid');
