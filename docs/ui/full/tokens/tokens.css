@@ -59,8 +59,8 @@
   --surface-2: #f3e6c6;     /* ivory insert inside a plate */
   --surface-ink: #1d1407;   /* text on brass / ivory */
   --surface-ink-dim: #4a3510;
-  --mat-surface: linear-gradient(170deg, #f6e2a4 0, #d8b25a 18%, #a77c2c 46%, #c9a24a 62%, #8a6220 86%, #d7b763 100%);
-  --mat-surface-flat: linear-gradient(180deg, #e7cd84, #b88e3c 55%, #9a7128);
+  --mat-surface: linear-gradient(170deg, #f6e2a4 0, #e0bd68 18%, #c49a48 46%, #d6b25c 62%, #b8913f 86%, #dcbf70 100%); /* stops kept light enough for 4.5:1 dark text */
+  --mat-surface-flat: linear-gradient(180deg, #e7cd84, #c69e48 55%, #b48c3c);
   --mat-surface-shadow: 0 1px 0 #fff4c890 inset, 0 -1px 0 #5a3f1290 inset, 0 3px 0 #2a1d08, 0 6px 14px #000a;
   --mat-screw: radial-gradient(circle at 40% 35%, #fff3c4 0 1px, #c9a24a 1.6px, #5a3f12 3px, transparent 3.6px);
   --mat-sheet: radial-gradient(120% 90% at 50% 40%, #e6d7b2, #d9c9a3 60%, #c4ae80);  /* toned parchment for long reading (rules, card sheet, journal) */
@@ -69,7 +69,7 @@
   --mat-accent: linear-gradient(180deg, #ffe7a6, #e0b552 45%, #b2832f);
   --accent-ink: #241706;
   --accent-hot: #c8452c;    /* the one red button: «Ход окончен» glowing, «Ответить» */
-  --mat-accent-hot: linear-gradient(180deg, #e56a4c, #c8452c 50%, #8f2a17);
+  --mat-accent-hot: linear-gradient(180deg, #b8442b, #a8371f 50%, #7f2414);
   --accent-hot-ink: #fff3e0;
   --focus: #fff0b8;
 
@@ -115,7 +115,7 @@
   --mat-accent: linear-gradient(180deg, #ffd9a0, #f2a65a 55%, #c97a35);
   --accent-ink: #1a0f06;
   --accent-hot: #ff6b4a;
-  --mat-accent-hot: linear-gradient(180deg, #ff9a78, #ff6b4a 55%, #c8442b);
+  --mat-accent-hot: linear-gradient(180deg, #ff9a78, #ff6b4a 55%, #e0583a);
   --accent-hot-ink: #1a0905;
   --focus: #ffd9a0;
 
