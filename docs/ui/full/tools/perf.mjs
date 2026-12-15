@@ -27,9 +27,9 @@ for (const look of ['chart', 'dusk']) {
   rows.push([`Меню (${look}), Slow 4G + CPU×4`, `первая отрисовка ${m.fcp} мс · load ${load} мс · шрифты готовы ${fonts} мс · ${m.n} файлов, ${m.kb} КБ`]);
   await ctx.close();
 }
-async function fps(url, label, act, ms = 4000) {
+async function fps(url, label, act, ms = 4000, pre = null) {
   const { p, ctx } = await page(4);
-  await p.goto(BASE + url, { waitUntil: 'networkidle' }); await p.waitForTimeout(600);
+  await p.goto(BASE + url, { waitUntil: 'networkidle' }); if (pre) await pre(p); await p.waitForTimeout(600);
   await p.evaluate(() => { window.__fr = []; const f = t => { window.__fr.push(t); if (window.__fr.length < 2000) requestAnimationFrame(f); }; requestAnimationFrame(f); });
   if (act) await act(p);
   await p.waitForTimeout(ms);
@@ -41,6 +41,8 @@ for (const look of ['chart', 'dusk']) {
   await fps(`app.html?look=${look}#menu`, `Живое море меню (${look}), CPU×4`);
   await fps(`table.html?look=${look}&at=actions`, `Стол: лист карты выезжает (${look}), CPU×4`, async p => { await p.waitForTimeout(200); await p.evaluate(() => openCardSheet('yadra')); }, 1500);
   await fps(`table.html?look=${look}&at=enemy`, `Стол: ход врага, залп, «ответить?» (${look}), CPU×4`, null, 6000);
+  // the same with sound: a first touch lets the browser play audio (the touch lands on the round title, which does nothing)
+  await fps(`table.html?look=${look}&at=enemy`, `То же со звуком (${look}), CPU×4`, null, 6000, async p => { await p.touchscreen.tap(60, 25); });
 }
 await b.close();
 console.log('| Замер | Результат |\n|---|---|\n' + rows.map(r => `| ${r[0]} | ${r[1]} |`).join('\n'));

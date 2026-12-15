@@ -11,7 +11,9 @@
     ctx = new AC(); master = ctx.createGain(); master.gain.value = .9; master.connect(ctx.destination);
     return ctx;
   }
-  const noise = (dur) => { const b = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = ctx.createBufferSource(); s.buffer = b; return s; };
+  // one 4-second noise buffer made once and reused: no per-sound work on the main thread during animations
+  let NB = null;
+  const noise = () => { if (!NB) { NB = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate); const d = NB.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const s = ctx.createBufferSource(); s.buffer = NB; return s; };
   const env = (g, t, a, peak, dec) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + dec); };
   function tone(freq, type, peak, dec, at = 0, slide = 0) {
     const t = ctx.currentTime + at, o = ctx.createOscillator(), g = ctx.createGain();
@@ -20,7 +22,7 @@
   }
   function burst(fType, f, q, peak, dec, at = 0) {
     const t = ctx.currentTime + at, n = noise(dec + .1), fl = ctx.createBiquadFilter(), g = ctx.createGain();
-    fl.type = fType; fl.frequency.value = f; fl.Q.value = q; env(g, t, .004, peak, dec); n.connect(fl); fl.connect(g); g.connect(master); n.start(t); n.stop(t + dec + .1);
+    fl.type = fType; fl.frequency.value = f; fl.Q.value = q; env(g, t, .004, peak, dec); n.connect(fl); fl.connect(g); g.connect(master); n.start(t, Math.random() * 2.5); n.stop(t + dec + .1);
   }
   const FX = {
     tap: k => { tone(1800, 'triangle', .05 * k, .05); tone(900, 'sine', .04 * k, .06); },                          // a brass click
@@ -32,8 +34,12 @@
     splash: k => { burst('bandpass', 1400, .8, .3 * k, .6); },
     swap: k => { burst('bandpass', 500, 1.5, .12 * k, .5); tone(330, 'sine', .04 * k, .4, .05, 1.3); }
   };
+  // audio is prepared on the player's first touch, in a quiet moment, never in the middle of an animation;
+  // before any touch the browser would keep it silent anyway
+  const warm = () => { removeEventListener('pointerdown', warm, true); removeEventListener('keydown', warm, true); if (!init()) return; (window.requestIdleCallback || setTimeout)(() => noise()); };
+  addEventListener('pointerdown', warm, true); addEventListener('keydown', warm, true);
   function play(name) {
-    if (!init() || document.hidden) return;
+    if (!ctx || document.hidden) return;
     if (ctx.state === 'suspended') ctx.resume();
     const k = vol('fx'); if (k <= 0 || !FX[name]) return;
     if (name === 'bell' && ui().turnSound === false) return;
@@ -41,7 +47,7 @@
   }
   // the sea of the menu: filtered noise that swells like waves, very quiet
   function seaOn() {
-    if (!init() || sea) return; const k = vol('music'); if (k <= 0) return;
+    if (!ctx || sea) return; const k = vol('music'); if (k <= 0) return;
     const n = noise(4); n.loop = true; const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520;
     const g = ctx.createGain(); g.gain.value = .0001; const lfo = ctx.createOscillator(), lg = ctx.createGain();
     lfo.frequency.value = .11; lg.gain.value = .035 * k; lfo.connect(lg); lg.connect(g.gain);
