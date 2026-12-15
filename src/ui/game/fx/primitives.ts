@@ -11,6 +11,7 @@ import {perfAnimHook,perfWorkHook,perfPhaseHook} from '../perf/clip';
 // (pointer-events: none) and never stop a press on a card or a button.
 import { cardByCode, shipData, startValue, type GameEvent } from '../../../engine/state';
 import type { GameData, Side, Track } from '../../../engine/types';
+import type { SeaMap } from '../../../engine/seaMap';
 import { HIDDEN } from '../../../engine/view';
 import { cardClass } from '../Hand';
 import type { BallKind } from './planFx';
@@ -63,6 +64,8 @@ export interface FxCtx {
   renderWith: (evs: readonly GameEvent[]) => void;
   /** The phone layout (max-width: 700px), read once for the clip, not by matchMedia at every animation. */
   narrow?: boolean;
+  /** Wave 2: the game's sea map (rules of «Поле и мир») and the wreckage left on it; absent on the usual table. */
+  readonly seaMap?: { map: SeaMap; loot: readonly number[] } | null;
 }
 
 export interface Pt {
