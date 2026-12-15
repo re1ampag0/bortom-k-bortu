@@ -68,3 +68,10 @@
     align-items: flex-end;
   }
 }
+/* An open sheet (settings, rules, a ship, the log) or the replay covers the table: the button would lie on its bottom
+   (seen by «Поле и мир» on the sheet «Морская карта»), so the signals step aside until it is closed. */
+body:has(.sheet-backdrop) .signal-bar,
+body:has(.replay) .signal-bar,
+body:has([data-testid='log-sheet']) .signal-bar {
+  display: none;
+}
