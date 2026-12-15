@@ -1,6 +1,6 @@
 # Статус: Интеграция
 
-Обновлено: 15.12 ~16:00 МСК · доска прочитана до: 8e4f9d0f · ветка: integration/2026-12@237a93b9 · PR #120 → main (не сливать) · журнал: docs/progress/integraciya.md
+Обновлено: 15.12 14:53 МСК (11:53 UTC; следующая проверка ~16:25 МСК) · доска прочитана до: 8e4f9d0f · ветка: integration/2026-12@237a93b9 · PR #120 → main (не сливать) · журнал: docs/progress/integraciya.md
 
 ## Сделал
 - **CI PR #120 зелёный** на 9b079e6: build ✓, e2e **212 passed (40,5 мин)** — Chromium и Safari (iphone), в том числе прежде нестабильные `fx-legends`/`fx-reactions` @iphone. Причина прошлых красных — ветки без правок #102 (`6a89ece`, `0b2b765`, `19b8eb2`); в integration они есть. Конфликтов с main нет (mergeable: clean). **PR #120 готов к решению автора.**
