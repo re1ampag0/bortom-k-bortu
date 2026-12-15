@@ -36,6 +36,10 @@ export const MEH_CONFIGS: Record<string, MehConfig> = {
   mhCrew: { name: 'FULL + И3 «Одна команда на двоих» (общий лимит карт)', off: OFF, redesign: { ...FULL, team: { sharedCrew: true } } },
   mhSquad: { name: 'FULL + И4 «Залп эскадры» (два корабля одним Залпом, 1 Порох)', off: OFF, redesign: { ...FULL, team: { squadron: true } } },
   mhFree: { name: 'FULL + И5 «Подносчики» (второй Залп по первой цели — без Пороха вместо +1)', off: OFF, redesign: { ...FULL, team: { freeSecond: true } } },
+  // ---- Round 2 (board, 15.12): FULL «both strong» 33,5 — candidates in numbers that remove rules (docs/rules-2/full-strong.md).
+  mhK1: { name: 'FULL, «Последний бой» без +1 к Залпам горящего', off: OFF, redesign: { ...FULL, survival: { lastStand: { volley: 0, gunsOnly: true } } } },
+  mhK2: { name: 'FULL, «Последний бой» без «бить по Пушкам» (горящий — не цель)', off: OFF, redesign: { ...FULL, survival: { lastStand: { volley: 1 } } } },
+  mhK3: { name: 'FULL, «Удар из глубины» полная — 2 вместо 3', off: OFF, redesign: { ...FULL, legend3: { ...FULL.legend3!, n: { ...L4_NUMBERS, depthFull: 2 } } } },
   // ---- Task 5: the recommended set of the window.
   mhRec: { name: 'Набор окна: FULL, «Ложный флаг» 3 + «Удар из глубины» («Голландец»), «Залп эскадры»', off: OFF, redesign: { ...FULL, legend3: { p: 'ambush', c: 'depth', n: { ...FF3_NUMBERS, depthDutch: 1 } }, team: { squadron: true } } },
   mhRecNoLb: { name: 'Набор окна без «Последнего боя» (для мерки 58,0 / 44,2)', off: OFF, redesign: { ...SET_0912, legend3: { p: 'ambush', c: 'depth', n: { ...FF3_NUMBERS, depthDutch: 1 } }, team: { squadron: true } } },
