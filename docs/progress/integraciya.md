@@ -22,3 +22,26 @@
 - Проверки на `7c21dcd`: typecheck ✓; `npm test` 67 файлов, 726 тестов ✓; `sim --games 3000 --seed 1` — Пираты 46,5 % ✓;
   build ✓; build:server ✓ (`dist-server/main.js` 244 кБ).
 - Три коммита слияния без строк соавторства: пересоздать их не дал автоматический контроль — оставил как есть.
+
+### Шаг 2б — правила за флагами (готово, когда: влито, пять проверок зелёные, числа флагов не сдвинулись)
+- `claude/battlefield` (#116, внутри #105, #107, #113, `redesign`) — 3 конфликта с `fix/bug-hunt`:
+  - `package.json`, scripts: решил оставить оба набора (`fuzz` из bug-hunt и `sim:redesign/rules2/smart/impact/survival`
+    из battlefield), потому что это разные команды, друг другу не мешают.
+  - `src/engine/volley.ts`: оставил обе строки — сначала `s.turn.fired.push(shooter)` (bug-hunt: Залп засчитан для
+    запрета нырять), потом проверку «Меча Тритона» `swordBlock` (battlefield, за флагом), потому что они о разном
+    и порядок не влияет: `swordBlockCheck` не читает `fired`.
+  - `src/engine/abilities.ts` (`dive`): оставил запрет нырять при дрейфе (`ship.adrift`, battlefield) **и** условие
+    bug-hunt с `s.turn.fired` (Залп, данный картой «Всплытие», тоже запрещает нырять — 14.8), потому что второе —
+    исправление бага основной игры, а первое работает только под флагом.
+  - Проверки на `9380668`: typecheck ✓; тесты 74 файла, 809 ✓; sim 3000 seed 1 — 46,5 % ✓; build ✓; build:server ✓;
+    `npm run fuzz -- --games 1000 --seed 1` — 0 сбоев (80 180 действий).
+- `claude/smart-bots-2` (сильные боты 2) — 1 конфликт: `package.json` — добавил `sim:smart2` к списку, остальное общее.
+  Проверки на `6d869b7`: typecheck ✓; тесты 75 файлов, 816 ✓; sim 46,5 % ✓; build ✓; build:server ✓.
+  Набор 09.12 `npm run sim:rules2 -- --config set --games 3000 --seed 1` — **53,6 %**, как в мерке ✓.
+
+### Шаг 2в — документы и прототипы
+- `claude/deliverables` (#101), `claude/components` (#104), `claude/ai-course` (#106), `claude/trackers` (#115) —
+  без конфликтов; вне `docs/` и `tools/` только `scripts/video/record-bots.mjs`. `scripts/check-size.mjs` — docs/ 77 МБ, в порядке.
+- `proto/ux-2` (#114 ⊃ #110 ⊃ #109) и `proto/look` (#111) — без конфликтов, только `docs/ui/…`; `.claude/settings.json`
+  оставил как в main (см. шаг 1).
+- Не влито: печать (#96 → #99 → #100, #108) — решение автора 15.12; #94, #95, #98 — устарели (опись).
