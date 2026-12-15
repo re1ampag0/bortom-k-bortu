@@ -8,6 +8,18 @@ import type { Side } from '../../engine/types';
 import { hexCorners, hexPoints, mapSize, neighbour, slot, zoneCentre, R } from './geometry';
 import { ZONE_NAME } from './texts';
 import { useLookV3 } from '../look/look';
+
+/**
+ * The engraved chart (chartV3.tsx) did not pass the art director (pole-mir.md, П4, call 2 of 2), so the map keeps
+ * its current drawing even under ?look=v3. The engraved chart stays reachable for further work: ?look=v3&seaChart=v3.
+ */
+export function seaChartV3(search: string = typeof location === 'undefined' ? '' : location.search): boolean {
+  return new URLSearchParams(search).get('seaChart') === 'v3';
+}
+
+function useChartV3(): boolean {
+  return useLookV3() && seaChartV3();
+}
 import { V3Chest, V3Strip, V3ZoneIcon, V3_MARGIN, V3_STRIP, V3Defs, V3Label, V3Land, V3Rhumbs, V3Sheet, roseInStrip, V3Soundings, V3ZoneMarks, coastLoops, labelPlaces, rosePlace } from './chartV3';
 import './chart.css';
 import './chart-v3.css';
@@ -69,8 +81,8 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
   const { map, ships, cells, selected = null, can, zone = null, marked, reach, big = false } = p;
   const st = useMemo(() => staticLayer(map), [map]);
   const { w, h } = st;
-  // The new look «Каюта капитана» (?look=v3): the engraved chart of the print kit (chartV3.tsx); the old look unchanged.
-  const v3 = useLookV3();
+  // The engraved chart of the print kit (chartV3.tsx), only with ?look=v3&seaChart=v3 (see seaChartV3).
+  const v3 = useChartV3();
   const uid = 'smv3' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const loops = useMemo(() => (v3 ? coastLoops(map) : []), [map, v3]);
   // The new look puts the rose in the strip under the map, off the playing area; the old look has none.
@@ -269,7 +281,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
 
 /** The legend: the special zones of this map, each with its icon (the plain sea has none). */
 export function SeaLegend({ map }: { map: SeaMap }) {
-  const v3 = useLookV3();
+  const v3 = useChartV3();
   const Icon = v3 ? V3ZoneIcon : ZoneIcon;
   const ChestIcon = v3 ? V3Chest : Chest;
   const types = [...new Set(map.cells.map((c) => c.type))].filter((t) => t !== 'sea' && t !== 'island') as CellType[];
