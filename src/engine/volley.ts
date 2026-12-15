@@ -109,6 +109,7 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
     s.turn.volleys[shooter.code]++;
   }
   pay(ctx, shooter.side, volleyCost, 'volley');
+  (s.turn.fired ??= []).push(shooter.code);
   let voodoo: Step[] = [];
   if (order.charge && chargeFrom && chargeList) {
     voodoo = useCardPlay(ctx, chargeFrom, shooter.code);

@@ -55,6 +55,9 @@ export function refusal(state: GameState, data: GameData, seats: readonly Seat[]
       if (!mine(action.ship) && !heart && !ctx.bots.has(action.ship)) return 'Этим кораблём играет союзник: Залп даёт он, а вы можете предложить ему Заряд';
       const offered = ctx.offers.some((o) => o.from === action.chargeFrom && o.to === action.ship && o.card === action.charge);
       if (action.chargeFrom && !mine(action.chargeFrom) && action.chargeFrom !== action.ship && !offered) return 'Заряд — только из своей руки';
+      // «Сердце Дейви Джонса» ordered by the Endeavour: a Charge of the Dutchman is the Dutchman's player's card.
+      const source = action.chargeFrom ?? action.ship;
+      if (heart && action.charge && !mine(source) && !ctx.bots.has(source) && !offered) return 'Заряд — только из своей руки';
       return turnAction();
     }
     case 'regroup':

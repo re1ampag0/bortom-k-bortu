@@ -4,6 +4,7 @@ import type { LogLine } from '../engine/log';
 import type { MatchRecord, SideTotals } from '../engine/match';
 import type { Action, GameEvent, GameState, Variant } from '../engine/state';
 import type { Side } from '../engine/types';
+import type { Signal, SignalKind } from './signals';
 
 /** A seat is a ship code: «Ж», «М», «И», «Г». */
 export type Seat = string;
@@ -22,6 +23,11 @@ export interface RoomSettings {
   reactionTimer: number;
   /** A fixed seed (tests, repeating a game); null — random. */
   seed: number | null;
+  /**
+   * «Сигналы только своей команде»: the enemy does not see the signals. Off by default — at a table the team talks
+   * aloud (RULES.md 5.1); on changes that rule and waits for the author (src/net/signals.ts).
+   */
+  secretSignals: boolean;
 }
 
 export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
@@ -33,6 +39,7 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
   hints: true,
   reactionTimer: 0,
   seed: null,
+  secretSignals: false,
 };
 
 export interface SeatInfo {
@@ -113,6 +120,8 @@ export interface GameInfo {
   offers: ChargeOffer[];
   /** Damage and Powder of each team, when the game is over. */
   totals: Record<Side, SideTotals> | null;
+  /** «Сигналы за столом»: the last few, as the player may see them (src/net/signals.ts). Absent from old servers. */
+  signals?: Signal[];
 }
 
 export type ClientMsg = { id?: number } & (
@@ -135,6 +144,8 @@ export type ClientMsg = { id?: number } & (
   /** The captain withdraws the offer. */
   | { t: 'unoffer'; seat: Seat }
   | { t: 'remind' }
+  /** «Сигналы за столом»: a phrase of `seat`, pointing at the ship `target` when the phrase needs one. */
+  | { t: 'signal'; seat: Seat; kind: SignalKind; target?: Seat | null }
   | { t: 'replace'; seat: Seat }
   /** «Реванш» after the end: the same room, seats and bots, a new seed; starts when all the people agreed. */
   | { t: 'rematch'; on: boolean }

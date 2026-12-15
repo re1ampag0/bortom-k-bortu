@@ -36,15 +36,25 @@ export function formatPlayTime(ms: number): string {
 }
 
 /**
+ * The clock a table opens with: the kept one of the same game, or 0 for a game that starts now. `restart` — the game
+ * starts from its first action: a kept clock of the same id is an earlier game on the same seed (a repeated seed), not
+ * this one, and does not count.
+ */
+export function openClock(kept: PlayClock | null, id: string, fresh: boolean, restart = false): PlayClock | null {
+  if (restart) return { id, ms: 0 };
+  return kept?.id === id ? kept : fresh ? { id, ms: 0 } : null;
+}
+
+/**
  * The clock of the game `id` while it goes (`running`); returns a getter of the minutes so far (null — no clock).
  * `fresh` — the game starts now: no clock of it yet is a clock at 0; otherwise (a game loaded half-way) there is none.
+ * `restart` — see openClock.
  */
-export function usePlayClock(id: string, fresh: boolean, running: boolean): () => number | null {
+export function usePlayClock(id: string, fresh: boolean, running: boolean, restart = false): () => number | null {
   const clock = useRef<PlayClock | null>(null);
   const last = useRef<number | null>(null);
   if (clock.current?.id !== id) {
-    const kept = loadClock();
-    clock.current = kept?.id === id ? kept : fresh ? { id, ms: 0 } : null;
+    clock.current = openClock(loadClock(), id, fresh, restart);
     last.current = null;
   }
   useEffect(() => {

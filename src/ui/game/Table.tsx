@@ -423,6 +423,7 @@ export function statuses(s: GameState, data: GameData, ship: ShipState): Status[
 
 function PlankView({
   captainOnBoard=false,
+  captainOf,
   s,
   data,
   ship,
@@ -452,6 +453,8 @@ function PlankView({
    */
   stamp?: object;
   captainOnBoard?: boolean;
+  /** The ship whose captain it is: after it sank the captain sits on the ally's plank (RULES.md 17.2). */
+  captainOf?: string;
   reactionWait?: ReactNode;
   s: GameState;
   data: GameData;
@@ -483,6 +486,7 @@ function PlankView({
   fxHidden?: readonly string[];
 }) {
   const d = shipData(data, ship.code);
+  const captainName = shipData(data, captainOf ?? ship.code).nickGenitive;
   const phone = usePhoneLayout();
   const buttonsRef = useMoreSides<HTMLDivElement>();
   const st = statuses(s, data, ship);
@@ -584,7 +588,7 @@ function PlankView({
         }
         title={plate ? undefined : 'Подробнее о корабле'}
       >
-      {captainOnBoard&&<span title={`Капитан «${d.nickGenitive}» на борту`} className="polish-captain-tab" data-testid={`captain-${ship.code}`}>Капитан «{d.nickGenitive}» на борту</span>}
+      {captainOnBoard&&<span title={`Капитан «${captainName}» на борту`} className="polish-captain-tab" data-testid={`captain-${ship.code}`}>Капитан «{captainName}» на борту</span>}
         <span className="ship-art">
           <span className="ship-pic" dangerouslySetInnerHTML={svg(shipSvg(ship.code, 58, 28, `plank-${ship.code}`))} />
           {phone && ship.fires > 0 && <HeadFire n={ship.fires} />}
@@ -729,7 +733,7 @@ function PlankView({
       <div key={t} className={`track t-${t}${low ? ' is-low' : ''}`} data-fx-track={t} style={TRACK_ICON_STYLE[t]}>
         <span className="track-label">{TRACK_LABEL[t]}</span>
         {phone && (
-          <InfoTip className="track-tip" title={TRACK_LABEL[t]} text={TRACK_RULE[t]} off={!!plate} onPress={onSelect}>
+          <InfoTip className="track-tip" title={TRACK_LABEL[t]} text={`${TRACK_RULE[t]} ★${max} — стартовое значение и предел Ремонта.`} off={!!plate} onPress={onSelect}>
             <span className="track-icon" aria-hidden />
             <span className="sr-only">{TRACK_LABEL[t]}</span>
           </InfoTip>

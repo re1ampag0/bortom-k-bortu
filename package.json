@@ -19,7 +19,8 @@
     "sim": "vite-node scripts/sim.ts --",
     "sim:check": "vite-node scripts/sim-check.ts",
     "e2e": "playwright test",
-    "card-art": "node tools/card-art/export.mjs"
+    "card-art": "node tools/card-art/export.mjs",
+    "fuzz": "vite-node scripts/fuzz.ts --"
   },
   "dependencies": {
     "@fontsource/alegreya": "^5.3.0",

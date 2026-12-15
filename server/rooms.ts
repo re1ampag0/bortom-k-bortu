@@ -15,6 +15,7 @@ import {
   type RoomSettings,
   type Seat,
 } from '../src/net/protocol';
+import { SIGNAL_MS, signalRefusal } from '../src/net/signals';
 import { offerRefusal, refusal } from './permissions';
 import { Table, type Delays, type TableRecord } from './table';
 
@@ -76,6 +77,8 @@ export interface RoomHooks {
 export class Room {
   updated: number;
   readonly players = new Map<string, Player>();
+  /** When each player sent the last signal (not saved: a restart lets everyone speak again). */
+  private readonly signalAt = new Map<string, number>();
   readonly seats: Record<Seat, SeatState> = {};
   placement: Partial<Record<Side, [string, string]>> = {};
   coin: string | null = null;
@@ -152,6 +155,11 @@ export class Room {
   private changed(): void {
     this.updated = Date.now();
     this.hooks.changed(this);
+  }
+
+  /** The seat of a ship code from a client; undefined for anything else («__proto__» is not a seat). */
+  private seat(code: unknown): SeatState | undefined {
+    return typeof code === 'string' && Object.hasOwn(this.seats, code) ? this.seats[code] : undefined;
   }
 
   // ——— What a player sees ———
@@ -231,7 +239,7 @@ export class Room {
     switch (msg.t) {
       case 'sit': {
         if (!lobby) return 'Партия уже началась: можно только смотреть';
-        const seat = this.seats[msg.seat];
+        const seat = this.seat(msg.seat);
         if (!seat) return 'Нет такого корабля';
         if (seat.player === playerId) return null;
         if (seat.player || seat.bot) return 'Место занято';
@@ -242,7 +250,7 @@ export class Room {
       }
       case 'stand': {
         if (!lobby) return 'Партия уже началась';
-        const seat = this.seats[msg.seat];
+        const seat = this.seat(msg.seat);
         if (!seat || seat.player !== playerId) return 'Это не ваше место';
         seat.player = null;
         break;
@@ -250,7 +258,7 @@ export class Room {
       case 'bot': {
         if (!lobby) return 'Партия уже началась';
         if (!creator) return 'Ботов сажает создатель комнаты';
-        const seat = this.seats[msg.seat];
+        const seat = this.seat(msg.seat);
         if (!seat) return 'Нет такого корабля';
         if (msg.on && seat.player) return 'Место занято';
         seat.bot = msg.on;
@@ -283,6 +291,8 @@ export class Room {
         return this.gameMessage(playerId, msg);
       case 'remind':
         return this.remind(playerId);
+      case 'signal':
+        return this.signal(playerId, msg);
       case 'replace':
         return this.replace(playerId, msg.seat);
       case 'rematch':
@@ -410,6 +420,21 @@ export class Room {
     return [...new Set(players)];
   }
 
+  /** «Сигналы за столом»: a phrase of the player's seat; not more often than every SIGNAL_MS. */
+  private signal(playerId: string, msg: Extract<ClientMsg, { t: 'signal' }>): string | null {
+    const t = this.table;
+    if (!t || this.phase !== 'game') return 'Партия ещё не началась';
+    const seats = this.playing(playerId);
+    if (seats.length === 0) return 'Вы зритель: сигналы подают игроки';
+    const why = signalRefusal(t.state, seats, msg.seat, msg.kind, msg.target ?? null);
+    if (why) return why;
+    const now = Date.now();
+    if (now - (this.signalAt.get(playerId) ?? -Infinity) < SIGNAL_MS) return 'Не так часто: сигнал — раз в полторы секунды';
+    this.signalAt.set(playerId, now);
+    t.addSignal(msg.seat, msg.kind, msg.target ?? null);
+    return null;
+  }
+
   private remind(playerId: string): string | null {
     const p = this.players.get(playerId)!;
     const now = Date.now();
@@ -424,7 +449,7 @@ export class Room {
   /** «Заменить ботом» a player who left; the creator decides, or anybody seated when the creator left too. */
   private replace(playerId: string, seat: Seat): string | null {
     if (this.phase !== 'game' || !this.table) return 'Заменить ботом можно во время партии';
-    const x = this.seats[seat];
+    const x = this.seat(seat);
     if (!x || !x.player || x.bot) return 'На этом месте нет игрока';
     const owner = this.players.get(x.player);
     if (x.player === playerId) return 'Себя заменить нельзя';
@@ -469,6 +494,7 @@ export function cleanSettings(s: Partial<RoomSettings>): RoomSettings {
     hints: bool(s.hints, d.hints),
     reactionTimer: Number.isFinite(timer) ? Math.max(0, Math.min(300, Math.round(timer))) : 0,
     seed: s.seed !== null && Number.isInteger(seed) && seed > 0 ? seed : null,
+    secretSignals: bool(s.secretSignals, d.secretSignals),
   };
 }
 

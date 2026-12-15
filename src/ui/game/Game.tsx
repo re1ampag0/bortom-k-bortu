@@ -22,6 +22,9 @@ import {
 import { sideGenitive, turnSummary } from '../../engine/log';
 import type { MatchRecord, MatchSetup } from '../../engine/match';
 import { createRng } from '../../engine/rng';
+import { forgotten } from '../../engine/turnSteps';
+import { SignalBar } from './Signals';
+import { regroupPreview } from '../../engine/regroupPreview';
 import { ABILITY, cardByCode, hasAbility, isCaptain, seaCardByCode, seatShip, seatsOf, shipData, type Action, type GameState } from '../../engine/state';
 import type { Side } from '../../engine/types';
 import { HIDDEN, viewFor } from '../../engine/view';
@@ -273,7 +276,8 @@ export function Game({
   // a game that starts now (not one loaded half-way): its clock starts at 0
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const freshGame = useMemo(() => (local ? local.actions.length === 0 : s.round === 1), [clockId]);
-  const playMs = usePlayClock(clockId, freshGame, !s.winner);
+  // on one device a game with no action yet is new even when its seed was played before (a seed typed again)
+  const playMs = usePlayClock(clockId, freshGame, !s.winner, !!local && freshGame);
   const [netRecord, setNetRecord] = useState<MatchRecord | null>(null);
   useEffect(() => {
     if (net && s.winner) net.requestRecord(setNetRecord);
@@ -646,11 +650,15 @@ export function Game({
     if (step === 'start' && hints) {
       const unfired = unfiredShips(s, data, bottom);
       if (unfired.length > 0) {
-        setMode({ k: 'confirmEnd', text: `Залп не дан: ${unfired.map(nick).join(', ')}. В Трюме ${s.teams[bottom].powder} Пороха.` });
+        // «Не забыли?» (src/engine/turnSteps.ts): the confirmation comes as before — a Volley not given — and lists
+        // everything the team may still do: cards, a Fire to put out, a Legend, the Regroup.
+        const rest = forgotten(s, data, bottom).filter((r) => r.key !== 'volley').map((r) => `${r.text}.`);
+        setMode({ k: 'confirmEnd', text: [`Залп не дан: ${unfired.map(nick).join(', ')}.`, ...rest, `В Трюме ${s.teams[bottom].powder} Пороха.`].join(' ') });
         return;
       }
     }
-    const pearl = Object.values(s.ships).find((x) => x.side === bottom && hasAbility(data, x, ABILITY.madPlan));
+    // By network only the player of «Жемчужина» chooses her Plans (the server takes them only from her seat)
+    const pearl = Object.values(s.ships).find((x) => x.side === bottom && hasAbility(data, x, ABILITY.madPlan) && (!net || mySeats.includes(x.code)));
     if (pearl && pearl.hand.length > 0 && pearl.plans.length < data.rules.plansMax) {
       setMode({ k: 'plans', seat: pearl.code });
       return;
@@ -728,6 +736,8 @@ export function Game({
     setSheet({ k: 'card', seat: code, code: `${code}-Л` });
   };
 
+  // online-fixes: nobody used «Перестроение» at the table — the button says what it does
+  const REGROUP_TIP = 'Поменять свои корабли местами (раз в ход): цели напротив и по диагонали поменяются';
   const regroupBtn = (side: Side): Btn | null => cached(`regroup:${side}`, engineDeps, () => regroupNow(side));
   const regroupNow = (side: Side): Btn | null => {
     if (side !== bottom) return null;
@@ -736,9 +746,13 @@ export function Game({
     const r = myTurn ? tryAction(s, { type: 'regroup', side }, data) : null;
     const freeShip = Object.values(s.ships).some((x) => x.side === side && hasAbility(data, x, ABILITY.fasterThanWind));
     const cost = r?.ok ? r.events.filter((e) => e.type === 'powderSpent').reduce((n, e) => n + (e.type === 'powderSpent' ? e.amount : 0), 0) : freeShip ? 0 : data.rules.regroupCost;
-    if (!r) return { key: 'regroup', label: cost ? `Перестроение · ${cost} П` : 'Перестроение · бесплатно', short: `Перестроение · ${cost}`, disabled: 'Только в свой ход', onClick: () => {} };
+    if (!r) return { key: 'regroup', label: cost ? `Перестроение · ${cost} П` : 'Перестроение · бесплатно', short: `Перестроение · ${cost}`, tip: REGROUP_TIP, disabled: 'Только в свой ход', onClick: () => {} };
     // A5: «Перестроение · бесплатно» while it costs nothing, else the price with a keg; the phone keeps «· N»
-    return { key: 'regroup', label: cost ? `Перестроение · ${cost} П` : 'Перестроение · бесплатно', short: `Перестроение · ${cost}`, disabled: r.ok ? null : r.reason, onClick: () => act({ type: 'regroup', side }) };
+    // «Что даст Перестроение» (src/engine/regroupPreview.ts): with the hints on, the tip tells the Volleys and threats
+    // before and after the swap.
+    const preview = hints && r.ok ? regroupPreview(s, data, side) : null;
+    const tip = preview?.ok ? `${REGROUP_TIP}. ${preview.lines.join('. ')}` : REGROUP_TIP;
+    return { key: 'regroup', label: cost ? `Перестроение · ${cost} П` : 'Перестроение · бесплатно', short: `Перестроение · ${cost}`, tip, disabled: r.ok ? null : r.reason, onClick: () => act({ type: 'regroup', side }) };
   };
 
   /** «Совместный залп»: the ally whose Volley at the first target gets +N this turn, and the full text of it (on its «Залп»). */
@@ -876,6 +890,9 @@ export function Game({
         dock = (
           <OfferPanel title={`Предложено: «${cardByCode(data, mine.card).name}» для Залпа корабля ${nick(mine.to)}`} onWithdraw={() => net.unoffer(mine.from)} />
         );
+      } else {
+        // A vote «Спустить флаг» in one's own turn: «Вы предложили сдаться» / «Союзник предлагает сдаться» (null otherwise)
+        dock = netDock(net, mySeats, bottom, nick);
       }
     }
   } else if (net && !s.winner) {
@@ -1183,7 +1200,8 @@ export function Game({
       reactionWait={cached(`wait:${x.code}`, [waitNote?.line, waitNote?.who, waitTarget === x.code], () =>
         waitNote && waitTarget === x.code ? <ReactionWaitPanel line={waitNote.line} who={waitNote.who} /> : undefined)}
       ship={x}
-      captainOnBoard={x.code===seat&&mySeats.includes(x.code)}
+      captainOnBoard={mySeats.includes(seat)&&(x.code===seat?!tableView.ships[seat]?.sunk:!!tableView.ships[seat]?.sunk&&x.side===tableView.ships[seat].side&&!x.sunk)}
+      captainOf={seat}
       own={x.side === bottom}
       selected={x.side === bottom && x.code === seat && tabs.length > 1}
       awaiting={decidingSeats.includes(x.code) && !botSeat(x.code) && !(net && d?.kind === 'turn' && net.ready.includes(x.code))}
@@ -1370,7 +1388,7 @@ export function Game({
       </aside>
       {wideLog && alarmOn && handActions}
       <FxBusy fx={fx}>{(busy) => (
-      <nav className={`bottom-bar ${canHoldOf(busy) ? 'has-pause' : ''}`}>{s.winner?finishedActions:<>
+      <nav className={`bottom-bar ${canHoldOf(busy) ? 'has-pause' : ''} ${net && mode.k !== 'ending' && !botBusyOf(busy) ? 'has-remind' : ''}`}>{s.winner?finishedActions:<>
         {/* A5Phone: «Журнал» and «Правила» are square icons with a caption; «Ход окончен» says who is ready under its name */}
         <button className="btn tile" onClick={() => setSheet({ k: 'log' })}>
           <span className="tile-ic" aria-hidden dangerouslySetInnerHTML={{ __html: ROUND_ICON.log }} />
@@ -1457,6 +1475,7 @@ export function Game({
           />}</ShownLog>
         </SheetBox>
       )}
+      {net && mySeats.length > 0 && <SignalBar net={net} data={data} mySeats={mySeats} />}
       {confirm}
       {sheet?.k === 'settings' && (
         <SettingsSheet
