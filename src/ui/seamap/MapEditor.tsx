@@ -280,7 +280,7 @@ export function MapEditor({ onPlay, onClose }: { onPlay: (file: SeaMapFile) => v
       </div>
 
       <svg
-        className="seamap-svg sm-ed-svg"
+        className="sm-chart sm-ed-svg"
         viewBox={`-6 -6 ${width + 12} ${height + 12}`}
         role="img"
         aria-label="Карта для рисования"
