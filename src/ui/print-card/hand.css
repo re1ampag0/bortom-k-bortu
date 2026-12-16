@@ -1,0 +1,28 @@
+/* The printed card in the hand (wave 4): the old paper of the white card gives way to the printed face. The hit box,
+   the fan, the hover lift and the strips of «Тревога!» stay as they were (they live on .hcard and .polish-card-paper). */
+.hcard.has-print{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;overflow:visible!important;color:#fff}
+.hcard.has-print::before,.hcard.has-print::after{display:none!important}
+.hand-cards>button.hcard.has-print:not(.back):not(.lift-place)>.polish-card-paper,
+.hcard.has-print>.polish-card-paper{display:flex!important;position:absolute!important;inset:0!important;top:auto!important;align-items:flex-end;justify-content:center;
+  background:none!important;border:0!important;padding:0!important;box-shadow:none!important;overflow:visible!important;gap:0!important}
+.hcard.has-print .pc-host{width:100%;flex:none}
+.hcard.has-print .pc>.pc-in{box-shadow:0 1px 2px rgba(10,6,2,.5),0 5px 12px rgba(10,6,2,.38)}
+.hcard.has-print.chosen .pc>.pc-in{box-shadow:0 0 0 2px #e8c15a,0 0 14px rgba(232,193,90,.55),0 6px 14px rgba(10,6,2,.45)}
+.hcard.has-print.plan .pc>.pc-in{box-shadow:0 0 0 1.5px #d8c79a,0 5px 12px rgba(10,6,2,.38)}
+.hcard.has-print.off .pc .pc-in{filter:saturate(.5) brightness(.72)}
+/* the strips of «Тревога!» lie over the glass of the printed card */
+.hcard.has-print .hcard-strip{position:absolute;left:4%;right:4%;bottom:7%;z-index:2}
+/* «Только главное»: the rule text of the fan goes (helper/only-main.css hides .hcard-text of the white card) */
+html[data-only-main] .game .hand .hcard.has-print:not(.lift-open) .pc .tx{display:none}
+
+/* a phone: the lifted card shows the whole printed face, its buttons under it */
+.hcard.has-print.lift-open{display:flex!important;flex-direction:column;align-items:stretch;gap:6px;height:auto!important;max-height:none!important;background:none!important;border:0!important}
+.hcard.has-print.lift-open .pc-lift{width:100%}
+.hcard.has-print.lift-open .lift-close{position:absolute;right:-8px;top:-8px;z-index:3}
+
+/* the big view (the window of a card) and the catalogue: the printed face, no paper round it */
+.card-full.pc-detail{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:4px auto!important;
+  width:min(300px,78vw,calc((100dvh - 260px) * 63 / 88));min-width:200px;max-width:100%}
+.card-full.pc-detail .pc>.pc-in{box-shadow:0 2px 4px rgba(10,6,2,.45),0 10px 26px rgba(10,6,2,.4)}
+.card.pc-catalog{background:none!important;border:0!important;padding:0!important;box-shadow:none!important;height:auto!important;min-height:0!important;overflow:visible!important;color:inherit}
+.card.pc-catalog .pc>.pc-in{box-shadow:0 2px 4px rgba(10,6,2,.35),0 8px 18px rgba(10,6,2,.3)}

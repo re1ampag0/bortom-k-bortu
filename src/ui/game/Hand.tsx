@@ -1,3 +1,5 @@
+import { PrintCard, printCardsOn } from '../print-card/PrintCard';
+import '../print-card/hand.css';
 import {CardArt,useWarmCardDeck} from '../CardArt';
 import {uiWords} from '../uiWords';
 // The hand strip: tabs of the ships one person leads, «Колода 14 · Сброс 6», the cards and, after a divider,
@@ -312,6 +314,7 @@ export function HandCard({
     return <div className={`hcard back ${plan ? 'plan' : ''}`} style={style} data-lift={liftKey} aria-label="Закрытая карта" data-fx-card={HIDDEN} />;
   }
   const c = cardByCode(data, code);
+  const print = printCardsOn();
   if (lifted && actions !== undefined) {
     // a5-phone (A5Phone, frame 6): the lifted card is a group with buttons of its own (not a button in a button)
     const run = (b: Btn) => (e: { stopPropagation: () => void }) => {
@@ -323,7 +326,7 @@ export function HandCard({
     const play = actions?.play ?? null;
     return (
       <div
-        className={`hcard ${cardClass(c)} ${!c.legend?'has-card-art':''} ${plan ? 'plan' : ''} ${off ? 'off' : ''} ${chosen ? 'chosen' : ''} lifted lift-open`}
+        className={`hcard ${cardClass(c)} ${print ? 'has-print' : !c.legend?'has-card-art':''} ${plan ? 'plan' : ''} ${off ? 'off' : ''} ${chosen ? 'chosen' : ''} lifted lift-open`}
         style={style}
         data-lift={liftKey}
         onClick={onClick}
@@ -333,6 +336,10 @@ export function HandCard({
         data-card={code}
         data-fx-card={code}
       >
+        {print ? <>
+        <button type="button" className="lift-close" data-testid="lift-close" aria-label="Закрыть поднятую карту" onClick={e=>{e.stopPropagation();onDrop?.();}}>×</button>
+        <PrintCard data={data} card={c} mode="full" plan={plan} note={note} className="pc-lift" />
+        </> : <>
         <span className="hcard-head">
           <span className="hcard-type">{plan ? 'План' : c.type}</span>
           <CostBadge c={c} />
@@ -342,6 +349,7 @@ export function HandCard({
         <span className="hcard-name">{c.name}</span>
         <span className="hcard-big">{uiWords(note ?? c.big)}</span>
         <span className="hcard-text">{plainText(c.text)}</span>
+        </>}
         {play &&
           (play.disabled ? (
             <span className="lift-strip no" data-testid="lift-why">
@@ -366,7 +374,7 @@ export function HandCard({
   }
   return (
     <button
-      className={`hcard ${cardClass(c)} ${!c.legend?'has-card-art':''} ${plan ? 'plan' : ''} ${off ? 'off' : ''} ${chosen ? 'chosen' : ''} ${lifted ? 'lifted' : ''} ${beforeLift ? 'lift-prev' : ''} ${alarm ? `al-${alarm.kind}` : ''} ${(alarm?.kind === 'ok' && alarm.strip) || alarm?.kind === 'no' ? 'with-strip' : ''}`}
+      className={`hcard ${cardClass(c)} ${print ? 'has-print' : !c.legend?'has-card-art':''} ${plan ? 'plan' : ''} ${off ? 'off' : ''} ${chosen ? 'chosen' : ''} ${lifted ? 'lifted' : ''} ${beforeLift ? 'lift-prev' : ''} ${alarm ? `al-${alarm.kind}` : ''} ${(alarm?.kind === 'ok' && alarm.strip) || alarm?.kind === 'no' ? 'with-strip' : ''}`}
       style={style}
       data-lift={liftKey}
       onClick={onClick}
@@ -376,6 +384,7 @@ export function HandCard({
       data-fx-card={code}
     >
       <span className="polish-card-paper">
+      {print ? <PrintCard data={data} card={c} mode="hand" plan={plan} note={note} /> : <>
       <span className="hcard-head">
         <span className="hcard-type">{plan ? 'План' : c.type}</span>
         <CostBadge c={c} />
@@ -384,6 +393,7 @@ export function HandCard({
         <span className="hcard-name">{c.name}</span>
       <span className="hcard-big">{uiWords(note ?? c.big)}</span>
       <span className="hcard-text" ref={textRef}>{plainText(c.text)}</span>
+      </>}
       {alarm?.kind === 'ok' && alarm.strip && (
         <span className="hcard-strip ok" data-testid="hcard-strip">
           <b>{alarm.strip.top}</b>

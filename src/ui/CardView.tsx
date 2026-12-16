@@ -3,6 +3,9 @@ import {CardArt} from './CardArt';
 import {uiWords} from './uiWords';
 import type { CardInstance, SeaCardInstance } from '../engine/types';
 import { RichText } from './RichText';
+import { PrintCard, printCardsOn } from './print-card/PrintCard';
+import type { GameData } from '../engine/types';
+import { loaded } from './data';
 
 const TYPE_CLASS: Record<string, string> = {
   ЗАРЯД: 'charge',
@@ -11,7 +14,9 @@ const TYPE_CLASS: Record<string, string> = {
   РЕМОНТ: 'repair',
 };
 
-export function CardView({ card, shipName }: { card: CardInstance;shipName?:string }) {
+export function CardView({ card, shipName, data }: { card: CardInstance;shipName?:string;data?:GameData }) {
+  const d = data ?? loaded.data;
+  if (d && printCardsOn()) return <div className="card pc-catalog"><PrintCard data={d} card={card} mode="full" /></div>;
   return (
     <article className={`card ${TYPE_CLASS[card.type]} ${card.text.length>420?'extra-long':card.text.length>250?'long':''}${card.legend ? ' legend' : ''}`}>
       <header className="card-head">
@@ -38,7 +43,9 @@ export function CardView({ card, shipName }: { card: CardInstance;shipName?:stri
   );
 }
 
-export function SeaCardView({ card }: { card: SeaCardInstance }) {
+export function SeaCardView({ card, data }: { card: SeaCardInstance; data?: GameData }) {
+  const d = data ?? loaded.data;
+  if (d && printCardsOn()) return <div className="card sea pc-catalog"><PrintCard data={d} card={card} mode="full" /></div>;
   return (
     <article className="card sea">
       <header className="card-head">
