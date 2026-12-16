@@ -1039,3 +1039,24 @@ body[data-menu-layout] .v3-start.v3-start.v3-start.v3-start[data-menu-layout='ph
   height: 44px;
   transform: translateY(-50%);
 }
+
+/* ═════ «Живое море» (Анимации, src/ui/game/fx/menuSea) in the stern window instead of the still harbour ═════ */
+/* its moon is already top left, by the cabin's lamp: no mirroring */
+.v3-hero > .menu-scene.v3-live-sea {
+  transform: none;
+  overflow: hidden;
+}
+/* on a computer the window is wide and low: the ship sails off to the right, away from the title and the motto, and
+   is smaller; the moon's path stays on the left */
+.v3-start[data-menu-layout='scene'] .v3-live-sea .lsea {
+  --ship-w: 290px;
+}
+.v3-start[data-menu-layout='scene'] .v3-live-sea :is(.lsea-ship, .lsea-reflect) {
+  left: 79%;
+}
+/* a short phone anchored the still harbour by its bottom (top: auto) — the live sea fills the whole window instead */
+@media (max-height: 700px) {
+  .v3-start[data-menu-layout='phone'] .v3-hero > .menu-scene.v3-live-sea {
+    top: 0;
+  }
+}

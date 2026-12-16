@@ -3,7 +3,8 @@
 // through the stern window, the modes on the captain's desk lit by a lantern from the top left.
 // The modes are orders on parchment pinned to the desk (variant «a»; the oak plaques «b» lost in art round 1).
 import type { ReactNode } from 'react';
-import { Icon, MenuScene, MenuSurface, Flourish } from '../menus/Menus';
+import { Icon, MenuSurface, Flourish } from '../menus/Menus';
+import { LiveSea } from '../game/fx/menuSea/LiveSea';
 import { useMenuLayout } from '../menus/layout';
 import './start-v3.css';
 
@@ -146,7 +147,9 @@ export function StartV3({
     <MenuSurface kind="main" className={`menus-start v3-start v3-menu-a`}>
       <main className="v3-cabin">
         <section className="v3-hero">
-          <MenuScene name="Main" />
+          <div className="menu-scene v3-live-sea">
+            <LiveSea ship="pearl" />
+          </div>
           <SternWindow />
           <div className="v3-heading">
             <small>Пираты · против · Компании</small>
