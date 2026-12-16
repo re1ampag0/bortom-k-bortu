@@ -912,3 +912,21 @@ html[data-look='v3'] .lbook .log-list::after {
   min-height: 0;
   background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0) 0 33px, rgba(70, 110, 150, 0.3) 33px 34px);
 }
+
+/* ——— a laptop: the fan of the hand. Five cards lie side by side without covering each other's names (art director,
+   round 5: «Ограбление банк|» cut by its neighbour): the strip of «Палуба» keeps 28 px from the Hold and from the gun and
+   always overlaps the cards a little (--fan-max-step); here the strip is wider (the last card may lie over the muzzle of the
+   gun) and a card's step is the whole card, so useFanFit overlaps them only when they really do not fit (six and more).
+   A card under the pointer grows from its foot and rises less: it stops at the frame of the sea, not over it («Бочки»
+   over the frame) ——— */
+@media (min-width: 701px) {
+  html[data-look='v3'] .game.view-hand-deck .hand-cards {
+    --fan-max-step: 1;
+    padding-left: max(0px, calc(var(--deck-pl, 0px) - 20px));
+    padding-right: max(0px, calc(var(--deck-pr, 0px) - 40px));
+    column-gap: 0;
+  }
+  html[data-look='v3'] .game .hand-cards > button.hcard:not(.back):not(.lift-place):is(:hover, :focus-visible, .chosen) > .polish-card-paper {
+    transform: rotate(calc(-1 * var(--r, 0deg))) translateY(calc(8px - var(--dy, 0px))) scale(1.12);
+  }
+}
