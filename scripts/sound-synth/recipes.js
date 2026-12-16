@@ -735,7 +735,7 @@
       const s = K.clicks(d, 25, () => t + 0.02 + K.rnd() * (d - 0.1), { amp: () => K.r(0.08, 0.28), tau: () => K.r(6, 14) });
       K.chain(s, K.filt('bandpass', 2600, 0.9), K.filt('lowpass', 6500), K.gain(0.35), K.out); s.start(0);
       // the roll settles on the table
-      const o = K.osc('sine', 170, t + d - 0.06, 0.1); const og = K.gain(0); K.adsr(og.gain, t + d - 0.06, 0.25, 0.004, 0.08); o.connect(og).connect(K.out);
+      const o = K.osc('sine', 170, t + d - 0.06, 0.1); const og = K.gain(0); K.adsr(og.gain, t + d - 0.06, 0.1, 0.006, 0.08); o.connect(og).connect(K.out);
     },
     'd2-draw': (K, v) => {
       // a stroke of the quill: the nib catches the fibres (grains), rising and falling across the stroke
