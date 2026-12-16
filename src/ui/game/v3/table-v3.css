@@ -1105,3 +1105,12 @@ html[data-look='v3'][data-v3-night] .sea-table {
     background: radial-gradient(closest-side at 50% 42%, rgba(255, 214, 140, 0.55), rgba(255, 170, 70, 0.22) 55%, rgba(255, 150, 50, 0) 100%);
   }
 }
+
+/* R-18, the rest (Ревизор 16.12, 430×932): the Souls «1/5» of «Голландец» (4,08) and «бесплатно» of «Перестроение» (4,47)
+   were under 4,5 on the new look's parchment and oak — a deeper sea green, a paler green */
+html[data-look='v3'] .game .plank .badge.souls.info-hit {
+  color: #1b4a3f;
+}
+html[data-look='v3'] .game .board-bottom > .team-row .btn.regroup .cost.free {
+  color: #d2f2c8;
+}
