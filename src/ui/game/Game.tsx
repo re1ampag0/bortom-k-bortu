@@ -69,6 +69,7 @@ import { SIDE_LABEL, SPEEDS } from './text';
 import { usePlayClock } from './playClock';
 import { useTableBody } from './tableBody';
 import { TurnSteps } from './TurnSteps';
+import { useTableSwitches } from './v3/tableSwitches';
 import {PerfPanel, usePerf} from './perf/PerfPanel';
 import {getPerf} from './perf/state';
 import {clipRender} from './perf/clip';
@@ -173,6 +174,8 @@ export function Game({
   // «Подсказки» by network: each player's own setting, if the room allows them.
   const hintsAllowed = !net || net.room.settings.hints;
   const hints = hintsAllowed && hintsChoice;
+  // the new look's ⚙ «Шаги хода» and «Не забыли?» can turn off what the hints turn on (v3/tableSwitches.ts)
+  const switches = useTableSwitches();
   const setHints = (v: boolean) => {
     setHintsState(v);
     storeSettings({ ...loadSettings(), hints: v });
@@ -659,7 +662,7 @@ export function Game({
   // ——— End of the turn: «Залп не дан…» → Plans of the Pearl → endTurn ———
   const endFlow = (step: 'start' | 'confirmed') => {
     if (!myTurn) return;
-    if (step === 'start' && hints) {
+    if (step === 'start' && hints && switches.forgot) {
       const unfired = unfiredShips(s, data, bottom);
       const comfort = loadComfort(); // «Фичи онлайн 2»: «Сгорит Порох» also asks before the end (src/net/comfort.ts)
       if (unfired.length > 0 || (comfort.burn && burnReminder(s, data, bottom))) {
@@ -1343,12 +1346,12 @@ export function Game({
           preset={net ? net.room.preset?.name : local?.setup.preset?.name}
         />}</Shown>
         {net && <NetBar game={net} />}
-        <div className="sea-table" ref={seaRef} data-vt-end={s.winner ? String(s.winner) : undefined} data-vt-steps={myTurn && hints && !dock && !alarmOn && !s.winner ? '' : undefined}>
+        <div className="sea-table" ref={seaRef} data-vt-end={s.winner ? String(s.winner) : undefined} data-vt-steps={myTurn && hints && switches.steps && !dock && !alarmOn && !s.winner ? '' : undefined}>
           <div className="sea-water" aria-hidden />
           <div className="planks top">{/* a plank is built again when what it shows changes (its revision rebuilds the tracks) */}<PlankRow fx={fx} view={view} stamp={tableInteraction} render={renderRow(top)} /></div>
           <div className={`middle ${dock ? 'has-dock' : ''}`} data-fx-gap>
             <BannerView data={data} banner={banner} />
-            {myTurn && hints && !dock && !alarmOn && !s.winner && <TurnSteps s={view} data={data} side={bottom} />}
+            {myTurn && hints && switches.steps && !dock && !alarmOn && !s.winner && <TurnSteps s={view} data={data} side={bottom} />}
             {dock && !oakDock && <div className={`dock ${dockSheet ? 'sheet-dock' : ''} ${alarmDock ? 'alarm-dock' : ''}`}>{dock}</div>}
             {/* Б1: a translucent line along the bottom of the open sea; the hint «выберите карту или действие» is in the top plaque already */}
             {!dock && !s.winner && !alarmOn && (
