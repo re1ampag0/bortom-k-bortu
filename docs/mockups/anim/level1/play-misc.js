@@ -46,7 +46,8 @@ PLAY.swap = async (c, run) => {
   hint(`${SIDE_LABEL[c.side].name}: ${swapWord(c.reason, 'смена мест')}`);
   if (c.cost) payKegs(c.side, c.cost, 0);
   const a = plank(c.ships[0]);
-  banner(swapWord(c.reason, 'Смена мест'), 'small', 1200, (bx(a).y + bx(a).b) / 2);
+  // the ribbon stands in the sea at the edge of the plank, not over its numbers
+  banner(swapWord(c.reason, 'Смена мест'), 'small', 1200, isTop(c.ships[0]) ? bx(a).b + 22 : bx(a).y - 22);
   await wait(250, run);
   await flipTo(c.events, run, 650);
   await wait(150, run);
@@ -510,7 +511,8 @@ function signalFx(s, own, t0 = 0) {
   const f = mk('sigflag', 0, 0, signalFlagSvg(s.kind, own));
   A(f, [{ opacity: 0, transform: `translate(${p.x - 3}px,${p.y - 46 + 20}px) scaleY(.3)` }, { opacity: 1, transform: `translate(${p.x - 3}px,${p.y - 46}px) scaleY(1)`, offset: 0.16 }, { opacity: 1, transform: `translate(${p.x - 3}px,${p.y - 46}px) scaleY(1)`, offset: 0.86 }, { opacity: 0, transform: `translate(${p.x - 3}px,${p.y - 46 + 6}px) scaleY(1)` }], D0, t0, 'cubic-bezier(.2,.8,.3,1)');
   A(f.querySelector('.sgf-cloth'), [{ transform: 'skewY(0deg) scaleX(1)' }, { transform: 'skewY(-7deg) scaleX(.94)' }, { transform: 'skewY(4deg) scaleX(1)' }, { transform: 'skewY(-3deg) scaleX(.97)' }, { transform: 'skewY(2deg) scaleX(1)' }, { transform: 'skewY(0deg) scaleX(1)' }], 1500, t0 + 300, 'ease-in-out', 'none');
-  tag(p.x + 22, p.under ? p.y + 12 : p.y - 52, SIGNAL_SAY[s.kind], t0 + 260, 'sm sig ' + (own ? 'own' : 'enemy'), D0 - 300);
+  const say = tag(p.x + 22, p.under ? p.y + 12 : p.y - 52, `${nick(s.from)}: ${SIGNAL_SAY[s.kind]}`, t0 + 260, 'sm sig ' + (own ? 'own' : 'enemy'), D0 - 300);
+  say.style.left = clamp(p.x + 22, say.offsetWidth / 2 + 4, board.clientWidth - say.offsetWidth / 2 - 4) + 'px'; // the speaker's name keeps the slip inside the table
   if (s.target) {
     const q = signalAnchor(s.target, false), from = { x: p.x + 14, y: p.y - 30 };
     const pts = curve(from, q, 0.18, 24), W = board.clientWidth, H = board.clientHeight;

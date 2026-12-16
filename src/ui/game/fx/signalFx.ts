@@ -87,12 +87,13 @@ function signalAnchor(c: SigCtx, code: string, mast: boolean): Pt & { under?: bo
   return mast ? { x: b.x + 30, y: top ? b.b + 50 : b.y + 6, under: top } : { x: b.cx, y: b.cy };
 }
 /** One signal on the table (t0 — its delay); returns its end (ms). */
-function signalFx(c: SigCtx, s: SignalShown, own: boolean, t0 = 0): number {
+function signalFx(c: SigCtx, s: SignalShown, own: boolean, t0 = 0, nick?: string): number {
   const D0 = 2600, p = signalAnchor(c, s.from, true);
   const f = mk(c, 'sigflag', signalFlagSvg(s.kind, own));
   A(f, [{ opacity: 0, transform: `translate(${p.x - 3}px,${p.y - 46 + 20}px) scaleY(.3)` }, { opacity: 1, transform: `translate(${p.x - 3}px,${p.y - 46}px) scaleY(1)`, offset: 0.16 }, { opacity: 1, transform: `translate(${p.x - 3}px,${p.y - 46}px) scaleY(1)`, offset: 0.86 }, { opacity: 0, transform: `translate(${p.x - 3}px,${p.y - 46 + 6}px) scaleY(1)` }], D0, t0, 'cubic-bezier(.2,.8,.3,1)');
   A(f.querySelector('.sgf-cloth')!, [{ transform: 'skewY(0deg) scaleX(1)' }, { transform: 'skewY(-7deg) scaleX(.94)' }, { transform: 'skewY(4deg) scaleX(1)' }, { transform: 'skewY(-3deg) scaleX(.97)' }, { transform: 'skewY(2deg) scaleX(1)' }, { transform: 'skewY(0deg) scaleX(1)' }], 1500, t0 + 300, 'ease-in-out', 'none');
-  tag(c, p.x + 22, p.under ? p.y + 12 : p.y - 52, SIGNALS[s.kind].text, t0 + 260, 'sm sig ' + (own ? 'own' : 'enemy'), D0 - 300);
+  const say = tag(c, p.x + 22, p.under ? p.y + 12 : p.y - 52, nick ? `«${nick}»: ${SIGNALS[s.kind].text}` : SIGNALS[s.kind].text, t0 + 260, 'sm sig ' + (own ? 'own' : 'enemy'), D0 - 300);
+  say.style.left = Math.max(say.offsetWidth / 2 + 4, Math.min(c.board.clientWidth - say.offsetWidth / 2 - 4, p.x + 22)) + 'px'; // the speaker's name keeps the slip inside the table
   if (s.target) {
     const q = signalAnchor(c, s.target, false), from = { x: p.x + 14, y: p.y - 30 };
     const pts = curve(from, q, 0.18, 24), W = c.board.clientWidth, H = c.board.clientHeight;
@@ -118,15 +119,16 @@ function still(doc: Document): boolean {
 
 /**
  * A signal of a player on the table (Signals.tsx calls it for each fresh signal): `own` — the signal is of the viewer's
- * team. Gives the sound its cue `signal:<kind>` (onOutsideCue). Returns when the drawing is gone (at once when nothing is
+ * team, `nick` — the name of the speaking ship for its slip («Жемчужина: Бью сюда»). Gives the sound its cue `signal:<kind>` (onOutsideCue). Returns when the drawing is gone (at once when nothing is
  * drawn); never throws into the caller.
  */
-export function playSignal(s: SignalShown, own: boolean, delay = 0, doc: Document = document): Promise<void> {
+export function playSignal(s: SignalShown, own: boolean, opt: { delay?: number; nick?: string; doc?: Document } = {}): Promise<void> {
+  const { delay = 0, nick, doc = document } = opt;
   try {
     setTimeout(() => cueOutside(`signal:${s.kind}`), delay);
     const c = still(doc) ? null : sigCtx(doc);
     if (!c) return Promise.resolve();
-    const end = signalFx(c, s, own, delay);
+    const end = signalFx(c, s, own, delay, nick);
     return new Promise((res) => setTimeout(() => {
       for (const el of Array.from(c.layer.children)) if (el.getAnimations({ subtree: true }).every((a) => a.playState === 'finished')) el.remove();
       res();
@@ -138,7 +140,7 @@ export function playSignal(s: SignalShown, own: boolean, delay = 0, doc: Documen
 }
 
 /** The scene of the reference (?fxScene=signals): its signals one after another, 1.3 s apart, as PLAY.ui_signal. */
-export async function playSignals(list: readonly SignalShown[], sideOf: (code: string) => string, viewer: string, doc: Document = document): Promise<void> {
+export async function playSignals(list: readonly SignalShown[], sideOf: (code: string) => string, viewer: string, nickOf: (code: string) => string, doc: Document = document): Promise<void> {
   const mine = sideOf(viewer);
-  await Promise.all(list.map((s, i) => playSignal(s, sideOf(s.from) === mine, i * 1300, doc)));
+  await Promise.all(list.map((s, i) => playSignal(s, sideOf(s.from) === mine, { delay: i * 1300, nick: nickOf(s.from), doc })));
 }

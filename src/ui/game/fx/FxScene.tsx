@@ -319,7 +319,8 @@ function SceneTable({
   useEffect(() => {
     if (!started || !signals) return;
     const side = (code: string) => data.ships.find((s) => s.code === code)!.side;
-    void playSignals(signals, side, viewer).then(() => { document.body.dataset.fxDone = '1'; });
+    const nick = (code: string) => data.ships.find((s) => s.code === code)!.nick;
+    void playSignals(signals, side, viewer, nick).then(() => { document.body.dataset.fxDone = '1'; });
   }, [started]); // eslint-disable-line react-hooks/exhaustive-deps
   // The show ended: it was busy and is not any more (or there is no show: reduced motion).
   const seen = useRef(false);

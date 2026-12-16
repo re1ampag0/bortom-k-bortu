@@ -121,7 +121,8 @@ PLAY.swap = async (c, ctx) => {
   hint(ctx, `${SIDE_LABEL[c.side].name}: ${swapWord(ctx, c.reason, 'смена мест')}`);
   if (c.cost) payKegs(ctx, c.side, c.cost, 0);
   const a = plank(ctx, c.ships[0]);
-  banner(ctx, swapWord(ctx, c.reason, 'Смена мест'), 'small', 1200, (bx(ctx, a).y + bx(ctx, a).b) / 2);
+  // the ribbon stands in the sea at the edge of the plank, not over its numbers
+  banner(ctx, swapWord(ctx, c.reason, 'Смена мест'), 'small', 1200, isTop(ctx, c.ships[0]) ? bx(ctx, a).b + 22 : bx(ctx, a).y - 22);
   // FX-D (fxSwap of fx3.js; T.swap): the course is plotted in ink with a compass stamp (on the sea, under the planks), one
   // ship goes through the gap, the other a little outward, each leaves a wake; they settle with a bob and rings
   const S = T.swap, sea = seaScars(ctx), ink = sea ? scar(fxSvg(ctx, sea), 'short') : fxSvg(ctx);
