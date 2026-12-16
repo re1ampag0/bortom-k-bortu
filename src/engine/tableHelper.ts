@@ -91,13 +91,21 @@ function seaKeyOf(h: Helper, data: GameData): string | null {
 
 const firstTurn = (h: Helper) => h.round === 1 && h.active === h.options.first;
 
+/** Powder into the Hold: everything above the cap burns (RULES.md 6.2, addPowder of damage.ts). Returns the burned. */
+function gain(h: Helper, data: GameData, side: Side, n: number): number {
+  const got = Math.max(0, Math.min(n, data.econ.cap - h.powder[side]));
+  h.powder[side] += got;
+  return n - got;
+}
+const burnedNote = (burned: number) => (burned > 0 ? `, ${burned} сгорело сверх Трюма` : '');
+
 /** The start of a turn the phone makes itself: the Hold. */
 function startTurn(h: Helper, data: GameData): void {
   const income = firstTurn(h) ? data.econ.first_income : data.econ.income;
-  h.powder[h.active] += income;
+  const burned = gain(h, data, h.active, income);
   h.done = ['hold'];
   if (h.sea) h.done.push('sea');
-  h.log.push(`${SIDE_NAME[h.active]}: в Трюм +${powderWords(income)} (стало ${h.powder[h.active]})`);
+  h.log.push(`${SIDE_NAME[h.active]}: в Трюм +${powderWords(income)} (стало ${h.powder[h.active]}${burnedNote(burned)})`);
 }
 
 /** The start of a round: the next sea card (an empty deck is shuffled again from the discard, RULES.md 4.2, 4.3). */
@@ -264,12 +272,16 @@ export function helperAct(h: Helper, data: GameData, act: HelperAct): Helper {
     case 'step':
       n.done = n.done.includes(act.key) ? n.done.filter((x) => x !== act.key) : [...n.done, act.key];
       break;
-    case 'powder':
-      n.powder[act.side] = Math.max(0, n.powder[act.side] + act.n);
-      n.log.push(`${SIDE_NAME[act.side]}: ${act.n > 0 ? '+' : '−'}${powderWords(Math.abs(act.n))} (стало ${n.powder[act.side]})`);
+    case 'powder': {
+      let burned = 0;
+      if (act.n > 0) burned = gain(n, data, act.side, act.n);
+      else n.powder[act.side] = Math.max(0, n.powder[act.side] + act.n);
+      n.log.push(`${SIDE_NAME[act.side]}: ${act.n > 0 ? '+' : '−'}${powderWords(Math.abs(act.n))} (стало ${n.powder[act.side]}${burnedNote(burned)})`);
       break;
+    }
     case 'fire':
-      n.fires[act.ship] = Math.max(0, (n.fires[act.ship] ?? 0) + act.n);
+      // A ship never has more than maxFires Fires (RULES: «Больше 3 Пожаров на корабле не бывает»).
+      n.fires[act.ship] = Math.max(0, Math.min(data.rules.maxFires, (n.fires[act.ship] ?? 0) + act.n));
       break;
     case 'sunk':
       if (!n.sunk.includes(act.ship)) {

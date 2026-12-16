@@ -553,10 +553,13 @@ export function choose(state: GameState, data: GameData, side: Side, cands: Cand
   const n = new Array(cands.length).fill(0);
   let alive = cands.map((_, i) => i);
   const rounds = Math.max(1, Math.ceil(Math.log2(cands.length)));
+  // Window «Боты и баланс»: past the deadline stop at once, the best mean among the tried (the base choice is tried first).
+  const late = () => deadline !== undefined && Date.now() > deadline;
   for (let r = 0; r < rounds && alive.length > 1; r++) {
     // At least 2 worlds a candidate a round: one world decides too much by luck (the critic's review).
     const per = Math.max(2, Math.floor(o.budget / (alive.length * rounds)));
     for (const i of alive) {
+      if (late()) return alive.filter((x) => n[x] > 0).sort((a, b) => sum[b] / n[b] - sum[a] / n[a])[0] ?? alive[0];
       for (let k = 0; k < per; k++) {
         const w = world(n[i]);
         const after = apply(clone(w.s), cands[i].action, data);
@@ -575,7 +578,7 @@ export function choose(state: GameState, data: GameData, side: Side, cands: Cand
 }
 
 /** Keeps the base choice and a random sample of the other candidates; drops duplicates and refused actions. */
-function prune(state: GameState, data: GameData, cands: Cand[], max: number, rng: Rng): Cand[] {
+export function prune(state: GameState, data: GameData, cands: Cand[], max: number, rng: Rng): Cand[] {
   const out: Cand[] = [];
   for (const c of cands) {
     if (out.some((x) => same(x.action, c.action))) continue;

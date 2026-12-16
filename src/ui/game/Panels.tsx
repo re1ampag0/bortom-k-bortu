@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { choiceFor } from '../../engine/cards';
 import {TRACK_DATIVE, TRACK_NAME, cardNeeds, formatTerms, previewVolley, refusal, type VolleyPreview} from '../../engine/hints';
 import { powderWord } from '../../engine/log';
+import { lastPowderWarning } from '../../engine/comfort';
+import { loadComfort } from '../../net/comfort';
 import { cardByCode, seaCardByCode, seatShip, shipData, startValue, type Action, type GameState } from '../../engine/state';
 import type { GameData, Side, Track } from '../../engine/types';
 import { wxSvg } from './art/wx';
@@ -74,7 +76,9 @@ export function volleyNow(s: GameState, data: GameData, mode: AimMode) {
     : p?.ok
       ? `по «${shipData(data, p.target).nickDative}» · ${p.damage} по ${TRACK_DATIVE[p.track]} · ${powderWord(cost)}`
       : 'Залп невозможен';
-  return { p, cost, sub };
+  // «Последний Порох» (window «Фичи онлайн 2», idea 33 → 28): the ally left without Powder for a Volley
+  const last = p?.ok && mode.target && loadComfort().lastPowder ? lastPowderWarning(s, data, s.ships[mode.shooter].side, { type: 'volley', ...volleyOrder(mode, mode.target) }) : null;
+  return { p, cost, sub: last ? `${sub} · ${last}` : sub, last };
 }
 
 /** The wax seal with a tick on the chosen Charge (phone_tpl.html, card(…, {chk})). */

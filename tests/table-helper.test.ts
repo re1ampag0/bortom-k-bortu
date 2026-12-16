@@ -83,4 +83,27 @@ describe('table helper', () => {
     expect(helperSteps(first, data).map((x) => x.key)).not.toContain('sea');
     expect(helperSteps(first, data).map((x) => x.key)).not.toContain('legend');
   });
+
+  it('a ship has at most maxFires Fires (Ревизор R-06)', () => {
+    let h = helperStart(data, { seed: 2 });
+    const ship = data.ships[0].code;
+    for (let i = 0; i < 5; i++) h = act(h, { type: 'fire', ship, n: 1 });
+    expect(h.fires[ship]).toBe(data.rules.maxFires);
+    h = act(h, { type: 'fire', ship, n: -1 });
+    expect(h.fires[ship]).toBe(data.rules.maxFires - 1);
+  });
+
+  it('the Hold has a cap: Powder above it burns, like addPowder of the engine (RULES.md 6.2)', () => {
+    let h = helperStart(data, { seed: 2 });
+    h = act(h, { type: 'powder', side: 'ПИРАТЫ', n: 50 });
+    expect(h.powder.ПИРАТЫ).toBe(data.econ.cap);
+    expect(h.log.at(-1)).toMatch(/сгорело сверх Трюма/);
+    // the Company starts its turn near the cap: the income is cut to the cap as well
+    h = act(h, { type: 'powder', side: 'КОМПАНИЯ', n: data.econ.cap }, { type: 'endTurn' });
+    expect(h.active).toBe('КОМПАНИЯ');
+    expect(h.powder.КОМПАНИЯ).toBe(data.econ.cap);
+    // paying never goes below zero
+    h = act(h, { type: 'powder', side: 'КОМПАНИЯ', n: -99 });
+    expect(h.powder.КОМПАНИЯ).toBe(0);
+  });
 });
