@@ -338,7 +338,12 @@ export function legend3(ctx: Ctx, seat: string, full: boolean, target?: string, 
       ship.lastDive = s.round;
       s.turn.dived.push(seat);
       st.depth = { ship: seat, n: max('depthWeak', 'depthFull'), round: s.round };
-      if (l3n(s, 'depthPayNow')) s.teams[side].powder -= 1;
+      // The board's events (the animations follow them, window «Анимации»): the dive and the Powder laid on the board.
+      ctx.events.push({ type: 'dived', ship: seat });
+      if (l3n(s, 'depthPayNow')) {
+        s.teams[side].powder -= 1;
+        ctx.events.push({ type: 'powderSpent', side, amount: 1, reason: 'ability' });
+      }
       break;
     case 'smoke':
       st.smoke = { full };
@@ -490,7 +495,7 @@ function byShip(ctx: Ctx, ship: ShipState, full: boolean): void {
 }
 
 /** At the start of a team's turn: what the team put on the table in its last turn ends. */
-export function l3StartTurn(s: GameState, side: Side): void {
+export function l3StartTurn(s: GameState, side: Side, ctx?: Ctx): void {
   const st = s.r2?.l3;
   if (!st) return;
   if (side === COMPANY) {
@@ -502,7 +507,11 @@ export function l3StartTurn(s: GameState, side: Side): void {
     // «Удар из глубины»: not surfaced in the Pirates' turn — the ship surfaces now (the round stays: no dive twice in a row).
     if (st.depth) {
       // The Powder laid on the board for the strike goes back to the Hold when the ship did not strike.
-      if (!st.depth.used && l3n(s, 'depthPayNow')) s.teams[COMPANY].powder = Math.min(8, s.teams[COMPANY].powder + 1);
+      // The Powder goes back with its event when the turn's context is given (the animations follow the events).
+      if (!st.depth.used && l3n(s, 'depthPayNow')) {
+        if (ctx) addPowder(ctx, COMPANY, 1, 'card');
+        else s.teams[COMPANY].powder = Math.min(8, s.teams[COMPANY].powder + 1);
+      }
       st.depth.used = true;
       const d = getShip(s, st.depth.ship);
       if (d.submerged && !d.sunk) d.submerged = false;

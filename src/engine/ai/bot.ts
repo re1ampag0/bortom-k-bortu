@@ -34,6 +34,7 @@ import type { CardInstance, Fx, GameData, Op, Side, Track } from '../types';
 import { volleyDamage, volleyTerms } from '../volley';
 import { boardable, hookLock, inReach, isHook, isRange, partner, rangeOf } from '../field';
 import { fieldMoves, fieldSword, hookSwordMove } from './fieldBot';
+import { diveCost, surfaceBonus } from '../perekos';
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 const TRACK_W: Record<Track, number> = { hull: 1.0, guns: 1.3, crew: 0.9, sails: 0.5 };
@@ -598,7 +599,7 @@ export class TurnBot extends View {
         if (sea === 'storm') d -= this.data.rules.seaStorm;
         if (fx.if_fire && e.fires) d += fx.if_fire;
         if (fx.if_damaged && turn.damaged.includes(e.code)) d += fx.if_damaged;
-        if (s.surfaced) d += this.data.rules.surfaceBonus;
+        if (s.surfaced) d += surfaceBonus(this.s, this.data.rules.surfaceBonus);
         // The window «Живучесть»: its addends as the engine counts them (survival.ts survTerms).
         if (this.s.redesign?.survival) d += survTerms(this.s, s, e).reduce((sum, t) => sum + t.n, 0);
         const tr = this.s.redesign?.team;
@@ -1140,6 +1141,8 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     if (!ally) return false;
     // Not two own turns in a row (RULES.md 14.8, 21.10): the engine refuses, the bot fires instead.
     if (s.lastDive === bot.s.round - 1) return false;
+    // Window «Механики», wave 3, П1: the dive costs Powder.
+    if (bot.s.teams[s.side].powder < diveCost(bot.s)) return false;
     const threat = bot.alive(bot.enemy).reduce((sum, e) => sum + e.tracks.guns, 0) + 2;
     const hull = s.tracks.hull;
     if ((hull <= 4 || (hull <= 6 && threat >= hull)) && hull < ally.tracks.hull) {

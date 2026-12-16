@@ -29,6 +29,7 @@ import { burningDamage, jointAllowed, payGuard, survAimed, survPrize, untargetab
 import type { Fx } from './types';
 import { hookLock, inReach, isHook, isRange, partner, rangeOf } from './field';
 import { isSea, seaReach, seaRulesOf } from './seaPlay';
+import { surfaceBonus } from './perekos';
 
 export interface VolleyOrder {
   ship: string;
@@ -134,7 +135,7 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
   if (paid > 0) pay(ctx, shooter.side, paid, 'card');
 
   // The first Volley after surfacing: +1 and no Reactions (14.8).
-  const surfaced = shooter.surfaced ? data.rules.surfaceBonus : 0;
+  const surfaced = shooter.surfaced ? surfaceBonus(s, data.rules.surfaceBonus) : 0;
   shooter.surfaced = false;
   const v: VolleyState = {
     shooter: shooter.code,

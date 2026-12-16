@@ -40,6 +40,14 @@ export const MEH_CONFIGS: Record<string, MehConfig> = {
   mhK1: { name: 'FULL, «Последний бой» без +1 к Залпам горящего', off: OFF, redesign: { ...FULL, survival: { lastStand: { volley: 0, gunsOnly: true } } } },
   mhK2: { name: 'FULL, «Последний бой» без «бить по Пушкам» (горящий — не цель)', off: OFF, redesign: { ...FULL, survival: { lastStand: { volley: 1 } } } },
   mhK3: { name: 'FULL, «Удар из глубины» полная — 2 вместо 3', off: OFF, redesign: { ...FULL, legend3: { ...FULL.legend3!, n: { ...L4_NUMBERS, depthFull: 2 } } } },
+  // ---- Wave 3 (docs/rules-2/perekos-pravki.md): edits of «Погружение» 14.8 over the MAIN game (no set 09.12, no Legend).
+  mhMain: { name: 'Основная игра (опора 46,5 %)', off: [], redesign: {} },
+  mhP1: { name: 'П1: Погружение стоит 1 Порох', off: [], redesign: { perekos: { diveCost: 1 } } },
+  mhP1b: { name: 'П1′: Погружение стоит 2 Пороха', off: [], redesign: { perekos: { diveCost: 2 } } },
+  mhP2: { name: 'П2: первый Залп после Всплытия — обычный', off: [], redesign: { perekos: { surfaceFlat: true } } },
+  mhP3: { name: 'П3: под водой Пожары не гаснут', off: [], redesign: { perekos: { diveKeepsFires: true } } },
+  mhP12: { name: 'П1 + П2', off: [], redesign: { perekos: { diveCost: 1, surfaceFlat: true } } },
+  mhNoDive: { name: 'Замер: основная игра, боты не ныряют', off: ['dive'], redesign: {} },
   // ---- Task 5: the recommended set of the window.
   mhRec: { name: 'Набор окна: FULL, «Ложный флаг» 3 + «Удар из глубины» («Голландец»), «Залп эскадры»', off: OFF, redesign: { ...FULL, legend3: { p: 'ambush', c: 'depth', n: { ...FF3_NUMBERS, depthDutch: 1 } }, team: { squadron: true } } },
   mhRecNoLb: { name: 'Набор окна без «Последнего боя» (для мерки 58,0 / 44,2)', off: OFF, redesign: { ...SET_0912, legend3: { p: 'ambush', c: 'depth', n: { ...FF3_NUMBERS, depthDutch: 1 } }, team: { squadron: true } } },

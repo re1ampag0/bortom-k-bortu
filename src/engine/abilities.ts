@@ -23,6 +23,7 @@ import { l3SwapRefusal } from './legend3';
 import { isSea, seaSwordMove, seaSwordRefusal } from './seaPlay';
 import { hookSword, isGrid, isHook, isRange, rangeMove, swordMove, swordRefusal } from './field';
 import type { Track } from './types';
+import { diveCost, perekos } from './perekos';
 
 /** The ship of the active team that has the ability and is afloat; the action is made in its own turn. */
 function abilityShip(ctx: Ctx, code: string, ability: string): ShipState {
@@ -49,8 +50,10 @@ export function dive(ctx: Ctx, code: string): void {
   if (s.r2?.l3?.flag?.ship === code) throw new RuleError(`${name} принял огонь на себя и не уходит под воду`);
   // Window «Легенда 4»: «Удар из глубины» — the ally does not dive in the same turn.
   if (s.r2?.l3?.depth?.round === s.round && s.r2.l3.depth.ship !== code) throw new RuleError('Союзник уже под водой');
+  // Window «Механики», wave 3: П1 — the dive costs Powder; П3 — the Fires stay.
+  pay(ctx, ship.side, diveCost(s), 'ability');
   ship.submerged = true;
-  ship.fires = 0;
+  if (!perekos(s)?.diveKeepsFires) ship.fires = 0;
   ship.lastDive = s.round;
   s.turn.dived.push(code);
   ctx.events.push({ type: 'dived', ship: code });

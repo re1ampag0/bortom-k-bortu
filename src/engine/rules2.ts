@@ -47,7 +47,7 @@ export function startTurn2(ctx: Ctx, side: Side): void {
   if (r2?.l3?.skipCharge === side) r2.l3.skipCharge = undefined;
   else if (ctx.s.redesign?.legend2) addCharge(ctx.s, side);
   if (r2?.shield?.side === side) r2.shield = null;
-  if (ctx.s.redesign?.legend3) l3StartTurn(ctx.s, side);
+  if (ctx.s.redesign?.legend3) l3StartTurn(ctx.s, side, ctx);
 }
 
 /** «Флаг эскадры», own turn: the signal — the joint volley of this turn deals `jointExtra` more. */
