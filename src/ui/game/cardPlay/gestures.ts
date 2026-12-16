@@ -6,7 +6,7 @@ import { useEffect, useRef } from 'react';
 import type { GameData } from '../../../engine/types';
 import type { PlayHow } from './setting';
 import {
-  boxIn, centreOf, clearMarks, drawRope, dropRope, faceEl, flyTo, frameOf, hotAt, inside, makeGhost, makeRope, markTargets, place, pointIn, springBack,
+  boxIn, centreOf, clearMarks, drawRope, dropRope, faceEl, flyTo, frameOf, hotAt, inside, makeGhost, makeRope, markTargets, missHint, place, pointIn, springBack,
   type Box, type Frame, type Ghost, type Marks, type Rope,
 } from './layer';
 
@@ -189,6 +189,8 @@ export function useCardGestures(rowRef: { current: HTMLElement | null }, seat: s
         }, a.instant);
       } else {
         springBack(l.g, l.home, () => card.classList.remove('cp-src'), !!a?.instant);
+        const middle = l.marks.boxes.some((b) => b.code === '');
+        missHint(l.f, p.x, p.y, middle && l.marks.boxes.length === 1 ? 'Отпустите на середине стола' : 'Отпустите на светящейся цели');
       }
     };
     const cancel = (e: PointerEvent) => {

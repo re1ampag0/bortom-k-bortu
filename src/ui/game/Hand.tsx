@@ -278,6 +278,8 @@ export interface PickAction {
 export interface LiftActions {
   play: Btn | null;
   more: Btn[];
+  /** «Перетащить на цель»: the line under the buttons — the card can also be dragged. */
+  note?: string;
 }
 
 export function HandCard({
@@ -374,6 +376,11 @@ export function HandCard({
               {play.label}
             </button>
           ))}
+        {actions?.note && (
+          <span className="lift-note" data-testid="lift-drag-note">
+            {actions.note}
+          </span>
+        )}
         {actions && actions.more.length > 0 && (
           <span className="lift-more">
             {actions.more.map((b) => (

@@ -783,7 +783,10 @@ export function Game({
       return { play: { key: 'aim-hint', label: pi.kind === 'charge' ? 'Коснитесь цели Залпа' : 'Коснитесь цели', onClick: () => {} }, more: btns.slice(1).filter((b) => !b.disabled).map((b) => ({ ...b, label: LIFT_SHORT[b.key] ?? b.label })) };
     }
     if (btns.length === 0) return null;
-    return { play: btns[0], more: btns.slice(1).filter((b) => !b.disabled).map((b) => ({ ...b, label: LIFT_SHORT[b.key] ?? b.label })) };
+    // «Перетащить на цель»: a tap lifts the card as before; the line under it says the card can be dragged
+    const dragPi = playHowNow === 'drag' && !btns[0].disabled ? pickInfo(holder, code) : null;
+    const note = dragPi ? (dragPi.kind === 'target' || dragPi.kind === 'charge' ? 'или тяните карту на цель' : 'или тяните карту на стол') : undefined;
+    return { play: btns[0], more: btns.slice(1).filter((b) => !b.disabled).map((b) => ({ ...b, label: LIFT_SHORT[b.key] ?? b.label })), note };
   };
 
   // ——— End of the turn: «Залп не дан…» → Plans of the Pearl → endTurn ———

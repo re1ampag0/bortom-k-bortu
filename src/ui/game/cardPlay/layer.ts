@@ -164,7 +164,7 @@ export function markTargets(f: Frame, targets: readonly string[], middle: boolea
     const code = p.dataset.fxShip!;
     const box = boxIn(f, p);
     if (box.w < 4 || box.h < 4) continue;
-    add(code, box, targets.includes(code) ? 'cp-glow' : 'cp-veil');
+    add(code, box, targets.includes(code) ? 'cp-glow' : 'cp-veil', targets.includes(code) ? 'цель' : '');
   }
   if (middle) {
     const gap = f.board.querySelector('[data-fx-gap]');
@@ -229,4 +229,14 @@ export function dropRope(r: Rope | null): void {
   if (!r) return;
   r.el.remove();
   r.ring.remove();
+}
+
+/** A drop beside the targets: a short line at the finger says where to let go (fades by itself). */
+export function missHint(f: Frame, x: number, y: number, text: string): void {
+  const el = document.createElement('div');
+  el.className = 'cp-miss';
+  el.textContent = text;
+  el.style.transform = `translate(${Math.round(x)}px,${Math.round(y)}px)`;
+  f.layer.appendChild(el);
+  setTimeout(() => el.remove(), 2200);
 }
