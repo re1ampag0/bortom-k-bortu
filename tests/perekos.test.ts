@@ -1,7 +1,8 @@
 // Window «Механики», wave 3 (docs/rules-2/perekos-pravki.md): the edits of «Погружение» (14.8) behind Redesign.perekos.
 import { describe, expect, it } from 'vitest';
 import type { GameState, Redesign } from '../src/engine/state';
-import { act, newGame, passTo, setHand } from './helpers';
+import { previewVolley } from '../src/engine/hints';
+import { act, data, newGame, passTo, setHand } from './helpers';
 
 function turnOf(side: GameState['active'], redesign?: Redesign): GameState {
   const s = passTo(newGame(redesign ? { redesign } : {}), side);
@@ -52,6 +53,28 @@ describe('«Погружение» edits (wave 3)', () => {
     expect(plain.pending).toBeNull();
     expect(a.ships['М'].tracks.hull).toBe(plain.ships['М'].tracks.hull + 1);
     expect(surface({ surfaceReact: true }).pending).toMatchObject({ kind: 'reactions', waiting: ['М'] });
+  });
+
+  it('the hull damage of the first Volley after rising: +1 by the rules and П2б, none with П2 / П2а; the hint agrees', () => {
+    const rise = (perekos: Redesign['perekos']) => {
+      const s = nextCompanyTurn(act(turnOf('КОМПАНИЯ', { perekos }), { type: 'dive', ship: 'Г' }).state);
+      s.teams['КОМПАНИЯ'].powder = 8;
+      setHand(s, 'М', []);
+      setHand(s, 'Ж', []);
+      return s;
+    };
+    const hull = (perekos: Redesign['perekos']) => act(rise(perekos), { type: 'volley', ship: 'Г', target: 'М' }).state.ships['М'].tracks.hull;
+    const plain = hull({});
+    expect(hull({ surfaceReact: true })).toBe(plain);
+    expect(hull({ surfaceFlat: true })).toBe(plain + 1);
+    expect(hull({ surfaceNoBonus: true })).toBe(plain + 1);
+    const hint = (perekos: Redesign['perekos']) => previewVolley(rise(perekos), data, { ship: 'Г', target: 'М' });
+    expect(hint({})).toMatchObject({ ok: true, noReact: true });
+    expect(hint({ surfaceReact: true })).toMatchObject({ ok: true, noReact: false });
+    expect(hint({ surfaceFlat: true })).toMatchObject({ ok: true, noReact: false });
+    expect(hint({ surfaceNoBonus: true })).toMatchObject({ ok: true, noReact: true });
+    const dmg = (perekos: Redesign['perekos']) => (hint(perekos) as { damage: number }).damage;
+    expect(dmg({ surfaceFlat: true })).toBe(dmg({}) - 1);
   });
 
   it('П3: diving does not put out the Fires', () => {
