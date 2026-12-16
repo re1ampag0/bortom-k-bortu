@@ -221,11 +221,11 @@ describe('sea map: «Клетки» (hex grid, window «Поле и мир 2»)'
 
   it('«Пассат»: a ship that starts its move there goes one cell farther', () => {
     const s = game('hex-windward', 'hK');
-    s.ships.М.pos = at(s, 0, 2); // wind
+    s.ships.М.pos = at(s, 1, 2); // wind
     expect(seaMapOf(s).cells[s.ships.М.pos].type).toBe('wind');
     const far = Math.max(...[...seaMoves({ s, data, events: [] } as never, 'М').values()].map((w) => w.steps));
     expect(far).toBe(3);
-    s.ships.М.pos = at(s, 1, 2); // plain sea next to it
+    s.ships.М.pos = at(s, 0, 2); // plain sea next to it
     const near = Math.max(...[...seaMoves({ s, data, events: [] } as never, 'М').values()].map((w) => w.steps));
     expect(near).toBe(2);
   });
@@ -250,7 +250,7 @@ describe('sea map: «Клетки» (hex grid, window «Поле и мир 2»)'
 
   it('«Бухта»: a Volley «в упор» at a ship in a bay counts as «на дистанции» (−1)', () => {
     let s = game('hex-windward', 'hK');
-    const bay = at(s, 0, 3);
+    const bay = at(s, 2, 2);
     expect(seaMapOf(s).cells[bay].type).toBe('bay');
     s.ships.И.pos = bay;
     s.ships.М.pos = bay;
@@ -259,7 +259,7 @@ describe('sea map: «Клетки» (hex grid, window «Поле и мир 2»)'
     s = act(s, { type: 'volley', ship: 'М', target: 'И' } as Action);
     expect(s.ships.И.tracks.hull).toBe(before - (s.ships.М.tracks.guns - 1));
     // Out of the bay the same cells are «в упор».
-    const sea = at(s, 1, 3);
+    const sea = at(s, 0, 2);
     expect(reachBetween(seaMapOf(s), seaRulesOf(s)!, sea, sea)).toBe(0);
   });
 });

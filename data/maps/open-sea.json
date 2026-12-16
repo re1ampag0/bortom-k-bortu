@@ -32,7 +32,8 @@
     {
       "id": "c",
       "type": "current",
-      "to": "d"
+      "to": "d",
+      "label": "Северная струя"
     },
     {
       "id": "d",
@@ -50,12 +51,14 @@
     {
       "id": "f",
       "type": "current",
-      "to": "m"
+      "to": "m",
+      "label": "Западный рукав"
     },
     {
       "id": "g",
       "type": "current",
-      "to": "m"
+      "to": "m",
+      "label": "Восточный рукав"
     },
     {
       "id": "h",
@@ -73,7 +76,8 @@
     {
       "id": "j",
       "type": "current",
-      "to": "i"
+      "to": "i",
+      "label": "Южная струя"
     },
     {
       "id": "k",
