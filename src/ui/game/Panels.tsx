@@ -162,7 +162,8 @@ export function ChargeSheet({
           <p className="cs-empty" data-testid="no-charges">
             {/* the new look: a powder keg and cannonballs fill the empty sheet (art director, round 3) */}
             {lookV3Now() && <span className="v3-still" aria-hidden dangerouslySetInnerHTML={{ __html: STILL_POWDER }} />}
-            Зарядов в руке нет: Залп без Заряда
+            {/* «Залп без Заряда» is one term: it does not break across lines (art director, round 5) */}
+            <span>Зарядов в руке нет: <span style={{ whiteSpace: 'nowrap' }}>Залп без Заряда</span></span>
           </p>
         )}
         {charges.map((o) => {

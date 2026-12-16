@@ -895,3 +895,20 @@ html[data-look='v3'] .sheet[data-testid='discard'] .discard-empty p {
     text-align: left;
   }
 }
+
+/* ——— the log book early in a game: below the last entry the ledger goes on with empty ruled lines, the same blue rule
+   as the entries, instead of a bare page (art director, round 5: «в журнале пусто y 530–740»). The lines fill only the
+   room left; a long log scrolls as before ——— */
+html[data-look='v3'] .lbook .log-list {
+  display: flex;
+  flex-direction: column;
+}
+html[data-look='v3'] .lbook .log-list > li {
+  flex: none;
+}
+html[data-look='v3'] .lbook .log-list::after {
+  content: '';
+  flex: 1 0 0;
+  min-height: 0;
+  background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0) 0 33px, rgba(70, 110, 150, 0.3) 33px 34px);
+}
