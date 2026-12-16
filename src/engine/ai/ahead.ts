@@ -333,7 +333,7 @@ export function turnCandidates(state: GameState, data: GameData, off: BotOff): C
       }
     }
     // The ship's own Legend card.
-    if (!captain && p.legend) {
+    if (!captain && p.legend && !off.has(`legend:${p.code}`)) {
       const L = bot.card(`${p.code}-Л`);
       if (L.type === 'ПРИКАЗ' && L.cost <= powder) {
         const t = bot.cardParams(p, L).target;
