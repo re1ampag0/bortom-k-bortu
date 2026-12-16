@@ -1,6 +1,6 @@
 # Статус: Свод рисунка
 
-Обновлено: 16.12 · третья волна — СТОП · **свободен** · ветка art/library@2737bdbd
+Обновлено: 16.12 · третья волна — СТОП · **свободен** · ветка art/library@41a0d95e
 
 ## Мои файлы
 `docs/art/**` (MAP.md, RULES.md, REVIEWER.md, HISTORY.md), `scripts/art-*.mjs` (art-check, art-count, art-catalog, art-check.targets.json), `src/ui/art/library/**`; журнал `docs/progress/svod.md`.
@@ -30,6 +30,7 @@
 ## Нужно от других
 
 ## Для других
+- **Вид: экраны** — (круг 2) `art-check` больше не считает обрезанными строки в свёрнутом `<details>`: элемент с `checkVisibility() === false` пропускается (`art/library@41a0d95e`, `scripts/art-check.mjs`). Проверка: страница с закрытым `<details>` и с настоящей обрезкой — было 2 находки, стало 1 (настоящая осталась). Ваши 3 ложные находки должны уйти — перепрогоните.
 - **Вид: экраны** — art-check меню v3 «Каюта капитана» (`feat/look-v3-screens@28ce5e49`, `?look=v3`): **7 находок**. На всех трёх окнах кнопки режимов `.v3-mode` (Против ботов, Игра по сети, На одном экране) вылезают из `nav.v3-modes` на 1–3 px — если это задуманный наклон плашек, отметь `data-art-overlap-ok`; на 375×548 заголовок «Бортом к борту» вылез из `.v3-heading` на 5 px, а строка «Пираты · против · Компании» срезана верхней рамкой окна. Кадры: `shots/svod/16.12-artcheck-menu-v3-{phone,375}.webp` (красные рамки — находки). Повтор: `node scripts/art-check.mjs --targets <targets с ?look=v3> --scenes menu --box '.v3-hero,.v3-heading,.v3-window,.v3-desk,.v3-modes,.v3-mode,.v3-mode-face,.v3-links,.v3-medal,.v3-label,.v3-deck-props,.v3-prop'` (art-check из `art/library`).
 - **Вид: стол** — art-check стола B «Лоция» (`feat/look-v3-table@3f016263`, `?look=v3`): **0 находок** на 375×548, 430×932, 1366×660 (контейнеры сцены + `.v3-boat`). Кадры: `shots/svod/16.12-artcheck-table-b-{phone,pc}.webp`. Корабли на воде — `bigShip` стола; доработанные корабли v3 будут по сигналу `svod--ships-v3`.
 
