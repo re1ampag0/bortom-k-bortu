@@ -619,7 +619,7 @@ PLAY.shot = async (c, ctx) => {
       else if (!markEl) at(ctx, th, () => hitMark(ctx, c.target, p1.x, p1.y));
       if (b.kind === 'chain') burst(impactCtx, 'shred', p1.x, p1.y, th, 8, 14, 32, 650);
       else if (b.kind === 'grape') burst(impactCtx, 'dust', p1.x, p1.y, th, 5, 6, 20, 700);
-      if (b.label && !labelled.has(b.label) && b.kind !== 'joint') { labelled.add(b.label); const ob = BOATS ? overBoat(ctx, c.target) : null; tag(ctx, ob ? ob.x : p1.x, ob ? ob.y - 22 * labelled.size + 22 : facingY(ctx, c.target) - 14 * down, b.label, th - 120, 'plus', 1500); }
+      if (b.label && !labelled.has(b.label) && b.kind !== 'joint') { labelled.add(b.label); const ob = BOATS ? overBoat(ctx, c.shooter) : null; tag(ctx, ob ? ob.x : p1.x, ob ? ob.y - 22 * labelled.size + 22 : facingY(ctx, c.target) - 14 * down, b.label, th - 120, 'plus', 1500); } // on the ships the bonus of the shot stands over the shooter: the target's place is the damage number's
       if (firstHit) { firstHit = false; if (BOATS) boatShake(ctx, c.target, th, 3); else { at(ctx, th, () => tPl.classList.add('hitframe')); shake(ctx, tPl, th, 3); } }
     } else if (b.out === 'overkill' || b.out === 'moon') {
       const p1 = b.out === 'moon' ? fxPoint(ctx, c.target, 'crew', 0) : { x: tb.x + tb.w * (0.3 + 0.4 * Math.random()), y: tb.cy };

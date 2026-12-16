@@ -7,7 +7,7 @@
 // The number of the damage rises over the ship; a fire starts on its deck. Only transform and opacity move
 // (docs/mockups/anim/RULES.md); the small SVG of a sailor and of a tear are drawn once and reused.
 import type { Track } from '../../../engine/types';
-import { boatEl, boatPart, boatPt, boatTop } from './boatPoints';
+import { boatEl, boatPart, boatPt, boatTop, overBoat } from './boatPoints';
 import { A, at, burst, bx, fireGroup, fireWall, flameEl, fxSvg, isPhone, mk, pill, puff, ringSvg, rnd, room, setTrack, shownTrack, smokeColumn, splash, sparksSvg, splintersSvg, steam, sv, tag, trackMark, waterColumn, type FxCtx, type Pt } from './primitives';
 import { T } from './timing';
 
@@ -70,9 +70,9 @@ const WORD: Record<Track, string> = { hull: 'Корпус', sails: 'Паруса
 export function boatPill(ctx: FxCtx, code: string, t: Track, n: number, toHull: number, delay: number, good = false): boolean {
   // over the sails, not on them: the number must not cover the hit it tells of (blind review, round 2); two numbers —
   // side by side in one row
-  const top = boatTop(ctx, code), s = boatPart(ctx, code, 'sails');
-  if (!top || !s) return false;
-  const sign = good ? '+' : '−', y = Math.max(16, s.y - 22);
+  const top = overBoat(ctx, code, 22);
+  if (!top) return false;
+  const sign = good ? '+' : '−', y = top.y;
   const a = n > 0 ? pill(ctx, top.x, y, `${sign}${n} ${WORD[t]}`, delay, `boat ${good ? 'good' : ''}${n >= 4 ? ' huge' : ''}`) : null;
   const b = toHull > 0 ? pill(ctx, top.x, y, `${sign}${toHull} Корпус`, delay + 100, 'boat') : null;
   const wa = a ? a.offsetWidth : 0, wb = b ? b.offsetWidth : 0, gap = a && b ? 6 : 0, x0 = -(wa + gap + wb) / 2;
