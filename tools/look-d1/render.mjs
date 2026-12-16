@@ -69,8 +69,8 @@ if (want('sea')) {
 // hung on a post at the left (its own warm circle and shadows), a coil of rope at the right. Dark and quiet under the
 // hand; the moon gives a cold edge to the rail cap. (STYLE.md §8: 2–4 big shapes, no flat floor of even boards.)
 function railSvg(w, h) {
-  const HZ = -260, top = 6, railY = 46;
-  const lamp = { x: 22, y: 40, s: 1.05 };
+  const HZ = -260, k = Math.min(1, h / 112 * 2.4), top = 6 * k, railY = h > 60 ? 46 : h * .82;
+  const lamp = { x: 22, y: railY - 6 * k, s: 1.05 * k };
   const L = K.makeLight({ ...LIGHT, locals: [{ x: lamp.x, y: lamp.y - 12, h: 1.4, color: '#ffc070', power: .95, radius: 80 }] }, { horizon: HZ, cx: w / 2, f: 420, eye: 2.2 });
   let s = '';
   s += K.deck('rail', L, { horizon: HZ, top: railY - 2, bottom: h, vx: w * .5, seed: 6, kind: 'pine-deck', wet: false });
@@ -79,14 +79,17 @@ function railSvg(w, h) {
     + `<radialGradient id="d1pool" cx="${lamp.x}" cy="${railY + 6}" r="70" gradientUnits="userSpaceOnUse" gradientTransform="translate(0 ${railY + 6}) scale(1 .45) translate(0 ${-(railY + 6)})"><stop offset="0" stop-color="#ffb860" stop-opacity=".42"/><stop offset=".45" stop-color="#e8903c" stop-opacity=".16"/><stop offset="1" stop-color="#e8903c" stop-opacity="0"/></radialGradient></defs>`
     + `<rect x="0" y="${railY - 2}" width="${w}" height="${h - railY + 2}" fill="url(#d1dk)"/><rect x="0" y="${railY - 2}" width="${w}" height="${h - railY + 2}" fill="url(#d1pool)" style="mix-blend-mode:screen"/>`;
   s += K.bulwark('rail', L, { x1: -4, x2: w + 4, y: railY, h: railY - top, kind: 'oak', posts: 30 });
-  s += K.contactShadow('rail', w - 34, h * .74, 30, L);
-  s += K.coil('rail', L, { x: w - 34, y: h * .74, s: 1.7, seed: 4, tail: true });
+  if (h > 60) {
+    s += K.contactShadow('rail', w - 34, h * .74, 30, L);
+    s += K.coil('rail', L, { x: w - 34, y: h * .74, s: 1.7, seed: 4, tail: true });
+  }
   s += K.lantern('rail', L, { ...lamp, hang: true, lit: true, glow: true });
   s += K.localGlow('rail', { x: lamp.x, y: lamp.y - 8, color: '#ffc070', power: .5, radius: 54 }, { core: false });
   return s;
 }
 if (want('rail')) {
-  jobs.push({ name: 'rail-phone', vb: [0, 0, 200, 112], svg: railSvg(200, 112), px: 860, alpha: false, q: 76 });
+  jobs.push({ name: 'rail-phone', vb: [0, 0, 200, 112], svg: railSvg(200, 112), px: 860, alpha: true, q: 76 });
+  jobs.push({ name: 'rail-wide', vb: [0, 0, 200, 34], svg: railSvg(200, 34), px: 1600, alpha: true, q: 76 });
 }
 
 // ——— render
