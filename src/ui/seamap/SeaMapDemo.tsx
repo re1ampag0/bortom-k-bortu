@@ -2,21 +2,20 @@
 // one of three maps: the player leads one team on the map (moves, the Sword, the fort, the Volleys), the helper plays
 // the cards and the answers of the player's team, the bots play the other team. The engine is the same as in the bot
 // runs (Redesign.field = { kind: 'sea' }); the main game is untouched. Own SVG/CSS only.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { botAnswer, botTurn, newBotMemory, type BotFeedback } from '../../engine/ai/bot';
 import { applyAction, createGame } from '../../engine/engine';
-import { canEnter, mapOf } from '../../engine/seaMap';
+import { SEA_MECHS, canEnter, mapOf, stormZone, type SeaMech } from '../../engine/seaMap';
 import { fortFor, isHexMap, seaMoves, seaReach } from '../../engine/seaPlay';
 import { movePreview, shipMoveLines } from '../../engine/movePreview';
 import { RuleError, seaCardByCode, type Action, type GameState, type ShipState } from '../../engine/state';
 import type { GameData, Side } from '../../engine/types';
 import { seaRedesign } from '../../../scripts/pole-mir-configs';
-import { isLookV3 } from '../look/look';
 import { GOOD_RANDOM, registerSeaMap, seaMapFile } from '../../engine/seaMaps';
 import { loaded } from '../data';
 import { MapEditor } from './MapEditor';
 import { SeaChart, SeaLegend } from './SeaChart';
-import { LOOT_RULE, SEA_ON_MAP, SHORT, ZONE_NAME, ZONE_RULE, cellWords, whyVolley } from './texts';
+import { LOOT_RULE, MECH_NAME, MECH_RULE, SEA_ON_MAP, SHORT, ZONE_NAME, ZONE_RULE, cellWords, mechNow, whyVolley } from './texts';
 import './seamap.css';
 
 const OFF = new Set(['trick:regroup']);
@@ -25,6 +24,28 @@ const MAP_IDS = ['open-sea', 'archipelago', 'fort-strait'];
 const HEX_IDS = ['hex-windward'];
 /** The rules of a real game: zones (zK) or «Клетки» (hK). */
 const variantOf = (map: string) => (isHexMap(map) ? 'hK' : 'zK');
+/**
+ * `?seaMap&mech=wind,storm` (or `mech=all`) — the new mechanics of wave 3 for a try: behind a flag, off by default.
+ * Their places are in the map files (`mech`); the marks and the rule lines show on the map, in the legend and the card.
+ */
+const MECH: SeaMech[] = (() => {
+  const q = typeof location === 'undefined' ? '' : (new URLSearchParams(location.search).get('mech') ?? '');
+  return q === 'all' ? [...SEA_MECHS] : (q.split(',').filter((m) => (SEA_MECHS as string[]).includes(m)) as SeaMech[]);
+})();
+const redesignOf = (m: string) => {
+  const r = seaRedesign(variantOf(m), m);
+  const map = mapOf(seaMapFile(m));
+  const on = MECH.filter((x) => mechFits(map, x));
+  if (on.length) r.field!.sea!.mech = on;
+  return r;
+};
+
+/** A mechanic with places needs them on the map (and the tide — shoals); the others work anywhere. */
+function mechFits(map: ReturnType<typeof mapOf>, m: SeaMech): boolean {
+  if (m === 'tide') return map.cells.some((c) => c.type === 'shoal');
+  if (m === 'wind' || m === 'convoy') return true;
+  return !!map.mech[m]?.length;
+}
 const VISIBLE = new Set(['bfMove', 'sword', 'volley', 'seaFort']);
 const REACH = ['в упор', '−1', 'нет'];
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -63,7 +84,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
   const [hasMyMap, setHasMyMap] = useState(false);
   const [side, setSide] = useState<Side>('ПИРАТЫ');
   const [seed, setSeed] = useState(() => 1 + Math.floor(Math.random() * 100000));
-  const [s, setS] = useState<GameState>(() => createGame(data, { seed, redesign: seaRedesign(variantOf(mapId), mapId) }).state);
+  const [s, setS] = useState<GameState>(() => createGame(data, { seed, redesign: redesignOf(mapId) }).state);
   const [pick, setPick] = useState<Pick>({ k: 'none' });
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -89,7 +110,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
     setMapId(m);
     setSide(sd);
     setSeed(nextSeed);
-    setS(createGame(data, { seed: nextSeed, redesign: seaRedesign(variantOf(m), m) }).state);
+    setS(createGame(data, { seed: nextSeed, redesign: redesignOf(m) }).state);
     setPick({ k: 'none' });
     setLog([]);
     setNote(null);
@@ -238,13 +259,28 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
     }
     return null;
   })();
-  // New look, a phone: the card of the tapped zone or ship comes into view under the map (the reviewer found it below
-  // the screen).
+  // New look, a phone: the card of the tapped zone or ship stands right under the map (CSS order), its start on the
+  // screen; the page does not scroll by itself on a tap — the art director (call 2) saw the chart run away.
   const whyRef = useRef<HTMLElement>(null);
-  const infoKey = info ? `${info.title}|${info.lines[0] ?? ''}` : '';
-  useEffect(() => {
-    if (infoKey && isLookV3() && window.innerWidth < 860) whyRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, [infoKey]);
+  // A phone: the card is a sheet at the foot of the screen (seamap.css). It starts under the chart where at least 110 px
+  // are left there, so it does not cover the map (art director, wave 3, call 3: «карточка закрывает низ карты»).
+  useLayoutEffect(() => {
+    const el = whyRef.current;
+    if (!el) return;
+    const place = () => {
+      const chart = document.querySelector('.seamap-map .sm-chart');
+      if (!chart || !matchMedia('(max-width: 640px)').matches) return void (el.style.top = '');
+      const top = Math.min(chart.getBoundingClientRect().bottom + 6, innerHeight - 110);
+      el.style.top = `${Math.round(top)}px`;
+    };
+    place();
+    addEventListener('resize', place);
+    addEventListener('scroll', place, { passive: true });
+    return () => {
+      removeEventListener('resize', place);
+      removeEventListener('scroll', place);
+    };
+  }, [info]);
 
   return (
     <main className="seamap">
@@ -313,13 +349,16 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
             can={lit}
             zone={pick.k === 'zone' ? pick.zone : null}
             marked={marked}
+            tappable={mine && pick.k === 'none' ? new Set(ships.filter((x) => x.side === side && !x.sunk && !x.submerged).map((x) => x.code)) : undefined}
             reach={reach}
             big={big}
             label={`Морская карта «${map.name}»`}
+            rules={rules}
+            round={s.round}
             onZone={clickZone}
             onShip={(code) => clickShip(s.ships[code])}
           />
-          <SeaLegend map={map} />
+          <SeaLegend map={map} mech={rules.mech ?? []} />
         </div>
 
         <aside className="seamap-side">
@@ -334,6 +373,20 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
             <div className="sm-row">
               <span>Порох: Пираты {s.teams.ПИРАТЫ.powder} · Компания {s.teams.КОМПАНИЯ.powder}</span>
             </div>
+            {(rules.mech ?? []).length > 0 && (
+              <div className="sm-mech" aria-label="Новые механики (проба)">
+                {(rules.mech ?? []).map((m) => {
+                  const st = stormZone(map, rules, s.round);
+                  const now = mechNow(m, s.round, st === null ? null : zoneName(st));
+                  return (
+                    <p key={m}>
+                      <b>{MECH_NAME[m]}.</b> {now && <span className="sm-mech-now">{now} </span>}
+                      {MECH_RULE[m]}
+                    </p>
+                  );
+                })}
+              </div>
+            )}
             {s.sea?.current && (
               <p className="sm-sea">
                 <b>Море: {seaCardByCode(data, s.sea.current).name}.</b> {cellWords(SEA_ON_MAP[sea ?? ''] ?? 'На карте ничего не меняет.', map.grid === 'hex')}

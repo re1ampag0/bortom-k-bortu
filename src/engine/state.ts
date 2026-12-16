@@ -2,8 +2,8 @@
 import { deckCards, legendCards, seaCards } from './data';
 import type { Rng } from './rng';
 import type { FieldRules } from './field';
-import type { HoleRules } from './holes';
 import type { TeamRules, TeamTurn } from './team';
+import type { HoleRules } from './holes';
 import type { SurvivalRules } from './survival';
 import type { CardInstance, Fx, GameData, SeaCardInstance, Ship, Side, Track } from './types';
 
@@ -111,8 +111,8 @@ export interface Redesign {
   survival?: SurvivalRules;
   // ---- The window «Поле боя» (docs/rules-2/battlefield.md, src/engine/field.ts): bot games only.
   field?: FieldRules;
-  holes?: HoleRules; // boty
   team?: TeamRules; // mehaniki — new team mechanics (docs/rules-2/team-ideas.md), bot games only
+  holes?: HoleRules; // boty
 }
 /** Runs 3, item A: the Pirates' team Legends of the variants (docs/rules-2/legend-ideas.md). */
 export type L3Pirates = 'barrel' | 'wager' | 'hook' | 'fireship' | 'byShip' | 'ambush' | 'relay' | 'boarding' | 'ransom';

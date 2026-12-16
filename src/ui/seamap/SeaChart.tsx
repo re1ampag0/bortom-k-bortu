@@ -1,27 +1,40 @@
 // Window «Поле и мир»: the drawing of a sea map with its ships (docs/rules-2/sea-map.md) — one component for the demo
 // «?seaMap» and for the table of a real game (ui/game/SeaMapSheet.tsx). It only draws and reports taps: what may be done
 // is decided by the caller from the real state (the engine), the picture follows the state it is given. Own SVG only.
-import { memo, useId, useMemo } from 'react';
-import type { CellType, SeaMap } from '../../engine/seaMap';
+import { memo, useId, useMemo, useSyncExternalStore } from 'react';
+import type { CellType, SeaMap, SeaMech, SeaRules } from '../../engine/seaMap';
 import type { GameState, ShipState } from '../../engine/state';
 import type { Side } from '../../engine/types';
 import { hexCorners, hexPoints, mapSize, neighbour, slot, zoneCentre, R } from './geometry';
-import { ZONE_NAME } from './texts';
+import { MECH_NAME, MECH_RULE, ZONE_NAME } from './texts';
+import { MechMarks, MechSwatch } from './MechMarks';
 import { useLookV3 } from '../look/look';
 
 /**
- * The engraved chart (chartV3.tsx) did not pass the art director (pole-mir.md, П4, call 2 of 2), so the map keeps
- * its current drawing even under ?look=v3. The engraved chart stays reachable for further work: ?look=v3&seaChart=v3.
+ * The engraved chart (chartV3.tsx) is drawn under ?look=v3: wave 3, the author's amendment — the new drawing lies behind
+ * ?look=v3 for the author, the default look keeps the current one. `?seaChart=old` shows the flat drawing under
+ * ?look=v3 too (for a side-by-side check).
  */
 export function seaChartV3(search: string = typeof location === 'undefined' ? '' : location.search): boolean {
-  return new URLSearchParams(search).get('seaChart') === 'v3';
+  return new URLSearchParams(search).get('seaChart') !== 'old';
 }
 
 function useChartV3(): boolean {
   return useLookV3() && seaChartV3();
 }
-import { V3Chest, V3Strip, V3ZoneIcon, V3_MARGIN, V3_STRIP, V3Defs, V3Label, V3Land, V3Rhumbs, V3Sheet, roseInStrip, V3Soundings, V3ZoneMarks, coastLoops, labelPlaces, rosePlace } from './chartV3';
+import { V3Chest, V3Strip, V3ZoneIcon, V3_MARGIN, V3_STRIP, V3Defs, V3Label, V3Land, V3Rhumbs, V3Ship, V3Sheet, roseInStrip, V3Soundings, V3ZoneMarks, coastLoops, labelPlaces, labelWidth, rosePlace } from './chartV3';
 import './chart.css';
+
+const PHONE = '(max-width: 640px)';
+const onPhone = (on: () => void) => {
+  const q = matchMedia(PHONE);
+  q.addEventListener('change', on);
+  return () => q.removeEventListener('change', on);
+};
+/** True on a phone-wide window (the width at which chart-v3.css sets the zone names larger). */
+function usePhone(): boolean {
+  return useSyncExternalStore(onPhone, () => matchMedia(PHONE).matches, () => false);
+}
 import './chart-v3.css';
 
 export interface SeaChartProps {
@@ -36,6 +49,11 @@ export interface SeaChartProps {
   zone?: number | null;
   /** Ships framed as possible targets (dashed ring). */
   marked?: ReadonlySet<string>;
+  /**
+   * Own ships the player may tap now (their turn, nothing picked): a brass ring round each, the hint of what to tap first
+   * (wave 3: the Auditor's novice spent ≈440 of ≈650 taps on things that do nothing).
+   */
+  tappable?: ReadonlySet<string>;
   /** Short labels next to ships (reach of the selected ship: «в упор», «−1», «нет»). */
   reach?: Readonly<Record<string, { text: string; ok: boolean }>>;
   /** Bigger tokens (a phone): 32 px and a 44 px hit area at the usual width of the map. */
@@ -44,6 +62,9 @@ export interface SeaChartProps {
   onZone?: (zone: number) => void;
   onShip?: (code: string) => void;
   className?: string;
+  /** The rules of the game and its round: the marks of the new mechanics that are on (wave 3, behind flags). */
+  rules?: SeaRules;
+  round?: number;
 }
 
 type Seg = [number, number, number, number];
@@ -81,13 +102,15 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
   const { map, ships, cells, selected = null, can, zone = null, marked, reach, big = false } = p;
   const st = useMemo(() => staticLayer(map), [map]);
   const { w, h } = st;
-  // The engraved chart of the print kit (chartV3.tsx), only with ?look=v3&seaChart=v3 (see seaChartV3).
+  // The engraved chart of the print kit (chartV3.tsx), under ?look=v3 (see seaChartV3).
   const v3 = useChartV3();
   const uid = 'smv3' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const loops = useMemo(() => (v3 ? coastLoops(map) : []), [map, v3]);
   // The new look puts the rose in the strip under the map, off the playing area; the old look has none.
   const rose = useMemo(() => (v3 ? { at: roseInStrip(h), r: V3_STRIP / 2 - 5 } : rosePlace(map, w, h)), [map, w, h, v3]);
-  const labelAt = useMemo(() => (v3 ? labelPlaces(map) : []), [map, v3]);
+  // On a phone the names are set larger (chart-v3.css), so they are placed for that size.
+  const lk = usePhone() ? 1.3 : 1;
+  const labelAt = useMemo(() => (v3 ? labelPlaces(map, lk, p.big ? 1.4 : 1) : []), [map, v3, lk, p.big]);
   const Icon = v3 ? V3ZoneIcon : ZoneIcon;
   const ChestIcon = v3 ? V3Chest : Chest;
   const M = V3_MARGIN;
@@ -109,6 +132,29 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
     const n = byZone.get(x.pos)?.length ?? 1;
     return n <= 1 ? 0.95 : n === 2 ? 0.62 : 0.5;
   };
+  // A zone's name gives way to what lies on it now: a ship (moved there, or two side by side) or a reach tag. The card
+  // names the zone on a tap (art director, wave 3, call 2: «подписи под кораблями и плашками»).
+  const hiddenLabel = new Set<number>();
+  if (v3) {
+    const lw = (t: string) => labelWidth(t, lk) + 4;
+    const live = ships.filter((x) => !x.sunk);
+    labelAt.forEach((at, z) => {
+      const t = map.cells[z].label;
+      if (!at || !t) return;
+      const box = [at[0] - lw(t) / 2, at[1] - 10 * lk, at[0] + lw(t) / 2, at[1] + 4 * lk];
+      if (
+        live.some((x) => {
+          const [px, py] = placeOf(x);
+          const k = scaleOf(x);
+          // The ship body (±21), the hull seal on the side its stern faces (pirates sail west: seal east).
+          const pir = x.side === 'ПИРАТЫ';
+          const b = [px - (pir ? 21 : 27) * k, py - 14 * k, px + (pir ? 27 : 21) * k, py + (reach?.[x.code] ? 38 : 22) * k];
+          return box[0] < b[2] && b[0] < box[2] && box[1] < b[3] && b[1] < box[3];
+        })
+      )
+        hiddenLabel.add(z);
+    });
+  }
   return (
     <svg
       className={`sm-chart${picking ? ' sm-picking' : ''}${v3 ? ' sm-v3' : ''}${grid ? ' sm-grid-hex' : ''} ${p.className ?? ''}`}
@@ -156,7 +202,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
       )}
       {v3 && <V3Rhumbs id={uid} w={w} h={h} at={rose.at} />}
       {v3 && <V3Soundings map={map} labels={labelAt} rose={rose} />}
-      {v3 && <V3ZoneMarks map={map} />}
+      {v3 && <V3ZoneMarks id={uid} map={map} labels={labelAt} lk={lk} />}
       {v3 && <V3Land id={uid} loops={loops} />}
       {!v3 && (map.land ?? []).map(([x, y]) => (
         <g key={`l${x},${y}`} pointerEvents="none">
@@ -171,11 +217,13 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
       {!v3 && st.coasts.map(([a, b, c, d], i) => (
         <line key={`c${i}`} x1={a} y1={b} x2={c} y2={d} className="sm-coast" />
       ))}
-      {v3 && zone !== null && (st.outline[zone] ?? []).map(([a, b, c, d], i) => <line key={`s${i}`} x1={a} y1={b} x2={c} y2={d} className="v3c-sel-edge" />)}
-      {can &&
-        [...can].flatMap((z) =>
-          (st.outline[z] ?? []).map(([a, b, c, d], i) => <line key={`o${z}-${i}`} x1={a} y1={b} x2={c} y2={d} className="sm-can-edge" />),
-        )}
+      <g mask={v3 ? `url(#${uid}-sea)` : undefined}>
+        {v3 && zone !== null && (st.outline[zone] ?? []).map(([a, b, c, d], i) => <line key={`s${i}`} x1={a} y1={b} x2={c} y2={d} className="v3c-sel-edge" />)}
+        {can &&
+          [...can].flatMap((z) =>
+            (st.outline[z] ?? []).map(([a, b, c, d], i) => <line key={`o${z}-${i}`} x1={a} y1={b} x2={c} y2={d} className="sm-can-edge" />),
+          )}
+      </g>
       {map.cells.map((c, z) => {
         if (c.type === 'island') return null;
         const [cx, cy] = st.centres[z];
@@ -197,8 +245,8 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
         return (
           <g key={`z${z}`} pointerEvents="none">
             <Icon type={c.type} x={cx} y={cy - 22} to={c.to === null ? null : st.centres[c.to]} from={[cx, cy]} owner={cells?.fort[z]} />
-            {cells?.loot.includes(z) && <ChestIcon x={cx + 16} y={cy - 22} />}
-            {c.label && v3 && labelAt[z] && <V3Label x={labelAt[z]![0]} y={labelAt[z]![1]} text={c.label} />}
+            {cells?.loot.includes(z) && <ChestIcon x={cx + (v3 ? 26 : 16)} y={cy - 22} />}
+            {c.label && v3 && labelAt[z] && !hiddenLabel.has(z) && <V3Label x={labelAt[z]![0]} y={labelAt[z]![1]} text={c.label} />}
             {c.label && !v3 && (
               <text x={cx} y={cy + 32} className="sm-label">
                 {c.label}
@@ -207,11 +255,19 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
           </g>
         );
       })}
+      {p.rules?.mech?.length ? <MechMarks map={map} rules={p.rules} round={p.round ?? 1} centres={st.centres} w={w} /> : null}
+      {ships
+        .filter((x) => !x.sunk && p.tappable?.has(x.code) && selected !== x.code)
+        .map((x) => {
+          const [tx, ty] = placeOf(x);
+          // The engraved ship sits a little below its place (its waterline 16 under it): the ring follows it.
+          return <circle key={`tap${x.code}`} cx={tx} cy={ty + (v3 ? 3 * scaleOf(x) : 0)} r={19.5 * scaleOf(x)} className="sm-tappable" pointerEvents="none" />;
+        })}
       {ships
         .filter((x) => !x.sunk && marked?.has(x.code))
         .map((x) => {
           const [tx, ty] = placeOf(x);
-          return <circle key={`t${x.code}`} cx={tx} cy={ty} r={17 * scaleOf(x)} className="sm-target" />;
+          return <circle key={`t${x.code}`} cx={tx} cy={ty + (v3 ? 3 * scaleOf(x) : 0)} r={(v3 ? 19.5 : 17) * scaleOf(x)} className="sm-target" />;
         })}
       {ships
         .filter((x) => !x.sunk)
@@ -229,21 +285,15 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
               onClick={p.onShip ? () => p.onShip!(x.code) : undefined}
             >
               <g transform={k === 1 ? undefined : `scale(${k})`}>
-                <circle r={20} className="sm-hit" />
+                <circle cy={v3 ? 3 : 0} r={20} className="sm-hit" />
                 {v3 ? (
                   <>
-                    {/* A brass token: drawn shadow (lower right), brass rim lit from the upper left, enamel of the team. */}
-                    <ellipse cx={2.4} cy={3.4} rx={16.5} ry={15.5} className="v3c-token-shadow" />
-                    <circle r={18.5} className="v3c-token-sel" />
-                    <circle r={15.2} fill={`url(#${uid}-brass)`} className="v3c-token-rim" />
-                    <circle r={11.8} fill={`url(#${uid}-${pir ? 'pir' : 'com'})`} className="v3c-token-enamel" />
-                    <path d="M-9.6 -4.2 A10.4 10.4 0 0 1 -2.6 -10" className="v3c-token-glint" />
-                    <text className="v3c-token-letter" y={4.6}>
-                      {x.code}
-                    </text>
-                    <g transform="translate(13 -12)">
-                      <circle cx={0.8} cy={1.1} r={7.6} className="v3c-token-shadow" />
-                      <circle r={7.6} fill={`url(#${uid}-seal)`} className="v3c-seal" />
+                    {/* An engraved ship (print chart): hull in the side's colour, letter on the main topsail; pirates sail west. */}
+                    <circle cy={3} r={19} className="v3c-token-sel" />
+                    <V3Ship id={uid} side={pir ? 'p' : 'c'} code={x.code} flip={pir} />
+                    <g transform={`translate(${pir ? 19 : -19} 2)`}>
+                      <circle cx={0.8} cy={1.1} r={7.2} className="v3c-token-shadow" />
+                      <circle r={7.2} fill={`url(#${uid}-seal)`} className="v3c-seal" />
                       <text className="v3c-seal-num" y={3.3}>
                         {x.tracks.hull}
                       </text>
@@ -266,7 +316,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
                 )}
                 {r && (
                   // A hex cell is small: the badge lies on the token's lower half, not on the cell below.
-                  <g className={`sm-reach${r.ok ? '' : ' sm-reach-no'}`} transform={grid ? 'translate(0 9) scale(0.8)' : 'translate(0 25)'}>
+                  <g className={`sm-reach${r.ok ? '' : ' sm-reach-no'}`} transform={grid ? 'translate(0 9) scale(0.8)' : v3 ? 'translate(0 31)' : 'translate(0 25)'}>
                     <rect x={-17} y={-8} width={34} height={13} rx={3} />
                     <text y={2.5}>{r.text}</text>
                   </g>
@@ -280,18 +330,18 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
 });
 
 /** The legend: the special zones of this map, each with its icon (the plain sea has none). */
-export function SeaLegend({ map }: { map: SeaMap }) {
+export function SeaLegend({ map, mech = [] }: { map: SeaMap; mech?: readonly SeaMech[] }) {
   const v3 = useChartV3();
   const Icon = v3 ? V3ZoneIcon : ZoneIcon;
   const ChestIcon = v3 ? V3Chest : Chest;
   const types = [...new Set(map.cells.map((c) => c.type))].filter((t) => t !== 'sea' && t !== 'island') as CellType[];
   const loot = map.cells.some((c) => c.loot);
-  if (types.length === 0 && !loot) return null;
+  if (types.length === 0 && !loot && !mech.length) return null;
   return (
     <ul className="sm-legend" aria-label="Обозначения">
       {types.map((t) => (
         <li key={t}>
-          <svg viewBox="-14 -9 28 18" aria-hidden>
+          <svg viewBox={v3 && t === 'fort' ? '-26 -25 52 36' : '-14 -9 28 18'} aria-hidden>
             <Icon type={t} x={0} y={0} to={[12, 0]} from={[0, 0]} />
           </svg>
           {ZONE_NAME[t]}
@@ -305,6 +355,12 @@ export function SeaLegend({ map }: { map: SeaMap }) {
           Обломки (2 Пороха)
         </li>
       )}
+      {mech.map((m) => (
+        <li key={m} className="sm-legend-mech" title={MECH_RULE[m]}>
+          <MechSwatch m={m} />
+          {MECH_NAME[m]}
+        </li>
+      ))}
     </ul>
   );
 }

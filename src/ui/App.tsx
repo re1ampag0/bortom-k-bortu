@@ -3,6 +3,7 @@ import { lazy, Suspense, useState } from 'react';
 import type { MatchRecord, MatchSetup } from '../engine/match';
 import type { Side } from '../engine/types';
 import { LocalGame } from '../net/local';
+import { showSeedOf } from '../engine/showMatch';
 import { Catalog } from './Catalog';
 import { dataFor, loaded } from './data';
 import { Game } from './game/Game';
@@ -26,6 +27,11 @@ const adminInUrl = () => new URLSearchParams(location.search).has('admin');
 /** Window «Поле и мир»: the sea map demo, its own chunk, opened by «?seaMap» (docs/rules-2/sea-map.md). */
 const SeaMapDemo = lazy(() => import('./seamap/SeaMapDemo'));
 const seaMapInUrl = () => new URLSearchParams(location.search).has('seaMap');
+/** Window «Фичи онлайн 2»: «Помощник за столом» — the phone leads a cardboard game; «?helper», its own chunk, offline. */
+const TableHelper = lazy(() => import('./helper/TableHelper'));
+const helperInUrl = () => new URLSearchParams(location.search).has('helper');
+/** Window «Фичи онлайн 2»: «Матч ботов» for a show with the captions of the key moments — «?show», «?show=224». */
+const ShowMatch = lazy(() => import('./helper/ShowMatch'));
 
 type Screen =
   | { k: 'setup' }
@@ -49,6 +55,21 @@ export function App() {
     );
   }
   const data = loaded.data;
+  if (helperInUrl()) {
+    return (
+      <Suspense fallback={null}>
+        <TableHelper data={data} onBack={() => location.assign(location.pathname)} />
+      </Suspense>
+    );
+  }
+  const showSeed = showSeedOf(location.search);
+  if (showSeed !== null) {
+    return (
+      <Suspense fallback={null}>
+        <ShowMatch data={data} seed={showSeed} onExit={() => location.assign(location.pathname)} />
+      </Suspense>
+    );
+  }
   if (FxScene && fxSceneId) {
     return (
       <Suspense fallback={null}>

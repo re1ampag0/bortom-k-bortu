@@ -237,7 +237,34 @@
   font-family: var(--v3-font-head, Alegreya, serif);
   font-style: italic;
 }
+/* A laptop (1366×660): the chart leaves room for the legend under it, the page fits the screen without a scroll. */
+@media (min-width: 861px) {
+  [data-look='v3'] .seamap-map .sm-chart { max-height: calc(100vh - 150px); }
+}
 @media (max-width: 860px) {
   /* A phone: the card of the tapped zone or ship comes first under the map. */
   [data-look='v3'] .seamap-side .sm-why { order: -1; }
+}
+
+/* Wave 3: the rule lines of the new mechanics that are on (a try behind ?mech=…) */
+.sm-mech { margin-top: 6px; padding-top: 6px; border-top: 1px dashed currentColor; font-size: 0.86rem; line-height: 1.35; }
+.sm-mech p { margin: 0 0 4px; }
+.sm-mech-now { font-weight: 600; }
+.sm-legend-mech svg { width: 22px; height: 22px; }
+
+/* A phone: the tabs of maps and of sides wrap in compact rows — none is cut at the edge (art director, wave 3, call 2:
+   «вкладка обрезана»), and the head stays near 150 px of 548 (it was 230 with full-size tabs). */
+@media (max-width: 640px) {
+  .seamap-head { gap: 5px; }
+  .seamap-tabs { flex: 1 1 100%; flex-wrap: wrap; gap: 5px; }
+  .seamap-tab { flex: none; white-space: nowrap; font-size: 0.78rem; padding: 4px 9px; min-height: 34px; }
+  /* The card of a tapped zone or ship is a sheet at the foot of the screen, over the legend, so it is seen without a
+     scroll (call 2: «карточка начинается на y=472 из 548»); the page leaves room under it. */
+  [data-look='v3'] .seamap-side .sm-why {
+    position: fixed; left: 6px; right: 6px; bottom: 6px; z-index: 5; overflow-y: auto; margin: 0;
+    /* top is set from the chart's bottom (SeaMapDemo); the sheet scrolls inside itself. */
+    overscroll-behavior: contain;
+    box-shadow: 0 -2px 0 rgba(0, 0, 0, 0.25), 0 6px 18px rgba(0, 0, 0, 0.55);
+  }
+  [data-look='v3'] .seamap:has(.sm-why) { padding-bottom: 29vh; }
 }

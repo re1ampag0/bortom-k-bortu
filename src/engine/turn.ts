@@ -1,7 +1,7 @@
 // Round and turn order, drawing, card limits and free actions (RULES.md 4, 5, 7, 8).
 import { hookTurn } from './field';
-import { holesSellRefusal } from './holes';
 import { isSea, seaEndTurn, seaRoundStart } from './seaPlay';
+import { holesSellRefusal } from './holes';
 import { addPowder, dealDamage, pay, sinkShip } from './damage';
 import { survEndTurn } from './survival';
 import { l3EndTurn, l3SwapRefusal } from './legend3';

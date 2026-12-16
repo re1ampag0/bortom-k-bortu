@@ -1,7 +1,7 @@
 // Window «Поле и мир» (docs/rules-2/sea-map.md): the variants of the sea map for scripts/sea-map-sim.ts and the demo
 // `?seaMap`. Bot games only; the main game is untouched. All on top of the set of 09.12 + Legend 4 + «Последний бой»
 // (FULL of the window «Поле боя»), as the field Д was measured.
-import type { SeaRules } from '../src/engine/seaMap';
+import { SEA_MECHS, type SeaMech, type SeaRules } from '../src/engine/seaMap';
 import { isKnownSeaMap, SEA_MAPS } from '../src/engine/seaMaps';
 import { HEX_GAME_RULES, SEA_GAME_RULES } from '../src/engine/seaPlay';
 import type { Redesign } from '../src/engine/state';
@@ -45,4 +45,15 @@ export function seaRedesign(variant: string, map: string, base: Redesign = FULL)
   if (!v) throw new Error(`No sea variant ${variant}: ${Object.keys(SEA_VARIANTS).join(', ')}`);
   if (!isKnownSeaMap(map)) throw new Error(`No map ${map}: ${Object.keys(MAPS).join(', ')}`);
   return { ...base, field: { kind: 'sea', oars: 1, beforeVolley: true, sea: { ...v.rules, map } } };
+}
+
+/**
+ * A sea variant with new mechanics of wave 3 on (`SeaRules.mech`, places from the map file), for the Bots' strong runs:
+ * `--config "pole-mir:seaMech(zK,open-sea,wind)"` (several: `wind+storm`).
+ */
+export function seaMech(variant: string, map: string, mech: string): Redesign {
+  const list = mech.split('+').filter(Boolean) as SeaMech[];
+  for (const m of list) if (!SEA_MECHS.includes(m)) throw new Error(`No mechanic ${m}: ${SEA_MECHS.join(', ')}`);
+  const r = seaRedesign(variant, map);
+  return { ...r, field: { ...r.field!, sea: { ...r.field!.sea!, mech: list } } };
 }
