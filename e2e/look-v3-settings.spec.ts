@@ -49,8 +49,12 @@ async function setAll(page: Page) {
     await expect(page.getByTestId(id)).toBeChecked();
   }
   await open(page, 'sound');
+  // «Звук» is off by default (window «Звук»): the volumes and the night mode wait for it
+  await expect(page.getByTestId('set-sound-on')).not.toBeChecked();
+  await expect(page.getByTestId('set-vol-music')).toBeDisabled();
+  await page.getByTestId('set-sound-on').click();
   for (const [k, id] of VOLUMES.entries()) await page.getByTestId(id).fill(String(15 + k * 30));
-  await page.getByTestId('set-muted').click();
+  await page.getByTestId('set-night').click();
   await open(page, 'rules');
   await page.getByTestId('set-sea-map').selectOption('archipelago');
   await open(page, 'net');
@@ -67,8 +71,11 @@ async function expectAll(page: Page) {
     await expect(page.getByTestId(id), `${id} kept after reload`).toBeChecked();
   }
   await open(page, 'sound');
+  await expect(page.getByTestId('set-sound-on')).toBeChecked();
   for (const [k, id] of VOLUMES.entries()) await expect(page.getByTestId(id)).toHaveValue(String(15 + k * 30));
-  await expect(page.getByTestId('set-muted')).toBeChecked();
+  await expect(page.getByTestId('set-night')).toBeChecked();
+  // the sound keeps its own key — what the sound engine reads
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bkb-sound') ?? '{}'))).toMatchObject({ on: true, fx: 15, amb: 45, music: 75, night: true });
   await open(page, 'rules');
   await expect(page.getByTestId('set-sea-map')).toHaveValue('archipelago');
   await open(page, 'net');
@@ -106,6 +113,8 @@ for (const [name, viewport] of [
       await open(page, 'look');
       await expect(page.getByTestId('set-text-md')).toHaveAttribute('aria-pressed', 'true');
       await expect(page.locator('html')).not.toHaveAttribute('data-v3-motion', 'less');
+      await open(page, 'sound');
+      await expect(page.getByTestId('set-sound-on'), 'reset turns the sound off').not.toBeChecked();
       await open(page, 'net');
       await expect(page.getByTestId('set-name'), 'reset keeps the name').toHaveValue('Тест');
     });

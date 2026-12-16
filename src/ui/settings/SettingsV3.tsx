@@ -23,6 +23,7 @@ import {
   type TableView,
 } from '../storage';
 import type { SettingsSheetProps } from './SettingsSheet';
+import { DEFAULT_SOUND, getSoundSettings, setSoundSettings, subscribeSoundSettings, type SoundSettings } from '../sound';
 import './settings-v3.css';
 
 export type SectionId = 'game' | 'look' | 'sound' | 'rules' | 'net' | 'data' | 'about';
@@ -126,6 +127,9 @@ export function SettingsV3(props: SettingsSheetProps) {
   const devTrace = new URLSearchParams(location.search).get('perf') === '1';
   const [fxTrace, setFxTrace] = useState(loadTrace);
   const [confirmReset, setConfirmReset] = useState(false);
+  // «Звук» keeps its own settings (window «Звук», src/ui/sound/settings.ts); this screen only shows and changes them
+  const [snd, setSnd] = useState<SoundSettings>(getSoundSettings);
+  useEffect(() => subscribeSoundSettings(setSnd), []);
   const view = own.view;
 
   const panel: Record<SectionId, ReactNode> = {
@@ -210,20 +214,23 @@ export function SettingsV3(props: SettingsSheetProps) {
     ),
     sound: (
       <>
-        <Row id="muted" title="Звук выключен" note="Тишина на всём сайте; громкости ниже сохранятся.">
-          <Toggle label="Звук выключен" value={own.muted} onChange={(muted) => keep({ muted })} testid="set-muted" />
+        <Row id="soundOn" title="Звук" note="Выстрелы, море и музыка. Выключен — сайт молчит и ничего не загружает.">
+          <Toggle label="Звук" value={snd.on} onChange={(on) => setSoundSettings({ on })} testid="set-sound-on" />
         </Row>
-        <Row id="volEffects" title="Громкость эффектов" note="Выстрелы, удары, карты." soon="Звуки появятся в следующей сборке.">
-          <Volume label="Громкость эффектов" value={own.volume.effects} onChange={(effects) => keep({ volume: { ...own.volume, effects } })} testid="set-vol-effects" disabled={own.muted} />
+        <Row id="volEffects" title="Громкость эффектов" note="Выстрелы, удары, карты.">
+          <Volume label="Громкость эффектов" value={snd.fx} onChange={(fx) => setSoundSettings({ fx })} testid="set-vol-effects" disabled={!snd.on} />
         </Row>
-        <Row id="volAmbient" title="Громкость фона" note="Море, ветер, скрип снастей." soon="Звуки появятся в следующей сборке.">
-          <Volume label="Громкость фона" value={own.volume.ambient} onChange={(ambient) => keep({ volume: { ...own.volume, ambient } })} testid="set-vol-ambient" disabled={own.muted} />
+        <Row id="volAmbient" title="Громкость фона" note="Море, ветер, скрип снастей.">
+          <Volume label="Громкость фона" value={snd.amb} onChange={(amb) => setSoundSettings({ amb })} testid="set-vol-ambient" disabled={!snd.on} />
         </Row>
-        <Row id="volMusic" title="Громкость музыки" note="Музыка меню и боя." soon="Музыка появится в следующей сборке.">
-          <Volume label="Громкость музыки" value={own.volume.music} onChange={(music) => keep({ volume: { ...own.volume, music } })} testid="set-vol-music" disabled={own.muted} />
+        <Row id="volMusic" title="Громкость музыки" note="Музыка меню и боя.">
+          <Volume label="Громкость музыки" value={snd.music} onChange={(music) => setSoundSettings({ music })} testid="set-vol-music" disabled={!snd.on} />
         </Row>
-        <Row id="sound" title="Сигнал «ваш ход»" note="Короткий звук, когда очередь дошла до вас.">
-          <Toggle label="Сигнал «ваш ход»" value={sound} onChange={setSound} testid="sound" />
+        <Row id="night" title="Тихий режим (ночь)" note="Всё тише и мягче, без музыки.">
+          <Toggle label="Тихий режим (ночь)" value={snd.night} onChange={(night) => setSoundSettings({ night })} testid="set-night" disabled={!snd.on} />
+        </Row>
+        <Row id="sound" title="Звук «ваш ход»" note="Колокол, когда очередь дошла до вас. Звенит и при выключенном звуке.">
+          <Toggle label="Звук «ваш ход»" value={sound} onChange={setSound} testid="sound" />
         </Row>
       </>
     ),
@@ -283,6 +290,7 @@ export function SettingsV3(props: SettingsSheetProps) {
                   setSpeed(DEFAULT_SETTINGS.speed);
                   setEffects(DEFAULT_SETTINGS.effects);
                   setSound(DEFAULT_SETTINGS.sound);
+                  setSoundSettings(DEFAULT_SOUND);
                   setFastEnd(DEFAULT_SETTINGS.fastEnd);
                   onView?.(d.view);
                   setConfirmReset(false);
@@ -377,7 +385,7 @@ export function SettingsV3(props: SettingsSheetProps) {
           <dd>Alegreya, Alegreya SC, Alegreya Sans, Old Standard TT — свободная лицензия SIL OFL.</dd>
           <dt>Звуки</dt>
           <dd>
-            Авторы и лицензии (CC-BY) <span className="v3-soon">скоро</span> — список появится вместе со звуками.
+            Свои: выстрелы, море, ветер и музыка сделаны для игры — чужих записей и строк CC-BY нет.
           </dd>
           <dt>Рисунки</dt>
           <dd>Свои: корабли, значки, карта, фактуры дерева и пергамента нарисованы для игры.</dd>
