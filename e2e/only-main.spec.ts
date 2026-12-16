@@ -5,8 +5,10 @@ import { expect, test, type Page } from '@playwright/test';
 
 const SHOTS = 'e2e-shots/only-main';
 
+// The fan of the printed cards (wave 4) shows no rule text at all, so the hiding of the long text is checked on the white
+// cards of `?cards=old`, where it still has text to hide.
 async function duo(page: Page, query: string) {
-  await page.goto(`?seed=1&speed=instant&hints=0${query}`);
+  await page.goto(`?seed=1&speed=instant&hints=0&cards=old${query}`);
   await page.getByTestId('quick-duo').click();
   await page.getByTestId('prep-start').click();
   await page.getByTestId('placement-done').click();
