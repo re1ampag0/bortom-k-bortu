@@ -11,7 +11,7 @@ import { movePreview, shipMoveLines } from '../../engine/movePreview';
 import { RuleError, seaCardByCode, type Action, type GameState, type ShipState } from '../../engine/state';
 import type { GameData, Side } from '../../engine/types';
 import { seaRedesign } from '../../../scripts/pole-mir-configs';
-import { GOOD_RANDOM, registerSeaMap, seaMapFile } from '../../engine/seaMaps';
+import { GOOD_HEX_RANDOM, GOOD_RANDOM, registerSeaMap, seaMapFile } from '../../engine/seaMaps';
 import { loaded } from '../data';
 import { MapEditor } from './MapEditor';
 import { SeaChart, SeaLegend } from './SeaChart';
@@ -57,6 +57,8 @@ function seaKeyOf(s: GameState, data: GameData): string | null {
 }
 
 /** A line of the log from the difference of two states. */
+const COMPASS = ['к востоку', 'к северо-востоку', 'к северу', 'к северо-западу', 'к западу', 'к юго-западу', 'к югу', 'к юго-востоку'];
+
 function diff(data: GameData, a: GameState, b: GameState, zoneName: (z: number) => string): string[] {
   const out: string[] = [];
   for (const code of Object.keys(b.ships)) {
@@ -99,6 +101,18 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
   const map = useMemo(() => mapOf(mapFile), [mapFile]);
   const rules = s.redesign!.field!.sea!;
   const zoneName = (z: number) => map.cells[z].label ?? ZONE_NAME[map.cells[z].type];
+  // A cell with no name (the hex maps) is told by where it lies from the ship: «Открытое море, 2 клетки к северо-востоку»
+  // (three bare «Открытое море» in a row said nothing).
+  const whereFrom = (from: number, z: number) => {
+    const c = map.cells[z];
+    if (c.label || map.grid !== 'hex' || z === from) return zoneName(z);
+    const a = map.cells[from];
+    const dx = c.x + (c.y % 2) / 2 - (a.x + (a.y % 2) / 2);
+    const dy = (c.y - a.y) * 0.866;
+    const k = Math.round(((Math.atan2(-dy, dx) * 180) / Math.PI + 360) % 360 / 45) % 8;
+    const d = map.dist[from][z];
+    return `${ZONE_NAME[c.type]}, ${d} ${d === 1 ? 'клетка' : 'клетки'} ${COMPASS[k]}`;
+  };
   const sea = seaKeyOf(s, data);
   const enemy: Side = side === 'ПИРАТЫ' ? 'КОМПАНИЯ' : 'ПИРАТЫ';
   const mine = !busy && !s.winner && s.active === side && !s.pending;
@@ -252,7 +266,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
         if (movable && moves.size) {
           lines.push(cellWords('Светлые зоны — куда можно пойти (до первого Залпа команды); красноватые — оттуда достанете врага.', map.grid === 'hex'));
           // Window «Фичи онлайн», «Что даст Манёвр» (src/engine/movePreview.ts): the best moves against staying.
-          lines.push(...shipMoveLines(movePreview(s, data, side), selected.code, 3, zoneName));
+          lines.push(...shipMoveLines(movePreview(s, data, side), selected.code, 3, (z) => whereFrom(selected.pos, z)));
         }
         else if ((s.turn.seaMoved ?? []).includes(selected.code)) lines.push('Этот корабль уже ходил в этот ход.');
         const hits = targets.map((e) => ({ e, why: whyVolley(s, data, map, rules, selected, e, sea) }));
@@ -317,6 +331,20 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
             }}
           >
             {mapId.startsWith('random-') ? seaMapFile(mapId).name : 'Случайное море'}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!editing && mapId.startsWith('hexrandom-')}
+            className="seamap-tab"
+            title="Случайная карта на клетках из проверенных ботами"
+            onClick={() => {
+              const n = GOOD_HEX_RANDOM[Math.floor(Math.random() * GOOD_HEX_RANDOM.length)];
+              setEditing(false);
+              restart(`hexrandom-${n}`, side);
+            }}
+          >
+            {mapId.startsWith('hexrandom-') ? seaMapFile(mapId).name : 'Случайные клетки'}
           </button>
           <button type="button" role="tab" aria-selected={editing} className="seamap-tab" onClick={() => setEditing(true)}>
             Редактор карт
