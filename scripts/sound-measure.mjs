@@ -146,12 +146,17 @@ const built = (() => { try { return Object.fromEntries(JSON.parse(readFileSync(j
 
 const rows = [];
 let total = 0;
+/** Wave 4: the bytes of each look direction's own files (≤ 1.5 MB each) and of the common set. */
+const lookKB = {};
+const sizeOf = {};
 for (const cue of catalog.cues) {
   for (let v = 1; v <= cue.variants; v++) {
     const file = `${cue.id}-${v}.mp3`;
     const path = join(sfx, file);
     const size = statSync(path).size;
-    total += size;
+    sizeOf[cue.id] = (sizeOf[cue.id] ?? 0) + size;
+    if (cue.look) lookKB[cue.look] = (lookKB[cue.look] ?? 0) + size / 1024;
+    else total += size;
     const p = probe(path);
     const chans = decode(path, p.channels);
     const n = chans[0].length;
@@ -224,7 +229,14 @@ for (const r of rows) {
   r.offGroup = +(r.loud - groupMean[r.group]).toFixed(2);
   if (Math.abs(r.offGroup) > 3) { r.fails.push(`громкость ${r.offGroup > 0 ? '+' : ''}${r.offGroup} дБ от группы`); r.ok = false; }
 }
-const summary = { files: rows.length, failed: rows.filter((r) => !r.ok).length, totalKB: +(total / 1024).toFixed(1), groupMean, uiBelowBattle, uiBelowBattleOk: uiBelowBattle >= 6 && uiBelowBattle <= 10, totalOk: total <= 4 * 1024 * 1024 };
+// a look direction: its own files ≤ 1.5 MB; what a player of it loads = the common set without what it replaces + its own
+const looks = Object.fromEntries(Object.entries(catalog.looks ?? {}).map(([id, l]) => {
+  const replaced = [...Object.keys(l.alias), ...(l.amb ? ['amb-menu', 'amb-table'] : [])].filter((x) => sizeOf[x]);
+  const own = +(lookKB[id] ?? 0).toFixed(1);
+  const loads = +((total - replaced.reduce((a, x) => a + sizeOf[x], 0)) / 1024 + own).toFixed(1);
+  return [id, { name: l.name, ownKB: own, ok: own <= 1536, loadsKB: loads }];
+}));
+const summary = { files: rows.length, failed: rows.filter((r) => !r.ok).length, totalKB: +(total / 1024).toFixed(1), looks, groupMean, uiBelowBattle, uiBelowBattleOk: uiBelowBattle >= 6 && uiBelowBattle <= 10, totalOk: total <= 4 * 1024 * 1024 && Object.values(looks).every((l) => l.ok) };
 writeFileSync(join(rep, 'measure.json'), JSON.stringify({ summary, rows }, null, 1));
 
 const head = '| файл | группа | с | КБ | кан. | кбит/с | пик dBFS | true peak | клип | тишина в начале, мс | 1-й отсчёт dB | скачок 5 мс / тело 5–20 мс | хвост 10 мс dB | громкость 300 мс, dB (K-взвешенная, как в LUFS; у файла короче 300 мс — весь файл) | LUFS | доля выше 6 кГц, dB (фильтр 24 дБ/окт) | выброс выше 12 кГц, dB от пика | шов (шаг / p99.9 шагов; ΔRMS на шве / p75 внутри для окон 20, 100, 500 мс; Chromium отсчёты, шаг) | итог |';
@@ -232,13 +244,14 @@ const sep = '|' + '---|'.repeat(18);
 const lines = rows.map((r) => `| ${r.file} | ${r.group} | ${r.sec} | ${r.kb} | ${r.channels} | ${r.kbps} | ${r.peak} | ${r.truePeak} | ${r.clip} | ${r.loop ? '—' : r.leadMs} | ${r.loop ? '—' : r.firstDb} | ${r.loop ? '—' : `${r.jump5} / ${r.body5}`} | ${r.loop ? '—' : r.tail10} | ${r.loud} | ${r.sec >= 3 ? r.lufs : `(${r.lufs})`} | ${r.high6k} | ${r.hf12} | ${r.loop ? `${r.seamStep} / ${r.seamP999}; ${r.seamWins.map((w) => `${w.jump}/${w.p75}`).join(', ')}; ${r.chromeSamples}=${r.builtSamples}, ${r.chromeSeamStep}` : '—'} | ${r.ok ? 'ок' : 'НЕТ: ' + r.fails.join(', ')} |`);
 const md = [
   `# Замеры звуков (${new Date().toISOString().slice(0, 16)}Z)`, '',
-  `Файлов: ${summary.files}, не прошли: ${summary.failed}. Весь звук: ${summary.totalKB} КБ (≤ 4096: ${summary.totalOk ? 'да' : 'НЕТ'}).`,
+  `Файлов: ${summary.files}, не прошли: ${summary.failed}. Общий набор: ${summary.totalKB} КБ (≤ 4096: ${total <= 4 * 1024 * 1024 ? 'да' : 'НЕТ'}).`,
+  ...Object.entries(looks).map(([id, l]) => `Направление ${id} «${l.name}»: свои файлы ${l.ownKB} КБ (≤ 1536: ${l.ok ? 'да' : 'НЕТ'}); игрок с ?look=${id} грузит всего ${l.loadsKB} КБ.`),
   `Средняя громкость (самые громкие 300 мс, K-взвешенная), dB: ${Object.entries(groupMean).map(([g, v]) => `${g} ${v}`).join(', ')}. Интерфейс тише боя на ${uiBelowBattle} дБ (нужно 6–10: ${summary.uiBelowBattleOk ? 'да' : 'НЕТ'}).`,
   'LUFS в скобках — у файлов короче 3 с (там LUFS неточен, сравнение — по громкости 300 мс).',
   'Как мерится: тишина в начале — до первого отсчёта громче 1 % пика; скачок в первые 5 мс — первый отсчёт громче −40 dB или шаг между отсчётами в первые 5 мс от первого слышимого отсчёта > 0,2 и в 1,5 раза больше, чем в следующие 5–20 мс (у чистого высокого тона шаг большой и без щелчка); хвост — последние 10 мс и последний отсчёт тише −50 dB; шов петли — шаг конец→начало не больше 99,9-го перцентиля шагов внутри файла и скачок RMS соседних окон 20, 100 и 500 мс на шве не больше 75-го перцентиля таких же скачков внутри файла (море неровное само по себе: средний скачок 20-мс окон внутри — 1,6 дБ); у музыки шов — тактовая черта, его скачок не больше 75-го перцентиля скачков на остальных тактовых чертах петли; выброс выше 12 кГц — самые громкие 10 мс после фильтра 24 дБ/окт, не громче −30 dB от пика файла, отдельно в декодере Chromium.', '',
   head, sep, ...lines, '',
 ];
 writeFileSync(join(rep, 'measure.md'), md.join('\n'));
-console.log(md.slice(0, 5).join('\n'));
+console.log(md.slice(0, 5 + Object.keys(looks).length).join('\n'));
 for (const r of rows.filter((x) => !x.ok)) console.log('НЕТ', r.file, r.fails.join(', '));
 process.exit(summary.failed || !summary.totalOk || !summary.uiBelowBattleOk ? 1 : 0);

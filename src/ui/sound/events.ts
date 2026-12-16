@@ -20,6 +20,8 @@ export interface SoundCtx {
   cell: (zone: number) => string | null;
   /** The animations play (false: «мгновенно», «До конца хода», the curtain, reduced motion). */
   animated: boolean;
+  /** A sea card's code → its key («storm»…); without it the sea cards are silent. */
+  seaKey?: (code: string) => string | null;
 }
 
 /** The sounds of the sea map: they follow the events also with the animations on (no clips of their own yet). */
@@ -109,6 +111,10 @@ export function cuesForEvents(events: readonly GameEvent[], ctx: SoundCtx): CueC
         break;
       case 'turnEnded':
         add('turn-end', 0);
+        break;
+      case 'seaRevealed':
+        // wave 4: thunder of «Буря» — only a look direction with thunder plays «storm» (looks.ts)
+        if (ctx.seaKey?.(e.card) === 'storm') add('storm', 0);
         break;
       case 'seaMoved': {
         moved = true;

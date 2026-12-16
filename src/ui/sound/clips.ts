@@ -112,6 +112,12 @@ export function clipCues(clip: Readonly<FxClip>, ctx: ClipSoundCtx): CueCall[] {
     }
     case 'flag':
       return [{ id: 'sea-flag', delayMs: at(SEA.flag - 200) }];
+    case 'sea':
+      // wave 4: the card «Буря» — thunder with the flash of the board (playSea of fx/sea.ts: the banner if a round
+      // starts, the card up, shown, flown into the plaque, then the weather rolls in and the board flashes 200 ms later).
+      // «storm» has no common sound: only a look direction that has thunder (d3, looks.ts) plays it.
+      if (clip.key !== 'storm') return [];
+      return [{ id: 'storm', delayMs: at((clip.round ? T.round.bannerWait : 0) + T.round.cardWait + T.round.show + T.round.flyWait + T.round.after + 200) }];
     case 'burning':
       return [{ id: 'fire', delayMs: 0 }];
     case 'stand': {

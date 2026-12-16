@@ -650,6 +650,293 @@
       coinRain(K, 0.3, lp, 1, 4);
     },
 
+    // ---------- wave 4: the look directions (d1 «Ночная палуба», d2 «Морская карта», d3 «Живое море») ----------
+    // d1: night deck — muffled, dark, wood and rope, a lantern of tin and glass
+    'd1-tap': (K, v) => {
+      const lp = K.filt('lowpass', 3200); const bus = K.room(0.35, 0.12, 2500); lp.connect(bus);
+      knock(K, 0.003, [540, 600][v], 0.9, lp);
+    },
+    'd1-open': (K) => {
+      const bus = K.room(0.5, 0.15, 4000);
+      // the hinge of the lantern's door: a short creak of tin (a buzzy tone through a narrow band, with friction)
+      const t = 0.004, d = 0.22;
+      const o = K.osc('sawtooth', 620, t, d); K.ramp(o.frequency, [[t, 600], [t + 0.08, 700], [t + 0.15, 660], [t + d, 760]]);
+      const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.03, 0.05], [t + 0.12, 0.07], [t + d, 0]]);
+      K.chain(o, K.filt('bandpass', 1500, 5), K.filt('lowpass', 3500), g, bus);
+      const n = K.noise(t, d, 'pink'); const ng = K.gain(0); K.ramp(ng.gain, [[t, 0], [t + 0.05, 0.12], [t + d, 0]]);
+      K.chain(n, K.filt('bandpass', 1300, 3), ng, bus);
+      // the glass rings softly as the door swings open
+      K.modal(t + 0.2, 2650, [[1, 1, 0.16], [1.62, 0.4, 0.1], [2.71, 0.15, 0.06]], 0.13, bus, 0.003);
+    },
+    'd1-close': (K) => {
+      const bus = K.room(0.4, 0.14, 4000); const lp = K.filt('lowpass', 5000); lp.connect(bus);
+      // the latch: two small metal clicks and the door against the frame
+      K.modal(0.004, 1850, [[1, 1, 0.035], [1.47, 0.5, 0.025], [2.3, 0.2, 0.015]], 0.35, lp, 0.002);
+      K.modal(0.065, 2300, [[1, 1, 0.03], [1.52, 0.4, 0.02]], 0.28, lp, 0.002);
+      knock(K, 0.06, 380, 0.5, lp);
+    },
+    'd1-draw': (K, v) => {
+      const t = 0.003, d = [0.2, 0.18][v], f = [1500, 1700][v];
+      const n = K.noise(t, d); const bp = K.filt('bandpass', f, 0.8);
+      K.sweep(bp.frequency, t, f * 0.8, f * 1.25, d);
+      const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.04, 0.35], [t + d * 0.7, 0.45], [t + d, 0]]);
+      K.chain(n, bp, K.filt('lowpass', 2600), g, K.out);
+    },
+    'd1-play': (K, v) => {
+      const t = 0.003, bus = K.room(0.4, 0.12, 3000);
+      // the card on wet planks: a dull pat
+      const n = K.noise(t, 0.07); const g = K.gain(0); K.adsr(g.gain, t, 0.9, 0.002, 0.05);
+      K.chain(n, K.filt('bandpass', [800, 700][v], 0.9), K.filt('lowpass', 2500), g, bus);
+      const f = [150, 135][v]; const o = K.osc('sine', f, t, 0.12); K.sweep(o.frequency, t, f, 85, 0.1);
+      const og = K.gain(0); K.adsr(og.gain, t, 0.6, 0.003, 0.09); o.connect(og).connect(bus);
+      // and the water laps at the side, softly
+      const t2 = t + 0.1, w = K.noise(t2, 0.4, 'pink'); const bp = K.filt('bandpass', 900, 0.9);
+      K.sweep(bp.frequency, t2, 1200, 420, 0.35);
+      const wg = K.gain(0); K.ramp(wg.gain, [[t2, 0], [t2 + 0.06, 0.32], [t2 + 0.38, 0]]);
+      K.chain(w, bp, K.filt('lowpass', 2500), wg, bus);
+    },
+    'd1-creak': (K) => {
+      const bus = K.room(0.8, 0.2, 2500);
+      // the rigging at night: a rope pulls on a block, twice, slow
+      for (const [t, f, d, vol] of [[0.004, 210, 0.34, 1], [0.38, 235, 0.3, 0.75]]) {
+        const o = K.osc('sawtooth', f, t, d);
+        const pts = []; for (let k = 0; k <= 10; k++) pts.push([t + (k / 10) * d, f * (1 + 0.06 * Math.sin(k * 1.9) + (k / 10) * 0.12)]);
+        K.ramp(o.frequency, pts);
+        const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.05, 0.12 * vol], [t + d * 0.7, 0.1 * vol], [t + d, 0]]);
+        K.chain(o, K.filt('bandpass', 900, 4), K.filt('lowpass', 2200), g, bus);
+        const n = K.noise(t, d, 'pink'); const ng = K.gain(0); K.ramp(ng.gain, [[t, 0], [t + 0.05, 0.08 * vol], [t + d, 0]]);
+        K.chain(n, K.filt('bandpass', 700, 2), ng, bus);
+      }
+    },
+
+    // d2: the chart room — paper, quill, wax, brass dividers
+    'd2-tap': (K, v) => {
+      const t = 0.003;
+      // the nib touches the paper: a tiny scratch and the paper's soft tap
+      const n = K.noise(t, 0.03); const g = K.gain(0); K.adsr(g.gain, t, 0.5, 0.002, 0.025);
+      K.chain(n, K.filt('bandpass', [3600, 4200][v], 2), K.filt('lowpass', 6000), g, K.out);
+      const n2 = K.noise(t, 0.04, 'pink'); const g2 = K.gain(0); K.adsr(g2.gain, t, 0.6, 0.002, 0.035);
+      K.chain(n2, K.filt('bandpass', 900, 1.2), g2, K.out);
+    },
+    'd2-open': (K) => {
+      const t = 0.004, d = 0.4;
+      // parchment unrolls: a swish rising and the crackle of the stiff sheet
+      const n = K.noise(t, d, 'pink'); const bp = K.filt('bandpass', 700, 1.1); K.sweep(bp.frequency, t, 600, 2600, d * 0.8);
+      const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.12, 0.5], [t + 0.3, 0.3], [t + d, 0]]);
+      K.chain(n, bp, K.filt('lowpass', 6000), g, K.out);
+      const s = K.clicks(d + 0.05, 45, () => t + 0.03 + Math.pow(K.rnd(), 0.8) * (d - 0.08), { amp: () => K.r(0.1, 0.35), tau: () => K.r(6, 14) });
+      K.chain(s, K.filt('bandpass', 3000, 0.9), K.filt('lowpass', 6500), K.gain(0.4), K.out); s.start(0);
+    },
+    'd2-close': (K) => {
+      const t = 0.004, d = 0.34;
+      const n = K.noise(t, d, 'pink'); const bp = K.filt('bandpass', 2400, 1.1); K.sweep(bp.frequency, t, 2400, 600, d * 0.8);
+      const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.06, 0.45], [t + 0.22, 0.3], [t + d, 0]]);
+      K.chain(n, bp, K.filt('lowpass', 6000), g, K.out);
+      const s = K.clicks(d, 25, () => t + 0.02 + K.rnd() * (d - 0.1), { amp: () => K.r(0.08, 0.28), tau: () => K.r(6, 14) });
+      K.chain(s, K.filt('bandpass', 2600, 0.9), K.filt('lowpass', 6500), K.gain(0.35), K.out); s.start(0);
+      // the roll settles on the table
+      const o = K.osc('sine', 170, t + d - 0.06, 0.1); const og = K.gain(0); K.adsr(og.gain, t + d - 0.06, 0.25, 0.004, 0.08); o.connect(og).connect(K.out);
+    },
+    'd2-draw': (K, v) => {
+      // a stroke of the quill: the nib catches the fibres (grains), rising and falling across the stroke
+      const t = 0.004, d = [0.24, 0.2][v];
+      const s = K.clicks(d + 0.05, 140, (k) => t + (k / 140) * d + K.r(-0.002, 0.002), { amp: (tt) => Math.sin(Math.PI * Math.min(1, Math.max(0, (tt - t) / d))) * K.r(0.4, 1), tau: () => K.r(3, 7) });
+      K.chain(s, K.filt('bandpass', [3800, 4400][v], 1.1), K.filt('lowpass', 7000), K.gain(0.5), K.out); s.start(0);
+      const n = K.noise(t, d); const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + d * 0.4, 0.12], [t + d, 0]]);
+      K.chain(n, K.filt('bandpass', 3200, 1.5), g, K.out);
+    },
+    'd2-play': (K) => {
+      const t = 0.004, bus = K.room(0.35, 0.12, 4000);
+      // the seal pressed into wax: a soft heavy press, the wax gives, a few crackles as it sets
+      const o = K.osc('sine', 120, t, 0.2); K.sweep(o.frequency, t, 125, 70, 0.16);
+      const og = K.gain(0); K.adsr(og.gain, t, 0.8, 0.006, 0.16); o.connect(og).connect(bus);
+      const n = K.noise(t, 0.2, 'pink'); const ng = K.gain(0); K.ramp(ng.gain, [[t, 0], [t + 0.01, 0.5], [t + 0.18, 0]]);
+      K.chain(n, K.filt('lowpass', 700), ng, bus);
+      knock(K, t + 0.002, 300, 0.4, bus);
+      const s = K.clicks(0.5, 9, () => t + 0.14 + K.rnd() * 0.3, { amp: () => K.r(0.15, 0.4), tau: () => K.r(4, 9) });
+      K.chain(s, K.filt('bandpass', 2200, 1), K.filt('lowpass', 5000), K.gain(0.3), bus); s.start(0);
+    },
+    'd2-compass': (K) => {
+      const bus = K.room(0.4, 0.12, 6000); const lp = K.filt('lowpass', 6000); lp.connect(bus);
+      // brass dividers step across the chart: tick — a faint scrape — tick
+      K.modal(0.004, 3100, [[1, 1, 0.04], [1.38, 0.5, 0.03], [2.2, 0.25, 0.02]], 0.28, lp, 0.002);
+      knock(K, 0.004, 900, 0.25, lp);
+      const n = K.noise(0.06, 0.16); const g = K.gain(0); K.ramp(g.gain, [[0.06, 0], [0.12, 0.05], [0.2, 0]]);
+      K.chain(n, K.filt('bandpass', 4500, 2), g, lp);
+      K.modal(0.23, 2900, [[1, 1, 0.045], [1.41, 0.5, 0.03], [2.25, 0.25, 0.02]], 0.26, lp, 0.002);
+      knock(K, 0.23, 850, 0.22, lp);
+    },
+
+    // d3: the living sea — water, wind, spray, gulls, thunder
+    'd3-tap': (K, v) => {
+      // a drop: a short rising bubble tone
+      const t = 0.004, f = [700, 820, 620][v];
+      const o = K.osc('sine', f, t, 0.08); K.sweep(o.frequency, t, f, f * 2.1, 0.045);
+      const g = K.gain(0); K.adsr(g.gain, t, 0.5, 0.003, 0.06); o.connect(g).connect(K.out);
+      const n = K.noise(t, 0.02); const ng = K.gain(0); K.adsr(ng.gain, t, 0.08, 0.002, 0.012);
+      K.chain(n, K.filt('bandpass', 2500, 1.5), ng, K.out);
+    },
+    'd3-open': (K) => {
+      const t = 0.004, d = 0.42;
+      const n = K.noise(t, d, 'pink', 1); const lp = K.filt('lowpass', 300, 0.7);
+      K.ramp(lp.frequency, [[t, 300], [t + 0.28, 2600], [t + d, 1200]]);
+      const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.25, 0.7], [t + d, 0]]);
+      K.chain(n, lp, g, K.out);
+      const h = K.noise(t + 0.15, d - 0.15); const hg = K.gain(0); K.ramp(hg.gain, [[t + 0.15, 0], [t + 0.28, 0.06], [t + d, 0]]);
+      K.chain(h, K.filt('bandpass', 4000, 0.7), hg, K.out);
+    },
+    'd3-close': (K) => {
+      const t = 0.004, d = 0.42;
+      const n = K.noise(t, d, 'pink', 1); const bp = K.filt('bandpass', 2200, 0.8);
+      K.ramp(bp.frequency, [[t, 2200], [t + d, 380]]);
+      const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.05, 0.55], [t + 0.2, 0.4], [t + d, 0]]);
+      K.chain(n, bp, K.filt('lowpass', 5000), g, K.out);
+      // the foam fizzes as it draws back
+      const s = K.clicks(d, 60, () => t + 0.05 + K.rnd() * (d - 0.12), { amp: (tt) => K.r(0.05, 0.18) * Math.max(0, 1 - (tt - t) / d), tau: () => K.r(3, 6) });
+      K.chain(s, K.filt('bandpass', 3500, 0.8), K.filt('lowpass', 7000), K.gain(0.4), K.out); s.start(0);
+    },
+    'd3-draw': (K, v) => {
+      const t = 0.004, d = [0.3, 0.26][v];
+      const n = K.noise(t, d, 'pink'); const bp = K.filt('bandpass', 500, 2.2);
+      K.ramp(bp.frequency, [[t, 450], [t + d * 0.5, [1200, 1400][v]], [t + d, 700]]);
+      const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + d * 0.45, 0.8], [t + d, 0]]);
+      K.chain(n, bp, g, K.out);
+    },
+    'd3-play': (K, v) => {
+      const lp = K.filt('lowpass', 7000); lp.connect(K.out);
+      splash(K, 0.004, lp, [0.45, 0.4][v], 7);
+    },
+    'd3-gull': (K) => {
+      const bus = K.room(1.2, 0.35, 4000);
+      for (const [t, p, n] of [[0.004, -0.2, 2], [0.42, 0.25, 1]]) {
+        for (let k = 0; k < n; k++) {
+          const tt = t + k * 0.2, f = K.r(1500, 1750);
+          const o = K.osc('sawtooth', f, tt, 0.22);
+          K.ramp(o.frequency, [[tt, f * 0.85], [tt + 0.04, f * 1.12], [tt + 0.2, f * 0.78]]);
+          const g = K.gain(0); K.ramp(g.gain, [[tt, 0], [tt + 0.025, 0.1], [tt + 0.16, 0.07], [tt + 0.22, 0]]);
+          K.chain(o, K.filt('bandpass', 1900, 2), K.filt('lowpass', 4000), g, K.pan(p), bus);
+        }
+      }
+    },
+    'd3-thunder': (K) => {
+      const bus = K.room(2.5, 0.45, 2500);
+      // the crack: a few close bursts of bright noise, then the rumble rolling away (brown noise, slow swells)
+      for (const [dt, a] of [[0.004, 0.5], [0.05, 0.8], [0.11, 0.45], [0.2, 0.3]]) {
+        const n = K.noise(dt, 0.12); const g = K.gain(0); K.adsr(g.gain, dt, a, 0.004, 0.1);
+        K.chain(n, K.filt('highpass', 300), K.filt('lowpass', 4500), g, bus);
+      }
+      const r = K.noise(0.05, 3.1, 'brown'); const lp = K.filt('lowpass', 900, 0.6);
+      K.ramp(lp.frequency, [[0.05, 900], [0.6, 350], [3.1, 160]]);
+      const g = K.gain(0);
+      K.ramp(g.gain, [[0.05, 0], [0.18, 1], [0.5, 0.6], [0.9, 0.85], [1.4, 0.45], [1.9, 0.55], [2.5, 0.2], [3.1, 0]]);
+      K.chain(r, lp, g, bus);
+    },
+
+    'd1-amb': (K, v, len) => {
+      // calm water: a low wash and the laps at the side, left and right
+      const base = K.noise(0, len, 'pink', 2);
+      K.chain(base, K.filt('lowpass', 380), K.gain(0.12), K.out);
+      let t = 0.4;
+      while (t < len - 0.6) {
+        const d = K.r(0.5, 0.9), p = K.r(-0.6, 0.6);
+        const n = K.noise(t, d + 0.05, 'pink', 2); const bp = K.filt('bandpass', K.r(500, 800), 1);
+        K.sweep(bp.frequency, t, K.r(900, 1300), K.r(350, 500), d);
+        const g = K.gain(0); const pk = K.r(0.12, 0.25);
+        K.ramp(g.gain, [[t, 0], [t + d * 0.25, pk], [t + d, 0]]);
+        K.chain(n, bp, K.filt('lowpass', 2500), g, K.pan(p), K.out);
+        t += K.r(0.9, 2.2);
+      }
+      // crickets on the far shore: three of them, each its own pitch, chirp and rhythm
+      const far = K.room(1.2, 0.5, 6000, 2);
+      for (const [f, p, every, vol] of [[4300, -0.55, 0.62, 0.011], [4700, 0.5, 0.81, 0.009], [3900, 0.05, 1.07, 0.007]]) {
+        const o = K.osc('sine', f, 0, len); const am = K.gain(0);
+        let c = K.r(0, every);
+        while (c < len - 0.2) {
+          for (let k = 0; k < 3; k++) { const tt = c + k * 0.032; K.ramp(am.gain, [[tt, 0], [tt + 0.006, vol], [tt + 0.016, vol], [tt + 0.022, 0]]); }
+          c += every * K.r(0.92, 1.08);
+        }
+        K.chain(o, am, K.pan(p), far);
+      }
+      // the rigging creaks now and then, and the lantern's tin knocks on its hook (away from the seam)
+      for (const [t, p, f] of [[6.5, -0.4, 200], [16.2, 0.35, 225], [24.4, 0, 185]]) {
+        const d = 0.8, c = K.osc('sawtooth', f, t, d);
+        K.ramp(c.frequency, [[t, f], [t + 0.35, f * 1.1], [t + d, f * 0.96]]);
+        const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.15, 0.025], [t + 0.6, 0.02], [t + d, 0]]);
+        K.chain(c, K.filt('bandpass', 800, 5), K.filt('lowpass', 2200), g, K.pan(p), K.out);
+      }
+      const lantern = K.room(0.6, 0.25, 5000, 2);
+      for (const t of [10.3, 20.8]) K.modal(t, 2400, [[1, 1, 0.12], [1.55, 0.4, 0.08], [2.6, 0.15, 0.05]], 0.02, lantern, 0.004);
+    },
+    'd2-amb': (K, v, len) => {
+      // the sea heard through the hull: dull, low
+      const sb = K.gain(1); const lp = K.filt('lowpass', 420, 0.6); sb.connect(lp).connect(K.out);
+      sea(K, len, sb, 0.85);
+      // the room: a little brown air, a creak of the cabin
+      const room = K.noise(0, len, 'brown', 2); K.chain(room, K.filt('lowpass', 250), K.gain(0.05), K.out);
+      // the air of the cabin: a faint even hiss (as in the other loops: a too smooth file shows the mp3 edge at the seam)
+      const air = K.noise(0, len, 'white', 2); K.chain(air, K.filt('bandpass', 3000, 0.4), K.filt('lowpass', 7000), K.gain(0.016), K.out);
+      for (const [t, p, f] of [[8.4, 0.3, 160], [21.5, -0.3, 175]]) {
+        const d = 0.6, c = K.osc('sawtooth', f, t, d); K.ramp(c.frequency, [[t, f], [t + 0.3, f * 1.07], [t + d, f]]);
+        const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.1, 0.018], [t + 0.45, 0.014], [t + d, 0]]);
+        K.chain(c, K.filt('bandpass', 700, 6), K.filt('lowpass', 2000), g, K.pan(p), K.out);
+      }
+      // the navigator writes: a few strokes of the quill, now and then a turned page
+      const desk = K.room(0.5, 0.2, 6000, 2);
+      for (const [t0, strokes] of [[4.2, 5], [13.0, 4], [19.6, 6]]) {
+        let t = t0;
+        for (let k = 0; k < strokes; k++) {
+          const d = K.r(0.08, 0.22), N = Math.round(d * 500);
+          const s = K.clicks(d + 0.03, N, (i) => t + (i / N) * d, { amp: (tt) => Math.sin(Math.PI * Math.min(1, Math.max(0, (tt - t) / d))) * K.r(0.3, 1) * 0.05, tau: () => K.r(3, 7) });
+          K.chain(s, K.filt('bandpass', K.r(3600, 4400), 1.1), K.filt('lowpass', 7000), K.pan(0.15), desk); s.start(0);
+          t += d + K.r(0.08, 0.3);
+        }
+      }
+      for (const t of [9.8, 25.0]) {
+        const d = 0.45, n = K.noise(t, d, 'pink', 1); const bp = K.filt('bandpass', 1200, 1); K.sweep(bp.frequency, t, 800, 2400, d);
+        const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.15, 0.03], [t + d, 0]]);
+        K.chain(n, bp, K.filt('lowpass', 6000), g, K.pan(-0.1), desk);
+      }
+    },
+    'd3-amb': (K, v, len) => {
+      // the open sea: heavy waves, wide
+      sea(K, len, K.out, 1.35);
+      // breakers: now and then a wave tops over and hisses
+      let t = 1.5;
+      while (t < len - 1.5) {
+        const d = K.r(1.0, 1.8), p = K.r(-0.7, 0.7);
+        const n = K.noise(t, d + 0.05, 'white', 2); const bp = K.filt('bandpass', K.r(2500, 3500), 0.6);
+        const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.25, K.r(0.02, 0.04)], [t + d, 0]]);
+        K.chain(n, bp, K.filt('lowpass', 7500), g, K.pan(p), K.out);
+        t += K.r(3, 6);
+      }
+      // the wind: two bands that gust, and a thin whistle in the rigging
+      for (const [f0, f1, lvl, p] of [[300, 700, 0.14, -0.3], [700, 1500, 0.07, 0.35]]) {
+        const w = K.noise(0, len, 'pink', 2); const bp = K.filt('bandpass', f0, 1.4);
+        const pts = []; for (let tt = 0; tt <= len; tt += 2) pts.push([tt, K.r(f0, f1)]);
+        K.ramp(bp.frequency, pts);
+        const g = K.gain(0); const gp = []; for (let tt = 0; tt <= len; tt += 1.7) gp.push([tt, K.r(0.3, 1) * lvl]);
+        K.ramp(g.gain, gp);
+        K.chain(w, bp, g, K.pan(p), K.out);
+      }
+      const wh = K.noise(0, len, 'white', 1); const wbp = K.filt('bandpass', 1100, 25);
+      const wf = []; for (let tt = 0; tt <= len; tt += 2.5) wf.push([tt, K.r(950, 1350)]);
+      K.ramp(wbp.frequency, wf);
+      const wg = K.gain(0); const wgp = []; for (let tt = 0; tt <= len; tt += 2.5) wgp.push([tt, K.r(0, 1) > 0.5 ? K.r(0.05, 0.12) : 0]);
+      K.ramp(wg.gain, wgp);
+      K.chain(wh, wbp, wg, K.out);
+      // gulls, nearer than on the table: four calls in the loop
+      const air = K.room(1.5, 0.5, 4000, 2);
+      for (const [t0, p, n] of [[5.2, 0.55, 3], [12.7, -0.5, 2], [19.9, 0.2, 3], [26.0, -0.25, 2]]) {
+        for (let k = 0; k < n; k++) {
+          const tt = t0 + k * K.r(0.26, 0.34), f = K.r(1450, 1800);
+          const o = K.osc('sawtooth', f, tt, 0.26);
+          K.ramp(o.frequency, [[tt, f * 0.85], [tt + 0.05, f * 1.12], [tt + 0.24, f * 0.78]]);
+          const g = K.gain(0); K.ramp(g.gain, [[tt, 0], [tt + 0.03, 0.022], [tt + 0.2, 0.015], [tt + 0.26, 0]]);
+          K.chain(o, K.filt('bandpass', 1900, 2), K.filt('lowpass', 3800), g, K.pan(p), air);
+        }
+      }
+    },
+
     // Loops (stereo). The build adds a crossfade at the seam (ambience) or takes the middle pass (music).
     'amb-menu': (K, v, len) => {
       sea(K, len, K.out, 1);
