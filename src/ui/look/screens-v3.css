@@ -286,7 +286,7 @@ html[data-look='v3'] #stage .menu-placement :is(.menu-own-slot.menu-own-slot.men
   border: 0 !important;
   background:
     radial-gradient(ellipse at 50% 40%, rgba(255, 226, 150, 0.16), transparent 70%),
-    linear-gradient(180deg, rgba(58, 34, 16, 0.86), rgba(36, 20, 9, 0.92)) !important;
+    linear-gradient(180deg, #3a2210, #241409) !important;
   box-shadow: 0 0 0 2px #5c3a12, 0 0 0 4px #b08a3e, 0 0 0 5px #3a220e, 4px 6px 0 4px rgba(5, 2, 0, 0.3);
 }
 html[data-look='v3'] #stage .menu-placement .menu-slot-heading {
@@ -489,7 +489,9 @@ html[data-look='v3'] #stage .menu-net.room .btn.primary {
     4px 6px 0 5px rgba(5, 2, 0, 0.3) !important;
 }
 html[data-look='v3'] #stage .menu-net.room .btn.primary:disabled {
-  filter: grayscale(0.55) brightness(0.8);
+  opacity: 0.82 !important;
+  color: #f1dcc4 !important;
+  filter: grayscale(0.5) brightness(0.85);
 }
 html[data-look='v3'] #stage .menu-net.room .btn.primary .menu-icon {
   filter: brightness(0) invert(0.93) sepia(0.4);
@@ -744,4 +746,20 @@ html[data-look='v3'] .admin {
     var(--v3-lamp-light),
     var(--v3-tex-grain) 0 0 / 300px 300px,
     var(--v3-wood-700);
+}
+/* the ships' pictures keep clear of the plaque labels (art-check: «СЛЕВА», the name and «Компания» touched the
+   picture boxes); the slots are opaque, so the chart lines don't show through the oak */
+html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-placement .menu-own-slot .menu-boat {
+  top: 25px;
+  height: 99px;
+}
+html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-placement .menu-enemy-slot .menu-boat {
+  width: 60px;
+}
+html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-placement .menu-own-slot .menu-boat {
+  top: 2px;
+  height: 108px;
+}
+html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-placement .menu-enemy-slot .menu-boat {
+  width: 96px;
 }
