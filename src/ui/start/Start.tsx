@@ -9,8 +9,9 @@ import { RulesSheet, SettingsSheet } from '../game/Overlays';
 import { SIDE_LABEL } from '../game/text';
 import { loadSave, loadSettings, storeSave, storeSettings, type Settings } from '../storage';
 import {MenuSurface,MenuScene,Icon,Arrow,Flourish} from '../menus/Menus';
-import { useLookV3 } from '../look/look';
+import { useLook } from '../look/look';
 import { StartV3 } from './StartV3';
+import { StartD1 } from '../look/d1/StartD1';
 
 export type Mode = 'bots' | 'duo';
 
@@ -50,7 +51,8 @@ export function Start({
     setSettings(next);
   };
 
-  const v3 = useLookV3();
+  const look = useLook();
+  const v3 = look === 'v3' || look === 'd1';
   const sheets = (
     <>
       {sheet === 'rules' && <RulesSheet data={data} onClose={() => setSheet(null)} />}
@@ -75,8 +77,9 @@ export function Start({
   );
   if (v3) {
     const built = new Date(__APP_BUILT__).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+    const Screen = look === 'd1' ? StartD1 : StartV3;
     return (
-      <StartV3
+      <Screen
         modes={[
           { id: 'quick-bots', icon: 'cutlasses', title: 'Против ботов', text: 'Вы командуете одной стороной, боты другой.', phone: 'Вы командуете одной стороной, боты другой', cta: 'Выбрать сторону', go: () => onMode('bots') },
           { id: 'quick-net', icon: 'flags', title: 'Игра по сети', text: 'Каждый играет со своего телефона или ноутбука.', phone: 'Каждый со своего телефона или ноутбука', cta: 'Комната по коду', go: onNet },

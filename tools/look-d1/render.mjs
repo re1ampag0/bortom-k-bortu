@@ -92,6 +92,35 @@ if (want('rail')) {
   jobs.push({ name: 'rail-wide', vb: [0, 0, 200, 34], svg: railSvg(200, 34), px: 1600, alpha: true, q: 76 });
 }
 
+// ——— the menu: the same night seen from our own deck — the sky with the moon top left, the sea, «Жемчужина» close by
+// at anchor with her lanterns lit, a Company ship far on the horizon, the bulwark across the bottom (the plaques of the
+// menu hang on it, CSS). Skeleton: horizon at 39 % of the height, eye 6 m (the quarterdeck), the moon in the picture.
+function menuSvg(w, h, o) {
+  const HZ = o.hz;
+  const L = K.makeLight({ ...LIGHT, key: { type: 'moon', x: o.moon[0], y: o.moon[1] } }, { horizon: HZ, cx: w / 2, f: 300, eye: 6 });
+  let s = '';
+  s += K.sky('m', L, { horizon: HZ, stars: o.stars, seed: 7, clear: 22 });
+  s += K.sunMoon('m', L, { r: o.moonR, seed: 3 });
+  s += K.cloudBank('m', L, { y: HZ - o.cloudY, h: 16, x0: o.cloud[0], x1: o.cloud[1], n: 3, seed: 5, far: .55 });
+  s += K.water('m', L, { horizon: HZ, bottom: h, swell: .7, seed: 8, glitter: o.moon[0] });
+  s += K.ship('mf', L, { kind: 'endeavour', x: o.far[0], y: HZ + o.far[1], scale: o.far[2], flip: true, detail: 'far', lights: true, reflect: true });
+  s += K.ship('mp', L, { kind: 'pearl', x: o.ship[0], y: o.ship[1], scale: o.ship[2], flip: o.ship[3], roll: 6, wake: true, reflect: true, lights: true, detail: 'near', seed: 14 });
+  // the foreground: our bulwark and the deck under it, a lantern on a post
+  const rail = o.rail, lamp = { x: o.lamp[0], y: rail + 1, s: o.lamp[1] };   // the lantern stands on the rail cap
+  const L2 = K.makeLight({ ...LIGHT, key: { type: 'moon', x: o.moon[0], y: o.moon[1] }, locals: [{ x: lamp.x, y: lamp.y - 14, h: 1.4, color: '#ffc070', power: .9, radius: 90 }] }, { horizon: HZ, cx: w / 2, f: 300, eye: 6 });
+  s += K.deck('md', L2, { horizon: HZ, top: rail + o.railH - 2, bottom: h, vx: w * .5, seed: 6, kind: 'pine-deck' });
+  s += `<defs><linearGradient id="d1mdk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a1222" stop-opacity=".45"/><stop offset="1" stop-color="#050a15" stop-opacity=".92"/></linearGradient></defs><rect x="0" y="${rail + o.railH - 2}" width="${w}" height="${h - rail - o.railH + 2}" fill="url(#d1mdk)"/>`;
+  s += K.bulwark('mb', L2, { x1: -4, x2: w + 4, y: rail + o.railH, h: o.railH, kind: 'oak', posts: o.posts });
+  s += K.lantern('ml', L2, { ...lamp, hang: false, lit: true, glow: true });
+  s += K.localGlow('ml', { x: lamp.x, y: lamp.y - 10, color: '#ffc070', power: .5, radius: 60 }, { core: false });
+  return s;
+}
+if (want('menu')) {
+  jobs.push({ name: 'menu-phone', vb: [0, 0, 200, 433], svg: menuSvg(200, 433, { hz: 150, moon: [34, 24], moonR: 8, stars: 110, cloud: [110, 200], cloudY: 30, far: [168, 6, .26], ship: [104, 228, 1.08, false], rail: 248, railH: 36, posts: 26, lamp: [18, .95] }), px: 860, q: 78 });
+  // the laptop stage of the menu is 1366 × 660 (menus/layout.ts): the picture has its proportions, the title goes right
+  jobs.push({ name: 'menu-wide', vb: [0, 0, 200, 96.6], svg: menuSvg(200, 96.6, { hz: 40, moon: [30, 14], moonR: 4.2, stars: 110, cloud: [112, 196], cloudY: 7, far: [176, 1.6, .1], ship: [70, 70.5, .44, false], rail: 71, railH: 12, posts: 34, lamp: [11, .4] }), px: 1600, q: 78 });
+}
+
 // ——— render
 const browser = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined });
 const sizes = [];
