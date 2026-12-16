@@ -6,6 +6,7 @@ import { shipData } from '../../../engine/state';
 import type { ClipPlayer } from './FxLayer';
 import type { BurningClip, StandClip, TeamLegendClip } from './planFx';
 import { weatherHit } from './misc';
+import { boatEl, boatPart, onBoats } from './boatPoints';
 import { smSplash } from './seamap';
 import { currentVolley } from './volley';
 import {
@@ -81,8 +82,49 @@ const TEAM_FX: Record<string, string> = { boardWon: 'Абордаж удался
 
 const STAND_HOOK = '<svg viewBox="0 0 32 32" width="32" height="32"><ellipse cx="18" cy="27" rx="9" ry="2.6" fill="#1d1a16" opacity=".3"/><g fill="none" stroke-linecap="round"><path d="M16 3 V20" stroke="#2a241d" stroke-width="3.2"/><path d="M16 20 C7 20 5 11 9 8 M16 20 C25 20 27 11 23 8 M16 20 C16 24 13 26 11 25" stroke="#2a241d" stroke-width="3"/><path d="M15.4 4 V19 M15 19.5 C8 19 6.5 12 9 9" stroke="#c9b89a" stroke-width=".9" opacity=".85"/></g><circle cx="16" cy="3.5" r="2.6" fill="none" stroke="#2a241d" stroke-width="1.8"/><path d="M5 6.5 l3 2.5 M27 6.5 l-3 2.5" stroke="#2a241d" stroke-width="2.4" stroke-linecap="round"/></svg>';
 const STAND_SABRES = '<svg viewBox="0 0 72 72" width="72" height="72"><ellipse cx="38" cy="66" rx="20" ry="3.5" fill="#1d1a16" opacity=".28"/><g stroke-linecap="round" fill="none"><path d="M14 58 Q30 36 58 10" stroke="#5b6066" stroke-width="5.4"/><path d="M14 58 Q30 36 58 10" stroke="#e4e8ea" stroke-width="3.6"/><path d="M17 53 Q31 35 55 13" stroke="#ffffff" stroke-width="1" opacity=".9"/><path d="M58 58 Q42 36 14 10" stroke="#5b6066" stroke-width="5.4"/><path d="M58 58 Q42 36 14 10" stroke="#d3d8db" stroke-width="3.6"/><path d="M8 51 Q13 50 21 59 M64 51 Q59 50 51 59" stroke="#6b4f1f" stroke-width="5"/><path d="M8 51 Q13 50 21 59 M64 51 Q59 50 51 59" stroke="#e0bd62" stroke-width="2.6"/><path d="M11 61 l-4 4 M61 61 l4 4" stroke="#3b2414" stroke-width="4.4"/></g></svg>';
+/**
+ * Boarding with ships on the water (amendment №1): the attacker bears down on the target and the target is drawn in —
+ * the two ships come together side to side; hooks fly across, ropes tighten, sabres cross over the target's deck, sparks;
+ * then they part and go back to their places.
+ */
+function boardingOnBoats(ctx: FxCtx, from: string, to: string, t0: number) {
+  const ea = boatEl(ctx, from)!, eb = boatEl(ctx, to)!;
+  const a = boatPart(ctx, from, 'deck')!, b = boatPart(ctx, to, 'deck')!, hb = boatPart(ctx, to, 'hull')!;
+  // where the attacker ends: just off the target's side (behind it when it comes from the far row, before it from the near)
+  const above = a.y < b.y, gap = hb.h * 1.4 * (above ? -1 : 1);
+  const tx = b.cx - a.cx, ty = b.y + gap - a.y;
+  const MEET = 900, HOLD = 2200, BACK = 800, D = MEET + HOLD + BACK;
+  const ka = 0.7, kb = 0.3;
+  const go = (el: HTMLElement, k: number) => A(ctx, el, [
+    { translate: '0 0' },
+    { translate: `${(tx * k).toFixed(1)}px ${(ty * k).toFixed(1)}px`, offset: MEET / D },
+    { translate: `${(tx * k * 1.02).toFixed(1)}px ${(ty * k * 1.02).toFixed(1)}px`, offset: (MEET + 160) / D },
+    { translate: `${(tx * k).toFixed(1)}px ${(ty * k).toFixed(1)}px`, offset: (MEET + HOLD) / D },
+    { translate: '0 0' },
+  ], D, t0, 'ease-in-out', 'none');
+  go(ea, ka);
+  go(eb, -kb);
+  // the meeting points of the two decks (where they stand together)
+  const pa = { x: a.cx + tx * ka, y: a.y + ty * ka }, pb = { x: b.cx - tx * kb, y: b.y - ty * kb };
+  const t1 = t0 + MEET - 200, FLY = 380, HOLDR = HOLD - 200;
+  for (let i = 0; i < (ctx.rich ? 3 : 1); i++) {
+    const off = i - 1, s = { x: pa.x + off * 22, y: pa.y }, e = { x: pb.x + off * 26, y: pb.y + 2 }, d0 = t1 + i * 110;
+    const len = Math.max(4, Math.hypot(e.x - s.x, e.y - s.y)), ang = Math.atan2(e.y - s.y, e.x - s.x) * 180 / Math.PI;
+    const rope = mk(ctx, 'srope', 0, 0); rope.style.width = len + 'px';
+    A(ctx, rope, [{ opacity: 0, transform: `translate(${s.x}px,${s.y}px) rotate(${ang}deg) scaleX(.05)` }, { opacity: 1, transform: `translate(${s.x}px,${s.y}px) rotate(${ang}deg) scaleX(1)`, offset: FLY / HOLDR }, { opacity: 1, offset: 0.85 }, { opacity: 0, transform: `translate(${s.x}px,${s.y}px) rotate(${ang}deg) scaleX(1)` }], HOLDR, d0, 'cubic-bezier(.3,0,.4,1)');
+    const hk = mk(ctx, 'shook', 0, 0, STAND_HOOK);
+    A(ctx, hk, [{ opacity: 0, transform: `translate(${s.x - 16}px,${s.y - 16}px) scale(.5)` }, { opacity: 1, transform: `translate(${e.x - 16}px,${e.y - 16}px) scale(.7)`, offset: FLY / HOLDR }, { opacity: 1, offset: 0.85 }, { opacity: 0, transform: `translate(${e.x - 16}px,${e.y - 16}px) scale(.7)` }], HOLDR, d0, 'cubic-bezier(.3,0,.4,1)');
+    flash(ctx, e.x, e.y, d0 + FLY, 0.4);
+  }
+  const t2 = t0 + MEET + 300, m = { x: (pa.x + pb.x) / 2, y: (pa.y + pb.y) / 2 };
+  const sw = mk(ctx, 'ssabres', 0, 0, STAND_SABRES);
+  A(ctx, sw, [{ opacity: 0, transform: `translate(${m.x - 36}px,${m.y - 60}px) scale(.4) rotate(-25deg)` }, { opacity: 1, transform: `translate(${m.x - 36}px,${m.y - 60}px) scale(.9) rotate(0deg)`, offset: 0.3 }, { opacity: 1, transform: `translate(${m.x - 36}px,${m.y - 60}px) scale(.82) rotate(3deg)`, offset: 0.8 }, { opacity: 0, transform: `translate(${m.x - 36}px,${m.y - 60}px) scale(.82) rotate(3deg)` }], 1500, t2, 'cubic-bezier(.2,.9,.3,1.3)');
+  for (let i = 0; i < 3; i++) { flash(ctx, m.x + (i - 1) * 14, m.y - 8, t2 + 300 + i * 260, 0.8); if (ctx.rich) burst(ctx, 'spark', m.x + (i - 1) * 14, m.y - 8, t2 + 300 + i * 260, 10, 6, 30, 420); }
+  return t0 + D - 200;
+}
 /** Boarding: grappling hooks fly from the attacker's side, ropes trail after them; the ropes tighten, sabres cross over the target, sparks. */
 function boardingFx(ctx: FxCtx, from: string, to: string, t0: number) {
+  if (onBoats(ctx, from, to)) return boardingOnBoats(ctx, from, to, t0);
   const a = bx(ctx, plank(ctx, from)), b = bx(ctx, plank(ctx, to));
   const p0 = { x: a.cx, y: isTop(ctx, from) ? a.b - 4 : a.y + 4 }, p1 = { x: b.cx, y: isTop(ctx, to) ? b.b - 10 : b.y + 10 };
   const n = ctx.rich ? 3 : 1, FLY = 560, HOLD = 1900;

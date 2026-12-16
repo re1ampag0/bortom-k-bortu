@@ -38,6 +38,9 @@ import {
   wisp, type FlyCard, type FxCtx, type Pt,
 } from './primitives';
 
+import { boatPart, hitPoint, onBoats } from './boatPoints';
+import { boatFire, boatImpact, boatPill, boatShake, boatSinkUnder, boatBurn, boatDive } from './boatFx';
+
 const R1 = (n: number) => Math.round(n * 10) / 10;
 
 /** FLIP: remember where the planks stood, draw the table with the events and carry them over with an arc. */
@@ -177,6 +180,106 @@ function planHalf(ctx: FxCtx, el: HTMLElement, b: Box, clip: string, origin: str
 }
 
 /**
+ * The captain of a sunk ship rows across to the ally (the end of the sinking): from (x0, y0) on the water; `toGap` — the
+ * side of the gap; returns when the clip may end (not before `end0`).
+ */
+function captainRows(ctx: FxCtx, c: SinkClip, x0: number, y0: number, toGap: number, tBack: number, end0: number, svg: Element, small: boolean): number {
+  // 5. the captain rows across to the ally in a longboat: two sailors at the oars, the captain in the stern in a red coat
+  //    and a cocked hat, a lantern on the bow, the pennant at the stern; every stroke leaves rings, a wake behind
+  const ally = Object.keys(ctx.display.ships).find((x) => sideOf(ctx, x) === sideOf(ctx, c.ship) && x !== c.ship && !ctx.display.ships[x].sunk);
+  const S = T.sink;
+  let end = end0;
+  if (ally) {
+    const ab = bx(ctx, plank(ctx, ally)), aw = boatPart(ctx, ally, 'waterline'), fa = facingY(ctx, ally);
+    const x1 = aw ? aw.cx : ab.cx, y1 = aw ? aw.y + 10 : fa + toGap * 30, flip = x1 < x0 ? -1 : 1, k = small ? 1.1 : 1.7;
+    const t0 = tBack + S.back, D2 = S.boat, N = 24;
+    const boat=sinkSticker(ctx,'sink-boat-'+c.ship+'-'+filters(ctx));
+    const pts = qpts(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2 + toGap * 26, x1, y1, N);
+    A(ctx, boat, [...pts.map((p, i) => ({ transform: `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) scale(${flip * k},${k})`, opacity: i === 0 ? 0 : 1, offset: (i / N) * 0.9 })), { transform: `translate(${x1.toFixed(1)}px,${y1.toFixed(1)}px) scale(${flip * k},${k})`, opacity: 0, offset: 1 }], D2 + 400, t0, 'ease-in-out');
+    const strokes = Math.max(1, Math.round(D2 / S.stroke));
+    boat.querySelectorAll('[data-sprite-node^=oar]').forEach((o) => A(ctx, o, Array.from({ length: strokes * 2 + 1 }, (_, q) => ({ transform: `rotate(${q % 2 ? 26 : -34}deg)` })), strokes * S.stroke, t0, 'ease-in-out', 'none'));
+    for (let q = 0; q < strokes; q++) {
+      const p = pts[Math.min(N, Math.round(((q + 0.5) / strokes) * N * 0.9))];
+      ringSvg(ctx, svg, p.x - flip * 6 * k, p.y + 7 * k, 3, 22, '#eef6f8', 900, t0 + q * S.stroke + S.stroke / 2, 1.2);
+      ringSvg(ctx, svg, p.x - flip * 14 * k, p.y + 8 * k, 3, 18, '#eef6f8', 800, t0 + q * S.stroke + S.stroke / 2 + 80, 1);
+    }
+    // the wake spreads behind the boat (eight traces one after another)
+    for (let i = 0; i < 8; i++) {
+      const w = particleShape(ctx,svg,SINK_WAKE,'sink-wake');
+      A(ctx, w, [...pts.map((p, q) => ({ transform: `translate(${(p.x - flip * 36 * (k / 1.7)).toFixed(1)}px,${(p.y + 6 * (k / 1.7)).toFixed(1)}px) scale(${flip},1)`, opacity: Number((0.7 - i * 0.08).toFixed(2)), offset: (q / N) * 0.9 })), { transform: `translate(${(x1 - flip * 36 * (k / 1.7)).toFixed(1)}px,${(y1 + 6 * (k / 1.7)).toFixed(1)}px) scale(${flip},1)`, opacity: 0, offset: 1 }], D2 + 400, t0 + i * 90, 'ease-in-out');
+    }
+    at(ctx, t0 + D2 + 400, () => A(ctx, plank(ctx, ally), [{ boxShadow: '0 0 0 3px #e0bd62, 0 0 22px rgba(224,189,98,.7)' }, { boxShadow: '0 0 0 0 rgba(0,0,0,0)' }], S.glow, 0, 'ease-out', 'none'));
+    tag(ctx, ab.cx, ab.y - 12, `Капитан ${gen(ctx, c.ship)}: на борту ${gen(ctx, ally)}`, t0 + D2, 'good', 1600);
+    // the glow of the ally ends inside the clip (the queue takes only the finished animations off the planks)
+    end = Math.max(end, t0 + D2 + 400 + Math.max(S.end, S.glow + 100));
+  }
+  return end;
+}
+
+/**
+ * Sinking on a ship on the water (amendment №1): the last balls hit the hull, a fire takes the deck, the powder room
+ * goes up; the ship lists bow first and goes under at its own waterline, the water boils and closes over it with foam and
+ * bubbles, rings run out; the table then shows the wreck, the stamp falls, the captain rows to the ally.
+ */
+async function sinkOnBoat(c: SinkClip & { events: GameEvent[] }, ctx: FxCtx): Promise<void> {
+  const S = T.sink, el = plank(ctx, c.ship), svg = fxSvg(ctx), small = isPhone(ctx);
+  const hull = boatPart(ctx, c.ship, 'hull')!, wl = boatPart(ctx, c.ship, 'waterline')!, deck = boatPart(ctx, c.ship, 'deck')!;
+  const toGap = isTop(ctx, c.ship) ? 1 : -1;
+  hint(ctx, `${nick(ctx, c.ship)} тонет`);
+  const group = fireGroup(ctx);
+  // 1. the last balls hit the hull
+  for (let i = 0; i < 3; i++) {
+    const t = i * S.hit, p = hitPoint(ctx, c.ship, 'hull', i + 5) ?? { x: hull.cx, y: hull.cy };
+    hitBlast(ctx, svg, p.x, p.y, small ? 0.6 : 0.85, t, 520, i > 0);
+    splintersSvg(ctx, svg, p.x, p.y, 8, t);
+    boom(ctx, 4, 300, t);
+    boatShake(ctx, c.ship, t, 3);
+  }
+  // 2. the fire takes the deck, black smoke goes up
+  const tFire = 3 * S.hit;
+  fireWall(ctx, svg, deck.x + deck.w * 0.15, deck.r - deck.w * 0.15, deck.y + 2, small ? 14 : 20, { delay: tFire, spread: 18, embers: 10, life: S.take + S.blast + 700, host: group });
+  smokeColumn(ctx, svg, deck.cx - deck.w * 0.18, deck.y - 6, small ? 0.7 : 1.1, 5, 600, tFire);
+  smokeColumn(ctx, svg, deck.cx + deck.w * 0.16, deck.y - 6, small ? 0.6 : 1, 5, 650, tFire);
+  // 3. the powder room goes up in the hull: a fireball, a ring, wreckage into the sea
+  const tBlast = tFire + S.take;
+  flashBoard(ctx, '#ffe0b0', 0.4, 420, tBlast);
+  boom(ctx, small ? 5 : 9, 600, tBlast);
+  hitBlast(ctx, svg, hull.cx, hull.cy, small ? 1.2 : 1.8, tBlast, 700);
+  ringSvg(ctx, svg, hull.cx, hull.cy, 12, small ? 120 : 220, '#fff2c8', 700, tBlast, 4);
+  for (let i = 0, m = room(ctx, small ? 5 : 9); i < (ctx.rich && !perfOff('particles') ? m : 0); i++) {
+    const ex = hull.cx + rnd(-1, 1) * hull.w * 0.9, ey = wl.y + rnd(-6, 14);
+    const g = particleShape(ctx, svg, SINK_DEBRIS[i % 4], 'sink-debris'), d = S.debris * rnd(0.7, 1), rot = rnd(-540, 540);
+    const pts = qpts(hull.cx + rnd(-20, 20), hull.cy, (hull.cx + ex) / 2, hull.y - rnd(50, 110), ex, ey, 14);
+    A(ctx, g, pts.map((q, k) => ({ transform: `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) rotate(${((rot * k) / 14).toFixed(0)}deg) scale(.7)`, opacity: k === 14 ? 0 : 1 })), d, tBlast, 'cubic-bezier(.3,.1,.7,1)');
+    at(ctx, tBlast + d, () => splash(ctx, ex, ey, 0));
+  }
+  A(ctx, group, [{ opacity: 1 }, { opacity: 0 }], 900, tBlast + S.blast, 'ease-in', 'forwards');
+  // 4. the ship lists bow first and goes under at its waterline; foam, bubbles and rings where it was
+  const tDown = tBlast + 250, D = S.split + 1500;
+  const under = boatSinkUnder(ctx, c.ship, tDown, D);
+  for (let i = 0, m = room(ctx, small ? 18 : 36); i < m; i++) {
+    const x = wl.x + rnd(0, wl.w), bub = particleShape(ctx, svg, `<circle r="${rnd(1.4, 3.8).toFixed(1)}" fill="rgba(220,244,248,.2)" stroke="#e8f8fb" stroke-width="1"/>`);
+    A(ctx, bub, [{ transform: `translate(${x.toFixed(1)}px,${(wl.y + rnd(0, 10)).toFixed(1)}px)`, opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: `translate(${(x + rnd(-6, 6)).toFixed(1)}px,${(wl.y - rnd(12, 34)).toFixed(1)}px)`, opacity: 0 }], rnd(800, 1400), tDown + rnd(300, D + 600));
+  }
+  for (let i = 0; i < 5; i++) splash(ctx, wl.x + wl.w * (0.15 + i * 0.17), wl.y, tDown + 300 + i * 260);
+  const sw = sinkSticker(ctx, 'sink-swirl-' + small);
+  A(ctx, sw, [{ transform: `translate(${wl.cx}px,${wl.y + 4}px) rotate(0deg) scale(.6)`, opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 1, offset: 0.75 }, { transform: `translate(${wl.cx}px,${wl.y + 4}px) rotate(-200deg) scale(.6)`, opacity: 0 }], D + 1200, tDown + D * 0.45, 'linear');
+  for (let i = 0; i < 4; i++) ringSvg(ctx, svg, wl.cx, wl.y + 2, 20, (small ? 110 : 200) - i * 30, '#e4f3f6', 1500, tDown + D * 0.5 + i * 340, 2);
+  // 5. the table shows the wreck; the stamp, the captain in the longboat
+  const tBack = tDown + D + S.settle;
+  at(ctx, tBack, () => {
+    ctx.renderWith(c.events);
+    under();
+    const wr = el.querySelector('[data-fx-boat]');
+    if (wr) A(ctx, wr, [{ opacity: 0 }, { opacity: 1 }], S.back, 0, 'ease-out', 'none');
+  });
+  const st = mk(ctx, 'stamp-fx sunk', wl.cx, hull.y - 10, 'Затонул');
+  A(ctx, st, [{ opacity: 0, transform: 'translate(-50%,-50%) rotate(-7deg) scale(2.8)' }, { opacity: 1, transform: 'translate(-50%,-50%) rotate(-7deg) scale(.94)', offset: 0.7 }, { opacity: 1, transform: 'translate(-50%,-50%) rotate(-7deg) scale(1)' }], S.stamp, tBack + 300, 'cubic-bezier(.5,0,.8,.4)');
+  const end = captainRows(ctx, c, wl.cx, wl.y + 10, toGap, tBack, tBack + 300 + S.stamp + S.end, svg, small);
+  await wait(ctx, end);
+}
+
+/**
  * A ship goes down (fxSink of fx3.js, ANIMATIONS.md §3.8): three last hits along the plank → the fire takes hold, black
  * smoke → the powder room goes up (a fireball, two shockwaves, a hard shake, wreckage flying in arcs into the sea) → the
  * hull breaks in two along a torn line, the halves tilt into a V and go under, the water closes over them, bubbles, a
@@ -190,6 +293,7 @@ PLAY.sink = async (c, ctx) => {
   ctx.volleySprites = true;
   ctx.legendParticles = true;
   prepareSinkSprites(ctx);
+  if (onBoats(ctx, c.ship)) return sinkOnBoat(c, ctx);
   const S = T.sink, el = plank(ctx, c.ship), b = bx(ctx, el), up = isTop(ctx, c.ship) ? false : true; // up: the gap is above (a bottom-row ship)
   const fy = facingY(ctx, c.ship), toGap = up ? -1 : 1, small = isPhone(ctx);
   hint(ctx, `${nick(ctx, c.ship)} тонет`);
@@ -283,34 +387,7 @@ PLAY.sink = async (c, ctx) => {
     A(ctx, deb, [{ opacity: 0 }, { opacity: 1 }], 900);
     scar(deb, 'long', c.ship);
   });
-  // 5. the captain rows across to the ally in a longboat: two sailors at the oars, the captain in the stern in a red coat
-  //    and a cocked hat, a lantern on the bow, the pennant at the stern; every stroke leaves rings, a wake behind
-  const ally = Object.keys(ctx.display.ships).find((x) => sideOf(ctx, x) === sideOf(ctx, c.ship) && x !== c.ship && !ctx.display.ships[x].sunk);
-  let end = tBack + 500 + S.stamp + S.end;
-  if (ally) {
-    const ab = bx(ctx, plank(ctx, ally)), fa = facingY(ctx, ally);
-    const x0 = b.cx, y0 = fy + toGap * 30, x1 = ab.cx, y1 = fa + toGap * 30, flip = x1 < x0 ? -1 : 1, k = small ? 1.1 : 1.7;
-    const t0 = tBack + S.back, D2 = S.boat, N = 24;
-    const boat=sinkSticker(ctx,'sink-boat-'+c.ship+'-'+filters(ctx));
-    const pts = qpts(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2 + toGap * 26, x1, y1, N);
-    A(ctx, boat, [...pts.map((p, i) => ({ transform: `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) scale(${flip * k},${k})`, opacity: i === 0 ? 0 : 1, offset: (i / N) * 0.9 })), { transform: `translate(${x1.toFixed(1)}px,${y1.toFixed(1)}px) scale(${flip * k},${k})`, opacity: 0, offset: 1 }], D2 + 400, t0, 'ease-in-out');
-    const strokes = Math.max(1, Math.round(D2 / S.stroke));
-    boat.querySelectorAll('[data-sprite-node^=oar]').forEach((o) => A(ctx, o, Array.from({ length: strokes * 2 + 1 }, (_, q) => ({ transform: `rotate(${q % 2 ? 26 : -34}deg)` })), strokes * S.stroke, t0, 'ease-in-out', 'none'));
-    for (let q = 0; q < strokes; q++) {
-      const p = pts[Math.min(N, Math.round(((q + 0.5) / strokes) * N * 0.9))];
-      ringSvg(ctx, svg, p.x - flip * 6 * k, p.y + 7 * k, 3, 22, '#eef6f8', 900, t0 + q * S.stroke + S.stroke / 2, 1.2);
-      ringSvg(ctx, svg, p.x - flip * 14 * k, p.y + 8 * k, 3, 18, '#eef6f8', 800, t0 + q * S.stroke + S.stroke / 2 + 80, 1);
-    }
-    // the wake spreads behind the boat (eight traces one after another)
-    for (let i = 0; i < 8; i++) {
-      const w = particleShape(ctx,svg,SINK_WAKE,'sink-wake');
-      A(ctx, w, [...pts.map((p, q) => ({ transform: `translate(${(p.x - flip * 36 * (k / 1.7)).toFixed(1)}px,${(p.y + 6 * (k / 1.7)).toFixed(1)}px) scale(${flip},1)`, opacity: Number((0.7 - i * 0.08).toFixed(2)), offset: (q / N) * 0.9 })), { transform: `translate(${(x1 - flip * 36 * (k / 1.7)).toFixed(1)}px,${(y1 + 6 * (k / 1.7)).toFixed(1)}px) scale(${flip},1)`, opacity: 0, offset: 1 }], D2 + 400, t0 + i * 90, 'ease-in-out');
-    }
-    at(ctx, t0 + D2 + 400, () => A(ctx, plank(ctx, ally), [{ boxShadow: '0 0 0 3px #e0bd62, 0 0 22px rgba(224,189,98,.7)' }, { boxShadow: '0 0 0 0 rgba(0,0,0,0)' }], S.glow, 0, 'ease-out', 'none'));
-    tag(ctx, ab.cx, ab.y - 12, `Капитан ${gen(ctx, c.ship)}: на борту ${gen(ctx, ally)}`, t0 + D2, 'good', 1600);
-    // the glow of the ally ends inside the clip (the queue takes only the finished animations off the planks)
-    end = Math.max(end, t0 + D2 + 400 + Math.max(S.end, S.glow + 100));
-  }
+  const end = captainRows(ctx, c, b.cx, fy + toGap * 30, toGap, tBack, tBack + 500 + S.stamp + S.end, svg, small);
   await wait(ctx, end);
 };
 
@@ -319,6 +396,7 @@ PLAY.sink = async (c, ctx) => {
  * plank from below (.underwater), bubbles go up, the Fires go out.
  */
 export function diveFx(ctx: FxCtx, code: string, delay: number): number {
+  if (onBoats(ctx, code)) return boatDive(ctx, code, delay, false);
   const D = T.dive, el = plank(ctx, code), b = bx(ctx, el), fy = facingY(ctx, code), toGap = dirOf(ctx, code), svg = fxSvg(ctx);
   const w = mk(ctx, 'underwater', 0, 0); w.style.width = b.w + 'px'; w.style.height = b.h + 'px'; w.style.transformOrigin = '50% 100%';
   A(ctx, w, [{ opacity: 1, transform: `translate(${b.x}px,${b.y}px) scaleY(0)` }, { opacity: 1, transform: `translate(${b.x}px,${b.y}px) scaleY(1)` }], D.down, delay + 200, 'ease-in', 'forwards');
@@ -338,6 +416,7 @@ export function diveFx(ctx: FxCtx, code: string, delay: number): number {
  * its edge, then a green frame (T.dive).
  */
 export function surfaceFx(ctx: FxCtx, code: string, delay: number): number {
+  if (onBoats(ctx, code)) return boatDive(ctx, code, delay, true);
   const D = T.dive, el = plank(ctx, code), b = bx(ctx, el), fy = facingY(ctx, code), toGap = dirOf(ctx, code), svg = fxSvg(ctx);
   const w = mk(ctx, 'underwater', 0, 0); w.style.width = b.w + 'px'; w.style.height = b.h + 'px'; w.style.transformOrigin = '50% 100%';
   A(ctx, w, [{ opacity: 1, transform: `translate(${b.x}px,${b.y}px) scaleY(1)` }, { opacity: 1, transform: `translate(${b.x}px,${b.y}px) scaleY(0)` }], D.up, delay + 300, 'ease-in', 'forwards');
@@ -388,6 +467,7 @@ export function weatherHit(ctx: FxCtx, e: { ship: string; track: Track; amount: 
 export function burnFx(ctx: FxCtx, ship: string, n: number, delay: number): number {
   ctx = Object.create(ctx) as typeof ctx;
   ctx.canvasParticles = true;
+  if (onBoats(ctx, ship)) return boatBurn(ctx, ship, n, delay);
   const F = T.fire, el = plank(ctx, ship), b = bx(ctx, el), head = el.querySelector('.plank-head');
   const hb = head ? bx(ctx, head) : b;
   const art = el.querySelector('.ship-art');
@@ -623,6 +703,14 @@ function cardSpot(ctx: FxCtx, ship?: string) {
   const g = gapBox(ctx), W = boardW(ctx), base = W < 701 ? 0.7 : 0.9;
   const sc = Math.min(base, Math.max(0.5, (g.h - LAST_H - 12) / CARD_H));
   const w = CARD_W * sc, h = CARD_H * sc;
+  // amendment №1: with ships on the water the card comes to its ship — over the water by its hull (the top row: under it,
+  // the bottom row: over its sails)
+  const hull = ship ? boatPart(ctx, ship, 'hull') : null, sails = ship ? boatPart(ctx, ship, 'sails') : null, wl = ship ? boatPart(ctx, ship, 'waterline') : null;
+  if (hull && sails && wl) {
+    const H = boardH(ctx), bx0 = Math.min(Math.max(hull.cx - w / 2, 8), W - w - 8);
+    const by = isTop(ctx, ship!) ? wl.y + 10 : sails.y - h - 6;
+    return { x: bx0, y: Math.min(Math.max(8, by), H - h - 8), s: sc, r: 0 };
+  }
   const pb = ship ? bx(ctx, plank(ctx, ship)) : null;
   const x = Math.min(Math.max(pb ? pb.cx - w / 2 : W / 2 - w / 2, 8), W - w - 8);
   const y = !pb ? g.cy - h / 2 : isTop(ctx, ship!) ? g.y + 4 : g.y + g.h - LAST_H - 4 - h;
@@ -637,16 +725,19 @@ function cardFrom(ctx: FxCtx): Pt {
 /** An effect of a card: a projectile from the card into the cells (damage). */
 function cardDamage(ctx: FxCtx, e: { ship: string; track: Track; amount: number; toHull: number }, from: Pt, t0: number): number {
   let n = 0, last = t0;
+  const BOATS = onBoats(ctx, e.ship);
   for (const [tr, units] of [[e.track, e.amount], ['hull', e.toHull]] as [Track, number][]) {
     const now = shownTrack(ctx, e.ship, tr);
     for (let j = 0; j < units; j++, n++) {
-      const t = t0 + n * 130, p = fxPoint(ctx, e.ship, tr, now - 1 - j);
+      const t = t0 + n * 130, bp = BOATS ? hitPoint(ctx, e.ship, tr, n) : null, p = bp ?? fxPoint(ctx, e.ship, tr, now - 1 - j);
       fly(ctx, projectile(ctx, KIND_BY_TRACK[tr]), curve(from, p, 0.08), 420, t, { spin: tr === 'sails' ? 720 : 0 });
-      flash(ctx, p.x, p.y, t + 420, 1.1); burst(ctx, tr === 'sails' ? 'shred' : tr === 'crew' ? 'dust' : 'splinter', p.x, p.y, t + 420, 7, 12, 32, 600);
-      if (n === 0) shake(ctx, plank(ctx, e.ship), t + 420, 3);
+      flash(ctx, p.x, p.y, t + 420, 1.1);
+      if (bp) boatImpact(ctx, fxSvg(ctx), e.ship, tr, p, t + 420, n);
+      else burst(ctx, tr === 'sails' ? 'shred' : tr === 'crew' ? 'dust' : 'splinter', p.x, p.y, t + 420, 7, 12, 32, 600);
+      if (n === 0) { if (BOATS) boatShake(ctx, e.ship, t + 420, 3); else shake(ctx, plank(ctx, e.ship), t + 420, 3); }
       last = t + 420;
     }
-    if (units) { at(ctx, t0 + 420, () => setTrack(ctx, e.ship, tr, Math.max(0, now - units), '#c0392b')); pillAt(ctx, e.ship, tr, units, last + 60); }
+    if (units) { at(ctx, t0 + 420, () => setTrack(ctx, e.ship, tr, Math.max(0, now - units), '#c0392b')); if (!(BOATS && boatPill(ctx, e.ship, tr, units, 0, last + 60))) pillAt(ctx, e.ship, tr, units, last + 60); }
   }
   return last;
 }
@@ -724,7 +815,8 @@ async function playCard(c: CardClip, ctx: FxCtx, legend: boolean): Promise<void>
   const el = flyCard(ctx, c.card, origin, spot, 0, T.card.fly, { ship: c.ship, legend });
   const size = { w: el.offsetWidth, h: el.offsetHeight };
   spot.x = Math.max(8, Math.min(boardW(ctx) - size.w * spot.s - 8, spot.x));
-  spot.y = Math.min(spot.y, lastTop - size.h * spot.s - 8);
+  if (!onBoats(ctx, c.ship)) spot.y = Math.min(spot.y, lastTop - size.h * spot.s - 8);
+  else spot.y = Math.max(8, Math.min(boardH(ctx) - size.h * spot.s - 8, spot.y));
   // Use the actual card including its ship footer, with an unambiguous top-left origin.
   el.style.transformOrigin = '0 0';
   el.getAnimations().forEach(a => a.cancel());
@@ -734,7 +826,7 @@ async function playCard(c: CardClip, ctx: FxCtx, legend: boolean): Promise<void>
   const fade = A(ctx, el, [{ opacity: 1 }, { opacity: 0 }], T.card.fade, T.card.show - T.card.fade, 'ease-in', 'forwards');
   CUR_CARD = { el, code: c.card, size, fade };
   A(ctx, el.firstElementChild!, [{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], T.card.settle, T.card.fly, 'ease-out', 'none');
-  if (c.target) { const tb = bx(ctx, plank(ctx, c.target)); const ar = mk(ctx, 'svgabs', 0, 0, `<svg width="${boardW(ctx)}" height="${boardH(ctx)}"><path d="M${spot.x + (CARD_W / 2) * spot.s} ${spot.y + (CARD_H / 2) * spot.s} L${tb.cx} ${tb.cy}" fill="none" stroke="#6b4f8a" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round"/></svg>`); A(ctx, ar, [{ opacity: 0 }, { opacity: 0.9, offset: 0.3 }, { opacity: 0.9, offset: 0.8 }, { opacity: 0 }], 1300, 450); }
+  if (c.target) { const tb = boatPart(ctx, c.target, 'hull') ?? bx(ctx, plank(ctx, c.target)); const ar = mk(ctx, 'svgabs', 0, 0, `<svg width="${boardW(ctx)}" height="${boardH(ctx)}"><path d="M${spot.x + (CARD_W / 2) * spot.s} ${spot.y + (CARD_H / 2) * spot.s} L${tb.cx} ${tb.cy}" fill="none" stroke="#6b4f8a" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round"/></svg>`); A(ctx, ar, [{ opacity: 0 }, { opacity: 0.9, offset: 0.3 }, { opacity: 0.9, offset: 0.8 }, { opacity: 0 }], 1300, 450); }
   // game: shorter than the reference (900 / 700 ms): players found the card at the middle hung too long. The full text
   // stays a press away (the Journal, «Сразу итог»).
   await wait(ctx, 550); // time to read the card
@@ -747,6 +839,7 @@ async function playCard(c: CardClip, ctx: FxCtx, legend: boolean): Promise<void>
     else if (e.type === 'powderGained') { t = Math.max(t, gainKegs(ctx, e.side, e.amount, from, 0)); }
     else if (e.type === 'powderLost') { payKegs(ctx, e.side, e.amount, 0); t = Math.max(t, 900); }
     else if (e.type === 'flagSet' || e.type === 'turnFlag' || e.type === 'limitRaised') { t = Math.max(t, statusFx(ctx, e.type === 'limitRaised' ? { ...e, flag: 'limitRaised' } : e, 0, from)); }
+    else if (e.type === 'fireAdded' && onBoats(ctx, e.ship)) { const dk = boatPart(ctx, e.ship, 'deck')!; fly(ctx, projectile(ctx, 'fire'), curve(from, { x: dk.cx, y: dk.y }, 0.1), 500, 0); boatFire(ctx, e.ship, 480); t = Math.max(t, 1500); }
     else if (e.type === 'fireAdded') { const hd = bx(ctx, plank(ctx, e.ship).querySelector('.plank-head')!); fly(ctx, projectile(ctx, 'fire'), curve(from, { x: hd.r - 24, y: hd.cy }, 0.1), 500, 0); tag(ctx, hd.cx, hd.b + 10, 'Пожар', 500, 'plus', 1200); t = Math.max(t, 1100); }
     else if (e.type === 'soulsGained') { t = Math.max(t, 1200, soulsFly(ctx, e.ship, e.amount, t * 0.5)); }
     else if (e.type === 'soulsSpent') { const sb = plank(ctx, e.ship).querySelector('[data-fx-souls]'); if (sb && visible(sb)) { const b = bx(ctx, sb); wisp(ctx, { x: b.cx, y: b.cy }, from, 0); } t = Math.max(t, 900); }
@@ -773,6 +866,15 @@ PLAY.impact = async (c, ctx) => {
 };
 /** A Fire is set: the fire flares up at the picture of the ship and leaves a scorch mark (a medium trace). */
 PLAY.fire = async (c, ctx) => {
+  if (onBoats(ctx, c.ship)) {
+    const deck = boatPart(ctx, c.ship, 'deck')!, svg = fxSvg(ctx), group = fireGroup(ctx);
+    fireWall(ctx, svg, deck.x + deck.w * 0.2, deck.r - deck.w * 0.2, deck.y + 2, isPhone(ctx) ? 14 : 20, { spread: 20, embers: 10, life: T.fire.ignite, host: group });
+    smokeColumn(ctx, svg, deck.cx, deck.y - 8, isPhone(ctx) ? 0.6 : 0.9, 4, 600, 100);
+    A(ctx, group, [{ opacity: 1 }, { opacity: 0 }], 300, T.fire.ignite, 'ease-in', 'forwards');
+    tag(ctx, deck.cx, deck.y - 34, `Пожар ${c.fires}`, 300, 'plus', 1200);
+    await wait(ctx, T.fire.ignite + 300);
+    return;
+  }
   const el = plank(ctx, c.ship), hd = bx(ctx, el.querySelector('.plank-head')!), art = el.querySelector('.ship-art');
   const pb = visible(art) ? bx(ctx, art) : hd;
   const svg = fxSvg(ctx), group = fireGroup(ctx);
