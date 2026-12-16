@@ -101,10 +101,25 @@
   color: #2a1c06;
   text-align: left;
   cursor: pointer;
-  transform-origin: 50% calc(-1 * var(--rope, 18px));
+}
+/* the sway is on the face and the ropes, not on the button itself: the button's box stays still, so a click (or a
+   test's click) never waits for it; both turn round the same point, the top of the ropes */
+.d1-plaque > .d1-plaque-face,
+.d1-plaque > .d1-ropes {
   animation: d1-sway 7s ease-in-out infinite alternate;
   animation-delay: calc(var(--i, 0) * -1.9s);
   animation-play-state: var(--menu-play, running);
+}
+.d1-plaque > .d1-plaque-face {
+  transform-origin: 50% calc(-1 * var(--rope, 18px));
+}
+.d1-plaque > .d1-ropes {
+  transform-origin: 50% 0;
+}
+/* the saved game's plaque holds its own buttons on the face: it hangs still */
+.d1-resume.d1-plaque > .d1-plaque-face,
+.d1-resume.d1-plaque > .d1-ropes {
+  animation: none;
 }
 .d1-plaque[data-i='1'] {
   --i: 1;
@@ -124,7 +139,8 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .d1-plaque {
+  .d1-plaque > .d1-plaque-face,
+  .d1-plaque > .d1-ropes {
     animation: none;
   }
 }

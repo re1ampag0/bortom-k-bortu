@@ -245,6 +245,10 @@ html[data-look='d1'] .game .plank-name {
   padding: 0 7px !important;
   text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55) !important;
   white-space: nowrap;
+  flex: none;
+}
+/* when the head is crowded the captain's name gives way first, never the ship's */
+html[data-look='d1'] .game .plank-head .captain {
   flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
@@ -493,8 +497,10 @@ html[data-look='d1'] .game .btn.tile {
   html[data-look='d1'] .game .hand-head * {
     color: var(--d1-text) !important;
   }
+  /* the hand takes the room the open water does not need: the cards show to the price band, only the foot is under
+     the bar (the middle keeps ~100 px for the panels and the plates of FX) */
   html[data-look='d1'] .game .hand-cards {
-    height: 132px !important;
+    height: 182px !important;
     overflow-y: visible !important;
     padding-top: 40px !important;
     margin-top: -36px !important;
@@ -687,9 +693,28 @@ html[data-look='d1'] .game .track-icon {
     width: 22px !important;
     height: 22px !important;
   }
+  /* the deck under the hand stays in the night: the boards darken away from the lantern (STYLE.md: little wood) */
   html[data-look='d1'] .game .board-bottom {
-    background: url('../../art/d1/rail-wide.webp') center top / 100% auto no-repeat !important;
+    background:
+      linear-gradient(180deg, rgba(6, 12, 25, 0) 0 30px, rgba(6, 12, 25, 0.5) 90px, rgba(6, 12, 25, 0.72)),
+      url('../../art/d1/rail-wide.webp') center top / 100% auto no-repeat !important;
     border-radius: 0 0 4px 4px;
+  }
+  html[data-look='d1'] .game .board-bottom > .team-row .powder-dots {
+    background: rgba(3, 8, 18, 0.7) !important;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7), inset 0 0 0 1px rgba(201, 160, 72, 0.25) !important;
+  }
+  html[data-look='d1'] .game .board-bottom > .team-row .powder-dots i:not(.on)::before {
+    filter: brightness(1.4) saturate(0.6);
+    opacity: 0.6;
+  }
+  /* the hold on the laptop: a glass box with a brass rim on the deck, not the oak tray of the classic table */
+  html[data-look='d1'] .game .board-bottom .team-row {
+    background: var(--d1-glass) !important;
+    box-shadow: inset 0 0 0 1px rgba(201, 160, 72, 0.7), inset 0 2px 0 1px rgba(185, 207, 246, 0.1), 0 6px 14px rgba(0, 0, 0, 0.6) !important;
+    border-radius: 4px !important;
+    padding: 6px 8px 8px !important;
+    margin-top: 10px !important;
   }
   html[data-look='d1'] .game .log-col .log-paper {
     background: linear-gradient(180deg, rgba(14, 26, 50, 0.96), rgba(8, 15, 31, 0.96)) !important;
