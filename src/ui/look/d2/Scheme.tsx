@@ -15,6 +15,8 @@ import { TARGET_SEAL } from '../../game/art/seal';
 export interface SchemeMarks { target?: string[]; chosen?: string | null; shooter?: string | null; selected?: string | null; aim?: boolean }
 
 const KIND: Record<string, keyof typeof D2_SHIP> = { Ж: 'pearl', М: 'revenge', И: 'endeavour', Г: 'dutch' };
+/** The proportions of the pictures (src/ui/art/d2/ship-*.webp, 420 px wide). */
+const AR: Record<keyof typeof D2_SHIP, string> = { pearl: '420 / 281', revenge: '420 / 264', endeavour: '420 / 285', dutch: '420 / 226' };
 const SIDE_WORD: Record<string, string> = { ПИРАТЫ: 'Пираты', КОМПАНИЯ: 'Компания' };
 
 export const Scheme = memo(function Scheme({ s, data, top, bottom, marks, onToken }: {
@@ -34,18 +36,21 @@ export const Scheme = memo(function Scheme({ s, data, top, bottom, marks, onToke
       <button key={code} type="button" className={cls} style={{ ['--ship' as string]: d.color }} data-testid={`d2-token-${code}`}
         aria-label={`«${d.nick}»${ship.sunk ? ', затонул' : ''}${target ? ': выбрать целью' : ''}`} onClick={() => onToken(code)}>
         <span className="d2-cartouche" aria-hidden><span className="d2-letter">{code}</span></span>
-        <span className={`d2-token${ship.sunk ? ' wreck' : ''}`} data-fx-boat={code} data-art-overlap-ok aria-hidden>
+        <span className={`d2-token${ship.sunk ? ' wreck' : ''}`} aria-hidden>
           <span className="d2-shadow" />
           <span className="d2-base" />
           {ship.sunk && <span className="d2-wreck" dangerouslySetInnerHTML={{ __html: WRECK_SVG }} />}
-          {/* the sinking: the ship heels and goes down under the waterline of its base, bubbles and foam, the wreck stays */}
-          <img className={`d2-ship${ship.sunk ? ' d2-sinking' : ''}`} src={D2_SHIP[kind]} alt="" draggable={false} decoding="async" />
+          {/* the picture box of the ship (CONTRACTS §8.3): the effects aim at its places; the sinking: it heels and goes down
+              under the waterline of its base, bubbles and foam, the wreck stays */}
+          <span className={`d2-pic${ship.sunk ? ' wreck' : ''}`} style={{ ['--ar' as string]: AR[kind] }} data-fx-boat={code} data-fx-bow={up ? 'left' : 'right'} data-art-overlap-ok>
+            <img className={`d2-ship${ship.sunk ? ' d2-sinking' : ''}`} src={D2_SHIP[kind]} alt="" draggable={false} decoding="async" />
+            <span data-fx-part="sails" className="d2-part sails" />
+            <span data-fx-part="deck" className="d2-part deck" />
+            <span data-fx-part="hull" className="d2-part hull" />
+            <span data-fx-part="ports" className="d2-part ports" />
+            <span data-fx-part="waterline" className="d2-part waterline" />
+          </span>
           {ship.sunk && <span className="d2-bubbles">{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} />)}</span>}
-          <span data-fx-part="sails" className="d2-part sails" />
-          <span data-fx-part="deck" className="d2-part deck" />
-          <span data-fx-part="hull" className="d2-part hull" />
-          <span data-fx-part="ports" data-fx-side={up ? 'bottom' : 'top'} className="d2-part ports" />
-          <span data-fx-part="waterline" className="d2-part waterline" />
           {(ship.fires > 0 || ship.burning) && !ship.sunk && <span className="d2-fire" />}
         </span>
         <span className="d2-name">{d.nick}</span>

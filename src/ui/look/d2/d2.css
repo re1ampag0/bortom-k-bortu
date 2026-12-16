@@ -474,10 +474,10 @@ html[data-look='d2'] .middle > :not(.d2-scheme) {
   pointer-events: none;
 }
 .d2-part.sails { left: 18%; right: 18%; top: 6%; height: 46%; }
-.d2-part.deck { left: 14%; right: 14%; top: 52%; height: 10%; }
+.d2-part.deck { left: 14%; right: 14%; top: 56%; height: 0; }
 .d2-part.hull { left: 12%; right: 12%; top: 58%; height: 18%; }
-.d2-part.ports { left: 16%; right: 16%; top: 62%; height: 8%; }
-.d2-part.waterline { left: 8%; right: 8%; top: 74%; height: 6%; }
+.d2-part.ports { left: 16%; right: 16%; top: 66%; height: 0; }
+.d2-part.waterline { left: 8%; right: 8%; top: 76%; height: 0; }
 
 /* states of a nest */
 .d2-nest.target .d2-cartouche {
@@ -1262,3 +1262,36 @@ html[data-look='d2'] .ds-actions .ds-cancel .btn {
      card flies the measure ran away (the hand grew to 3000 px and pushed the table out) — the hand keeps its own padding */
   html[data-look='d2'] .game.view-hand-deck .board .hand-cards.hand-cards { padding-bottom: 8px !important; }
 }
+
+/* the picture box of a ship (data-fx-boat, CONTRACTS §8.3): exactly the picture, so the places of the effects sit on it */
+.d2-pic {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9%;
+  margin: 0 auto;
+  height: 92%;
+  aspect-ratio: var(--ar, 3 / 2);
+  max-width: 100%;
+  z-index: 2;
+}
+.d2-pic > .d2-ship {
+  position: absolute;
+  inset: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+}
+.d2-pic > .d2-part.sails { left: 14%; right: 14%; top: 2%; height: 58%; }
+.d2-pic > .d2-part.deck { left: 10%; right: 10%; top: 66%; height: 0; }
+.d2-pic > .d2-part.hull { left: 6%; right: 6%; top: 64%; height: 30%; }
+.d2-pic > .d2-part.ports { left: 14%; right: 14%; top: 80%; height: 0; }
+.d2-pic > .d2-part.waterline { left: 4%; right: 4%; top: 95%; height: 0; }
+
+/* the sinking itself is the effects layer's (animacii--fx-ships: the ship heels by the bow and goes down by its waterline,
+   foam, rings, the wreck, the captain's boat): when the shown state turns «sunk» the ship is already under water — the Scheme
+   only lays the ink wreck on the base and turns the board over, without sinking the ship a second time */
+.d2-pic.wreck > .d2-ship.d2-sinking { animation: none; opacity: 0; }
+.d2-token.wreck .d2-wreck { animation: d2-wreck-in 0.8s ease 0.1s forwards; }
+.d2-token.wreck .d2-bubbles { display: none; }
+html[data-look='d2'] .game .plank.sunk { animation-delay: 0.2s; }
