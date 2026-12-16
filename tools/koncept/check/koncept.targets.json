@@ -1,0 +1,9 @@
+{
+  "base": "http://127.0.0.1:5199/bortom-k-bortu/koncept/index.html",
+  "minPx": 1,
+  "pictures": [".kc", ".scene", ".chart", ".felt", ".ground", ".night", ".room"],
+  "overlapOk": [
+    { "selector": ".hand .kc", "why": "рука веером: карты задуманно перекрывают друг друга — как .hand-cards .hcard на сайте" }
+  ],
+  "scenes": {}
+}
