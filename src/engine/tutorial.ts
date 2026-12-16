@@ -1,0 +1,329 @@
+// «Обучение первой партией» (window «Фичи онлайн 2», wave 4): the steps of the coach on the table. Pure answers, like
+// turnSteps.ts: which hint to show now and which hints the player has already done. The coach in the interface
+// (src/ui/tutorial/Coach.tsx) reads a few facts of the screen (is the Volley panel open, is the sea map open…), passes
+// them here with the state the player sees, and draws the bubble at the anchor. No React, no DOM: the steps are
+// checked by tests/tutorial.test.ts on real games.
+import { unfiredShips } from './hints';
+import { fieldMoves, hasMoved } from './movePreview';
+import { aliveShips, seaCardByCode, shipData, type GameState } from './state';
+import type { GameData, Side } from './types';
+import { HIDDEN } from './view';
+
+/** «table» — the first game against bots (`?tutorial=1`); «sea» — the short lesson of the sea map (`?tutorial=sea`). */
+export type Lesson = 'table' | 'sea';
+
+/** What the screen shows now: read by the coach from the page (the facts the state does not hold). */
+export interface CoachFacts {
+  /** The Volley panel is open (a ship is aiming). */
+  aiming: boolean;
+  /** A target of the Volley is chosen (the «Огонь!» button may be pressed). */
+  targetChosen: boolean;
+  /** The sheet of the sea card is open. */
+  seaSheet: boolean;
+  /** The sea map (the chart with the zones) is open. */
+  seaChart: boolean;
+  /** A Reaction window of the player is shown (the enemy acts, the player may answer). */
+  alarm: boolean;
+}
+
+export const NO_FACTS: CoachFacts = { aiming: false, targetChosen: false, seaSheet: false, seaChart: false, alarm: false };
+
+/**
+ * Where the bubble points: the coach finds the element of the page by it.
+ * ship / volley / seaMove — of a ship (`ship` is its code); enemies — the enemy ships (on the table or on the open chart);
+ * hold — the Powder of the player's team; sea — the sea card of the round; end — «Ход окончен»; fire — «Огонь!»;
+ * hand — the cards in hand; alarm — the Reaction window; zones / reef / current / fort — zones of the open sea map.
+ */
+export type AnchorKind =
+  | 'ship'
+  | 'volley'
+  | 'seaMove'
+  | 'enemies'
+  | 'hold'
+  | 'sea'
+  | 'end'
+  | 'fire'
+  | 'hand'
+  | 'alarm'
+  | 'zones'
+  | 'reef'
+  | 'current'
+  | 'fort';
+
+export interface Anchor {
+  kind: AnchorKind;
+  ship?: string;
+}
+
+export interface CoachStep {
+  id: string;
+  anchor: Anchor;
+  /** A short title in bold: «Твой корабль». */
+  title: string;
+  /** One or two short lines. */
+  text: string;
+  /** A hint the player only reads has a button (its label); a hint of an action goes away when the action is done. */
+  ack?: string;
+  /** The last hint of the lesson: after it the coach is over. */
+  last?: boolean;
+}
+
+/** What the coach remembers between updates (kept in the interface; plain data). */
+export interface CoachMemory {
+  /** Ids of the steps done (by the action or by the button). */
+  done: string[];
+  /** Ids of the steps the player has seen. */
+  seen: string[];
+  /** How many own turns of the player have ended. */
+  turnsEnded: number;
+  /** The player's team was on turn at the last update. */
+  wasMyTurn: boolean;
+}
+
+export const newMemory = (): CoachMemory => ({ done: [], seen: [], turnsEnded: 0, wasMyTurn: false });
+
+interface Ctx {
+  s: GameState;
+  data: GameData;
+  side: Side;
+  f: CoachFacts;
+  mem: CoachMemory;
+  myTurn: boolean;
+  /** The player's ships on the table from left to right (alive). */
+  own: string[];
+  /** Ships that may still give their Volley this turn (with a target in reach). */
+  unfired: string[];
+  powder: number;
+  volleyed: (code: string) => boolean;
+  anyVolley: boolean;
+  played: number;
+}
+
+interface StepDef {
+  id: string;
+  /** May the hint be shown now. */
+  show: (c: Ctx) => boolean;
+  /** Is it done (by the player's action): checked on every update, shown or not. */
+  done?: (c: Ctx) => boolean;
+  step: (c: Ctx) => Omit<CoachStep, 'id'>;
+}
+
+const nickOf = (c: Ctx, code: string) => `«${shipData(c.data, code).nick}»`;
+const genOf = (c: Ctx, code: string) => `«${shipData(c.data, code).nickGenitive}»`;
+const was = (c: Ctx, id: string) => c.mem.done.includes(id);
+const seen = (c: Ctx, id: string) => c.mem.seen.includes(id);
+
+/** The first own ship, the one the hand shows at the start (the left one). */
+const first = (c: Ctx) => c.own[0];
+/** The own ship that has not fired yet and may (the second Volley of the turn). */
+const nextGun = (c: Ctx) => c.own.find((x) => !c.volleyed(x) && c.unfired.includes(x));
+
+/** «Закончи ход»: when nothing is left to fire (no Powder or every Volley given). */
+const endStep: StepDef = {
+  id: 'end',
+  show: (c) => c.myTurn && !c.f.aiming && !c.f.seaChart && (c.unfired.length === 0 || c.powder === 0),
+  done: (c) => c.mem.turnsEnded > 0,
+  step: () => ({ anchor: { kind: 'end' }, title: 'Закончи ход', text: 'Всё сделано — жми «Ход окончен». Потом ходят враги.' }),
+};
+
+/** The enemy fires: the first Reaction window. */
+const reactionStep: StepDef = {
+  id: 'reaction',
+  show: (c) => c.f.alarm,
+  done: (c) => seen(c, 'reaction') && !c.f.alarm,
+  step: () => ({
+    anchor: { kind: 'alarm' },
+    title: 'Ход врага',
+    text: 'Можно ответить Реакцией из руки — или пропустить.',
+  }),
+};
+
+/** The Volley of the first ship: the button, the target, «Огонь!». */
+const volleySteps: StepDef[] = [
+  {
+    id: 'volley',
+    show: (c) => c.myTurn && !c.f.aiming && !c.f.seaChart && !!first(c) && c.unfired.includes(first(c)) && c.powder > 0,
+    done: (c) => c.f.aiming || c.anyVolley,
+    step: (c) => ({ anchor: { kind: 'volley', ship: first(c) }, title: 'Залп — сюда', text: `Залп ${genOf(c, first(c))} стоит Порох — цена на кнопке.` }),
+  },
+  {
+    id: 'aim',
+    show: (c) => c.f.aiming && !c.f.targetChosen && !c.anyVolley,
+    done: (c) => c.f.targetChosen || c.anyVolley,
+    step: () => ({ anchor: { kind: 'enemies' }, title: 'Выбери цель', text: 'Нажми вражеский корабль. Напротив — полный урон.' }),
+  },
+  {
+    id: 'fire',
+    show: (c) => c.f.aiming && c.f.targetChosen && !c.anyVolley,
+    done: (c) => c.anyVolley,
+    step: () => ({ anchor: { kind: 'fire' }, title: 'Огонь!', text: 'Заряд из руки можно добавить — или стреляй так.' }),
+  },
+  {
+    id: 'volley2',
+    show: (c) => c.myTurn && !c.f.aiming && !c.f.seaChart && c.anyVolley && !!nextGun(c) && c.powder > 0,
+    done: (c) => c.own.length > 1 && c.own.every(c.volleyed),
+    step: (c) => ({ anchor: { kind: 'volley', ship: nextGun(c)! }, title: 'Второй Залп', text: `У ${genOf(c, nextGun(c)!)} свой Залп. По той же цели — +1 урон.` }),
+  },
+];
+
+/** The first game against the bots (`?tutorial=1`). */
+const TABLE: StepDef[] = [
+  {
+    id: 'sea',
+    show: (c) => c.myTurn && !c.f.aiming && seaCard(c) !== null,
+    done: (c) => c.f.seaSheet || c.anyVolley,
+    step: (c) => ({
+      anchor: { kind: 'sea' },
+      title: 'Карта моря раунда',
+      text: `«${seaCard(c)!.name}»: ${seaCard(c)!.big}. Весь раунд.`,
+      ack: 'Понятно',
+    }),
+  },
+  {
+    id: 'ship',
+    show: (c) => c.myTurn && !c.f.aiming && !!first(c),
+    done: (c) => c.anyVolley,
+    step: (c) => ({
+      anchor: { kind: 'ship', ship: first(c) },
+      title: 'Твой корабль',
+      text: `${nickOf(c, first(c))}. Корпус — жизнь, Пушки — сила Залпа.`,
+      ack: 'Понятно',
+    }),
+  },
+  {
+    id: 'hold',
+    show: (c) => c.myTurn && !c.f.aiming,
+    done: (c) => c.anyVolley,
+    step: () => ({ anchor: { kind: 'hold' }, title: 'Порох — тут', text: 'Общий на команду: на Залпы и карты. Каждый ход +Порох.', ack: 'Понятно' }),
+  },
+  ...volleySteps,
+  endStep,
+  reactionStep,
+  {
+    id: 'cards',
+    show: (c) => c.myTurn && c.mem.turnsEnded > 0 && !c.f.aiming && c.played === 0,
+    done: (c) => c.played > 0 || c.mem.turnsEnded > 1,
+    step: () => ({ anchor: { kind: 'hand' }, title: 'Карты', text: 'Нажми карту — что она даст. Цена в кружке — Порох.', ack: 'Понятно' }),
+  },
+  {
+    id: 'free',
+    show: (c) => c.myTurn && c.mem.turnsEnded > 0 && !c.f.aiming,
+    step: () => ({ anchor: { kind: 'end' }, title: 'Дальше — сам', text: 'Каждый ход: Залпы, карты, «Ход окончен». Утопи корабль врага!', ack: 'В бой', last: true }),
+  },
+];
+
+/** The short lesson of the sea map (`?tutorial=sea`): moves by zones, reef, current, fort. */
+const SEA: StepDef[] = [
+  {
+    id: 'sea-open',
+    show: (c) => c.myTurn && !c.f.seaChart && !c.f.aiming && !hasMoved(c.s) && !c.anyVolley && !!first(c),
+    done: (c) => c.f.seaChart || hasMoved(c.s),
+    step: (c) => ({ anchor: { kind: 'seaMove', ship: first(c) }, title: 'Морская карта', text: `Корабли ходят по зонам. Нажми «Плыть по карте» у ${genOf(c, first(c))}.` }),
+  },
+  {
+    id: 'sea-zones',
+    show: (c) => c.f.seaChart && !hasMoved(c.s) && !c.anyVolley,
+    done: (c) => hasMoved(c.s) || c.anyVolley,
+    step: () => ({ anchor: { kind: 'zones' }, title: 'Ход по зонам', text: 'Обведённые зоны — куда можно пойти до первого Залпа. Нажми зону.' }),
+  },
+  {
+    id: 'sea-reef',
+    show: (c) => c.f.seaChart && hasMoved(c.s),
+    step: () => ({ anchor: { kind: 'reef' }, title: 'Риф', text: 'Кто входит на риф — получает урон.', ack: 'Понятно' }),
+  },
+  {
+    id: 'sea-current',
+    show: (c) => c.f.seaChart && hasMoved(c.s),
+    step: () => ({ anchor: { kind: 'current' }, title: 'Течение', text: 'В конце хода сносит корабль по стрелке.', ack: 'Понятно' }),
+  },
+  {
+    id: 'sea-fort',
+    show: (c) => c.f.seaChart && hasMoved(c.s),
+    step: () => ({ anchor: { kind: 'fort' }, title: 'Форт', text: 'Бьёт врагов в своей зоне. Флаг над фортом ставят вместо Залпа.', ack: 'Понятно' }),
+  },
+  {
+    id: 'sea-reach',
+    show: (c) => c.f.seaChart && hasMoved(c.s),
+    step: () => ({ anchor: { kind: 'enemies' }, title: 'Кого достаёшь', text: '«в упор» — полный урон, «−1» — издали, «нет» — далеко. Обведённого врага можно нажать — Залп.', ack: 'Понятно' }),
+  },
+  ...volleySteps.map((x) => (x.id === 'volley' ? { ...x, show: (c: Ctx) => x.show(c) && hasMoved(c.s) } : x)),
+  endStep,
+  reactionStep,
+  {
+    id: 'free',
+    show: (c) => c.myTurn && c.mem.turnsEnded > 0 && !c.f.aiming && !c.f.seaChart,
+    step: () => ({ anchor: { kind: 'end' }, title: 'Дальше — сам', text: 'Ход: сначала по зонам, потом Залпы. Утопи корабль врага!', ack: 'В бой', last: true }),
+  },
+];
+
+function seaCard(c: Ctx) {
+  const code = c.s.sea?.current;
+  return code && code !== HIDDEN ? seaCardByCode(c.data, code) : null;
+}
+
+const LESSONS: Record<Lesson, StepDef[]> = { table: TABLE, sea: SEA };
+
+function ctxOf(s: GameState, data: GameData, side: Side, f: CoachFacts, mem: CoachMemory): Ctx {
+  const myTurn = s.active === side && !s.winner;
+  const own = aliveShips(s, side)
+    .slice()
+    .sort((a, b) => Number(a.pos) - Number(b.pos))
+    .map((x) => x.code);
+  const volleyed = (code: string) => (s.turn.volleys[code] ?? 0) > 0;
+  return {
+    s,
+    data,
+    side,
+    f,
+    mem,
+    myTurn,
+    own: fieldMoves(s) ? aliveShips(s, side).map((x) => x.code) : own,
+    unfired: myTurn ? unfiredShips(s, data, side) : [],
+    powder: s.teams[side].powder,
+    volleyed,
+    anyVolley: myTurn && own.some(volleyed),
+    played: myTurn ? own.reduce((n, code) => n + (s.turn.played[code] ?? 0), 0) : 0,
+  };
+}
+
+/**
+ * The memory after an update: counts the ended own turns and marks the steps done by the player's actions. Call it on
+ * every change of the state or of the facts; then ask `coachStep` what to show.
+ */
+export function coachUpdate(lesson: Lesson, s: GameState, data: GameData, side: Side, f: CoachFacts, mem: CoachMemory): CoachMemory {
+  const myTurn = s.active === side && !s.winner;
+  let next = mem;
+  if (mem.wasMyTurn && !myTurn) next = { ...next, turnsEnded: next.turnsEnded + 1 };
+  if (next.wasMyTurn !== myTurn) next = { ...next, wasMyTurn: myTurn };
+  const c = ctxOf(s, data, side, f, next);
+  const fresh = LESSONS[lesson].filter((x) => !was(c, x.id) && x.done?.(c)).map((x) => x.id);
+  return fresh.length > 0 ? { ...next, done: [...next.done, ...fresh] } : next;
+}
+
+/** The hint to show now, or null (nothing to say, or the lesson is over). */
+export function coachStep(lesson: Lesson, s: GameState, data: GameData, side: Side, f: CoachFacts, mem: CoachMemory): CoachStep | null {
+  if (s.winner || coachOver(lesson, mem)) return null;
+  const c = ctxOf(s, data, side, f, mem);
+  const def = LESSONS[lesson].find((x) => !was(c, x.id) && x.show(c));
+  return def ? { id: def.id, ...def.step(c) } : null;
+}
+
+/** The player pressed the button of a hint («Понятно»), or the hint was seen: the new memory. */
+export function coachAck(mem: CoachMemory, id: string): CoachMemory {
+  return mem.done.includes(id) ? mem : { ...mem, done: [...mem.done, id] };
+}
+
+export function coachSeen(mem: CoachMemory, id: string): CoachMemory {
+  return mem.seen.includes(id) ? mem : { ...mem, seen: [...mem.seen, id] };
+}
+
+/** The lesson is over: its last hint is done. */
+export function coachOver(lesson: Lesson, mem: CoachMemory): boolean {
+  const last = LESSONS[lesson].find((x) => x.id === 'free');
+  return !!last && mem.done.includes(last.id);
+}
+
+/** Ids of the steps of a lesson, in order (for the tests and the progress line «3 из 9»). */
+export function lessonSteps(lesson: Lesson): string[] {
+  return LESSONS[lesson].map((x) => x.id);
+}

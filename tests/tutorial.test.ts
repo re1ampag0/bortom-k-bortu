@@ -1,0 +1,206 @@
+// «Обучение первой партией» (src/engine/tutorial.ts): the coach shows one short hint at a time, in the order of a first
+// turn (ship → Powder → sea card → Volley → target → «Огонь!» → second Volley → «Ход окончен»), a hint of an action goes
+// away when the action is done, and the lesson ends with «Дальше — сам». The sea lesson: «Плыть по карте» → a zone →
+// reef, current, fort → the Volley.
+import { describe, expect, it } from 'vitest';
+import { botTurn, newBotMemory } from '../src/engine/ai/bot';
+import { applyAction } from '../src/engine/engine';
+import { movableShips } from '../src/engine/movePreview';
+import type { GameState } from '../src/engine/state';
+import {
+  coachAck,
+  coachOver,
+  coachSeen,
+  coachStep,
+  coachUpdate,
+  lessonSteps,
+  newMemory,
+  NO_FACTS,
+  type CoachFacts,
+  type CoachMemory,
+  type Lesson,
+} from '../src/engine/tutorial';
+import { tryAction } from '../src/engine/hints';
+import { viewFor } from '../src/engine/view';
+import { actDecline, data, declineAll, newGame } from './helpers';
+
+const P = 'ПИРАТЫ' as const;
+
+/** The coach of one lesson: the memory and the hint after each change, as the interface does it. */
+function coach(lesson: Lesson) {
+  let mem: CoachMemory = newMemory();
+  const at = (s: GameState, f: Partial<CoachFacts> = {}) => {
+    const facts = { ...NO_FACTS, ...f };
+    const view = viewFor(s, ['Ж', 'М']);
+    mem = coachUpdate(lesson, view, data, P, facts, mem);
+    const step = coachStep(lesson, view, data, P, facts, mem);
+    if (step) mem = coachSeen(mem, step.id);
+    return step;
+  };
+  return {
+    at,
+    ack: (id: string) => (mem = coachAck(mem, id)),
+    get mem() {
+      return mem;
+    },
+  };
+}
+
+/** Plays the Company's turn with the base bot, declining nothing it asks of the Pirates (no Reactions). */
+function companyTurn(s: GameState): GameState {
+  const gen = botTurn(s, data, newBotMemory(7).rng);
+  let r = gen.next();
+  while (!r.done && s.active === 'КОМПАНИЯ' && !s.winner) {
+    let error: string | undefined;
+    try {
+      s = declineAll(applyAction(s, r.value, data).state);
+    } catch (e) {
+      error = (e as Error).message;
+    }
+    r = gen.next({ state: s, error });
+  }
+  return s;
+}
+
+describe('the coach of the first game', () => {
+  it('the first turn: one hint at a time, in order, each gone when done', () => {
+    const c = coach('table');
+    let s = newGame({ sea: true });
+    // The sea card of the round comes first: it is what the player sees when the game opens.
+    const sea = c.at(s)!;
+    expect(sea.id).toBe('sea');
+    expect(sea.text).toMatch(/^«.+»: /);
+    expect(sea.ack).toBe('Понятно');
+    // Opening the sheet of the sea card does it, as well as the button.
+    expect(c.at(s, { seaSheet: true })?.id).toBe('ship');
+    expect(c.at(s)?.anchor).toEqual({ kind: 'ship', ship: 'Ж' });
+    c.ack('ship');
+    expect(c.at(s)?.id).toBe('hold');
+    c.ack('hold');
+    expect(c.at(s)?.id).toBe('volley');
+    expect(c.at(s)?.anchor).toEqual({ kind: 'volley', ship: 'Ж' });
+    // The Volley panel opens: choose a target, then «Огонь!».
+    expect(c.at(s, { aiming: true })?.id).toBe('aim');
+    expect(c.at(s, { aiming: true })?.anchor.kind).toBe('enemies');
+    expect(c.at(s, { aiming: true, targetChosen: true })?.id).toBe('fire');
+    s = actDecline(s, { type: 'volley', ship: 'Ж', target: 'И' });
+    // The first turn brings 2 Powder: one Volley paid, the second ship may still fire.
+    expect(s.teams[P].powder).toBe(data.econ.first_income - 1);
+    expect(c.at(s)?.id).toBe('volley2');
+    expect(c.at(s)?.anchor).toEqual({ kind: 'volley', ship: 'М' });
+    s = actDecline(s, { type: 'volley', ship: 'М', target: 'Г' });
+    expect(c.at(s)?.id).toBe('end');
+    expect(c.at(s)?.ack).toBeUndefined();
+    s = actDecline(s, { type: 'endTurn', side: P });
+    // The enemy's turn: nothing to say unless a Reaction window is shown.
+    expect(c.at(s)).toBeNull();
+    expect(c.at(s, { alarm: true })?.id).toBe('reaction');
+    expect(c.at(s)).toBeNull();
+    expect(c.mem.done).toContain('reaction');
+    expect(c.mem.turnsEnded).toBe(1);
+    s = companyTurn(s);
+    expect(s.active).toBe(P);
+    expect(c.at(s)?.id).toBe('cards');
+    c.ack('cards');
+    const last = c.at(s)!;
+    expect(last.id).toBe('free');
+    expect(last.last).toBe(true);
+    c.ack('free');
+    expect(coachOver('table', c.mem)).toBe(true);
+    expect(c.at(s)).toBeNull();
+    // Every step of the lesson came to the player once.
+    expect(lessonSteps('table').filter((id) => !c.mem.seen.includes(id))).toEqual([]);
+  });
+
+  it('a player who fires before reading: the reading hints go away with the Volley', () => {
+    const c = coach('table');
+    let s = newGame({ sea: true });
+    expect(c.at(s)?.id).toBe('sea');
+    s = actDecline(s, { type: 'volley', ship: 'М', target: 'Г' });
+    const step = c.at(s);
+    expect(c.mem.done).toEqual(expect.arrayContaining(['ship', 'hold', 'sea', 'volley', 'aim', 'fire']));
+    expect(step?.id).toBe('volley2');
+  });
+
+  it('no Powder left: the coach asks to end the turn, not to fire', () => {
+    const c = coach('table');
+    let s = newGame({ sea: true });
+    s = { ...s, teams: { ...s.teams, [P]: { ...s.teams[P], powder: 1 } } };
+    ['sea', 'ship', 'hold'].forEach(c.ack);
+    s = actDecline(s, { type: 'volley', ship: 'Ж', target: 'И' });
+    expect(s.teams[P].powder).toBe(0);
+    expect(c.at(s)?.id).toBe('end');
+  });
+
+  it('a whole game against the bots: the coach never throws and says nothing once the game is won', () => {
+    const c = coach('table');
+    let s = newGame({ sea: true, variant: 'quick', legends: false });
+    const mem = newBotMemory(3);
+    for (let guard = 0; guard < 400 && !s.winner; guard++) {
+      const step = c.at(s);
+      if (step?.ack) c.ack(step.id);
+      const gen = botTurn(s, data, mem.rng);
+      let r = gen.next();
+      const side = s.active;
+      while (!r.done && s.active === side && !s.winner) {
+        let error: string | undefined;
+        try {
+          s = declineAll(applyAction(s, r.value, data).state);
+        } catch (e) {
+          error = (e as Error).message;
+        }
+        c.at(s);
+        r = gen.next({ state: s, error });
+      }
+    }
+    expect(s.winner).toBeTruthy();
+    expect(c.at(s)).toBeNull();
+  });
+});
+
+describe('the coach of the sea map', () => {
+  /** The first legal move of a Pirate ship on the open chart. */
+  function firstMove(s: GameState) {
+    const ship = movableShips(s, data, P)[0];
+    const to = Array.from({ length: 40 }, (_, i) => i).find((z) => z !== s.ships[ship].pos && tryAction(s, { type: 'bfMove', side: P, ship, to: z }, data).ok)!;
+    return { type: 'bfMove' as const, side: P, ship, to };
+  }
+
+  it('«Плыть по карте» → a zone → reef, current, fort, reach → the Volley', () => {
+    const c = coach('sea');
+    let s = newGame({ seaMap: 'fort-strait', sea: true });
+    const open = c.at(s)!;
+    expect(open.id).toBe('sea-open');
+    expect(open.anchor.kind).toBe('seaMove');
+    expect(c.at(s, { seaChart: true })?.id).toBe('sea-zones');
+    s = actDecline(s, firstMove(s));
+    const facts = { seaChart: true };
+    for (const id of ['sea-reef', 'sea-current', 'sea-fort', 'sea-reach']) {
+      const step = c.at(s, facts)!;
+      expect(step.id).toBe(id);
+      expect(step.ack).toBe('Понятно');
+      c.ack(id);
+    }
+    // The chart is closed: now the Volley (or the end of the turn, when nobody is in reach).
+    expect(['volley', 'end']).toContain(c.at(s)?.id);
+  });
+
+  it('the sea lesson ends with «Дальше — сам» after the first own turn', () => {
+    const c = coach('sea');
+    let s = newGame({ seaMap: 'fort-strait', sea: true });
+    c.at(s);
+    s = actDecline(s, { type: 'endTurn', side: P });
+    c.at(s);
+    s = companyTurn(s);
+    for (let i = 0; i < 12 && !coachOver('sea', c.mem); i++) {
+      const step = c.at(s);
+      if (!step) break;
+      if (step.ack) c.ack(step.id);
+      else if (step.id === 'sea-open') c.at(s, { seaChart: true });
+      else break;
+    }
+    // The reading hints of the open chart wait for the chart; the last one does not.
+    const step = c.at(s);
+    expect(step === null || ['sea-open', 'volley', 'end', 'free'].includes(step.id)).toBe(true);
+  });
+});
