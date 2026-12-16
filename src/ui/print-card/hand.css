@@ -22,7 +22,8 @@ html[data-only-main] .game .hand .hcard.has-print:not(.lift-open) .pc .tx{displa
 
 /* the big view (the window of a card) and the catalogue: the printed face, no paper round it */
 .card-full.pc-detail{background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:4px auto!important;
-  width:min(300px,78vw,calc((100dvh - 260px) * 63 / 88));min-width:200px;max-width:100%}
+  width:min(360px,86vw,calc((100dvh - 250px) * 63 / 88));min-width:200px;max-width:100%}
+.pc-detail-note{margin:6px auto 0;text-align:center;font-size:13px;opacity:.8}
 .card-full.pc-detail .pc>.pc-in{box-shadow:0 2px 4px rgba(10,6,2,.45),0 10px 26px rgba(10,6,2,.4)}
 .card.pc-catalog{background:none!important;border:0!important;padding:0!important;box-shadow:none!important;height:auto!important;min-height:0!important;overflow:visible!important;color:inherit}
 .card.pc-catalog .pc>.pc-in{box-shadow:0 2px 4px rgba(10,6,2,.35),0 8px 18px rgba(10,6,2,.3)}

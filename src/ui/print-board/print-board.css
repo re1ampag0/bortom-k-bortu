@@ -27,3 +27,9 @@
 .pb .pb-fire svg{position:absolute;inset:12%;width:76%;height:76%}
 @media (prefers-reduced-motion:reduce){.pb .pb-marker,.pb .pb-mark,.pb .pb-fire{transition:none}}
 html[data-v3-motion="less"] .pb .pb-marker{transition:none}
+/* the ship window: on a phone the board is as big as on paper at arm's length (text ≥ 8 px) and pans with a finger */
+.pb-sheet{position:relative}
+@media (max-width:700px){
+  .pb-sheet{overflow:auto;max-height:calc(100dvh - 120px);-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y}
+  .pb-sheet>.pb{width:max(100%,940px)}
+}

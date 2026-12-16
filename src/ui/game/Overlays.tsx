@@ -136,7 +136,8 @@ export function CardDetail({
         </div>
       )}
       </>}>
-      {printCardsOn() ? <div className={`card-full pc-detail ${cardClass(c)}`}><PrintCard data={data} card={c} mode="full" /></div> :
+      {printCardsOn() ? <><div className={`card-full pc-detail ${cardClass(c)}`}><PrintCard data={data} card={c} mode="full" /></div>
+        <p className="muted small pc-detail-note">Цена: {c.cost} <span aria-label="Порох" dangerouslySetInnerHTML={{__html:CELLS.KEG_S}}/>{c.soul ? `, ${c.soul} Души` : ''} · {shipData(data, c.deck).nick}</p></> :
       <article className={`card-full ${cardClass(c)}`}>
         <header className="card-full-head">
           <span>{c.legend ? `Легенда, одна на партию` : c.type}</span>
@@ -165,7 +166,7 @@ export function ShipSheet({s,data,code,store,onClose,onDiscard,log=[]}:{s:GameSt
   useEffect(()=>setMore(false),[code]);
   // d3 «Живое море»: a press on a ship opens its printed board as a sheet; the rest of the window (the features, the
   // Legend, the discard) is a press further
-  if(printBoardInUrl()||(d3Now()&&!more))return <Sheet title={shipData(data,code).name} onClose={onClose} wide testid="ship-board" className={d3Now()?'d3-ship-sheet':''}>{d3Now()&&<D3ShipStats s={s} data={data} code={code}/>}<div className="d3-board-pan"><PrintBoard s={s} data={data} code={code}/></div>{d3Now()&&<button type="button" className="d3-more" data-testid="ship-more" onClick={()=>setMore(true)}>Особенности, Легенда, сброс</button>}</Sheet>;
+  if(printBoardInUrl()||(d3Now()&&!more))return <Sheet title={shipData(data,code).name} onClose={onClose} wide testid="ship-board" className={d3Now()?'d3-ship-sheet':''}>{d3Now()&&<D3ShipStats s={s} data={data} code={code}/>}<div className={`pb-sheet${d3Now()?' d3-board-pan':''}`} data-testid="print-board-scroll"><PrintBoard s={s} data={data} code={code}/></div>{d3Now()&&<button type="button" className="d3-more" data-testid="ship-more" onClick={()=>setMore(true)}>Особенности, Легенда, сброс</button>}</Sheet>;
   if(!showFull)return <ShipPending s={s} data={data} code={code} onClose={onClose}/>;
   return <Suspense fallback={<ShipPending s={s} data={data} code={code} onClose={onClose}/>}><ShipWindow log={log} s={s} data={data} code={code} store={store} onClose={onClose} onDiscard={onDiscard}/></Suspense>;
 }
