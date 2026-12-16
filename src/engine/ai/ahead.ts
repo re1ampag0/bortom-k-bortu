@@ -624,6 +624,23 @@ export function prune(state: GameState, data: GameData, cands: Cand[], max: numb
 
 const kindOf = (a: Action) => (a.type === 'legend2' || a.type === 'legend3' ? 'legend' : a.type);
 
+/**
+ * Window «Боты и баланс», the search for levers: is the action banned — by its kind (`sell`, `dive`, …) or, for a card
+ * played or answered with (`playCard`, `react`), by the card's name (`card:Жатва`). Card bans also act on answers.
+ */
+function isBanned(o: AheadOptions, data: GameData, a: Action, answers = false): boolean {
+  if (!o.ban?.length) return false;
+  if (!answers && o.ban.includes(kindOf(a))) return true;
+  if ((a.type === 'playCard' || a.type === 'react') && o.ban.some((b) => b.startsWith('card:'))) {
+    try {
+      return o.ban.includes(`card:${cardByCode(data, a.card).name}`);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 function note(o: AheadOptions, state: GameState, side: Side, picked: Cand, base: Cand | undefined): void {
   const st = o.stats;
   if (!st) return;
@@ -642,7 +659,7 @@ export function turnDecision(s: GameState, data: GameData, o: AheadOptions, rng:
   // The candidates come from a guess, not the real state: the base bot reads the enemy hands for some targets.
   const guess = determinizeFor(s, side, rng, data);
   const base = baseNext(guess, data, o.off[side]);
-  const all = [...(base ? [{ label: 'база', action: base }] : []), ...turnCandidates(guess, data, o.off[side])].filter((c) => !o.ban?.includes(kindOf(c.action)));
+  const all = [...(base ? [{ label: 'база', action: base }] : []), ...turnCandidates(guess, data, o.off[side])].filter((c) => !isBanned(o, data, c.action));
   // Checked on the guess, not the real state: what is allowed must not tell anything hidden.
   const cands = prune(guess, data, all, o.maxCandidates, rng);
   if (cands.length === 0) return null;
@@ -677,7 +694,7 @@ export function aheadAgent(o: AheadOptions, seed: number, name = 'ahead'): Agent
       if (!o.answers) return botAnswer(s, data, mem);
       const side = pendingSide(s);
       const guess = determinizeFor(s, side, rng, data);
-      const cands = prune(guess, data, answerCandidates(guess, data, mem), o.maxCandidates, rng);
+      const cands = prune(guess, data, answerCandidates(guess, data, mem).filter((c) => !isBanned(o, data, c.action, true)), o.maxCandidates, rng);
       if (cands.length === 0) return botAnswer(s, data, mem);
       const out = choose(s, data, side, cands, o, rng);
       note(o, s, side, cands[out], cands[0]);
