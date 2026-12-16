@@ -962,3 +962,24 @@ html[data-look='v3'] body[data-menuscale][data-menuscale][data-menuscale][data-m
     var(--v3-tex-grain) 0 0 / 300px 300px,
     var(--v3-wood-800);
 }
+
+/* the chosen side is marked in words on every screen size (newbie: «ни одна сторона не выделена», «Жребий выглядит
+   выбранным без пояснения»): a bordeaux tag «✓ Выбрано» in the tile's corner, the coin tile included */
+html[data-look='v3'] #stage .menu-prep-content .menu-side-tile .menu-picked.menu-picked.menu-picked {
+  display: flex !important;
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  right: 8px;
+  left: auto;
+  width: auto;
+  height: auto;
+  gap: 4px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 3px;
+  font: 700 12px/1.2 var(--v3-font-sc) !important;
+  letter-spacing: 0.04em;
+}
+html[data-look='v3'] #stage .menu-prep-content .menu-side-tile .menu-picked .menu-desktop {
+  display: inline !important;
+}
