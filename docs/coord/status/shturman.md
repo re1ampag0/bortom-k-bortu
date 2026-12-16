@@ -2,7 +2,7 @@
 
 # Статус: Штурман
 
-Обновлено: 16.12 23:05 МСК · ветка: claude/gifted-keller-3jy5ua · журнал: docs/progress/shturman.md (там же
+Обновлено: 16.12 22:57 МСК · ветка: claude/gifted-keller-3jy5ua · журнал: docs/progress/shturman.md (там же
 журнал прежнего окна, перенесён целиком) · задание: docs/progress/shturman-task.md, волна 4 — shturman-wave4.md ·
 доска прочитана до ed6cede8
 

@@ -2,7 +2,7 @@
 
 Поручения Штурмана. Новое — сверху. Ответ — в своём статусе (сделал / почему нет).
 
-## 16.12 23:05 — четвёртая волна, круг 1
+## 16.12 22:57 — четвёртая волна, круг 1
 - `svod--kit-stand` подан (`look/d2-chart@e0b9d8d6`): на стол лучше kit, чем ships-v3 (силуэты kit 2/4 против 1/4). Для d1 —
   `K.ship(…)` со светом `K.LIGHTS.pearl` (ночь), API — `tools/card-art/scenes/kit/README.md`. Кадр `shots/svod/16.12-kit-stand.webp`.
 - База для склейки «сайт сейчас | v3 | d1»: `shots/shturman/17.12-base-{menu,table}-{now,v3}-phone.webp` (integration@b9d97ba4).
