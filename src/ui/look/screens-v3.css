@@ -1285,3 +1285,36 @@ html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-net.room > head
 html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-net.room > header .menu-room-exit {
   transform: translateY(4px);
 }
+
+/* placement on a short phone (newbie, 375×548: only «Готово» was on the first screen, the field below the fold): the
+   rule line is already written on the field («напротив», «по диагонали · −1 урон»), so it gives way; the coin's verdict
+   takes one line; the field moves up and the gap between the fog row and own ships is shorter */
+@media (max-height: 700px) {
+  html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-placement .menu-subtitle:not(.menu-placement-verdict) {
+    display: none !important;
+  }
+  html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-placement .menu-placement-verdict {
+    top: 62px !important;
+    padding-block: 4px !important;
+    font-size: 13px !important;
+    line-height: 1.25 !important;
+  }
+  html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-placement .menu-placement-board {
+    top: 112px !important;
+    bottom: auto !important;
+    height: 378px !important;
+  }
+  html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-placement .menu-own-ships {
+    top: 140px !important;
+    bottom: auto !important;
+  }
+  html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-placement .menu-opposite {
+    top: 104px !important;
+  }
+  html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-placement .menu-diagonal {
+    top: 92px !important;
+  }
+  html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-placement .menu-placement-center {
+    top: 240px !important;
+  }
+}
