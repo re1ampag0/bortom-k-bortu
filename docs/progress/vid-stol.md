@@ -459,6 +459,14 @@ e2e `signals.spec` гоняю в нынешнем виде.
 | **Круг 2, «Поле»: `tappable` у `SeaChart`** | — | не сделано: prop есть только в `feat/sea-map-2`, в integration его нет — передать сейчас значит сломать typecheck. Сделаю после вливания `feat/sea-map-2` в integration (одна строка в `SeaMapSheet.tsx`) |
 | Круг 2, Свод: корабли — только «Месть» и «Голландец», значки не подключать | — | так и есть (значки не подключены) |
 
+**Итог проверок @6d7cf2cc** (влит integration@b16aa96a; собранный сайт `scripts/e2e-site.mjs`, Chromium):
+- `npm run typecheck` — чисто; `npx vitest run` — «Test Files 97 passed (97) · Tests 998 passed (998)».
+- Полный e2e, нынешний вид: `npx playwright test --project=chromium --trace off` — «254 passed (35.8m)», 6 skipped, 0 упало.
+- Новый вид (`report/vid-stol/pw-v3.config.ts`, настройка `lookV3`): table, phone, ship-window, ship-notes, turn-steps,
+  signals — «53 passed (3.0m)».
+- art-check «Лоция» (`ac-b13`) и «ночь» (`ac-n1`) на 375/430/1366 — «всего находок 0».
+- sim не гонял: src/engine и data/ в моей ветке не тронуты.
+
 Решил так, потому что…
 - …повреждения рисую поверх готового рисунка сцены, а не перерисовываю корабль: рисунки кораблей — из сцены окна (не
   мои картинки), а слой поверх даёт те же метки на неподвижной картинке и в живой сцене. Шум меток — свой разброс по
