@@ -261,7 +261,9 @@
   /* The card of a tapped zone or ship is a sheet at the foot of the screen, over the legend, so it is seen without a
      scroll (call 2: «карточка начинается на y=472 из 548»); the page leaves room under it. */
   [data-look='v3'] .seamap-side .sm-why {
-    position: fixed; left: 6px; right: 6px; bottom: 6px; z-index: 5; max-height: 27vh; overflow-y: auto; margin: 0;
+    position: fixed; left: 6px; right: 6px; bottom: 6px; z-index: 5; overflow-y: auto; margin: 0;
+    /* top is set from the chart's bottom (SeaMapDemo); the sheet scrolls inside itself. */
+    overscroll-behavior: contain;
     box-shadow: 0 -2px 0 rgba(0, 0, 0, 0.25), 0 6px 18px rgba(0, 0, 0, 0.55);
   }
   [data-look='v3'] .seamap:has(.sm-why) { padding-bottom: 29vh; }

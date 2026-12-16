@@ -2,7 +2,7 @@
 // one of three maps: the player leads one team on the map (moves, the Sword, the fort, the Volleys), the helper plays
 // the cards and the answers of the player's team, the bots play the other team. The engine is the same as in the bot
 // runs (Redesign.field = { kind: 'sea' }); the main game is untouched. Own SVG/CSS only.
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { botAnswer, botTurn, newBotMemory, type BotFeedback } from '../../engine/ai/bot';
 import { applyAction, createGame } from '../../engine/engine';
 import { SEA_MECHS, canEnter, mapOf, stormZone, type SeaMech } from '../../engine/seaMap';
@@ -262,6 +262,25 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
   // New look, a phone: the card of the tapped zone or ship stands right under the map (CSS order), its start on the
   // screen; the page does not scroll by itself on a tap — the art director (call 2) saw the chart run away.
   const whyRef = useRef<HTMLElement>(null);
+  // A phone: the card is a sheet at the foot of the screen (seamap.css). It starts under the chart where at least 110 px
+  // are left there, so it does not cover the map (art director, wave 3, call 3: «карточка закрывает низ карты»).
+  useLayoutEffect(() => {
+    const el = whyRef.current;
+    if (!el) return;
+    const place = () => {
+      const chart = document.querySelector('.seamap-map .sm-chart');
+      if (!chart || !matchMedia('(max-width: 640px)').matches) return void (el.style.top = '');
+      const top = Math.min(chart.getBoundingClientRect().bottom + 6, innerHeight - 110);
+      el.style.top = `${Math.round(top)}px`;
+    };
+    place();
+    addEventListener('resize', place);
+    addEventListener('scroll', place, { passive: true });
+    return () => {
+      removeEventListener('resize', place);
+      removeEventListener('scroll', place);
+    };
+  }, [info]);
 
   return (
     <main className="seamap">

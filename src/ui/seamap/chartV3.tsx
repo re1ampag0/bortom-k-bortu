@@ -963,7 +963,7 @@ export function labelPlaces(map: SeaMap, k = 1, sk = 1): (P | null)[] {
     if (!c) return;
     // The icon (the fort with its flag is taller) and the wreck to the right of it.
     blocks.push(map.cells[z].type === 'fort' ? [c[0] - 26, c[1] - 56, c[0] + 26, c[1] - 10] : [c[0] - 16, c[1] - 34, c[0] + 16, c[1] - 10]);
-    hard.push([c[0] - 28 * sk, c[1] - 26 * sk, c[0] + 28 * sk, c[1] + 21 * sk]);
+    hard.push([c[0] - 28 * sk, c[1] - 14 * sk, c[0] + 28 * sk, c[1] + 23 * sk]);
     if (map.cells[z].loot) blocks.push([c[0] + 12, c[1] - 32, c[0] + 40, c[1] - 14]);
     // A current's arrow (V3ZoneIcon) lies along the flow, 16 each way from the icon: its whole length stays clear.
     const to = map.cells[z].to;
@@ -998,7 +998,7 @@ export function labelPlaces(map: SeaMap, k = 1, sk = 1): (P | null)[] {
     const at = centres[z];
     if (!at || !c.label) return null;
     const lw = labelWidth(c.label, k) + 6;
-    const down = 21 * sk + 10 * k + 2;
+    const down = 23 * sk + 10 * k + 2;
     const tries: P[] = [[0, down], [0, down + 11], [0, -40], [-24, down], [24, down], [-36, down + 7], [36, down + 7], [0, down + 21], [-30, down + 19], [30, down + 19], [0, -52 - 6 * (k - 1)], [-44, 24], [44, 24], [-60, 0], [60, 0], [-50, -40], [50, -40], [0, 64], [-56, 46], [56, 46], [-lw / 2 - 30 * sk, 4], [lw / 2 + 30 * sk, 4], [-lw / 2 - 30 * sk, 18], [lw / 2 + 30 * sk, 18]];
     let best: { p: P; n: number; firm: number; soft: number } | null = null;
     for (const [dx, dy] of tries) {
@@ -1199,7 +1199,7 @@ export function V3Chest({ x, y }: { x: number; y: number }) {
 /**
  * A ship as on the print chart (tools/print/map/chart.ts, shipGlyph): three masts, two courses of sails a mast, a hull in the
  * side's colour, a bow wave and a reflection under it. The ship's letter sits on the main topsail, the side's flag flies
- * from the main truck. Drawn round (0 0); about 36 wide and 30 high at k = 1.
+ * from the main truck. The zone centre is amidships, the waterline 16 below it; about 36 wide and 30 high at k = 1.
  */
 export function V3Ship({ id, side, code, flip }: { id: string; side: 'p' | 'c'; code: string; flip: boolean }) {
   const S = 2.35;
@@ -1211,8 +1211,9 @@ export function V3Ship({ id, side, code, flip }: { id: string; side: 'p' | 'c'; 
   return (
     <g className="v3s">
       {/* Reflection and wake lie in screen space, not flipped. */}
-      <ellipse cx={0} cy={10.5} rx={17} ry={3.4} className="v3s-wash" />
-      <g transform={`translate(0 9) scale(${flip ? -S : S} ${S})`}>
+      <ellipse cx={0} cy={17.5} rx={17} ry={3.4} className="v3s-wash" />
+      {/* The waterline 16 below the zone centre: the masts stay clear of the zone's icon above it. */}
+      <g transform={`translate(0 16) scale(${flip ? -S : S} ${S})`}>
         <path d="M-5 0.5C-3 2.6 3 2.6 5.2 0.7L5.6 0.2H-5.6Z" className="v3s-refl" />
         <path d="M-9 0.8Q-7 0.2 -5.6 0.7M5.8 0.4Q7.2 -0.4 8.8 0.6Q10 1.2 11.2 0.7" className="v3s-foam" />
         <path d="M-7.6 1.6Q-5.6 1 -3.4 1.6T0.8 1.6T5 1.6T8.4 1.3" className="v3s-ripple" />
@@ -1245,7 +1246,7 @@ export function V3Ship({ id, side, code, flip }: { id: string; side: 'p' | 'c'; 
         <path d="M-2.6 -8.6l1.9 -0.25l-1.9 -0.25zM3.6 -7.4l1.7 -0.22l-1.7 -0.22z" className={side === 'p' ? 'v3s-flag-p' : 'v3s-flag-c'} />
       </g>
       {/* The letter on the main course: upright whichever way the ship sails. */}
-      <text className="v3s-letter" x={(flip ? -0.8 : 0.8) * S} y={9 - 5.35 * S}>
+      <text className="v3s-letter" x={(flip ? -0.8 : 0.8) * S} y={16 - 5.35 * S}>
         {code}
       </text>
     </g>

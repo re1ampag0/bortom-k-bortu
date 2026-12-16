@@ -148,7 +148,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
           const k = scaleOf(x);
           // The ship body (±21), the hull seal on the side its stern faces (pirates sail west: seal east).
           const pir = x.side === 'ПИРАТЫ';
-          const b = [px - (pir ? 21 : 27) * k, py - 21 * k, px + (pir ? 27 : 21) * k, py + (reach?.[x.code] ? 33 : 15) * k];
+          const b = [px - (pir ? 21 : 27) * k, py - 14 * k, px + (pir ? 27 : 21) * k, py + (reach?.[x.code] ? 38 : 22) * k];
           return box[0] < b[2] && b[0] < box[2] && box[1] < b[3] && b[1] < box[3];
         })
       )
@@ -260,13 +260,14 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
         .filter((x) => !x.sunk && p.tappable?.has(x.code) && selected !== x.code)
         .map((x) => {
           const [tx, ty] = placeOf(x);
-          return <circle key={`tap${x.code}`} cx={tx} cy={ty} r={19.5 * scaleOf(x)} className="sm-tappable" pointerEvents="none" />;
+          // The engraved ship sits a little below its place (its waterline 16 under it): the ring follows it.
+          return <circle key={`tap${x.code}`} cx={tx} cy={ty + (v3 ? 3 * scaleOf(x) : 0)} r={19.5 * scaleOf(x)} className="sm-tappable" pointerEvents="none" />;
         })}
       {ships
         .filter((x) => !x.sunk && marked?.has(x.code))
         .map((x) => {
           const [tx, ty] = placeOf(x);
-          return <circle key={`t${x.code}`} cx={tx} cy={ty} r={17 * scaleOf(x)} className="sm-target" />;
+          return <circle key={`t${x.code}`} cx={tx} cy={ty + (v3 ? 3 * scaleOf(x) : 0)} r={(v3 ? 19.5 : 17) * scaleOf(x)} className="sm-target" />;
         })}
       {ships
         .filter((x) => !x.sunk)
@@ -284,13 +285,13 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
               onClick={p.onShip ? () => p.onShip!(x.code) : undefined}
             >
               <g transform={k === 1 ? undefined : `scale(${k})`}>
-                <circle r={20} className="sm-hit" />
+                <circle cy={v3 ? 3 : 0} r={20} className="sm-hit" />
                 {v3 ? (
                   <>
                     {/* An engraved ship (print chart): hull in the side's colour, letter on the main topsail; pirates sail west. */}
-                    <circle r={19} className="v3c-token-sel" />
+                    <circle cy={3} r={19} className="v3c-token-sel" />
                     <V3Ship id={uid} side={pir ? 'p' : 'c'} code={x.code} flip={pir} />
-                    <g transform={`translate(${pir ? 19 : -19} -5)`}>
+                    <g transform={`translate(${pir ? 19 : -19} 2)`}>
                       <circle cx={0.8} cy={1.1} r={7.2} className="v3c-token-shadow" />
                       <circle r={7.2} fill={`url(#${uid}-seal)`} className="v3c-seal" />
                       <text className="v3c-seal-num" y={3.3}>
@@ -315,7 +316,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
                 )}
                 {r && (
                   // A hex cell is small: the badge lies on the token's lower half, not on the cell below.
-                  <g className={`sm-reach${r.ok ? '' : ' sm-reach-no'}`} transform={grid ? 'translate(0 9) scale(0.8)' : 'translate(0 25)'}>
+                  <g className={`sm-reach${r.ok ? '' : ' sm-reach-no'}`} transform={grid ? 'translate(0 9) scale(0.8)' : v3 ? 'translate(0 31)' : 'translate(0 25)'}>
                     <rect x={-17} y={-8} width={34} height={13} rx={3} />
                     <text y={2.5}>{r.text}</text>
                   </g>

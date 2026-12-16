@@ -228,5 +228,5 @@
 .sm-v3 .v3s-lantern { fill: #f6d27a; stroke: #2a1c0c; stroke-width: 0.12; }
 .sm-v3 .v3s-flag-p { fill: #1c130c; }
 .sm-v3 .v3s-flag-c { fill: #2d4f7a; }
-.sm-v3 .v3s-letter { font-family: var(--v3-font-sc, 'Alegreya SC', serif); font-weight: 700; font-size: 10px; fill: #2a1c0c; text-anchor: middle; pointer-events: none; }
+.sm-v3 .v3s-letter { font-family: var(--v3-font-sc, 'Alegreya SC', serif); font-weight: 700; font-size: 10px; fill: #2a1c0c; text-anchor: middle; pointer-events: none; paint-order: stroke; stroke: #fbf3dc; stroke-width: 2.4px; stroke-linejoin: round; }
 .sm-v3 .sm-under .v3s-hull { opacity: 0.6; }
