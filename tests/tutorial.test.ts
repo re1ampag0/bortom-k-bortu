@@ -134,6 +134,14 @@ describe('the coach of the first game', () => {
     expect(lessonSteps('table').filter((id) => !c.mem.seen.includes(id))).toEqual([]);
   });
 
+  it('the big sea card and its choice at once («Тортуга»): the card first, then the choice', () => {
+    const c = coach('table');
+    const s = newGame({ sea: true });
+    expect(c.at(s, { seaPop: true, choice: true })?.id).toBe('sea');
+    // The card is closed: the hint of the sea card goes away, the choice speaks.
+    expect(c.at(s, { choice: true })?.id).toBe('choice');
+  });
+
   it('after the lesson: a choice window still has its hint in the first two rounds', () => {
     const c = coach('table');
     const s = newGame();

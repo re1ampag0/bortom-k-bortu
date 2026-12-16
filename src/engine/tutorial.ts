@@ -421,9 +421,10 @@ export function coachStep(lesson: Lesson, s: GameState, data: GameData, side: Si
   const c = ctxOf(s, data, side, f, mem);
   // While a choice is asked, only its hint may speak: the rest of the table waits.
   // The big sea card covers the table: only its own hint speaks until it is closed.
+  // Both at once (the sea card «Тортуга» and its choice, the novice, round 3, s0): the card first, then the choice.
   // After the lesson only the rare windows speak, once each (the novice, round 2: «Игра в кости лжеца» in round 2).
   const def = LESSONS[lesson].find(
-    (x) => !was(c, x.id) && (!over || LATE.has(x.id)) && x.show(c) && (!f.choice || x.id === 'choice') && (!f.seaPop || x.id === 'sea'),
+    (x) => !was(c, x.id) && (!over || LATE.has(x.id)) && x.show(c) && (f.seaPop ? x.id === 'sea' : !f.choice || x.id === 'choice'),
   );
   return def ? { id: def.id, ...def.step(c) } : null;
 }
