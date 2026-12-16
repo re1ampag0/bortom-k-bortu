@@ -902,6 +902,7 @@
   .v3-start[data-menu-layout='phone'] .v3-heading h1 {
     font-size: clamp(30px, 9vw, 40px);
     margin: 4px 0 0;
+    padding-bottom: 6px; /* the descenders stay inside the heading (art-check) */
   }
   .v3-start[data-menu-layout='phone'] .v3-heading :is(p, .menu-flourish, svg) {
     display: none;
