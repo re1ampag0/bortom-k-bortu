@@ -398,17 +398,6 @@ html[data-look='d3'] .hand-cards > .hcard {
   box-shadow: 0 6px 14px rgba(2, 10, 16, 0.55) !important;
 }
 html[data-look='d3'] .hand-cards > .hcard + .hcard { margin-left: -36px !important; }
-html[data-look='d3'] .hand-cards > .hcard:nth-child(1) { transform: rotate(-7deg) translateY(10px); }
-html[data-look='d3'] .hand-cards > .hcard:nth-child(2) { transform: rotate(-3.5deg) translateY(3px); }
-html[data-look='d3'] .hand-cards > .hcard:nth-last-child(2) { transform: rotate(3.5deg) translateY(3px); }
-html[data-look='d3'] .hand-cards > .hcard:nth-last-child(1) { transform: rotate(7deg) translateY(10px); }
-html[data-look='d3'] .hand-cards > .hcard:only-child { transform: none; }
-html[data-look='d3'] .hand-cards > .hcard.lifted,
-html[data-look='d3'] .hand-cards > .hcard[aria-pressed='true'],
-html[data-look='d3'] .hand-cards > .hcard:focus-visible { transform: translateY(-26px) scale(1.06); z-index: 5; }
-@media (hover: hover) {
-  html[data-look='d3'] .hand-cards > .hcard:hover { transform: translateY(-26px) scale(1.06); z-index: 5; }
-}
 
 /* ——— the bottom: glass, «Ход окончен» a brass-rimmed pill with a golden word ——— */
 html[data-look='d3'] .bottom-bar {
@@ -446,3 +435,70 @@ html[data-look='d3'] .oak-btn.end-turn .oak-pan {
 }
 html[data-look='d3'] .oak-btn.end-turn .oak-pan * { color: inherit !important; background: none !important; text-shadow: inherit !important; }
 html[data-look='d3'] .oak-btn.end-turn.ready { box-shadow: inset 0 1px 0 rgba(243, 217, 142, 0.55), 0 0 0 2px rgba(255, 196, 110, 0.55), 0 0 22px rgba(255, 196, 110, 0.5) !important; }
+
+/* ——— 17.12 night: the team row is one thin glass strip (the 82 px of the plank table go to the sea); the hand fans out
+   to fit the screen whatever the number of cards; «Ваш ход» and the sea banner are glass with golden letters ——— */
+html[data-look='d3'] .game[data-game-scale] .board-bottom > .team-row:not(.table-edge) {
+  min-height: 0 !important;
+  align-items: center !important;
+  padding: 3px 6px 3px 12px !important;
+}
+html[data-look='d3'] .game[data-game-scale] .board-bottom > .team-row .btn.regroup { height: 26px; }
+html[data-look='d3'] .hand-cards > .hcard { transform: none !important; transition: translate .18s ease-out, rotate .18s ease-out, scale .18s ease-out; transform-origin: 50% 120%; }
+/* the fan of the game itself (Hand.tsx sets --pr, --pdy per card); the phone table turns it off — d3 turns it back on */
+html[data-look='d3'] .game[data-game-scale] .hand-cards:not(.lift-host) > .hcard,
+html[data-look='d3'] .hand-cards > .hcard { rotate: var(--pr, var(--r, 0deg)); translate: 0 calc(var(--pdy, 0px) * -1); }
+html[data-look='d3'] .hand-cards:has(> .hcard:nth-child(4)) > .hcard + .hcard { margin-left: -26px !important; }
+html[data-look='d3'] .hand-cards:has(> .hcard:nth-child(5)) > .hcard + .hcard { margin-left: -50px !important; }
+html[data-look='d3'] .hand-cards:has(> .hcard:nth-child(6)) > .hcard + .hcard { margin-left: -64px !important; }
+html[data-look='d3'] .hand-cards:has(> .hcard:nth-child(7)) > .hcard + .hcard { margin-left: -73px !important; }
+html[data-look='d3'] .hand-cards:has(> .hcard:nth-child(8)) > .hcard + .hcard { margin-left: -80px !important; }
+html[data-look='d3'] .game[data-game-scale] .hand-cards:not(.lift-host) > .hcard.lifted,
+html[data-look='d3'] .game[data-game-scale] .hand-cards:not(.lift-host) > .hcard[aria-pressed='true'],
+html[data-look='d3'] .game[data-game-scale] .hand-cards:not(.lift-host) > .hcard:focus-visible,
+html[data-look='d3'] .hand-cards > .hcard.lifted,
+html[data-look='d3'] .hand-cards > .hcard[aria-pressed='true'],
+html[data-look='d3'] .hand-cards > .hcard:focus-visible { rotate: 0deg; translate: 0 -28px; scale: 1.06; z-index: 5; }
+@media (hover: hover) {
+  html[data-look='d3'] .game[data-game-scale] .hand-cards:not(.lift-host) > .hcard:hover,
+  html[data-look='d3'] .hand-cards > .hcard:hover { rotate: 0deg; translate: 0 -28px; scale: 1.06; z-index: 5; }
+}
+html[data-look='d3'] .table-banner {
+  background: var(--d3-glass) !important;
+  border: 1px solid var(--d3-brass) !important;
+  box-shadow: inset 0 1px 0 rgba(243, 217, 142, 0.3), 0 6px 22px rgba(2, 12, 18, 0.5) !important;
+  border-radius: 18px !important;
+  color: var(--d3-gold) !important;
+  font-family: var(--d3-font-sc) !important;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.5) !important;
+  backdrop-filter: blur(6px);
+}
+html[data-look='d3'] .table-banner * { color: inherit !important; font-family: inherit !important; text-shadow: inherit !important; }
+html[data-look='d3'] .table-banner::before, html[data-look='d3'] .table-banner::after { display: none !important; }
+
+/* ——— the sheet of a ship (and the other sheets): dark glass over the sea, brass edges; the printed board on it ——— */
+html[data-look='d3'] .sheet-backdrop { background: rgba(3, 16, 22, 0.55) !important; backdrop-filter: blur(3px); }
+html[data-look='d3'] .sheet {
+  background: linear-gradient(180deg, rgba(16, 52, 60, 0.96), rgba(6, 26, 34, 0.97)) !important;
+  border: 1px solid var(--d3-brass) !important;
+  box-shadow: inset 0 1px 0 rgba(243, 217, 142, 0.25), 0 18px 50px rgba(0, 0, 0, 0.55) !important;
+  color: var(--d3-ink) !important;
+}
+html[data-look='d3'] .sheet::before, html[data-look='d3'] .sheet::after { display: none !important; }
+html[data-look='d3'] .sheet-head { background: none !important; border-bottom: 1px solid rgba(201, 160, 72, 0.4) !important; }
+html[data-look='d3'] .sheet-head b { color: var(--d3-gold) !important; font-family: var(--d3-font-sc) !important; text-shadow: none !important; }
+html[data-look='d3'] .sheet-head .close {
+  background: radial-gradient(circle at 35% 30%, rgba(40, 90, 96, 0.95), rgba(6, 28, 36, 0.95) 70%) !important;
+  border: 1.5px solid var(--d3-brass) !important; color: var(--d3-gold) !important; border-radius: 50% !important;
+}
+html[data-look='d3'] .sheet[data-testid='ship-board'] .sheet-body { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 12px; }
+html[data-look='d3'] .sheet[data-testid='ship-board'] .sheet-body > :first-child { width: 100%; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.5)); }
+html[data-look='d3'] .d3-more {
+  font: 600 15px/1 var(--d3-font-sc);
+  color: var(--d3-gold);
+  background: linear-gradient(180deg, rgba(28, 70, 78, 0.9), rgba(8, 34, 42, 0.92));
+  border: 1px solid var(--d3-brass);
+  border-radius: 999px;
+  padding: 11px 20px;
+  cursor: pointer;
+}
