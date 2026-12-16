@@ -107,6 +107,9 @@
 /* The window «Морская карта» on the table of a real game (ui/game/SeaMapSheet.tsx). */
 /* A block body: in the grid of .sheet-body a height-capped SVG got a shorter row than it drew (the legend ran over it). */
 .sm-sheet .sheet-body { display: block; }
+/* «Поле и мир 2», wave 4 (novice «after»: the sheet jumped when a ship was picked): the sheet keeps its full height, so the
+   chart stays in place while the text under it grows or shrinks; max-height (from .sheet) still caps it. */
+.sheet.sm-sheet { height: 100dvh; }
 .sm-sheet .sheet-body > * + * { margin-top: 8px; }
 .sm-sheet .sm-chart { max-height: calc(100dvh - 300px); width: 100%; min-height: 200px; }
 .sm-sheet-info { font-size: 0.95rem; line-height: 1.35; }
@@ -120,6 +123,9 @@
   .sm-sheet .sm-chart { max-height: 52dvh; }
   .sm-sheet-actions { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; contain: inline-size; }
   .sm-sheet-actions .btn { flex: none; min-height: 44px; }
+  /* «К столу» stays at the right edge; the other buttons scroll under it (Фичи, 17.12: with «Флаг над фортом: …» it was
+     past the edge at 430 px). */
+  .sm-sheet-actions .btn.primary { position: sticky; right: 0; margin-left: auto; z-index: 1; }
 }
 
 /* Window «Поле и мир 2», wave 3: the marks of the new mechanics (MechMarks.tsx), the same ink in both looks. */
