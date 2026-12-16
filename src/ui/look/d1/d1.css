@@ -937,6 +937,50 @@ html[data-look='d1'] .sheet[data-testid='ship-board'] .sheet-body {
   background: none !important;
 }
 
+/* round 1: on the phone the window is the whole screen and the board is printed big (780 px, read by sliding it
+   sideways); its left half — the tracks of the ship — is what shows first */
+@media (max-width: 700px) {
+  html[data-look='d1'] .sheet-backdrop:has(> .sheet[data-testid='ship-board']) {
+    padding: 0 !important;
+    align-items: stretch !important;
+  }
+  html[data-look='d1'] .sheet[data-testid='ship-board'] {
+    width: 100vw !important;
+    max-width: none !important;
+    height: var(--app-h, 100dvh) !important;
+    max-height: none !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+  html[data-look='d1'] .sheet[data-testid='ship-board'] .sheet-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto !important;
+    padding: 12px 12px 8px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center;
+    gap: 10px;
+  }
+  html[data-look='d1'] .sheet[data-testid='ship-board'] .sheet-body > .pb {
+    flex: none;
+    width: 780px !important;
+    max-width: none !important;
+  }
+  html[data-look='d1'] .sheet[data-testid='ship-board'] .sheet-body::after {
+    content: '← листайте планшет в сторону →';
+    position: sticky;
+    left: 0;
+    width: calc(100vw - 24px);
+    flex: none;
+    text-align: center;
+    font: italic 14px/1.2 var(--d1-serif);
+    color: var(--d1-brass-lit);
+    opacity: 0.85;
+  }
+}
 /* ——— a low phone (375 × 548, 390 × 664…): the ships smaller by --k, so the hold and the top of the hand stay in sight */
 @media (max-width: 700px) and (max-height: 860px) {
   html[data-look='d1'] .game .plank {

@@ -53,12 +53,12 @@ function damageSvg(kind: string, row: string, p: DeckShipProps): string {
   for (let i = 0; i < holes; i++) {
     const x = (-0.72 + 1.44 * ((i * 0.618 + 0.13) % 1)) * g.hb * dir;
     const y = -g.Bh * (0.28 + 0.5 * rnd(i, 3));
-    const r = 1.5 + rnd(i, 5) * 1.1;
+    const r = 2.4 + rnd(i, 5) * 1.4; // round 1: the holes read from the table (they were 4–6 px on the phone)
     const pts: string[] = [];
     for (let k = 0; k < 9; k++) { const a = (k / 9) * Math.PI * 2; const rr = r * (0.7 + rnd(i, k) * 0.5); pts.push(`${(x + Math.cos(a) * rr * 1.3).toFixed(2)},${(y + Math.sin(a) * rr * 0.85).toFixed(2)}`); }
     s += `<ellipse cx="${x.toFixed(2)}" cy="${(y + 0.3).toFixed(2)}" rx="${(r * 2.6).toFixed(2)}" ry="${(r * 1.5).toFixed(2)}" fill="url(#d1char)"/>`;
-    s += `<path d="M${(x - r * 1.3).toFixed(2)} ${y.toFixed(2)} l${(-1.4 - rnd(i, 7)).toFixed(2)} -.4 M${(x + r * 1.2).toFixed(2)} ${(y + 0.4).toFixed(2)} l${(1.6 + rnd(i, 8)).toFixed(2)} .5" stroke="#b89a68" stroke-width=".5" stroke-linecap="round"/>`;
-    s += `<polygon points="${pts.join(' ')}" fill="#06050a"/>`;
+    s += `<path d="M${(x - r * 1.3).toFixed(2)} ${y.toFixed(2)} l${(-1.4 - rnd(i, 7)).toFixed(2)} -.4 M${(x + r * 1.2).toFixed(2)} ${(y + 0.4).toFixed(2)} l${(1.6 + rnd(i, 8)).toFixed(2)} .5" stroke="#e0bf86" stroke-width=".7" stroke-linecap="round"/>`;
+    s += `<polygon points="${pts.join(' ')}" fill="#06050a" stroke="#d6a868" stroke-width=".55" stroke-linejoin="bevel"/>`;
     s += `<path d="M${(x - r * 0.6).toFixed(2)} ${(y - r * 0.7).toFixed(2)} q${(r * 0.8).toFixed(2)} -${(r * 0.3).toFixed(2)} ${(r * 1.4).toFixed(2)} ${(r * 0.2).toFixed(2)}" stroke="#8fa6cc" stroke-width=".35" fill="none" opacity=".8"/>`;
   }
   // the Guns: a scorched, empty port for every lost gun (on the row of the ports, from the bow aft)
