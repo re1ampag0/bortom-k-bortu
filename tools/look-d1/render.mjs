@@ -95,16 +95,65 @@ if (want('rail')) {
 // ——— the menu: the same night seen from our own deck — the sky with the moon top left, the sea, «Жемчужина» close by
 // at anchor with her lanterns lit, a Company ship far on the horizon, the bulwark across the bottom (the plaques of the
 // menu hang on it, CSS). Skeleton: horizon at 39 % of the height, eye 6 m (the quarterdeck), the moon in the picture.
+// round 2 of the art director (17.12): «the moon is a dirty blurred spot» — the kit blurs the seas of the moon on
+// purpose (at card size they are shading); the menu shows the moon big, so here it gets its own crisp face over the
+// kit's halo: limb darkening, the seas as soft-edged but defined shapes, a few craters with a lit and a shaded rim.
+function moonFace(x, y, r) {
+  const g = 'd1mf', c = 'd1mc', b = 'd1mb';
+  // [x, y, rx, ry, rotation°] in radii — the near side as seen from the north: the big dark plains upper left and
+  // down the left side, a chain upper right, one below
+  const seas = [[-.32, -.38, .3, .22, 20], [.12, -.34, .2, .17, -10], [.36, -.12, .2, .26, 15], [.5, .22, .14, .12, 0],
+    [-.56, .05, .26, .44, 8], [-.22, .1, .18, .14, 30], [-.1, .5, .24, .14, -12], [.2, .2, .12, .1, 0]];
+  const blob = ([cx, cy, rx, ry, rt], k) => {
+    const pts = []; for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, q = .82 + ((Math.sin(i * 7.3 + k * 3.1) + 1) / 2) * .3; pts.push([Math.cos(a) * rx * q, Math.sin(a) * ry * q]); }
+    const d = pts.map((p, i) => (i ? 'L' : 'M') + R(x + (cx + p[0]) * r) + ' ' + R(y + (cy + p[1]) * r)).join('') + 'Z';
+    return `<path d="${d}" transform="rotate(${rt} ${R(x + cx * r)} ${R(y + cy * r)})"/>`;
+  };
+  const crat = [[.08, .72, .07], [-.38, -.62, .05], [.58, -.42, .045], [.3, .56, .05], [-.62, .48, .04], [.72, .02, .035]];
+  let o = `<defs><radialGradient id="${g}" cx="${R(x - r * .2)}" cy="${R(y - r * .2)}" r="${R(r * 1.25)}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fffbef"/><stop offset=".6" stop-color="#f1ead2"/><stop offset=".85" stop-color="#d9d0b0"/><stop offset="1" stop-color="#b9ae8c"/></radialGradient>`
+    + `<clipPath id="${c}"><circle cx="${R(x)}" cy="${R(y)}" r="${R(r)}"/></clipPath><filter id="${b}" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${R(r * .035)}"/></filter></defs>`;
+  o += `<circle cx="${R(x)}" cy="${R(y)}" r="${R(r * 1.01)}" fill="url(#${g})"/>`;
+  o += `<g clip-path="url(#${c})"><g filter="url(#${b})" fill="#a39d86" opacity=".5">${seas.map(blob).join('')}</g>`;
+  o += `<g filter="url(#${b})" fill="#8a846d" opacity=".3">${seas.slice(0, 5).map((q, k) => blob([q[0], q[1], q[2] * .5, q[3] * .5, q[4]], k + 9)).join('')}</g>`;
+  for (const [cx, cy, cr] of crat) { const X = x + cx * r, Y = y + cy * r, rr = cr * r;
+    o += `<circle cx="${R(X)}" cy="${R(Y)}" r="${R(rr)}" fill="#a7a088" opacity=".55"/><path d="M${R(X - rr)} ${R(Y)}A${R(rr)} ${R(rr)} 0 0 1 ${R(X + rr)} ${R(Y)}" fill="none" stroke="#6f6a55" stroke-width="${R(rr * .35)}" opacity=".6"/><path d="M${R(X - rr)} ${R(Y)}A${R(rr)} ${R(rr)} 0 0 0 ${R(X + rr)} ${R(Y)}" fill="none" stroke="#fffdf4" stroke-width="${R(rr * .3)}" opacity=".7"/>`; }
+  // the bright young crater with its faint rays, below the middle
+  const tx = x - .12 * r, ty = y + .62 * r;
+  for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2 + .3, l = r * (.28 + (i % 3) * .1); o += `<line x1="${R(tx)}" y1="${R(ty)}" x2="${R(tx + Math.cos(a) * l)}" y2="${R(ty + Math.sin(a) * l)}" stroke="#fffdf2" stroke-width="${R(r * .025)}" opacity=".35"/>`; }
+  o += `<circle cx="${R(tx)}" cy="${R(ty)}" r="${R(r * .05)}" fill="#fffef8"/></g>`;
+  return o;
+}
+// the lit windows and the stern lantern of a ship mirrored in the water: broken warm dashes straight under each light,
+// down to the depth of its height above the water (the sea at night shows a ship by its lights)
+function lightPaths(x0, y0, s, seed) {
+  // [dx, height above the water] in ship units at s = 1 (the pearl, bow right, roll 6)
+  const LIGHTS = [[63, 41, 1], [46, 17, .8], [51, 17, .8], [56, 18, .9], [22, 12, .45]];
+  let o = '', k = seed;
+  const rnd = () => ((k = (k * 9301 + 49297) % 233280) / 233280);
+  for (const [dx, H, p] of LIGHTS) {
+    const X = x0 + dx * s;
+    o += `<ellipse cx="${R(X)}" cy="${R(y0 + H * s * .55)}" rx="${R(2.2 * s)}" ry="${R(H * s * .5)}" fill="#ffb860" opacity="${R(.1 * p)}" filter="url(#d1lp)"/>`;
+    for (let q = 1.2 * s; q < H * s * 1.15; q += (.9 + rnd() * 1.4) * s * (1 + q / (H * s) * .6)) {
+      const w = (1.2 + rnd() * 3.2) * s * (1 + q / (H * s) * .5), dx2 = (rnd() - .5) * 1.4 * s;
+      o += `<rect x="${R(X + dx2 - w / 2)}" y="${R(y0 + q)}" width="${R(w)}" height="${R(.42 * s)}" rx="${R(.2 * s)}" fill="#ffd38a" opacity="${R(p * (.85 - q / (H * s * 1.15) * .7))}"/>`;
+    }
+  }
+  return `<defs><filter id="d1lp" x="-200%" y="-50%" width="500%" height="200%"><feGaussianBlur stdDeviation="${R(1.4 * s)}"/></filter></defs><g style="mix-blend-mode:screen">${o}</g>`;
+}
 function menuSvg(w, h, o) {
   const HZ = o.hz;
-  const L = K.makeLight({ ...LIGHT, key: { type: 'moon', x: o.moon[0], y: o.moon[1] } }, { horizon: HZ, cx: w / 2, f: 300, eye: 6 });
+  // the menu ship is near and big: the moon's rim on her sails and hull stronger than on the table (round 2: «flat»)
+  const ML = { ...LIGHT, rim: { ...LIGHT.rim, power: .95, color: '#d4e8ff' } };
+  const L = K.makeLight({ ...ML, key: { type: 'moon', x: o.moon[0], y: o.moon[1] } }, { horizon: HZ, cx: w / 2, f: 300, eye: 6 });
   let s = '';
   s += K.sky('m', L, { horizon: HZ, stars: o.stars, seed: 7, clear: 22, density: o.density, avoid: o.avoid });
   s += K.sunMoon('m', L, { r: o.moonR, seed: 3 });
+  s += moonFace(o.moon[0], o.moon[1], o.moonR);
   s += K.cloudBank('m', L, { y: HZ - o.cloudY, h: 16, x0: o.cloud[0], x1: o.cloud[1], n: 3, seed: 5, far: .55 });
   s += K.water('m', L, { horizon: HZ, bottom: h, swell: .7, seed: 8, glitter: o.moon[0] });
   s += K.ship('mf', L, { kind: 'endeavour', x: o.far[0], y: HZ + o.far[1], scale: o.far[2], flip: true, detail: 'far', lights: true, reflect: true });
   s += K.ship('mp', L, { kind: 'pearl', x: o.ship[0], y: o.ship[1], scale: o.ship[2], flip: o.ship[3], roll: 6, wake: true, reflect: true, lights: true, detail: 'near', seed: 14 });
+  s += lightPaths(o.ship[0], o.ship[1], o.ship[2], 11);
   // the foreground: our bulwark and the deck under it, a lantern on a post
   const rail = o.rail, lamp = { x: o.lamp[0], y: rail + 1, s: o.lamp[1] };   // the lantern stands on the rail cap
   const L2 = K.makeLight({ ...LIGHT, key: { type: 'moon', x: o.moon[0], y: o.moon[1] }, locals: [{ x: lamp.x, y: lamp.y - 14, h: 1.4, color: '#ffc070', power: .9, radius: 90 }] }, { horizon: HZ, cx: w / 2, f: 300, eye: 6 });
@@ -113,12 +162,22 @@ function menuSvg(w, h, o) {
   s += K.bulwark('mb', L2, { x1: -4, x2: w + 4, y: rail + o.railH, h: o.railH, kind: 'oak', posts: o.posts });
   s += K.lantern('ml', L2, { ...lamp, hang: false, lit: true, glow: true });
   s += K.localGlow('ml', { x: lamp.x, y: lamp.y - 10, color: '#ffc070', power: .5, radius: 60 }, { core: false });
+  // round 2: «the bottom is empty» — the gear of our deck in the two lower corners (the words of the menu sit between)
+  if (o.gear) {
+    const g = o.gear, L3 = K.makeLight({ ...ML, key: { type: 'moon', x: o.moon[0], y: o.moon[1] }, locals: [{ x: g.lamp[0], y: g.lamp[1] - 12 * g.s, h: 1.2, color: '#ffc070', power: 1, radius: 70 * g.s }, { x: lamp.x, y: lamp.y - 14, h: 1.4, color: '#ffc070', power: .7, radius: 90 }] }, { horizon: HZ, cx: w / 2, f: 300, eye: 6 });
+    s += K.localGlow('mg', { x: g.lamp[0], y: g.lamp[1] - 10 * g.s, color: '#ffc070', power: .55, radius: 46 * g.s }, { core: false });
+    s += K.coil('mc', L3, { x: g.coil[0], y: g.coil[1], s: g.s, r: 11, turns: 5, seed: 4 });
+    if (g.lying) s += K.barrel('mbl', L3, { x: g.barrels[0] - 20 * g.s, y: g.barrels[1] + 2 * g.s, s: g.s * .9, kind: 'water', lying: true, seed: 5, flip: true });
+    s += K.barrel('mbs', L3, { x: g.barrels[0] + 8 * g.s, y: g.barrels[1], s: g.s, kind: 'rum', seed: 9 });
+    s += K.lantern('mgl', L3, { x: g.lamp[0], y: g.lamp[1], s: g.s * .8, hang: false, lit: true, glow: true });
+  }
   return s;
 }
 if (want('menu')) {
-  jobs.push({ name: 'menu-phone', vb: [0, 0, 200, 433], svg: menuSvg(200, 433, { hz: 150, moon: [34, 24], moonR: 8, stars: 110, cloud: [110, 200], cloudY: 30, far: [168, 6, .26], ship: [114, 226, 0.98, false], rail: 248, railH: 36, posts: 26, lamp: [18, .95] }), px: 860, q: 78 });
-  // the laptop stage of the menu is 1366 × 660 (menus/layout.ts): the picture has its proportions, the title goes right
-  jobs.push({ name: 'menu-wide', vb: [0, 0, 200, 96.6], svg: menuSvg(200, 96.6, { hz: 40, moon: [30, 14], moonR: 4.2, stars: 70, density: 1.6, avoid: [{ x: 146, y: 25, w: 66, h: 17 }], cloud: [112, 196], cloudY: 7, far: [176, 1.6, .1], ship: [72, 62.5, .4, false], rail: 71, railH: 12, posts: 34, lamp: [11, .4] }), px: 1600, q: 78 });
+  jobs.push({ name: 'menu-phone', vb: [0, 0, 200, 433], svg: menuSvg(200, 433, { hz: 150, moon: [34, 24], moonR: 8, stars: 110, cloud: [110, 200], cloudY: 30, far: [168, 6, .26], ship: [114, 226, 0.98, false], rail: 248, railH: 36, posts: 26, lamp: [18, .95], gear: { s: 1.15, coil: [18, 421], barrels: [191, 430], lamp: [171, 429] } }), px: 860, q: 78 });
+  // the laptop stage of the menu is 1366 × 660 (menus/layout.ts), the title goes right; the picture runs on to 1366 × 768
+  // (112.4 units): its lower part is the deck under the stage, in the band round it (start-d1.css), with our gear
+  jobs.push({ name: 'menu-wide', vb: [0, 0, 200, 112.4], svg: menuSvg(200, 112.4, { hz: 40, moon: [30, 14], moonR: 4.2, stars: 70, density: 1.6, avoid: [{ x: 146, y: 25, w: 66, h: 17 }], cloud: [112, 196], cloudY: 7, far: [176, 1.6, .1], ship: [72, 62.5, .4, false], rail: 71, railH: 12, posts: 34, lamp: [11, .4], gear: { s: .5, coil: [16, 101], barrels: [189, 103.5], lamp: [167, 103.5], lying: true } }), px: 1600, q: 78 });
 }
 
 // ——— render

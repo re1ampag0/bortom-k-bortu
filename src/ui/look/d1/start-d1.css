@@ -820,3 +820,157 @@ html[data-look="d1"]
   width: auto;
   text-align: center;
 }
+
+/* ——— round 2 of the art director (17.12): «the plaques are a flat gold gradient that glows by itself; brown on gold
+   reads poorly». Night brass: darker, lit coldly from above by the moon (a thin cool sheen on the top edge), warm only
+   on the side towards the lantern on the rail cap (a light at --lx/--ly from each plaque's corner, under the words);
+   a brushed grain, dark patina in the lower corners, an engraved frame line; the words darker. */
+.d1-plaque-face,
+.d1-links {
+  --d1-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.025 0.8' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 0.14 0 0 0 0 0.09 0 0 0 0 0.02 0.9 0 0 0 -0.32'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --d1-specks: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.06' numOctaves='3' seed='8'/%3E%3CfeColorMatrix values='0 0 0 0 0.16 0 0 0 0 0.2 0 0 0 0 0.14 1.6 0 0 0 -1.02'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23m)'/%3E%3C/svg%3E");
+  background:
+    linear-gradient(180deg, rgba(206, 224, 255, 0.24), transparent 16%),
+    var(--d1-grain), var(--d1-specks),
+    radial-gradient(
+      38% 46% at 100% 100%,
+      rgba(34, 46, 36, 0.4),
+      transparent 72%
+    ),
+    radial-gradient(28% 40% at 0% 100%, rgba(34, 46, 36, 0.3), transparent 72%),
+    linear-gradient(
+      171deg,
+      #e2c98c 0%,
+      #c9a75e 14%,
+      #ad8a46 34%,
+      #8c6d33 56%,
+      #63491f 76%,
+      #46341a 90%,
+      #5a472a 100%
+    ) !important;
+}
+.d1-plaque-face::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    circle var(--lr, 300px) at var(--lx, -40px) var(--ly, -50px),
+    rgba(255, 206, 128, 0.62),
+    rgba(255, 180, 96, 0.22) 45%,
+    transparent 100%
+  );
+  mix-blend-mode: soft-light;
+}
+.d1-plaque-face::after {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  z-index: -1;
+  border-radius: 3px;
+  border: 1px solid rgba(48, 32, 8, 0.6);
+  box-shadow: 1px 1px 0 rgba(255, 234, 176, 0.28);
+  pointer-events: none;
+}
+.d1-plaque-text {
+  color: #23170a !important;
+  text-shadow: 0 1px 0 rgba(255, 236, 190, 0.35);
+}
+.d1-plaque-words small {
+  color: #2e1f08 !important;
+}
+/* where the lantern stands from each plaque (its top left corner): phone — on the rail cap left, above the first */
+.d1-start-phone .d1-plaque[data-i="0"] > .d1-plaque-face {
+  --lx: 29px;
+  --ly: -48px;
+}
+.d1-start-phone .d1-plaque[data-i="1"] > .d1-plaque-face {
+  --lx: -111px;
+  --ly: -48px;
+}
+.d1-start-phone .d1-plaque[data-i="2"] > .d1-plaque-face {
+  --lx: -251px;
+  --ly: -48px;
+}
+.d1-start-wide .d1-plaque > .d1-plaque-face {
+  --lr: 520px;
+  --ly: -40px;
+}
+.d1-start-wide .d1-plaque[data-i="0"] > .d1-plaque-face {
+  --lx: -2px;
+}
+.d1-start-wide .d1-plaque[data-i="1"] > .d1-plaque-face {
+  --lx: -412px;
+}
+.d1-start-wide .d1-plaque[data-i="2"] > .d1-plaque-face {
+  --lx: -822px;
+}
+.d1-resume.d1-plaque > .d1-plaque-face {
+  --lx: 30px;
+  --ly: -30px;
+}
+
+/* laptop: the picture runs on below the stage (1366 × 768): the band round the stage shows the same picture at the
+   same place and scale, so the deck and our gear go on to the window's foot, no empty strip */
+.d1-start-wide .d1-night-scene {
+  background:
+    url("../../art/d1/menu-wide.webp") center top / 100% auto no-repeat,
+    #0a1628;
+}
+html[data-look="d1"] body[data-menuscale="1"]:has(.d1-start-wide)::before {
+  background:
+    url("../../art/d1/menu-wide.webp") center calc(24px + 50vh - 330px) / 1366px
+      auto no-repeat,
+    linear-gradient(
+      180deg,
+      #182133 0,
+      #212e45 calc(50% - 330px),
+      #0c0e17 calc(50% + 330px),
+      #070910 100%
+    );
+}
+/* with a saved game the resume plaque comes first (no data-i) and the modes are 1–3, a row lower on the phone */
+.d1-start-phone
+  .d1-plaques[data-count="4"]
+  .d1-plaque[data-i]
+  > .d1-plaque-face {
+  --ly: -124px;
+}
+.d1-start-phone
+  .d1-plaques[data-count="4"]
+  .d1-plaque[data-i="1"]
+  > .d1-plaque-face {
+  --lx: 29px;
+}
+.d1-start-phone
+  .d1-plaques[data-count="4"]
+  .d1-plaque[data-i="2"]
+  > .d1-plaque-face {
+  --lx: -111px;
+}
+.d1-start-phone
+  .d1-plaques[data-count="4"]
+  .d1-plaque[data-i="3"]
+  > .d1-plaque-face {
+  --lx: -251px;
+}
+.d1-start-wide
+  .d1-plaques[data-count="4"]
+  .d1-plaque[data-i="1"]
+  > .d1-plaque-face {
+  --lx: -290px;
+}
+.d1-start-wide
+  .d1-plaques[data-count="4"]
+  .d1-plaque[data-i="2"]
+  > .d1-plaque-face {
+  --lx: -616px;
+}
+.d1-start-wide
+  .d1-plaques[data-count="4"]
+  .d1-plaque[data-i="3"]
+  > .d1-plaque-face {
+  --lx: -942px;
+}
