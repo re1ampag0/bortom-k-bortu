@@ -1,6 +1,6 @@
 # Статус: Интеграция
 
-Обновлено: 16.12 04:10 МСК (01:10 UTC) · третья волна: старт · ветка: integration/2026-12@bcdb402e · PR #120 → main (**не сливать без автора**) · журнал: docs/progress/integraciya.md, задание: docs/progress/integraciya-wave3.md
+Обновлено: 16.12 05:15 МСК (02:15 UTC) · доска прочитана до: 844be682 · ветка: integration/2026-12@b16aa96a (локально, push после e2e) · PR #120 → main (**не сливать без автора**; Ревизор на bcdb402e: «можно», блокирующих 0) · задание: docs/progress/integraciya-wave3.md
 
 ## Сделал (вторая волна)
 - **Основа второй волны — `integration/2026-12@babebc93` с #122.** Сигнал `signals/integraciya--osnova.md` (sha обновляю после каждого вливания).
@@ -11,6 +11,8 @@
 - Круг 3 (до волны): #122, фичи-2, передача Удобства целиком; e2e Chromium 210/210; CI #120 зелёный на 237a93b9.
 
 ## Делаю
+- **05:15 МСК — влиты Анимации** `feat/look-v3-fx@ba67ac9d` (PR #127, сигнал `animacii--gotovo`, голова = dc1118f + журнал); `.fails` у двух тестов R-16 снят (до — 2 «падения» `fails`, после — 4/4). Проверки: typecheck ✓ · тесты 96/994 ✓ · sim 46,5 ✓ · build ✓ · build:server ✓ · check-size 97 МБ. Идёт полный e2e Chromium; затем push и sha в `integraciya--osnova`.
+- **Дальше по одной:** Звук `feat/sound@fb5eeaf1` (пробно чисто) → исправления Фичей `feat/online-features-3@81701cf2` (`fichi--revizor-fixes`, пробно чисто) → Вид: экраны / стол / Поле и мир 2 по их «готово».
 - **Третья волна, 04:10 МСК.** Круг 7 в integration@bcdb402e — **CI #120 зелёный** (build ✓, e2e Chromium + Safari ✓, 21:26–22:09 UTC). **Ревизор: перепроверка #120 — на bcdb402e** (сигнал `integraciya--osnova`).
 - **Пробное слияние 04:05 МСК** (integration@bcdb402e + screens@28ce5e49 + table@ec2e32fa + fx@d297e631, ничего не пушил): **конфликтов нет**, typecheck ✓. Тесты — 3 ожидаемых падения: `clarity.test.ts:115` (новые поля настроек screens) и два `tests/revizor-fx-sea.test.ts` (R-16 исправлен Анимациями → `.fails` снять при вливании fx). Чисто с integration: `feat/sound@1c6eb68d`, `feat/sea-map-2@76a89e87`.
 - Жду сигналов «готово»: Анимации (`animacii--gotovo`, потом Звук), Вид: экраны, Вид: стол, Поле и мир 2.
