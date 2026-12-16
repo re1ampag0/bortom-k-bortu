@@ -76,6 +76,38 @@ test.describe('wave 2 through ?fxScene', () => {
     });
   }
 
+  // wave 3: the signals to the ally — outside the queue of clips, their own layer (.fx-signals)
+  test('signals: a flag at the speaker, a mark on the target, never takes a press, cues for the sound, still with «Меньше движения»', async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width: 430, height: 932 } });
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    await open(page, 'signals', 'normal', '&cueLog=1');
+    await expect(page.locator('.fx-signals .sigflag').first()).toBeVisible();
+    await page.waitForTimeout(1400);
+    expect(await page.locator('.fx-signals .sigmark').count()).toBeGreaterThan(0);
+    expect(await page.evaluate(() => getComputedStyle(document.querySelector('.fx-signals')!).pointerEvents)).toBe('none');
+    // a press on a plank under the flag reaches the plank
+    const hit = await page.evaluate(() => { const f = document.querySelector('.fx-signals .sigflag')!.getBoundingClientRect(); const el = document.elementFromPoint(f.left + f.width / 2, f.top + f.height / 2); return !!el && !el.closest('.fx-signals'); });
+    expect(hit).toBe(true);
+    await page.screenshot({ path: `${SHOTS}/signals-430x932.png` });
+    await waitDone(page, 'signals', 30_000);
+    expect(await page.locator('.fx-signals > *').count()).toBe(0);
+    const cues = await page.evaluate(() => (window as unknown as { __fxCues: [string, number][] }).__fxCues.map(([n]) => n));
+    expect(cues).toEqual(['signal:target', 'signal:yes', 'signal:save', 'signal:powder']);
+    expect(errors).toEqual([]);
+    // «Меньше движения»: nothing is drawn, the scene still ends
+    const still = await browser.newPage({ viewport: { width: 430, height: 932 } });
+    await still.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.documentElement.setAttribute('data-v3-motion', 'less')));
+    await open(still, 'signals');
+    await still.waitForTimeout(1500);
+    expect(await still.locator('.fx-signals .sigflag').count(), 'no flag mid-scene with «Меньше движения»').toBe(0);
+    await waitDone(still, 'signals', 30_000);
+    expect(await still.locator('.fx-signals > *').count()).toBe(0);
+    await page.close();
+    await still.close();
+  });
+
   test('the live sea of the menu: it moves, never takes a press, stands still with «Меньше движения»', async ({ browser }) => {
     const page = await browser.newPage({ viewport: { width: 430, height: 932 } });
     const errors: string[] = [];

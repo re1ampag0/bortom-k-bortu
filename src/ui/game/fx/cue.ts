@@ -37,6 +37,29 @@ export function cueAt(clip: FxClip, showStart: number, now: number = performance
 }
 
 /**
+ * Wave 3: effects outside the queue of clips (the signals to the ally, fx/signalFx.ts) have no clip; their cue goes to
+ * its own listeners by name only (`signal:<kind>`), so a listener of `onCue` that reads `cue.clip` never gets them.
+ */
+export type OutsideCueListener = (name: string) => void;
+const outside = new Set<OutsideCueListener>();
+export function onOutsideCue(fn: OutsideCueListener): () => void {
+  outside.add(fn);
+  return () => {
+    outside.delete(fn);
+  };
+}
+/** An effect outside the queue starts now. Synchronous; a listener that throws is only logged. */
+export function cueOutside(name: string): void {
+  for (const fn of outside) {
+    try {
+      fn(name);
+    } catch (err) {
+      console.error(err);
+    }
+  }
+}
+
+/**
  * The start of a clip in the show: the cue, then the player. Its own function so that the test plays it with a fake
  * clock: the clip ends at the same moment with a listener, without one and with one that throws.
  */
@@ -50,4 +73,5 @@ if (typeof location !== 'undefined' && new URLSearchParams(location.search).get(
   const log: [string, number][] = [];
   (window as unknown as { __fxCues: [string, number][] }).__fxCues = log;
   onCue((name, at) => log.push([name, at]));
+  onOutsideCue((name) => log.push([name, -1]));
 }

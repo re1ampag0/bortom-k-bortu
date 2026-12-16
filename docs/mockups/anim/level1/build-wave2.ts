@@ -182,6 +182,18 @@ for (const w of WANTS) {
   } else console.error('обломков нет');
 }
 
+// Сигналы союзнику (волна 3): не события движка — сцена интерфейса (ui) на столе из середины партии ботов. Сигналы —
+// фразы src/net/signals.ts: «Бью сюда» и «Спасаем» с целью, «Согласен» и «Нужен Порох» без цели; соперник видит их тоже
+// (RULES.md 5.1 — команда обсуждает вслух).
+{
+  const steps = play(6001, ruleSet('full'));
+  const k = Math.min(steps.length - 1, 24);
+  scenes.push({ id: 'signals', group: 'Сигналы', title: 'Сигналы союзнику', desc: 'Флажок с фразой у корабля говорящего; сигнал с целью — пунктир и знак на цели (прицел, спасательный круг).', viewer: [...VIEW.P],
+    start: startOf(steps[k].before, 'P', null), actions: [],
+    ui: { what: 'signal', list: [{ from: 'Ж', kind: 'target', target: 'И' }, { from: 'М', kind: 'yes', target: null }, { from: 'Г', kind: 'save', target: 'И' }, { from: 'И', kind: 'powder', target: null }] },
+    source: 'партия seed 6001, правила full, стол перед действием 25; сигналы — макет интерфейса' });
+}
+
 // The maps for the table of the reference: zones (type, label, current), fine hexes, land, neighbours by water.
 const maps = Object.fromEntries(Object.keys(SEA_MAPS).map((id) => {
   const m = mapOf(SEA_MAPS[id]);

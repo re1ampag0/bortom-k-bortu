@@ -24,7 +24,7 @@
 /* Round 2 of the art director (15.12): in the new look a label is a slip of parchment, not a white pill — warm paper
    lit from the top left, a burnt edge, a shadow to the lower right; weight 700 (docs/art/RULES.md). The team Legend's
    plate is engraved brass on night, opaque. Only with ?look=v3: the old look keeps its labels. */
-[data-look='v3'] .fx-layer .tag { font-family: var(--v3-font-text); font-weight: 700; letter-spacing: 0.01em; border-radius: 2px; border-color: var(--v3-parch-edge); background: radial-gradient(120% 140% at 22% 18%, var(--v3-parch-hi), var(--v3-parch) 58%, var(--v3-parch-mid)); box-shadow: inset 0 0 0 1px rgba(255, 250, 235, 0.55), inset 0 -2px 3px rgba(110, 74, 34, 0.22), 2px 3px 0 rgba(23, 13, 7, 0.35); }
+[data-look='v3'] .fx-layer .tag, [data-look='v3'] .fx-signals .tag { font-family: var(--v3-font-text); font-weight: 700; letter-spacing: 0.01em; border-radius: 2px; border-color: var(--v3-parch-edge); background: radial-gradient(120% 140% at 22% 18%, var(--v3-parch-hi), var(--v3-parch) 58%, var(--v3-parch-mid)); box-shadow: inset 0 0 0 1px rgba(255, 250, 235, 0.55), inset 0 -2px 3px rgba(110, 74, 34, 0.22), 2px 3px 0 rgba(23, 13, 7, 0.35); }
 [data-look='v3'] .fx-layer .tag.plus { color: var(--v3-bordo); border-color: var(--v3-bordo); }
 [data-look='v3'] .fx-layer .tag.good { color: var(--v3-ok); border-color: var(--v3-ok); }
 [data-look='v3'] .fx-layer .tag.gold { color: var(--v3-brass-deep); border-color: var(--v3-brass-mid); background: radial-gradient(120% 140% at 22% 18%, var(--v3-brass-hi), var(--v3-brass-light) 70%, var(--v3-brass-mid)); }
@@ -441,3 +441,20 @@
 .tlegend.c { background: linear-gradient(180deg, var(--fx-navy, #24465c), #122634); }
 .tlegend .k { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #e3c46a; }
 .tlegend .t { font-family: var(--fx-font); font-weight: 800; font-size: 20px; line-height: 1.05; }
+
+/* Wave 3: the signals to the ally (fx/signalFx.ts — signalFx of play-misc.js): their own layer over the table, never takes a press */
+.fx-signals { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; --navy: #24465c; }
+.fx-signals > * { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }
+.fx-signals .sigflag { width: 42px; height: 46px; transform-origin: 3px 46px; filter: drop-shadow(1px 2px 1px rgba(0, 0, 0, 0.35)); z-index: 4; }
+.fx-signals .sigflag .sgf-cloth { transform-origin: 1px -28px; transform-box: view-box; }
+.fx-signals .sigflag .own { fill: #2f6b4f; }
+.fx-signals .sigflag .enemy { fill: #8e2a24; }
+[data-look='v3'] .fx-signals .sigflag .own { fill: var(--v3-ok, #2f6b4f); }
+[data-look='v3'] .fx-signals .sigflag .enemy { fill: var(--v3-bordo, #8e2a24); }
+.fx-signals .sigline { z-index: 3; }
+.fx-signals .sigdot { left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #f6efe0; box-shadow: 0 0 0 1.5px #2f6b4f; z-index: 4; }
+.fx-signals .sigdot.enemy { box-shadow: 0 0 0 1.5px #8e2a24; }
+.fx-signals .sigmark { left: -22px; top: -22px; width: 44px; height: 44px; z-index: 4; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
+.fx-signals .tag.sig { z-index: 5; }
+.fx-signals .tag.sig.own { color: #24503b; border-color: #2f6b4f; }
+.fx-signals .tag.sig.enemy { color: #7a221d; border-color: #8e2a24; }

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { deckCards, legendCards, seaCards } from '../src/engine/data';
-import { cueAt, onCue, startClip } from '../src/ui/game/fx/cue';
+import { cueAt, cueOutside, onCue, onOutsideCue, startClip } from '../src/ui/game/fx/cue';
 import { createPlanner, cueName, type FxCards, type FxClip } from '../src/ui/game/fx/planFx';
 import { playGame, SIDES } from './fx-games';
 import { data } from './helpers';
@@ -105,5 +105,20 @@ describe('the cue for the sound', () => {
 
   it('no listener — no work: cueAt returns nothing', () => {
     expect(cueAt({ kind: 'turn', side: 'ПИРАТЫ', mine: false, effects: [], ev: [] } as FxClip, 0)).toBeNull();
+  });
+
+  it('wave 3: an effect outside the queue (a signal) goes to onOutsideCue by name, never to onCue', () => {
+    const named: string[] = [], clips: string[] = [];
+    const off1 = onOutsideCue((n) => named.push(n)), off2 = onCue((n) => clips.push(n));
+    const off3 = onOutsideCue(() => { throw new Error('a broken listener'); });
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    cueOutside('signal:target');
+    cueOutside('signal:yes');
+    off1(); off2(); off3();
+    cueOutside('signal:no');
+    expect(named).toEqual(['signal:target', 'signal:yes']);
+    expect(clips).toEqual([]);
+    expect(err).toHaveBeenCalledTimes(2);
+    err.mockRestore();
   });
 });

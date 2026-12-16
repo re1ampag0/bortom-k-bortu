@@ -172,7 +172,7 @@ function finish(run) {
   D = structuredClone(FINAL);
   D.log = log.length ? log : CLIPS.map(logLine).filter(Boolean);
   D.logFresh = 0;
-  if (scene.ui) D.mode = mode || (scene.ui.what === 'aim' ? { k: 'aim', shooter: scene.ui.shooter, targets: scene.ui.targets, chosen: scene.ui.choose } : { k: 'tia', seat: scene.viewer[0], cards: scene.ui.cards, order: [...scene.ui.order] });
+  if (scene.ui && scene.ui.what !== 'signal') D.mode = mode || (scene.ui.what === 'aim' ? { k: 'aim', shooter: scene.ui.shooter, targets: scene.ui.targets, chosen: scene.ui.choose } : { k: 'tia', seat: scene.viewer[0], cards: scene.ui.cards, order: [...scene.ui.order] });
   render();
   renderClips(CLIPS.length);
   document.body.dataset.done = '1';

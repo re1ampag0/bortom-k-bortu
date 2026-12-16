@@ -31,6 +31,7 @@ import { loadTrace } from './trace';
 import { withDisplay } from './queue';
 import { teamColumns } from '../seaTable';
 import { LiveSea } from './menuSea/LiveSea';
+import { playSignals, type SignalShown } from './signalFx';
 
 interface SceneShip {
   pos: number;
@@ -57,6 +58,8 @@ export interface RefScene {
   viewer: string[];
   start?: SceneStart;
   actions: { a: Action; ev: GameEvent[] }[];
+  /** A scene of the interface (wave 3: «signal» — the signals to the ally, fx/signalFx.ts). */
+  ui?: { what: string; list?: SignalShown[] };
 }
 
 /** The scenes of the reference: scenes.js sets window.SCENES, scenes-wave2.js adds to it (wave 2). */
@@ -292,9 +295,17 @@ function SceneTable({
     };
     return () => setScarTestRate(1);
   }, []);
+  // Wave 3: a scene of the signals to the ally (no events — outside the queue of clips), as PLAY.ui_signal of the reference.
+  const signals = scene.ui?.what === 'signal' ? scene.ui.list ?? [] : null;
+  useEffect(() => {
+    if (!started || !signals) return;
+    const side = (code: string) => data.ships.find((s) => s.code === code)!.side;
+    void playSignals(signals, side, viewer).then(() => { document.body.dataset.fxDone = '1'; });
+  }, [started]); // eslint-disable-line react-hooks/exhaustive-deps
   // The show ended: it was busy and is not any more (or there is no show: reduced motion).
   const seen = useRef(false);
   useEffect(() => {
+    if (signals) return;
     if (fx.busy) seen.current = true;
     else if (started && (seen.current || !enabled)) document.body.dataset.fxDone = '1';
   }, [started, fx.busy, enabled]);

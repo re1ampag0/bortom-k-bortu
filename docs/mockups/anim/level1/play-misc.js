@@ -471,3 +471,63 @@ function applyExtra(d, e) {
     default: break;
   }
 }
+
+/* Сигналы союзнику (волна 3). Не события движка: сеть (src/net/signals.ts) приносит сигнал, строка Signals.tsx пишет
+   его словами, а на столе у корабля говорящего поднимается флажок со знаком сигнала и короткой фразой; сигнал с целью
+   ведёт пунктир к цели и ставит на неё знак (прицел — «Бью сюда», спасательный круг — «Спасаем»). Флажок своей команды
+   — зелёный, чужой — бордовый. Только transform и opacity; ввод не держит. На столе с кораблями на воде — у корабля. */
+const SIGNAL_SAY = { target: 'Бью сюда', save: 'Спасаем', first: 'Стреляю первым', powder: 'Нужен Порох', regroup: 'Перестроимся?', reaction: 'Держу Реакцию', wait: 'Подожди, думаю', yes: 'Согласен', no: 'Давай иначе' };
+const SIGNAL_GLYPH = {
+  target: '<circle r="4.4" fill="none" stroke="#fff" stroke-width="1.5"/><path d="M-7 0H-2.6M2.6 0H7M0 -7V-2.6M0 2.6V7" stroke="#fff" stroke-width="1.5"/>',
+  save: '<circle r="4.8" fill="none" stroke="#fff" stroke-width="2.6"/><circle r="4.8" fill="none" stroke="#c94a3a" stroke-width="2.6" stroke-dasharray="3.8 3.8"/>',
+  first: '<path d="M-1.5 -5 L1.6 -6.4 V6" stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round"/>',
+  powder: '<rect x="-4.2" y="-5" width="8.4" height="10" rx="3" fill="#b9814a" stroke="#fff" stroke-width="1.1"/><path d="M-4.2 -1.6H4.2M-4.2 1.6H4.2" stroke="#fff" stroke-width=".9"/>',
+  regroup: '<path d="M-5.2 -1.6 A5.2 5.2 0 0 1 4.2 -3.2 M4.2 -3.2 L4.8 -6.6 M4.2 -3.2 L0.8 -3.8 M5.2 1.6 A5.2 5.2 0 0 1 -4.2 3.2 M-4.2 3.2 L-4.8 6.6 M-4.2 3.2 L-0.8 3.8" stroke="#fff" stroke-width="1.4" fill="none" stroke-linecap="round"/>',
+  reaction: '<path d="M0 -6 L5.2 -3.8 V0.6 C5.2 3.6 2.6 5.2 0 6.4 C-2.6 5.2 -5.2 3.6 -5.2 0.6 V-3.8Z" fill="none" stroke="#fff" stroke-width="1.4"/>',
+  wait: '<path d="M-3.8 -5.4 H3.8 M-3.8 5.4 H3.8 M-3.2 -5.4 C-3.2 -1.2 3.2 1.2 3.2 5.4 M3.2 -5.4 C3.2 -1.2 -3.2 1.2 -3.2 5.4" stroke="#fff" stroke-width="1.3" fill="none"/>',
+  yes: '<path d="M-5 0 L-1.4 3.8 L5.4 -4.4" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>',
+  no: '<path d="M-4.4 -4.4 L4.4 4.4 M4.4 -4.4 L-4.4 4.4" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>',
+};
+/** The signal flag: a mast with a swallowtail cloth, the glyph of the signal on it (own team — green, the other — bordo). */
+function signalFlagSvg(kind, own) {
+  return `<svg viewBox="-3 -42 42 46" width="42" height="46" aria-hidden="true"><path d="M0 4 V-39" stroke="#3a2a1a" stroke-width="2.4" stroke-linecap="round"/><circle cx="0" cy="-39.5" r="2.2" fill="#d8b25a" stroke="#5a4020" stroke-width=".6"/><g class="sgf-cloth"><path d="M1.2 -37 H35 L29 -28 L35 -19 H1.2Z" class="${own ? 'own' : 'enemy'}" stroke="#20160c" stroke-width="1"/><path d="M1.2 -35 H32" stroke="rgba(255,255,255,.28)" stroke-width="1"/><path d="M1.2 -21 H31" stroke="rgba(0,0,0,.22)" stroke-width="1"/><g transform="translate(15.5 -28)">${SIGNAL_GLYPH[kind] || ''}</g></g></svg>`;
+}
+const SIGNAL_MARK = {
+  target: '<svg viewBox="-22 -22 44 44" width="44" height="44" aria-hidden="true"><circle r="15" fill="none" stroke="#8e2a24" stroke-width="2.6"/><circle r="15" fill="none" stroke="#fff3d6" stroke-width=".8"/><path d="M-21 0H-9M9 0H21M0 -21V-9M0 9V21" stroke="#8e2a24" stroke-width="2.6" stroke-linecap="round"/><circle r="2.4" fill="#8e2a24"/></svg>',
+  save: '<svg viewBox="-22 -22 44 44" width="44" height="44" aria-hidden="true"><circle r="13" fill="none" stroke="#f6efe0" stroke-width="7"/><circle r="13" fill="none" stroke="#c94a3a" stroke-width="7" stroke-dasharray="10.2 10.2" transform="rotate(-20)"/><circle r="16.5" fill="none" stroke="#3a2a1a" stroke-width=".9"/><circle r="9.5" fill="none" stroke="#3a2a1a" stroke-width=".9"/></svg>',
+};
+/** Where a ship stands: its boat on the water (the new table) or the head of its plank. */
+function signalAnchor(code, mast) {
+  const boat = board.querySelector(`[data-fx-boat="${code}"]:not(.wreck)`);
+  if (visible(boat)) { const b = bx(boat); return mast ? { x: b.cx - 4, y: b.y + b.h * 0.25 } : { x: b.cx, y: b.cy }; }
+  const b = bx(plank(code));
+  // the flag stands in the sea between the rows: over a plank of the bottom row, under a plank of the top row
+  return mast ? { x: b.x + 30, y: isTop(code) ? b.b + 50 : b.y + 6, under: isTop(code) } : { x: b.cx, y: b.cy };
+}
+/** One signal on the table (t0 — its delay); returns when it is gone. */
+function signalFx(s, own, t0 = 0) {
+  const D0 = 2600, p = signalAnchor(s.from, true);
+  const f = mk('sigflag', 0, 0, signalFlagSvg(s.kind, own));
+  A(f, [{ opacity: 0, transform: `translate(${p.x - 3}px,${p.y - 46 + 20}px) scaleY(.3)` }, { opacity: 1, transform: `translate(${p.x - 3}px,${p.y - 46}px) scaleY(1)`, offset: 0.16 }, { opacity: 1, transform: `translate(${p.x - 3}px,${p.y - 46}px) scaleY(1)`, offset: 0.86 }, { opacity: 0, transform: `translate(${p.x - 3}px,${p.y - 46 + 6}px) scaleY(1)` }], D0, t0, 'cubic-bezier(.2,.8,.3,1)');
+  A(f.querySelector('.sgf-cloth'), [{ transform: 'skewY(0deg) scaleX(1)' }, { transform: 'skewY(-7deg) scaleX(.94)' }, { transform: 'skewY(4deg) scaleX(1)' }, { transform: 'skewY(-3deg) scaleX(.97)' }, { transform: 'skewY(2deg) scaleX(1)' }, { transform: 'skewY(0deg) scaleX(1)' }], 1500, t0 + 300, 'ease-in-out', 'none');
+  tag(p.x + 22, p.under ? p.y + 12 : p.y - 52, SIGNAL_SAY[s.kind], t0 + 260, 'sm sig ' + (own ? 'own' : 'enemy'), D0 - 300);
+  if (s.target) {
+    const q = signalAnchor(s.target, false), from = { x: p.x + 14, y: p.y - 30 };
+    const pts = curve(from, q, 0.18, 24), W = board.clientWidth, H = board.clientHeight;
+    const line = mk('sigline', 0, 0, `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="M${pts.map((o) => `${o.x.toFixed(1)} ${o.y.toFixed(1)}`).join(' L')}" fill="none" stroke="${own ? '#2f6b4f' : '#8e2a24'}" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/></svg>`);
+    A(line, [{ opacity: 0 }, { opacity: 0.95, offset: 0.12 }, { opacity: 0.95, offset: 0.8 }, { opacity: 0 }], D0 - 400, t0 + 380);
+    const dot = mk('sigdot ' + (own ? 'own' : 'enemy'), 0, 0);
+    fly(dot, pts, 620, t0 + 380, { lift: 0, fadeEnd: true });
+    if (SIGNAL_MARK[s.kind]) {
+      const m = mk('sigmark', 0, 0, SIGNAL_MARK[s.kind]);
+      A(m, [{ opacity: 0, transform: `translate(${q.x}px,${q.y}px) scale(1.8) rotate(-30deg)` }, { opacity: 1, transform: `translate(${q.x}px,${q.y}px) scale(1) rotate(0deg)`, offset: 0.2 }, { transform: `translate(${q.x}px,${q.y}px) scale(1.12) rotate(0deg)`, offset: 0.42 }, { transform: `translate(${q.x}px,${q.y}px) scale(1) rotate(0deg)`, offset: 0.6 }, { opacity: 1, transform: `translate(${q.x}px,${q.y}px) scale(1) rotate(0deg)`, offset: 0.85 }, { opacity: 0, transform: `translate(${q.x}px,${q.y}px) scale(.9) rotate(0deg)` }], D0 - 600, t0 + 900, 'cubic-bezier(.2,.8,.3,1)');
+    }
+  }
+  return t0 + D0;
+}
+PLAY.ui_signal = async (c, run) => {
+  const mySide = sideOf(c.seat);
+  let end = 0;
+  c.list.forEach((s, i) => { end = signalFx(s, sideOf(s.from) === mySide, i * 1300); });
+  await wait(end + 100, run);
+};
