@@ -22,7 +22,7 @@
 // A5/v3 ship 132 × 96, the waterline at 71). Every direction gives the same places on its ships, so this one module makes
 // the battle on all of them.
 import type { Track } from '../../../engine/types';
-import { bx, type Box, type FxCtx, type Pt } from './primitives';
+import { boardW, bx, plank, type Box, type FxCtx, type Pt } from './primitives';
 
 export type BoatPart = 'hull' | 'ports' | 'deck' | 'sails' | 'waterline' | 'bow' | 'stern';
 
@@ -111,8 +111,15 @@ export function boatTop(ctx: FxCtx, code: string): Pt | null {
 }
 
 /** The spot for a label of a ship on the water: over its sails (a `.tag` is centred on its left/top). null — no ship shown. */
-export function overBoat(ctx: FxCtx, code: string): Pt | null {
+export function overBoat(ctx: FxCtx, code: string, lift = 10): Pt | null {
   const s = boatPart(ctx, code, 'sails'), h = boatPart(ctx, code, 'hull');
   if (!s || !h) return null;
-  return { x: h.cx, y: Math.max(14, s.y - 10) };
+  const up = { x: h.cx, y: Math.max(14, s.y - lift) };
+  // over the sails lies the ship's own plank (v3, the top row): the label would hide the numbers it tells of — it goes
+  // beside the sails instead, on the side of the middle of the table (blind review, round 2)
+  const own = plank(ctx, code), marks = own ? [...own.querySelectorAll('.plank-head, [data-fx-track]')].map((e) => bx(ctx, e)).filter((b) => b.w > 0) : [];
+  const hits = (p: Pt) => marks.some((b) => p.x + 44 > b.x && p.x - 44 < b.r && p.y + 12 > b.y && p.y - 12 < b.b);
+  if (!hits(up)) return up;
+  const W = boardW(ctx), toMid = s.cx < W / 2 ? 1 : -1;
+  return { x: Math.min(W - 50, Math.max(50, toMid > 0 ? s.r + 40 : s.x - 40)), y: s.y + s.h * 0.3 };
 }
