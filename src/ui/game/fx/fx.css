@@ -44,7 +44,7 @@
 [data-look='v3'] .fx-layer .seacard .sc-face::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: radial-gradient(60% 40% at 85% 90%, rgba(150, 90, 40, 0.18), transparent 70%), radial-gradient(40% 30% at 12% 70%, rgba(150, 90, 40, 0.12), transparent 70%); }
 [data-look='v3'] .fx-layer .seacard .kind { padding: 12px 14px 0; text-align: center; font: 700 12px/1 var(--v3-font-sc); letter-spacing: 0.12em; color: var(--v3-bordo); opacity: 1; }
 [data-look='v3'] .fx-layer .seacard .artmain svg { filter: sepia(0.35) saturate(0.85) drop-shadow(1px 2px 0 rgba(90, 60, 30, 0.3)); }
-[data-look='v3'] .fx-layer .seacard .body { padding: 6px 16px 15px; border-top: 1px solid rgba(120, 82, 40, 0.35); margin: 0 14px; }
+[data-look='v3'] .fx-layer .seacard .body { padding: 14px 16px 15px; border-top: 1px solid rgba(120, 82, 40, 0.35); margin: 0 14px; }
 [data-look='v3'] .fx-layer .seacard .t { font-family: var(--v3-font-head); font-weight: 800; color: var(--v3-text-on-light); }
 [data-look='v3'] .fx-layer .seacard .fxl { font-family: var(--v3-font-num); font-size: 16px; color: var(--v3-bordo); }
 [data-look='v3'] .fx-layer .seacard .dur { font: 700 12px/1.3 var(--v3-font-text); color: var(--v3-text-on-light); background: rgba(255, 248, 230, 0.55); border: 1px solid var(--v3-brass-lo); }
