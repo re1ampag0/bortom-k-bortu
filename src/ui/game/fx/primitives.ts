@@ -1,4 +1,5 @@
 import {cardImageUrl} from '../../cardImages';
+import {SMOKE_CLOUD} from './particleArt';
 import {animateParticle, canvasRing, canvasHTML, canvasShape, canvasSmoke, canvasCircle, particleCount, pauseParticles, rememberParticleHost, type ParticleAnimation, type ParticleTarget} from './particles';
 import {getPerf, perfOff} from '../perf/state';
 import {perfAnimHook,perfWorkHook,perfPhaseHook} from '../perf/clip';
@@ -817,10 +818,17 @@ export function sparksSvg(ctx: FxCtx, svg: Element, x: number, y: number, n = 12
     A(ctx, c, [{ transform: `translate(${R1(x)}px,${R1(y)}px)`, opacity: 1 }, { transform: `translate(${R1(x + Math.cos(a) * r)}px,${R1(y + Math.sin(a) * r + 10)}px)`, opacity: 0 }], rnd(380, 700), delay, 'cubic-bezier(.2,.7,.4,1)');
   }
 }
+const shard = (d: string, edge: string, body: string, k: number) => `<g transform="scale(${k})"><path d="${d}" fill="${body}" stroke="#2e1c0e" stroke-width=".35"/><path d="${edge}" fill="none" stroke="#e2b47a" stroke-width=".55" stroke-linecap="round"/></g>`;
+const SPLINTERS = [
+  ['M-4.2 -1 L0.6 -1.6 L4.6 -0.5 L1.4 0.6 L3 1.4 L-3.8 1.1 Z', 'M-4.2 -1 L0.6 -1.6 L4.6 -0.5'],
+  ['M-3.6 -0.6 L-1 -1.4 L4 -1.2 L2.6 0.2 L4.2 1 L-3.2 1.2 L-2 0.2 Z', 'M-3.6 -0.6 L-1 -1.4 L4 -1.2'],
+  ['M-4.6 0 L-2 -1.2 L3.4 -1.4 L4.8 0 L2 0.4 L3.6 1.2 L-3 1 Z', 'M-4.6 0 L-2 -1.2 L3.4 -1.4 L4.8 0'],
+].map(([d, e], i) => [shard(d, e, i % 2 ? '#8a5a2c' : '#6e4521', 1), shard(d, e, i % 2 ? '#a8703a' : '#7a4f24', 1.6)]);
 export function splintersSvg(ctx: FxCtx, svg: Element, x: number, y: number, n = 8, delay = 0): void {
   for (let i = 0, m = room(ctx, n); i < m; i++) {
     const a = rnd(-Math.PI, 0), r = rnd(18, 46), rot = rnd(-400, 400);
-    const c = particleShape(ctx, svg, `<rect x="-3.4" y="-1.1" width="${R1(rnd(4, 8))}" height="2.2" rx=".6" fill="${i % 2 ? '#a8703a' : '#7a4f24'}" stroke="#3a2412" stroke-width=".4"/>`);
+    // a splinter is a torn shard with a lit edge, not a brown bar (blind review, round 2): three shapes, two lengths
+    const c = particleShape(ctx, svg, SPLINTERS[i % 3][i % 2]);
     A(ctx, c, [{ transform: `translate(${R1(x)}px,${R1(y)}px) rotate(0deg)`, opacity: 1 }, { transform: `translate(${R1(x + Math.cos(a) * r)}px,${R1(y + Math.sin(a) * r)}px) rotate(${R1(rot * 0.5)}deg)`, opacity: 1, offset: 0.4 }, { transform: `translate(${R1(x + Math.cos(a) * r * 1.3)}px,${R1(y + 60)}px) rotate(${R1(rot)}deg)`, opacity: 0 }], rnd(800, 1200), delay, 'cubic-bezier(.3,.1,.7,1)');
   }
 }
@@ -834,7 +842,7 @@ export function smokeJet(ctx: FxCtx, svg: Element, x: number, y: number, ang: nu
   for (let i = 0; i < m; i++) {
     const t = i / m, dist = (18 + t * 70) * k, a = ang + rnd(-0.35, 0.35), r0 = (5 + t * 4) * k, r1 = (16 + t * 22 + rnd(0, 10)) * k;
     const ex = x + Math.cos(a) * dist, ey = y + Math.sin(a) * dist, dark = darkAll ? i % 3 !== 2 : i % 4 === 3;
-    const c = canvasSmoke(ctx, host, R1(r1), dark, filters(ctx), life<=1000?'powder-smoke':'smoke') ?? sv(host, `<circle r="${R1(r1)}" fill="url(#${dark ? 'fxSmkD' : 'fxSmk'})"/>`);
+    const c = canvasSmoke(ctx, host, R1(r1), dark, filters(ctx), life<=1000?'powder-smoke':'smoke') ?? sv(host, `<g transform="scale(${R1(r1 / 32 * 100) / 100})">${SMOKE_CLOUD(dark ? 'fxSmkD' : 'fxSmk')}</g>`);
     A(ctx, c, [
       { transform: `translate(${R1(x)}px,${R1(y)}px) scale(${R1((r0 / r1) * 100) / 100})`, opacity: 0 },
       { transform: `translate(${R1(x + (ex - x) * 0.7)}px,${R1(y + (ey - y) * 0.7)}px) scale(.7)`, opacity: dark ? 0.5 : 0.85, offset: 0.04 },
@@ -850,7 +858,7 @@ export function smokeJet(ctx: FxCtx, svg: Element, x: number, y: number, ang: nu
  * a jet of powder smoke (into `smoke` — a trace of the sea, it outlives the clip), the ripple under the muzzle, scraps of
  * wadding; a beat later a second, smaller puff. `ang` — the direction of the shot (radians); `flash` — its length.
  */
-export function gunFire(ctx: FxCtx, svg: Element, smoke: Element | null, x: number, y: number, ang: number, k = 1, delay = 0, opt: { grains?: number; puffs?: number; wads?: number; life?: number; flash?: number; smokeJet?: typeof smokeJet } = {}): void {
+export function gunFire(ctx: FxCtx, svg: Element, smoke: Element | null, x: number, y: number, ang: number, k = 1, delay = 0, opt: { onShip?: boolean; grains?: number; puffs?: number; wads?: number; life?: number; flash?: number; smokeJet?: typeof smokeJet } = {}): void {
   const perfEnd=perfWorkHook?.('gunFire: создание');
   try {
   const deg = (ang * 180) / Math.PI, fl = opt.flash ?? 420;
@@ -860,9 +868,15 @@ export function gunFire(ctx: FxCtx, svg: Element, smoke: Element | null, x: numb
   const cone = shotSprite(ctx,svg,'cone',k) ?? sv(svg,shotArt('cone',k));
   const at0 = `translate(${R1(x)}px,${R1(y)}px) rotate(${R1(deg)}deg)`;
   shotA(ctx, cone, [{ transform: `${at0} scale(.15,.4)`, opacity: 0 }, { transform: `${at0} scale(.15,.4)`, opacity: 1, offset: .001 }, { transform: `${at0} scale(1.15,1)`, opacity: 1, offset: 0.22 }, { transform: `${at0} scale(1.3,.7)`, opacity: 0.6, offset: 0.5 }, { transform: `${at0} scale(1.4,.3)`, opacity: 0 }], fl, delay, 'cubic-bezier(.1,.9,.3,1)');
-  if (!perfOff('particles')) {
+  if (!perfOff('particles') && !opt.onShip) {
   const sw = particleShape(ctx, svg, `<circle r="${R1(60 * k)}" fill="none" stroke="#fff6e0" stroke-width="${R1(2.4 * k)}"/>`);
   A(ctx, sw, [{ transform: `translate(${R1(x)}px,${R1(y)}px) scale(.05)`, opacity: 0.9 }, { transform: `translate(${R1(x)}px,${R1(y)}px) scale(1)`, opacity: 0 }], fl * 0.86, delay, 'cubic-bezier(.1,.8,.3,1)');
+  }
+  // on a ship (blind review, round 2: «a white ring round the ball», «the flash lights neither the water nor the hull»):
+  // no ring — the flash throws a warm light on the side of the ship and on the water under it (three soft ellipses)
+  if (!perfOff('particles') && opt.onShip) {
+    const lit = particleShape(ctx, svg, `<g><ellipse rx="${R1(54 * k)}" ry="${R1(20 * k)}" fill="#ffb05a" opacity=".16"/><ellipse rx="${R1(34 * k)}" ry="${R1(13 * k)}" fill="#ffc778" opacity=".22"/><ellipse rx="${R1(16 * k)}" ry="${R1(7 * k)}" fill="#fff0c8" opacity=".35"/></g>`);
+    A(ctx, lit, [{ transform: `translate(${R1(x)}px,${R1(y + 4 * k)}px) scale(.3)`, opacity: 0 }, { transform: `translate(${R1(x)}px,${R1(y + 4 * k)}px) scale(1)`, opacity: 1, offset: 0.12 }, { transform: `translate(${R1(x)}px,${R1(y + 4 * k)}px) scale(1.15)`, opacity: 0 }], fl * 1.4, delay, 'ease-out');
   }
   for (let i = 0, m = room(ctx, opt.grains ?? 9); i < m; i++) {
     const a = ang + rnd(-0.5, 0.5), v = rnd(30, 80) * k;
@@ -874,7 +888,7 @@ export function gunFire(ctx: FxCtx, svg: Element, smoke: Element | null, x: numb
     (opt.smokeJet ?? smokeJet)(ctx, smoke, x, y, ang, k * 0.6, 3, (opt.life ?? 5600) * 0.8, delay + 260);
   }
   if (!perfOff('particles')) {
-  const rp = particleShape(ctx, svg, `<ellipse rx="${R1(40 * k)}" ry="${R1(12 * k)}" fill="none" stroke="#eef6f8" stroke-width="${R1(1.6 * k)}"/>`);
+  const rp = particleShape(ctx, svg, `<ellipse rx="${R1(40 * k)}" ry="${R1(12 * k)}" fill="none" stroke="#eef6f8" stroke-width="${R1((opt.onShip ? 0.9 : 1.6) * k)}" opacity="${opt.onShip ? 0.55 : 1}"/>`);
   A(ctx, rp, [{ transform: `translate(${R1(x)}px,${R1(y + 6 * k)}px) scale(.1)`, opacity: 0.9 }, { transform: `translate(${R1(x)}px,${R1(y + 6 * k)}px) scale(1)`, opacity: 0 }], 700, delay + 40, 'cubic-bezier(.1,.8,.3,1)');
   }
   for (let i = 0, m = room(ctx, opt.wads ?? 4); i < m; i++) {

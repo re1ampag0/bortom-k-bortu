@@ -64,6 +64,9 @@ export function particleArt(markup: string,dpr: number): ParticleArt | null {
  return result;
 }
 
+/** A puff of smoke as a cloud, not a disc (blind review, round 2: «flat discs»): five lobes of the same soft fill and a
+ *  shaded underside, inside the old r = 32 box, so the scale of every caller stays. One sprite, drawn once. */
+export const SMOKE_CLOUD=(fill:string)=>`<g><ellipse cx="2" cy="13" rx="27" ry="11" fill="#3e3830" opacity=".16"/><circle cx="-13" cy="5" r="17" fill="url(#${fill})"/><circle cx="13" cy="4" r="18" fill="url(#${fill})"/><circle cx="-4" cy="-9" r="19" fill="url(#${fill})"/><circle cx="11" cy="-13" r="14" fill="url(#${fill})"/><circle cx="1" cy="10" r="19" fill="url(#${fill})"/></g>`;
 const smoke = new Map<string,ParticleArt>();
 let warming: Promise<void> | null=null;
 /** Browser rasterization of exactly the existing gradient + SVG filter; no hand-painted substitute. */
@@ -71,7 +74,7 @@ export function prepareSmokeArt(defs: string,dpr: number): Promise<void> {
  if(warming)return warming;
  warming=Promise.all(['fxSmk','fxSmkD'].map(async fill=>{
   const r=32,pad=48,size=(r+pad)*2;
-  const source=`<svg xmlns="http://www.w3.org/2000/svg" width="${size*dpr}" height="${size*dpr}" viewBox="-${r+pad} -${r+pad} ${size} ${size}">${defs}<g filter="url(#fxSmkF)"><circle r="${r}" fill="url(#${fill})"/></g></svg>`;
+  const source=`<svg xmlns="http://www.w3.org/2000/svg" width="${size*dpr}" height="${size*dpr}" viewBox="-${r+pad} -${r+pad} ${size} ${size}">${defs}<g filter="url(#fxSmkF)">${SMOKE_CLOUD(fill)}</g></svg>`;
   const url=URL.createObjectURL(new Blob([source],{type:'image/svg+xml'}));
   const perfEnd=perfWorkHook?.('prepare: smoke SVG decode/raster');
   try{const image=new Image();image.src=url;await image.decode();const canvas=document.createElement('canvas');canvas.width=canvas.height=size*dpr;canvas.getContext('2d')!.drawImage(image,0,0);smoke.set(fill,{image:canvas,x:-80,y:-80,w:160,h:160});}finally{URL.revokeObjectURL(url);perfEnd?.();}
