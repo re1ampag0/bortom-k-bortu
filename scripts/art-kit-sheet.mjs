@@ -23,7 +23,7 @@ for (const [name, sh] of Object.entries(sheets)) {
     const page = await browser.newPage({ viewport: { width, height: H }, deviceScaleFactor: 1 });
     await page.setContent(`<body style="margin:0;background:${sh.bg || '#fff'}"><svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${H}" viewBox="${x} ${y} ${w} ${h}">${sh.svg()}</svg>`);
     const f = path.join(out, name + suffix + '.png');
-    await page.screenshot({ path: f }); await page.close();
+    await page.screenshot({ path: f, omitBackground: sh.bg === "transparent" }); await page.close();
     console.log(path.relative(process.cwd(), f), `${width}x${H}`);
   } catch (e) { bad++; console.error(`FAIL ${name}: ${e.message}`); }
 }

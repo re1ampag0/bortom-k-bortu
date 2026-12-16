@@ -1,0 +1,80 @@
+// d2 «Морская карта» (?look=d2, window «Свод рисунка»): the printed Battle Scheme in the middle of the table (idea Б of the
+// author's amendment №2): four nests, four ship tokens, ink arrows «напротив» and «по диагонали −1». The boards around do not
+// move; on a regroup only the tokens change places (CSS transition of their column). The tokens carry the anchors of the
+// effects (CONTRACTS §8.3: data-fx-boat, data-fx-part) — the Volley, the hits and the sinking play on them.
+// A press on a token does what a press on its board does (choose a target, pick one's own ship).
+import { memo } from 'react';
+import { shipData, seaCardByCode, type GameState } from '../../../engine/state';
+import type { GameData } from '../../../engine/types';
+import type { Side } from '../../../engine/types';
+import { teamColumns } from '../../game/seaTable';
+import { D2_SHIP, D2_WRECK } from './art';
+
+export interface SchemeMarks { target?: string[]; chosen?: string | null; shooter?: string | null; selected?: string | null; aim?: boolean }
+
+const KIND: Record<string, keyof typeof D2_SHIP> = { Ж: 'pearl', М: 'revenge', И: 'endeavour', Г: 'dutch' };
+const SIDE_WORD: Record<string, string> = { ПИРАТЫ: 'Пираты', КОМПАНИЯ: 'Компания' };
+
+export const Scheme = memo(function Scheme({ s, data, top, bottom, marks, onToken }: {
+  s: GameState; data: GameData; top: Side; bottom: Side; marks: SchemeMarks; onToken: (code: string) => void;
+}) {
+  const row = (side: Side) => teamColumns(s, Object.values(s.ships).filter((x) => x.side === side));
+  const fog = !!s.sea?.current && seaCardByCode(data, s.sea.current)?.key === 'fog';
+  const token = (code: string, col: number, up: boolean) => {
+    const ship = s.ships[code], d = shipData(data, code), kind = KIND[code];
+    const target = marks.target?.includes(code), off = marks.aim && !target && marks.shooter !== code;
+    const cls = ['d2-nest', up ? 'up' : 'down', `c${col}`, ship.sunk ? 'sunk' : '', ship.submerged ? 'under' : '', target ? 'target' : '',
+      marks.chosen === code ? 'chosen' : '', marks.shooter === code ? 'shooter' : '', marks.selected === code ? 'selected' : '', off ? 'off' : ''].join(' ');
+    return (
+      <button key={code} type="button" className={cls} style={{ ['--ship' as string]: d.color }} data-testid={`d2-token-${code}`}
+        aria-label={`«${d.nick}»${ship.sunk ? ', затонул' : ''}${target ? ': выбрать целью' : ''}`} onClick={() => onToken(code)}>
+        <span className="d2-cartouche" aria-hidden><span className="d2-letter">{code}</span></span>
+        <span className={`d2-token${ship.sunk ? ' wreck' : ''}`} data-fx-boat={code} data-art-overlap-ok aria-hidden>
+          <span className="d2-shadow" />
+          <span className="d2-base" />
+          {ship.sunk
+            ? <img className="d2-wreck" src={D2_WRECK[kind]} alt="" draggable={false} decoding="async" />
+            : <img className="d2-ship" src={D2_SHIP[kind]} alt="" draggable={false} decoding="async" />}
+          <span data-fx-part="sails" className="d2-part sails" />
+          <span data-fx-part="deck" className="d2-part deck" />
+          <span data-fx-part="hull" className="d2-part hull" />
+          <span data-fx-part="ports" data-fx-side={up ? 'bottom' : 'top'} className="d2-part ports" />
+          <span data-fx-part="waterline" className="d2-part waterline" />
+          {(ship.fires > 0 || ship.burning) && !ship.sunk && <span className="d2-fire" />}
+        </span>
+        <span className="d2-name">{d.nick}</span>
+      </button>
+    );
+  };
+  const topRow = row(top), botRow = row(bottom);
+  return (
+    <section className={`d2-scheme${fog ? ' fog' : ''}`} data-testid="d2-scheme" data-art-overlap-ok aria-label="Схема боя">
+      <svg className="d2-arrows" viewBox="0 0 400 260" preserveAspectRatio="none" aria-hidden>
+        <defs>
+          <marker id="d2-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0 1 L9 5 L0 9 L2.5 5 Z" fill="#b5321f" />
+          </marker>
+          <marker id="d2-head-ink" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M0 1 L9 5 L0 9 L2.5 5 Z" fill="#1f2f45" />
+          </marker>
+        </defs>
+        <g className="d2-straight">
+          <path d="M100 104 L100 156" markerStart="url(#d2-head)" markerEnd="url(#d2-head)" />
+          <path d="M300 104 L300 156" markerStart="url(#d2-head)" markerEnd="url(#d2-head)" />
+        </g>
+        <g className="d2-diag">
+          <path d="M150 106 C185 122 215 138 250 154" markerStart="url(#d2-head-ink)" markerEnd="url(#d2-head-ink)" />
+          <path d="M250 106 C215 122 185 138 150 154" markerStart="url(#d2-head-ink)" markerEnd="url(#d2-head-ink)" />
+        </g>
+      </svg>
+      <span className="d2-ribbon r-top" aria-hidden>{SIDE_WORD[top] ?? top}</span>
+      <span className="d2-ribbon r-bot" aria-hidden>{SIDE_WORD[bottom] ?? bottom}</span>
+      <span className="d2-tag t-left" aria-hidden>напротив</span>
+      <span className="d2-tag t-right" aria-hidden>напротив</span>
+      <span className="d2-tag t-mid" aria-hidden>{fog ? 'Туман: только напротив' : 'по диагонали −1'}</span>
+      {topRow.map((x, i) => token(x.code, topRow.length === 1 ? x.pos : i, true))}
+      {botRow.map((x, i) => token(x.code, botRow.length === 1 ? x.pos : i, false))}
+      {fog && <span className="d2-fog" aria-hidden />}
+    </section>
+  );
+});

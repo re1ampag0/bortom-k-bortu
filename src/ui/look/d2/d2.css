@@ -1,0 +1,960 @@
+/* d2 «Морская карта» (?look=d2) — window «Свод рисунка», docs/ui/look-d2/STYLE.md and BRIEFS.md.
+   One sheet: the engraved chart of the Caribbean lies on a table under a day window light from the upper left. The boards
+   are printed sheets on it, the Battle Scheme stands in the middle, the hand is laid on its lower edge, «Ход окончен» is a
+   cinnabar wax seal. Everything here is under html[data-look="d2"] — the other looks are not touched. */
+
+html[data-look='d2'] {
+  --d2-paper: #f3ead2;
+  --d2-paper2: #e6d6b0;
+  --d2-ink: #1f2f45;
+  --d2-ink2: #3b4d66;
+  --d2-shade: 43 66 98; /* #2b4262, the cold shadow of the day light */
+  --d2-cinnabar: #b5321f;
+  --d2-cinnabar-dk: #6e1a10;
+  --d2-cinnabar-hi: #e86a4a;
+  --d2-brass: #c9a048;
+  --d2-brass-dk: #6b4e1c;
+  --d2-brass-hi: #fff1c0;
+  --d2-cast: 3px 5px 10px rgb(var(--d2-shade) / 0.32), 1px 1px 2px rgb(var(--d2-shade) / 0.35);
+  --d2-sc: 'Alegreya SC', 'Alegreya', Georgia, serif;
+  --d2-serif: 'Alegreya', Georgia, serif;
+  --d2-sans: 'Alegreya Sans', 'Alegreya', sans-serif;
+}
+
+/* ——— the sheet: the chart under the whole table, the vignette of the table in shadow around it ——— */
+html[data-look='d2'] body,
+html[data-look='d2'] #root {
+  background: #1d2a3a;
+}
+html[data-look='d2'] .game {
+  background:
+    radial-gradient(130% 95% at 30% 22%, rgb(255 243 214 / 0.32) 0%, rgb(255 243 214 / 0) 46%),
+    radial-gradient(140% 110% at 50% 45%, rgb(29 42 58 / 0) 58%, rgb(29 42 58 / 0.42) 86%, rgb(29 42 58 / 0.7) 100%),
+    url('../../art/d2/chart-phone.webp') center / cover no-repeat,
+    var(--d2-paper);
+  color: var(--d2-ink);
+}
+@media (min-width: 760px) {
+  html[data-look='d2'] .game {
+    background:
+      radial-gradient(90% 90% at 28% 18%, rgb(255 243 214 / 0.3) 0%, rgb(255 243 214 / 0) 45%),
+      radial-gradient(120% 120% at 50% 45%, rgb(29 42 58 / 0) 60%, rgb(29 42 58 / 0.4) 88%, rgb(29 42 58 / 0.66) 100%),
+      url('../../art/d2/chart-pc.webp') center / cover no-repeat,
+      var(--d2-paper);
+  }
+}
+/* the wood of the old table: the backdrop (cannon, lantern, deck), the framed water, the planks of the sea-table */
+html[data-look='d2'] .table-backdrop,
+html[data-look='d2'] .sea-water,
+html[data-look='d2'] .game > .backdrop,
+html[data-look='d2'] .game > [class*='backdrop'] {
+  display: none !important;
+}
+html[data-look='d2'] .board,
+html[data-look='d2'] .sea-table {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-look='d2'] .sea-table::before,
+html[data-look='d2'] .sea-table::after,
+html[data-look='d2'] .board::before,
+html[data-look='d2'] .board::after {
+  display: none !important;
+}
+
+/* ——— the top strip: the round seal, the hold of the top team, the sea card, the instruction on a ribbon ——— */
+html[data-look='d2'] .status {
+  background: linear-gradient(180deg, rgb(29 42 58 / 0.78), rgb(29 42 58 / 0.55) 70%, rgb(29 42 58 / 0)) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--d2-paper);
+}
+html[data-look='d2'] .status::before,
+html[data-look='d2'] .status::after {
+  display: none !important;
+}
+html[data-look='d2'] .turn-plate {
+  font-family: var(--d2-sc);
+  color: #fff4e6;
+  background:
+    radial-gradient(circle at 34% 30%, var(--d2-cinnabar-hi) 0 8%, transparent 30%),
+    radial-gradient(circle at 50% 50%, var(--d2-cinnabar) 0 58%, var(--d2-cinnabar-dk) 100%) !important;
+  border: 0 !important;
+  border-radius: 46% 54% 50% 50% / 52% 48% 52% 48%;
+  box-shadow: inset -2px -3px 4px rgb(60 10 4 / 0.55), inset 2px 2px 3px rgb(255 190 160 / 0.35), var(--d2-cast) !important;
+  text-shadow: 0 1px 0 rgb(80 10 4 / 0.7);
+}
+html[data-look='d2'] .status-text {
+  font-family: var(--d2-serif);
+  font-style: italic;
+  color: var(--d2-ink) !important;
+  background:
+    linear-gradient(180deg, rgb(255 250 236 / 0.95), rgb(236 222 190 / 0.95)) !important;
+  border: 0 !important;
+  border-radius: 2px;
+  box-shadow: var(--d2-cast) !important;
+  clip-path: polygon(0 0, 100% 0, 98.5% 50%, 100% 100%, 0 100%, 1.5% 50%);
+}
+html[data-look='d2'] .status .chip.sea,
+html[data-look='d2'] .polish-sea-strip {
+  background: linear-gradient(180deg, #fbf4e2, #e9dcbb) !important;
+  color: var(--d2-ink) !important;
+  border: 1px solid rgb(31 47 69 / 0.45) !important;
+  box-shadow: var(--d2-cast) !important;
+}
+
+/* the holds: powder kegs in brass-ringed sockets, on a strip of paper */
+html[data-look='d2'] .top-hold,
+html[data-look='d2'] .board-bottom .team-row {
+  background: linear-gradient(180deg, rgb(251 245 228 / 0.94), rgb(232 218 186 / 0.94)) !important;
+  border: 0 !important;
+  border-radius: 2px;
+  box-shadow: var(--d2-cast) !important;
+  color: var(--d2-ink) !important;
+}
+html[data-look='d2'] .board-bottom .team-row::before,
+html[data-look='d2'] .board-bottom .team-row::after,
+html[data-look='d2'] .top-hold::before,
+html[data-look='d2'] .top-hold::after {
+  display: none !important;
+}
+html[data-look='d2'] .hold-label,
+html[data-look='d2'] .team-name {
+  font-family: var(--d2-sc) !important;
+  color: var(--d2-ink) !important;
+  text-shadow: none !important;
+}
+html[data-look='d2'] .powder-dots i {
+  background: radial-gradient(circle at 50% 55%, rgb(var(--d2-shade) / 0.28) 0 45%, transparent 47%),
+    radial-gradient(circle, transparent 0 58%, var(--d2-brass-dk) 60%, var(--d2-brass) 70%, var(--d2-brass-hi) 76%, var(--d2-brass) 82%, var(--d2-brass-dk) 100%) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-look='d2'] .powder-dots i.on {
+  background:
+    radial-gradient(ellipse 30% 22% at 38% 32%, rgb(255 236 200 / 0.75), transparent 70%),
+    linear-gradient(90deg, #4a2c14 0 8%, #8a5a2a 22%, #a7713a 40%, #7a4c22 70%, #3d230f 100%) !important;
+  border-radius: 40% / 30%;
+  box-shadow: inset 0 3px 0 -1px #3a2a1a, inset 0 -3px 0 -1px #3a2a1a, 1px 2px 3px rgb(var(--d2-shade) / 0.45) !important;
+}
+html[data-look='d2'] .hold-n,
+html[data-look='d2'] .powder-dots b {
+  font-family: var(--d2-sans) !important;
+  color: var(--d2-ink) !important;
+}
+
+/* ——— the boards: printed sheets on the print boards' charts, fixed places (a regroup moves only the tokens) ——— */
+html[data-look='d2'] .planks {
+  background: none !important;
+  border: 0 !important;
+}
+html[data-look='d2'] .planks > .plank[data-ship='И'],
+html[data-look='d2'] .planks > .plank[data-ship='Ж'] {
+  order: 0;
+}
+html[data-look='d2'] .planks > .plank[data-ship='Г'],
+html[data-look='d2'] .planks > .plank[data-ship='М'] {
+  order: 1;
+}
+html[data-look='d2'] .plank {
+  --d2-board: url('../../art/d2/board-pearl.webp');
+  background:
+    linear-gradient(180deg, rgb(250 244 226 / 0.62), rgb(240 228 200 / 0.5)),
+    var(--d2-board) center / cover no-repeat,
+    var(--d2-paper) !important;
+  border: 0 !important;
+  border-radius: 3px !important;
+  box-shadow:
+    inset 0 0 0 1px rgb(31 47 69 / 0.55),
+    inset 0 0 0 3px rgb(250 244 226 / 0.85),
+    inset 0 0 0 3.6px rgb(31 47 69 / 0.4),
+    4px 6px 12px rgb(var(--d2-shade) / 0.36),
+    1px 2px 3px rgb(var(--d2-shade) / 0.4) !important;
+  color: var(--d2-ink) !important;
+}
+html[data-look='d2'] .plank[data-ship='М'] { --d2-board: url('../../art/d2/board-revenge.webp'); }
+html[data-look='d2'] .plank[data-ship='И'] { --d2-board: url('../../art/d2/board-endeavour.webp'); }
+html[data-look='d2'] .plank[data-ship='Г'] { --d2-board: url('../../art/d2/board-dutch.webp'); }
+html[data-look='d2'] .plank::before,
+html[data-look='d2'] .plank::after {
+  display: none !important;
+}
+html[data-look='d2'] .plank.sunk {
+  filter: sepia(0.5) saturate(0.6) brightness(0.92);
+}
+
+/* the head: a cartouche — the ship's colour as a ribbon under the name, a medallion with the letter */
+html[data-look='d2'] .plank-head {
+  background:
+    linear-gradient(90deg, transparent 0, color-mix(in srgb, var(--ship) 82%, #1f2f45) 6%, color-mix(in srgb, var(--ship) 92%, #fff) 50%, color-mix(in srgb, var(--ship) 82%, #1f2f45) 94%, transparent 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 -1px 0 rgb(0 0 0 / 0.25), inset 0 1px 0 rgb(255 255 255 / 0.25) !important;
+  color: #fff8ea !important;
+}
+html[data-look='d2'] .plank-head::before,
+html[data-look='d2'] .plank-head::after {
+  display: none !important;
+}
+html[data-look='d2'] .plank-name {
+  font-family: var(--d2-sc) !important;
+  color: #fff8ea !important;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.55) !important;
+  letter-spacing: 0.02em;
+}
+html[data-look='d2'] .ship-art {
+  background: radial-gradient(circle at 40% 35%, #fdf6e4, #e2d2ac 70%, #b89a5e 100%) !important;
+  border-radius: 50% !important;
+  box-shadow: 0 0 0 1.5px var(--d2-brass), 0 0 0 2.5px var(--d2-brass-dk), 1px 2px 3px rgb(var(--d2-shade) / 0.5) !important;
+}
+
+/* the tracks: strips of parchment, cells — a brass rim around a sunk socket; the marker — the ship's colour */
+html[data-look='d2'] .track {
+  background: linear-gradient(180deg, rgb(255 251 240 / 0.9), rgb(238 226 198 / 0.9)) !important;
+  border-radius: 2px;
+  box-shadow: 0 0 0 0.6px rgb(31 47 69 / 0.35), 1px 1px 2px rgb(var(--d2-shade) / 0.25) !important;
+  color: var(--d2-ink) !important;
+}
+html[data-look='d2'] .track .cells i {
+  background:
+    radial-gradient(circle at 50% 60%, rgb(var(--d2-shade) / 0.22), transparent 70%),
+    linear-gradient(180deg, #e6d6b0, #f6eedb) !important;
+  border: 0 !important;
+  border-radius: 2px !important;
+  box-shadow: inset 0 0 0 1px var(--d2-brass-dk), inset 0 0 0 1.8px var(--d2-brass), inset 1px 1px 2px rgb(var(--d2-shade) / 0.45) !important;
+}
+html[data-look='d2'] .track .cells i.on {
+  background:
+    linear-gradient(135deg, rgb(255 255 255 / 0.35), transparent 45%),
+    linear-gradient(180deg, color-mix(in srgb, var(--ship) 88%, #fff), color-mix(in srgb, var(--ship) 80%, #1f2f45)) !important;
+  box-shadow: inset 0 0 0 1px var(--d2-brass-dk), inset 0 0 0 1.6px var(--d2-brass), 0.5px 1px 1px rgb(var(--d2-shade) / 0.45) !important;
+}
+html[data-look='d2'] .track .cells i.doomed {
+  background: repeating-linear-gradient(135deg, var(--d2-cinnabar) 0 2px, #f3d3c8 2px 4px) !important;
+}
+html[data-look='d2'] .track-num,
+html[data-look='d2'] .track-label {
+  font-family: var(--d2-sans) !important;
+  color: var(--d2-ink) !important;
+  text-shadow: none !important;
+}
+html[data-look='d2'] .track-num.low {
+  color: var(--d2-cinnabar) !important;
+}
+
+/* the buttons of a board: brass plaques with engraved words */
+html[data-look='d2'] .plank-buttons .btn.cmd,
+html[data-look='d2'] .team-row .btn.cmd.regroup {
+  background:
+    linear-gradient(180deg, rgb(255 246 212 / 0.55) 0, transparent 40%),
+    linear-gradient(180deg, #e3c272 0%, var(--d2-brass) 38%, #a9822f 72%, var(--d2-brass-dk) 100%) !important;
+  border: 0 !important;
+  border-radius: 3px !important;
+  color: #2a1d08 !important;
+  box-shadow: inset 0 1px 0 var(--d2-brass-hi), inset 0 -1px 0 rgb(60 40 10 / 0.5), 0 0 0 1px rgb(70 50 15 / 0.7), 2px 3px 5px rgb(var(--d2-shade) / 0.45) !important;
+  text-shadow: 0 1px 0 rgb(255 240 200 / 0.6) !important;
+  font-family: var(--d2-sc) !important;
+}
+html[data-look='d2'] .plank-buttons .btn.cmd::before,
+html[data-look='d2'] .plank-buttons .btn.cmd::after {
+  display: none !important;
+}
+
+/* ——— the Battle Scheme ——— */
+html[data-look='d2'] .middle {
+  position: relative;
+  min-height: 0;
+}
+.d2-scheme {
+  display: none;
+}
+html[data-look='d2'] .d2-scheme {
+  display: block;
+  position: absolute;
+  inset: 4px 2px;
+  z-index: 0;
+  border-radius: 6px;
+  /* the scheme is a printed sheet laid over the chart: lighter paper, a double ink rule, its shadow on the chart */
+  background:
+    radial-gradient(60% 70% at 50% 50%, rgb(255 251 238 / 0.18), rgb(255 251 238 / 0) 70%),
+    linear-gradient(180deg, rgb(250 244 226 / 0.42), rgb(240 228 200 / 0.3));
+  box-shadow:
+    inset 0 0 0 1px rgb(31 47 69 / 0.6),
+    inset 0 0 0 4px rgb(250 244 226 / 0.55),
+    inset 0 0 0 4.8px rgb(31 47 69 / 0.45),
+    4px 6px 14px rgb(var(--d2-shade) / 0.3);
+  transform: perspective(2400px) rotateX(4deg);
+  transform-origin: 50% 100%;
+}
+html[data-look='d2'] .middle > :not(.d2-scheme) {
+  position: relative;
+  z-index: 1;
+}
+.d2-arrows {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.d2-arrows path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.d2-straight path {
+  stroke: var(--d2-cinnabar);
+  stroke-width: 2.2;
+}
+.d2-diag path {
+  stroke: var(--d2-ink);
+  stroke-width: 1.3;
+  stroke-dasharray: 5 4;
+  opacity: 0.8;
+  transition: opacity 0.6s ease;
+}
+.d2-scheme.fog .d2-diag path {
+  opacity: 0.16;
+}
+.d2-ribbon {
+  position: absolute;
+  left: 50%;
+  translate: -50% 0;
+  padding: 1px 16px 2px;
+  font: 700 11px/1.2 var(--d2-sc);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #fff6ea;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--d2-cinnabar) 90%, #fff), var(--d2-cinnabar-dk));
+  clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%);
+  filter: drop-shadow(1px 2px 1px rgb(43 66 98 / 0.4));
+  z-index: 2;
+}
+.d2-ribbon.r-top {
+  top: -7px;
+  background: linear-gradient(180deg, #3a5378, var(--d2-ink));
+}
+.d2-ribbon.r-bot {
+  bottom: -7px;
+}
+.d2-tag {
+  position: absolute;
+  top: 46%;
+  font: italic 500 11px/1 var(--d2-serif);
+  color: var(--d2-ink);
+  background: rgb(250 244 226 / 0.92);
+  padding: 2px 5px 3px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 0.6px rgb(31 47 69 / 0.5);
+  z-index: 2;
+  white-space: nowrap;
+}
+.d2-tag.t-left { left: calc(25% + 8px); }
+.d2-tag.t-right { right: calc(25% + 8px); }
+.d2-tag.t-mid { left: 50%; top: 46%; translate: -50% 0; font-style: italic; }
+.d2-scheme.fog .d2-tag.t-mid { color: var(--d2-cinnabar-dk); font-weight: 700; }
+
+/* the nests: an engraved oval cartouche; the token (the ship on a round base) stands in it */
+.d2-nest {
+  position: absolute;
+  width: 46%;
+  height: 40%;
+  left: 2%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  transition: left 0.7s cubic-bezier(0.5, 0, 0.3, 1), filter 0.3s ease, opacity 0.3s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.d2-nest.c1 { left: 52%; }
+.d2-nest.up { top: 3%; }
+.d2-nest.down { bottom: 3%; }
+.d2-nest.up .d2-token { scale: 0.97; }
+.d2-cartouche {
+  position: absolute;
+  inset: 8% 6% 4%;
+  border-radius: 50%;
+  background:
+    radial-gradient(ellipse at 50% 70%, rgb(111 156 192 / 0.32), rgb(111 156 192 / 0.06) 62%, transparent 72%);
+  box-shadow: inset 0 0 0 1px rgb(31 47 69 / 0.42), inset 0 0 0 3px rgb(250 244 226 / 0.5), inset 0 0 0 3.6px rgb(31 47 69 / 0.28);
+}
+.d2-letter {
+  position: absolute;
+  top: -4px;
+  left: 50%;
+  translate: -50% 0;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font: 700 12px/20px var(--d2-sc);
+  color: #fff8ea;
+  text-align: center;
+  background: radial-gradient(circle at 36% 32%, color-mix(in srgb, var(--ship) 70%, #fff), var(--ship) 55%, color-mix(in srgb, var(--ship) 70%, #000));
+  box-shadow: 0 0 0 1.2px var(--d2-brass), 0 0 0 2.2px var(--d2-brass-dk), 1px 2px 2px rgb(43 66 98 / 0.45);
+}
+.d2-token {
+  position: absolute;
+  inset: 10% 4% 16%;
+  display: block;
+  transform-origin: 50% 88%;
+  transition: transform 0.4s ease;
+}
+.d2-ship,
+.d2-wreck {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 9%;
+  margin: auto;
+  width: 100%;
+  height: 92%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  z-index: 2;
+}
+.d2-nest.down .d2-ship {
+  transform: scaleX(-1);
+}
+.d2-wreck {
+  border-radius: 46%;
+  height: 74%;
+  bottom: 4%;
+  width: 84%;
+  object-fit: cover;
+  box-shadow: inset 0 0 12px rgb(0 0 0 / 0.5);
+  -webkit-mask-image: radial-gradient(ellipse at 50% 50%, #000 52%, transparent 72%);
+  mask-image: radial-gradient(ellipse at 50% 50%, #000 52%, transparent 72%);
+  opacity: 0.85;
+}
+/* the base: a dark lacquered disc with a brass rim seen from above at a slant; the ship's waterline sits on it */
+.d2-base {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  bottom: 2%;
+  height: 22%;
+  border-radius: 50%;
+  z-index: 1;
+  background:
+    radial-gradient(ellipse 60% 40% at 38% 34%, rgb(255 255 255 / 0.22), transparent 70%),
+    repeating-radial-gradient(ellipse at 50% 50%, rgb(255 255 255 / 0.07) 0 2px, transparent 2px 5px),
+    radial-gradient(ellipse at 50% 45%, #3f6f93 0%, #24486a 55%, #142c45 100%);
+  box-shadow:
+    inset 0 0 0 1.5px var(--d2-brass),
+    inset 0 0 0 2.5px var(--d2-brass-dk),
+    inset 0 -3px 4px rgb(0 0 0 / 0.35),
+    0 2px 0 0 #5a3d1a,
+    0 3px 0 0 #2e1e0c;
+}
+.d2-shadow {
+  position: absolute;
+  left: 14%;
+  right: -2%;
+  bottom: -3%;
+  height: 20%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 45% 50%, rgb(var(--d2-shade) / 0.45), rgb(var(--d2-shade) / 0) 70%);
+  transform: skewX(-24deg);
+}
+.d2-name {
+  position: absolute;
+  left: 50%;
+  bottom: -4px;
+  translate: -50% 0;
+  font: 700 12px/1.1 var(--d2-sc);
+  color: var(--d2-ink);
+  background: linear-gradient(180deg, rgb(255 251 240 / 0.96), rgb(238 226 198 / 0.96));
+  padding: 1px 8px 2px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 0.7px rgb(31 47 69 / 0.6), 1px 2px 2px rgb(43 66 98 / 0.3);
+  white-space: nowrap;
+  z-index: 3;
+}
+.d2-part {
+  position: absolute;
+  pointer-events: none;
+}
+.d2-part.sails { left: 18%; right: 18%; top: 6%; height: 46%; }
+.d2-part.deck { left: 14%; right: 14%; top: 52%; height: 10%; }
+.d2-part.hull { left: 12%; right: 12%; top: 58%; height: 18%; }
+.d2-part.ports { left: 16%; right: 16%; top: 62%; height: 8%; }
+.d2-part.waterline { left: 8%; right: 8%; top: 74%; height: 6%; }
+
+/* states of a nest */
+.d2-nest.target .d2-cartouche {
+  box-shadow: inset 0 0 0 2px var(--d2-cinnabar), inset 0 0 0 4px rgb(250 244 226 / 0.6), 0 0 0 2px rgb(181 50 31 / 0.25);
+}
+.d2-nest.chosen .d2-cartouche,
+.d2-nest.target:hover .d2-cartouche {
+  background: radial-gradient(ellipse at 50% 70%, rgb(181 50 31 / 0.22), transparent 72%);
+  box-shadow: inset 0 0 0 2.5px var(--d2-cinnabar), 0 0 0 3px rgb(181 50 31 / 0.3);
+}
+.d2-nest.shooter .d2-cartouche,
+.d2-nest.selected .d2-cartouche {
+  box-shadow: inset 0 0 0 2px var(--d2-brass), inset 0 0 0 3.4px var(--d2-brass-dk), 0 0 10px rgb(201 160 72 / 0.55);
+}
+.d2-nest.off {
+  opacity: 0.55;
+  filter: saturate(0.5);
+}
+.d2-nest.sunk .d2-name {
+  text-decoration: line-through;
+  color: var(--d2-cinnabar-dk);
+}
+.d2-nest.under .d2-ship {
+  opacity: 0.35;
+  filter: saturate(0.4) blur(0.5px);
+}
+.d2-fire {
+  position: absolute;
+  left: 40%;
+  top: 38%;
+  width: 22%;
+  height: 26%;
+  z-index: 3;
+  border-radius: 50% 50% 45% 45% / 60% 60% 40% 40%;
+  background: radial-gradient(ellipse at 50% 78%, #fff6d0 0 10%, #ffd04a 22%, #f07a1e 46%, #b5321f 68%, transparent 74%);
+  animation: d2-flicker 0.9s ease-in-out infinite alternate;
+}
+@keyframes d2-flicker {
+  from { transform: scale(1, 1); opacity: 0.95; }
+  to { transform: scale(0.92, 1.1); opacity: 0.8; }
+}
+.d2-fog {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  border-radius: 6px;
+  background:
+    radial-gradient(40% 30% at 30% 45%, rgb(240 244 246 / 0.55), transparent 70%),
+    radial-gradient(45% 32% at 70% 55%, rgb(240 244 246 / 0.5), transparent 70%),
+    radial-gradient(70% 22% at 50% 50%, rgb(240 244 246 / 0.6), transparent 80%);
+  animation: d2-fog 9s ease-in-out infinite alternate;
+}
+@keyframes d2-fog {
+  from { transform: translateX(-3%); }
+  to { transform: translateX(3%); }
+}
+
+/* ——— the hand: printed cards in a fan on the lower edge of the chart ——— */
+html[data-look='d2'] .hand-row,
+html[data-look='d2'] .hand {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-look='d2'] .hand-head .tab {
+  font-family: var(--d2-sc) !important;
+  color: var(--d2-ink) !important;
+  background: linear-gradient(180deg, rgb(255 251 240 / 0.92), rgb(232 218 186 / 0.92)) !important;
+  border: 0 !important;
+  box-shadow: 0 0 0 0.7px rgb(31 47 69 / 0.5), 1px 2px 3px rgb(43 66 98 / 0.3) !important;
+}
+html[data-look='d2'] .hand-head .tab.on {
+  background: linear-gradient(180deg, #3a5378, var(--d2-ink)) !important;
+  color: #fff6e6 !important;
+}
+html[data-look='d2'] .hand-label,
+html[data-look='d2'] .deck-info {
+  color: var(--d2-ink) !important;
+  font-family: var(--d2-serif) !important;
+  text-shadow: 0 0 3px rgb(250 244 226 / 0.9) !important;
+}
+html[data-look='d2'] .hcard {
+  border-radius: 6px !important;
+  box-shadow: 0 0 0 1px #1c1a17, 3px 6px 10px rgb(var(--d2-shade) / 0.45), 1px 2px 3px rgb(var(--d2-shade) / 0.4) !important;
+  transform-origin: 50% 160%;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+/* ——— the bottom bar: no wood; brass instruments and the cinnabar seal of «Ход окончен» ——— */
+html[data-look='d2'] .bottom-bar {
+  background: linear-gradient(0deg, rgb(29 42 58 / 0.88), rgb(29 42 58 / 0.6) 70%, rgb(29 42 58 / 0)) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-look='d2'] .bottom-bar::before,
+html[data-look='d2'] .bottom-bar::after {
+  display: none !important;
+}
+html[data-look='d2'] .bottom-bar .btn.tile {
+  color: #f6ecd4 !important;
+  font-family: var(--d2-sc) !important;
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-look='d2'] .bottom-bar .tile-ic {
+  background: radial-gradient(circle at 36% 30%, var(--d2-brass-hi) 0 6%, #e3c272 18%, var(--d2-brass) 45%, var(--d2-brass-dk) 100%) !important;
+  border-radius: 50% !important;
+  box-shadow: inset 0 0 0 1.5px rgb(60 40 10 / 0.6), 2px 3px 5px rgb(0 0 0 / 0.45) !important;
+  color: #2a1d08 !important;
+}
+html[data-look='d2'] .oak.end-turn,
+html[data-look='d2'] .end-turn {
+  font-family: var(--d2-sc) !important;
+  color: #fff4e6 !important;
+  background:
+    radial-gradient(ellipse 22% 30% at 30% 28%, rgb(255 200 175 / 0.55), transparent 70%),
+    radial-gradient(ellipse 120% 160% at 45% 35%, #d34a30 0%, var(--d2-cinnabar) 40%, #8c2414 75%, var(--d2-cinnabar-dk) 100%) !important;
+  border: 0 !important;
+  border-radius: 46% 54% 48% 52% / 58% 50% 50% 42% !important;
+  box-shadow:
+    inset -3px -5px 6px rgb(60 10 4 / 0.55),
+    inset 3px 3px 4px rgb(255 190 160 / 0.4),
+    3px 5px 8px rgb(0 0 0 / 0.45) !important;
+  text-shadow: 0 1px 0 rgb(80 10 4 / 0.8), 0 -1px 0 rgb(255 180 150 / 0.25) !important;
+}
+html[data-look='d2'] .end-turn::before,
+html[data-look='d2'] .end-turn::after {
+  display: none !important;
+}
+
+/* ═══ pass 2 — the phone layout: the Scheme takes the middle, the boards and the hand give way ═══ */
+html[data-look='d2'] .plank-body,
+html[data-look='d2'] .tracks,
+html[data-look='d2'] .track-row2,
+html[data-look='d2'] .plank-buttons-wrap,
+html[data-look='d2'] .plank-buttons,
+html[data-look='d2'] .status-row,
+html[data-look='d2'] .badges {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-look='d2'] .plank-body::before,
+html[data-look='d2'] .plank-body::after,
+html[data-look='d2'] .plank-buttons-wrap::before,
+html[data-look='d2'] .plank-buttons-wrap::after {
+  display: none !important;
+}
+html[data-look='d2'] .board-bottom .team-row {
+  min-height: 0 !important;
+  height: auto !important;
+  padding: 3px 8px !important;
+  margin: 2px 8px 4px !important;
+  align-items: center;
+}
+html[data-look='d2'] .board-bottom .team-row .regroup {
+  min-height: 30px !important;
+  height: 30px !important;
+  padding: 0 10px !important;
+}
+html[data-look='d2'] .hold-glass {
+  display: none !important;
+}
+
+/* the hand: printed faces (frame, the type's colour band, the picture, the glass with the name) — until the shared
+   print card of «Вид: стол» (CONTRACTS §8.4) replaces the face; here only the size, the place and the fan */
+html[data-look='d2'] .game .board .hcard.hcard { --t: #7a5c9c; --td: #4f3868; --tl: #b9a0d8; --tg: #2c1650; }
+html[data-look='d2'] .game .board .hcard.hcard.charge { --t: #c4602f; --td: #8a3c1c; --tl: #f0a070; --tg: #4a1a08; }
+html[data-look='d2'] .game .board .hcard.hcard.repair { --t: #4a8f56; --td: #2c5e35; --tl: #90d09a; --tg: #0c3416; }
+html[data-look='d2'] .game .board .hcard.hcard.reaction { --t: #3a7aa2; --td: #1f5070; --tl: #88c0e6; --tg: #082a4c; }
+html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard:not(.back) {
+  background: #1c1a17 !important;
+  padding: 3px !important;
+  border: 0 !important;
+}
+html[data-look='d2'] .game .board .hcard.hcard .polish-card-paper {
+  position: relative;
+  display: block !important;
+  height: 100%;
+  border-radius: 4px;
+  overflow: hidden;
+  background: linear-gradient(180deg, var(--t), var(--td)) !important;
+  box-shadow: inset 0 0 0 1px var(--tl) !important;
+}
+html[data-look='d2'] .game .board .hcard.hcard .polish-card-paper::before,
+html[data-look='d2'] .game .board .hcard.hcard .polish-card-paper::after {
+  display: none !important;
+}
+html[data-look='d2'] .game .board .hcard.hcard .card-art {
+  position: absolute !important;
+  inset: 0 !important;
+  height: auto !important;
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+}
+html[data-look='d2'] .game .board .hcard.hcard .card-art img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  filter: none !important;
+}
+html[data-look='d2'] .game .board .hcard.hcard .hcard-head {
+  position: absolute !important;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 2;
+  background: linear-gradient(180deg, rgb(0 0 0 / 0.45), transparent) !important;
+  color: #fff !important;
+  justify-content: space-between;
+}
+html[data-look='d2'] .game .board .hcard.hcard .hcard-type {
+  font: 700 8px/1 var(--d2-sans) !important;
+  letter-spacing: 0.16em;
+  color: #fff !important;
+  background: var(--td);
+  padding: 3px 5px 2px !important;
+  border-radius: 0 0 4px 0;
+  box-shadow: inset 0 0 0 0.7px var(--tl);
+}
+html[data-look='d2'] .game .board .hcard.hcard .cost {
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 50% !important;
+  font: 700 11px/18px var(--d2-sans) !important;
+  text-align: center;
+  color: #2a1d08 !important;
+  background: radial-gradient(circle at 36% 30%, var(--d2-brass-hi) 0 10%, #e3c272 30%, var(--d2-brass) 60%, var(--d2-brass-dk) 100%) !important;
+  box-shadow: 0 0 0 1px #3a2a10, 1px 1px 2px rgb(0 0 0 / 0.5) !important;
+  margin: 3px 3px 0 0;
+}
+html[data-look='d2'] .game .board .hcard.hcard .hcard-name,
+html[data-look='d2'] .game .board .hcard.hcard .hcard-big {
+  position: relative;
+  z-index: 2;
+}
+html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard:not(.lifted) .hcard-name {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  margin: 0 !important;
+  padding: 16px 5px 5px !important;
+  font: 700 11px/1.08 var(--d2-sc) !important;
+  color: #fff8ea !important;
+  text-align: center;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--tg) 78%, transparent) 30%, color-mix(in srgb, var(--tg) 94%, transparent)) !important;
+  border-top: 0 !important;
+  text-shadow: 0 1px 1px rgb(0 0 0 / 0.6) !important;
+}
+html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard:not(.lifted) .hcard-big,
+html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard:not(.lifted) .hcard-text {
+  display: none !important;
+}
+html[data-look='d2'] .game .board .hcard.hcard.legend .polish-card-paper {
+  background: linear-gradient(180deg, #2a2620, #0f0d0b) !important;
+  box-shadow: inset 0 0 0 1.5px #c9a048 !important;
+}
+
+@media (max-width: 759px) {
+  html[data-look='d2'] .status {
+    padding-bottom: 2px !important;
+  }
+  html[data-look='d2'] .planks.top,
+  html[data-look='d2'] .planks.bottom {
+    gap: 8px !important;
+    padding: 0 8px !important;
+  }
+  html[data-look='d2'] .game .board .hand-cards {
+    padding: 14px 30px 2px !important;
+  }
+  html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard:not(.lifted):not(.lift-place) {
+    width: 92px !important;
+    height: 128px !important;
+  }
+  html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard + .hcard {
+    margin-left: -10px !important;
+  }
+  html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard:nth-child(odd):not(.lifted) { rotate: -2.5deg; translate: 0 3px; }
+  html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard:nth-child(even):not(.lifted) { rotate: 2deg; }
+  html[data-look='d2'] .board-bottom > .hand-row {
+    min-height: 0 !important;
+  }
+}
+
+/* «Ход окончен»: the cinnabar seal; the oak medal of the old look becomes the pressed rose of the seal */
+html[data-look='d2'] .end-turn.oak-btn {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+}
+html[data-look='d2'] .end-turn .oak-in {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-look='d2'] .end-turn .oak-pan {
+  font-family: var(--d2-sc) !important;
+  color: #fff4e6 !important;
+  background:
+    radial-gradient(ellipse 30% 40% at 26% 26%, rgb(255 200 175 / 0.5), transparent 70%),
+    radial-gradient(ellipse 120% 170% at 42% 30%, #d34a30 0%, var(--d2-cinnabar) 42%, #8c2414 78%, var(--d2-cinnabar-dk) 100%) !important;
+  border: 0 !important;
+  border-radius: 14px 18px 16px 12px / 20px 14px 18px 16px !important;
+  box-shadow: inset -3px -4px 6px rgb(60 10 4 / 0.55), inset 2px 3px 4px rgb(255 190 160 / 0.4), 3px 5px 8px rgb(0 0 0 / 0.45) !important;
+  text-shadow: 0 1px 0 rgb(80 10 4 / 0.85) !important;
+}
+html[data-look='d2'] .end-turn .oak-pan::before,
+html[data-look='d2'] .end-turn .oak-pan::after,
+html[data-look='d2'] .end-turn .oak-in::before,
+html[data-look='d2'] .end-turn .oak-in::after {
+  display: none !important;
+}
+html[data-look='d2'] .end-turn .oak-med {
+  border-radius: 50% !important;
+  background:
+    radial-gradient(circle at 34% 30%, rgb(255 200 175 / 0.55) 0 10%, transparent 34%),
+    radial-gradient(circle, #c43c26 0 48%, var(--d2-cinnabar-dk) 100%) !important;
+  box-shadow: inset -3px -4px 5px rgb(60 10 4 / 0.6), inset 0 0 0 3px rgb(140 36 20 / 0.6), 3px 5px 8px rgb(0 0 0 / 0.45) !important;
+}
+html[data-look='d2'] .end-turn .oak-med svg {
+  opacity: 0;
+}
+html[data-look='d2'] .end-turn .oak-med::after {
+  content: '';
+  position: absolute;
+  inset: 22%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-10 -10 20 20'%3E%3Cg fill='%236e1a10'%3E%3Cpath d='M0 -9 L1.6 -1.6 L9 0 L1.6 1.6 L0 9 L-1.6 1.6 L-9 0 L-1.6 -1.6Z'/%3E%3Cpath d='M0 -6 L1 -1 L6 0 L1 1 L0 6 L-1 1 L-6 0 L-1 -1Z' transform='rotate(45)' fill-opacity='.75'/%3E%3C/g%3E%3Ccircle r='1.4' fill='%23e86a4a'/%3E%3C/svg%3E") center / contain no-repeat;
+  filter: drop-shadow(0 1px 0 rgb(255 170 140 / 0.35));
+}
+html[data-look='d2'] .bottom-bar .undo .round-disc {
+  background: radial-gradient(circle at 36% 30%, var(--d2-brass-hi) 0 6%, #e3c272 18%, var(--d2-brass) 45%, var(--d2-brass-dk) 100%) !important;
+  box-shadow: inset 0 0 0 1.5px rgb(60 40 10 / 0.6), 2px 3px 5px rgb(0 0 0 / 0.45) !important;
+}
+html[data-look='d2'] .bottom-bar .undo .round-knot {
+  display: none !important;
+}
+
+@media (max-width: 759px) {
+  html[data-look='d2'] .polish-captain-tab { display: none !important; }
+}
+
+/* ═══ pass 3 ═══ */
+.d2-arrows { z-index: 2; pointer-events: none; }
+.d2-nest.up .d2-name { bottom: auto; top: -3px; }
+.d2-nest.up .d2-letter { top: auto; bottom: 2px; }
+@media (max-width: 759px) {
+  .d2-tag.t-left, .d2-tag.t-right { display: none; }
+  html[data-look='d2'] .game[data-game-scale] { --phone-card-h: 126px; }
+  html[data-look='d2'] .game .board .track-row2 .track {
+    background: none !important;
+    box-shadow: none !important;
+  }
+}
+@media (max-width: 759px) {
+  html[data-look='d2'] .game[data-game-scale] { --phone-card-h: 118px; }
+  html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard.has-card-art:not(.lifted):not(.lift-place) {
+    width: 86px !important;
+    flex: 0 0 86px !important;
+  }
+  html[data-look='d2'] .game .board .hand-cards.hand-cards {
+    padding-bottom: 12px !important;
+  }
+}
+
+/* ═══ the laptop: the printed layout — the boards in two columns at the sides (they stay), the Scheme in the middle ═══ */
+@media (min-width: 760px) {
+  html[data-look='d2'] .game .sea-table {
+    grid-template-columns: minmax(250px, 1fr) minmax(360px, 1.25fr) minmax(250px, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 14px;
+    row-gap: 12px;
+    padding: 8px 10px 6px;
+  }
+  html[data-look='d2'] .game .sea-table > .planks {
+    display: contents !important;
+  }
+  html[data-look='d2'] .game .sea-table > .planks > .plank {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+  }
+  html[data-look='d2'] .game .sea-table > .planks.top > .plank { grid-row: 1; }
+  html[data-look='d2'] .game .sea-table > .planks.bottom > .plank { grid-row: 2; }
+  html[data-look='d2'] .game .sea-table > .planks > .plank[data-ship='И'],
+  html[data-look='d2'] .game .sea-table > .planks > .plank[data-ship='Ж'] { grid-column: 1; }
+  html[data-look='d2'] .game .sea-table > .planks > .plank[data-ship='Г'],
+  html[data-look='d2'] .game .sea-table > .planks > .plank[data-ship='М'] { grid-column: 3; }
+  html[data-look='d2'] .game .sea-table > .middle {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    min-height: 0;
+  }
+  html[data-look='d2'] .game .plank {
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-areas: 'head' 'hull' 'row2' 'badges' 'stat' 'btns' !important;
+    grid-template-rows: auto auto auto auto auto minmax(0, 1fr) !important;
+    align-content: start;
+  }
+  html[data-look='d2'] .game .plank .track-row2 {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 3px !important;
+  }
+  html[data-look='d2'] .game .plank-buttons-wrap {
+    align-self: end;
+  }
+  html[data-look='d2'] .d2-scheme {
+    inset: 2px 0;
+  }
+  html[data-look='d2'] .d2-nest {
+    height: 44%;
+  }
+  html[data-look='d2'] .d2-name { font-size: 14px; }
+  html[data-look='d2'] .d2-letter { width: 24px; height: 24px; font-size: 14px; line-height: 24px; }
+  html[data-look='d2'] .d2-tag { font-size: 12px; }
+  /* the log: a sheet of the ship's book lying on the chart */
+  html[data-look='d2'] .log-col .log-paper {
+    background: linear-gradient(180deg, rgb(255 251 240 / 0.96), rgb(238 226 198 / 0.96)) !important;
+    border: 0 !important;
+    box-shadow: inset 0 0 0 1px rgb(31 47 69 / 0.5), inset 0 0 0 3px rgb(250 244 226 / 0.8), inset 0 0 0 3.6px rgb(31 47 69 / 0.35), 4px 6px 12px rgb(var(--d2-shade) / 0.35) !important;
+    color: var(--d2-ink) !important;
+  }
+  html[data-look='d2'] .log-col {
+    background: none !important;
+  }
+}
+@media (min-width: 760px) {
+  html[data-look='d2'] .game .plank .track { margin: 0 !important; }
+  /* the portrait of the ship on its board (as on the printed board): the empty field of the sheet */
+  html[data-look='d2'] .game .plank .plank-body {
+    --d2-portrait: url('../../art/d2/ship-pearl.webp');
+  }
+  html[data-look='d2'] .game .plank[data-ship='М'] .plank-body { --d2-portrait: url('../../art/d2/ship-revenge.webp'); }
+  html[data-look='d2'] .game .plank[data-ship='И'] .plank-body { --d2-portrait: url('../../art/d2/ship-endeavour.webp'); }
+  html[data-look='d2'] .game .plank[data-ship='Г'] .plank-body { --d2-portrait: url('../../art/d2/ship-dutch.webp'); }
+  html[data-look='d2'] .game .plank .d2-portrait-host,
+  html[data-look='d2'] .game .plank .plank-scars {
+    position: absolute;
+    right: 10px;
+    bottom: 54px;
+    width: 46%;
+    height: 42%;
+  }
+  html[data-look='d2'] .game .plank .plank-scars {
+    background: var(--d2-portrait-img) right bottom / contain no-repeat;
+    filter: drop-shadow(3px 4px 3px rgb(43 66 98 / 0.35));
+    opacity: 0.95;
+  }
+  html[data-look='d2'] .game .plank[data-ship='Ж'] .plank-scars { --d2-portrait-img: url('../../art/d2/ship-pearl.webp'); }
+  html[data-look='d2'] .game .plank[data-ship='М'] .plank-scars { --d2-portrait-img: url('../../art/d2/ship-revenge.webp'); }
+  html[data-look='d2'] .game .plank[data-ship='И'] .plank-scars { --d2-portrait-img: url('../../art/d2/ship-endeavour.webp'); }
+  html[data-look='d2'] .game .plank[data-ship='Г'] .plank-scars { --d2-portrait-img: url('../../art/d2/ship-dutch.webp'); }
+  html[data-look='d2'] .game .plank.sunk .plank-scars { opacity: 0.25; }
+}
+/* the nest: a printed socket — a rounded frame of a double ink rule, a wash of sea inside */
+.d2-cartouche {
+  inset: 6% 3% 3% !important;
+  border-radius: 12px !important;
+  background:
+    radial-gradient(ellipse 80% 40% at 50% 86%, rgb(111 156 192 / 0.36), rgb(111 156 192 / 0.06) 70%, transparent 80%),
+    linear-gradient(180deg, rgb(255 251 238 / 0.35), rgb(255 251 238 / 0.12)) !important;
+}
+@media (min-width: 760px) {
+  html[data-look='d2'] .game .plank { position: relative !important; }
+  html[data-look='d2'] .game .plank .plank-scars { top: auto !important; left: auto !important; inset: auto 10px 54px auto !important; z-index: 0; pointer-events: none; }
+  html[data-look='d2'] .game .plank > :not(.plank-scars) { position: relative; z-index: 1; }
+  .d2-tag.t-left, .d2-tag.t-right { top: 41%; }
+  .d2-tag.t-mid { top: 52%; }
+}
+@media (max-width: 759px) {
+  html[data-look='d2'] .game[data-game-scale] { --phone-card-h: 106px; }
+  html[data-look='d2'] .game .board .hand-cards.hand-cards { padding-top: 8px !important; }
+  html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard.has-card-art:not(.lifted):not(.lift-place) { width: 80px !important; flex-basis: 80px !important; }
+}

@@ -70,6 +70,8 @@ import { usePlayClock } from './playClock';
 import { useTableBody } from './tableBody';
 import { TurnSteps } from './TurnSteps';
 import { useTableSwitches } from './v3/tableSwitches';
+import { isLookD2 } from '../look/look';
+import { Scheme } from '../look/d2/Scheme';
 import {PerfPanel, usePerf} from './perf/PerfPanel';
 import {getPerf} from './perf/state';
 import {clipRender} from './perf/clip';
@@ -1353,6 +1355,10 @@ export function Game({
           <div className="sea-water" aria-hidden />
           <div className="planks top">{/* a plank is built again when what it shows changes (its revision rebuilds the tracks) */}<PlankRow fx={fx} view={view} stamp={tableInteraction} render={renderRow(top)} /></div>
           <div className={`middle ${dock ? 'has-dock' : ''}`} data-fx-gap>
+            {/* d2 «Морская карта» (?look=d2): the printed Battle Scheme with the ship tokens — renders nothing in other looks */}
+            {LOOK_D2 && <Shown fx={fx} real={view} keyOf={schemeKey}>{(shown) => <Scheme s={shown} data={data} top={top} bottom={bottom}
+              marks={{ aim: choosingTarget, shooter, chosen: targeted, selected: tabs.length > 1 ? seat : null, target: Object.values(shown.ships).filter((x) => !!plateFor(x.code)).map((x) => x.code) }}
+              onToken={(code) => { const p = plateFor(code); if (p) p.onClick(); else if (shown.ships[code].side === bottom && mySeats.includes(code)) setSeatPick(code); else setSheet({ k: 'ship', code }); }} />}</Shown>}
             <BannerView data={data} banner={banner} />
             {myTurn && hints && switches.steps && !dock && !alarmOn && !s.winner && <TurnSteps s={view} data={data} side={bottom} />}
             {dock && !oakDock && <div className={`dock ${dockSheet ? 'sheet-dock' : ''} ${alarmDock ? 'alarm-dock' : ''}`}>{dock}</div>}
@@ -1689,6 +1695,9 @@ function HoldReset({ fx, held, canHoldOf, setHeld, busy }: { fx: FxQueue; held: 
 /** The displayed fields of the status bar and the sea chip; the Hold of a side. A part is drawn again when they change. */
 const statusKey = (x: GameState) => `${x.round}|${x.active}|${x.sea?.current ?? ''}`;
 const holdKey = (x: GameState, side: Side) => String(x.teams[side].powder);
+/** d2: what the Battle Scheme shows — the places, the sinking, the fires of the ships. */
+const schemeKey = (x: GameState) => Object.values(x.ships).map((y) => `${y.code}${y.pos}${+y.sunk}${+y.submerged}${y.fires}${+!!y.burning}`).join('|') + (x.sea?.current ?? '');
+const LOOK_D2 = isLookD2();
 
 /**
  * A part of the table drawn from the shown state: drawn again when its key (what it shows) or the epoch (a cut-off show)
