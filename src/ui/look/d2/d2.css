@@ -1352,3 +1352,6 @@ html[data-look='d2'] .game .team-row .btn.cmd.cmd svg { margin: 0 !important; fl
   /* the Hold strip keeps its height on a short phone (the table gives way, not the strip) */
   html[data-look='d2'] .game .board-bottom .team-row.team-row { flex-shrink: 0 !important; min-height: 36px !important; }
 }
+/* the name labels sit on the inner edge of the nest's frame (inside the nest, not over it) */
+.d2-nest .d2-name { bottom: 1px; }
+.d2-nest.up .d2-name { top: 1px; bottom: auto; }
