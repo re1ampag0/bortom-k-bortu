@@ -826,3 +826,60 @@ html[data-look='v3'] #stage .menu-placement .menu-own-slot::before {
 html[data-look='v3'] #stage .menu-placement .menu-own-slot :is(.menu-slot-name h2, .menu-slot-name small) {
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
 }
+
+/* room seats (art director r3: «Свободно» and the buttons were cut by the plaque, the name was cut by «На борт» on 375):
+   the ship's name runs across the first line, «who» and the buttons share the second */
+html[data-look='v3'] #stage .menu-net.room .seat {
+  height: auto !important;
+  min-height: 64px;
+  grid-template-rows: auto auto !important;
+  align-items: center;
+  row-gap: 4px;
+}
+html[data-look='v3'] #stage .menu-net.room .seat > b {
+  grid-column: 2 / 4 !important;
+  grid-row: 1 !important;
+  max-width: none !important;
+  width: auto !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+html[data-look='v3'] #stage .menu-net.room .seat > .seat-who {
+  grid-column: 2 !important;
+  grid-row: 2 !important;
+  white-space: nowrap;
+}
+html[data-look='v3'] #stage .menu-net.room .seat > .seat-btns {
+  grid-column: 3 !important;
+  grid-row: 2 !important;
+  justify-self: end;
+  align-self: center;
+}
+html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-net.room .seat {
+  padding: 8px 10px 8px 8px !important;
+}
+html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-net.room .seat > b {
+  font-size: 17px !important;
+}
+html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-net.room .seat {
+  padding: 6px 8px 6px 6px !important;
+}
+html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-net.room .seat {
+  grid-template-columns: 76px minmax(0, 1fr) auto !important;
+}
+html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-net.room .seat .seat-btns > .btn {
+  white-space: nowrap;
+  min-width: 0 !important;
+  padding-inline: 10px !important;
+}
+/* «Смотрят: …» lay on the last ship's picture on a computer: it goes to the right of the heading */
+html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-net.room > p.muted:not(.menu-room-start-note) {
+  position: absolute !important;
+  left: auto !important;
+  right: 416px !important;
+  top: 98px !important;
+  bottom: auto !important;
+  max-width: 200px;
+  text-align: right;
+}
