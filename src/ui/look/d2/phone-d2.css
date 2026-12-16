@@ -1,0 +1,211 @@
+/* d2 «Морская карта» — the phone table, its own skeleton (Штурман, wave 4 round 2: «содержание оставить, а места ему —
+   придумать заново»). No brass strip on top: the round seal, the instruction in ink, the sea card and the Company's Hold
+   lie on the chart in two lines. Each ship is the printed board of «Вид: стол» (PrintBoard) as a sheet with a margin
+   column beside it (the ship's seals and the three small tracks in ink) and the Hull as an ink rule under it. The Battle
+   Scheme takes all the height that is left. Only CSS under [data-look='d2']; the DOM and the contracts are the shared ones. */
+@media (max-width: 759px) {
+  html[data-look='d2'] .game {
+    /* the printed board: 112 px high on 430 × 932, smaller on a shorter phone (the Scheme keeps its share) */
+    --d2-pbh: clamp(60px, calc((100dvh - 932px) * 0.42 + 100px), 100px);
+  }
+
+  /* ——— the top: two lines on the chart, no strip ——— */
+  html[data-look='d2'] .game .board > .status.status {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) auto !important;
+    grid-template-rows: auto auto !important;
+    grid-template-areas: 'turn text tools' 'sea sea sea' !important;
+    align-items: center !important;
+    gap: 3px 8px !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 6px 8px 2px !important;
+    background: linear-gradient(180deg, rgb(244 234 210 / 0.55), rgb(244 234 210 / 0)) !important;
+  }
+  html[data-look='d2'] .game .status > .status-turn { grid-area: turn !important; margin: 0 !important; }
+  html[data-look='d2'] .game .status > .status-tools {
+    grid-area: tools !important;
+    display: contents !important;
+  }
+  html[data-look='d2'] .game .status > .status-tools > .chip.sea {
+    grid-area: sea !important;
+    justify-self: start !important;
+    width: auto !important;
+    max-width: 100% !important;
+    min-height: 34px !important;
+    height: 34px !important;
+    padding: 0 8px 0 4px !important;
+  }
+  html[data-look='d2'] .game .status > .status-tools > .chip.sea .sea-words { width: auto !important; }
+  html[data-look='d2'] .game .status > .status-tools > .btn.round.tool { grid-area: tools !important; margin: 0 !important; }
+  html[data-look='d2'] .game .status > .status-text {
+    grid-area: text !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    clip-path: none !important;
+    font-size: 13px !important;
+    line-height: 1.2 !important;
+    text-align: left !important;
+    color: var(--d2-ink) !important;
+    display: -webkit-box !important;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden !important;
+  }
+  html[data-look='d2'] .game .status > .top-hold {
+    grid-area: sea !important;
+    justify-self: end !important;
+    width: auto !important;
+    margin: 0 !important;
+    height: 30px !important;
+    padding: 0 6px !important;
+    gap: 5px !important;
+    background: none !important;
+    box-shadow: none !important;
+    border-bottom: 1px solid rgb(31 47 69 / 0.5) !important;
+    border-radius: 0 !important;
+  }
+  html[data-look='d2'] .game .status > .top-hold .hold-label { font-size: 11px !important; letter-spacing: 0.02em; }
+  html[data-look='d2'] .game .status > .top-hold .powder-dots,
+  html[data-look='d2'] .game .board-bottom .team-row .powder-dots { gap: 1px !important; }
+  html[data-look='d2'] .game .status > .top-hold .powder-dots > i,
+  html[data-look='d2'] .game .board-bottom .team-row .powder-dots > i { width: 9px !important; height: 12px !important; }
+  html[data-look='d2'] .game .status > .top-hold .hold-n { font-size: 12px !important; }
+
+  /* ——— the ship: a printed board, its margin column, the Hull rule ——— */
+  html[data-look='d2'] .game .sea-table .planks.top,
+  html[data-look='d2'] .game .sea-table .planks.bottom { gap: 6px !important; padding: 0 4px !important; align-items: start !important; }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank {
+    display: grid !important;
+    grid-template-columns: auto minmax(0, 1fr) !important;
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto !important;
+    grid-template-areas:
+      'head head'
+      'pb row2'
+      'pb row2'
+      'hull badges'
+      'stat stat'
+      'btns btns' !important;
+    column-gap: 4px !important;
+    row-gap: 2px !important;
+    align-content: start !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank::before,
+  html[data-look='d2'] .game .sea-table .plank.d2-plank::after { display: none !important; }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank > .d2-pb {
+    grid-area: pb;
+    height: var(--d2-pbh);
+    width: calc(var(--d2-pbh) * 297 / 210);
+    box-shadow: 2px 3px 6px rgb(var(--d2-shade) / 0.4);
+  }
+  /* the head lies over the top edge of the sheet and its margin: the name — a paper label pinned over the printed
+     cartouche of the board, big enough to read; the seals of the ship (Legend, hand) — over the margin column */
+  html[data-look='d2'] .game .sea-table .plank.d2-plank > .plank-head {
+    grid-area: head;
+    display: flex !important;
+    flex-flow: row nowrap !important;
+    align-items: start !important;
+    justify-content: space-between !important;
+    gap: 2px !important;
+    position: relative !important;
+    z-index: 3;
+    height: 26px !important;
+    min-height: 0 !important;
+    margin: 0 0 -26px !important;
+    padding: 3px 0 0 3px !important;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    pointer-events: none;
+  }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank > .plank-head > * { pointer-events: auto; }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank > .plank-head::before,
+  html[data-look='d2'] .game .sea-table .plank.d2-plank > .plank-head::after,
+  html[data-look='d2'] .game .sea-table .plank.d2-plank > .plank-head .ship-art { display: none !important; }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank > .plank-head .plank-name {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    /* short of the Legend card in its nest (the right fifth of the board) */
+    max-width: calc(var(--d2-pbh) * 297 / 210 * 0.72 - 4px) !important;
+    margin: 0 auto 0 0 !important;
+    padding: 1px 6px 0 !important;
+    font-family: var(--d2-sc) !important;
+    font-size: 13px !important;
+    line-height: 16px !important;
+    color: var(--d2-ink) !important;
+    text-shadow: none !important;
+    background: linear-gradient(180deg, #fffaf0, #efe3c6) !important;
+    box-shadow: inset 0 0 0 1px rgb(31 47 69 / 0.45), 1px 2px 3px rgb(var(--d2-shade) / 0.35) !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank .badges .badge { min-height: 0 !important; height: 16px !important; padding-block: 0 !important; width: auto !important; overflow: visible !important; font-size: 12px !important; line-height: 16px !important; }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank .badges .badge svg { width: 14px !important; height: 14px !important; }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank > .plank-head .plank-role,
+  html[data-look='d2'] .game .sea-table .plank.d2-plank > .plank-head .star { margin: 0 !important; position: relative !important; inset: auto !important; }
+  /* the medal of the star is drawn 22 px wide in a 17 px button: the hand counter keeps clear of it */
+  html[data-look='d2'] .game .sea-table .plank.d2-plank > .plank-head .star ~ .plank-role { margin-left: 7px !important; }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank > .plank-body { display: contents !important; }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank .tracks { display: contents !important; }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank .track-row2 {
+    grid-area: row2;
+    margin-top: 28px !important;
+    display: flex !important;
+    flex-flow: row wrap !important;
+    gap: 1px 6px !important;
+    align-self: start;
+  }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank .track-row2 .track { width: auto !important; min-width: 0 !important; margin: 0 !important; }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank .badges { grid-area: badges; align-self: center; position: static !important; inset: auto !important; margin: 0 !important; }
+  /* the Hull: an ink rule of planks under the sheet, its number at the end */
+  html[data-look='d2'] .game .sea-table .plank.d2-plank .track.t-hull {
+    grid-area: hull;
+    width: auto !important;
+    margin: 1px 0 0 !important;
+    padding: 0 2px !important;
+    height: 16px !important;
+  }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank .track.t-hull .cells { flex: 1 1 auto !important; gap: 1px !important; height: 10px !important; }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank .track.t-hull .cells > i { flex: 1 1 0 !important; width: auto !important; height: 10px !important; }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank .track-num { color: var(--d2-ink) !important; text-shadow: none !important; }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank > .plank-statuses { grid-area: stat; margin: 0 !important; }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank > .plank-buttons-wrap { grid-area: btns; margin: 2px 0 0 !important; }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank > .plank-scars { grid-area: pb; }
+  /* the chosen ship: its sheet in a cinnabar frame (the gold frame of the old plank) */
+  html[data-look='d2'] .game .sea-table .plank.d2-plank.selected > .d2-pb { outline: 2px solid var(--d2-cinnabar); outline-offset: 1px; }
+  html[data-look='d2'] .game .sea-table .plank.d2-plank.sunk > .d2-pb { opacity: 1 !important; }
+
+  /* ——— the Scheme takes the rest ——— */
+  html[data-look='d2'] .game .sea-table > .middle { min-height: 120px !important; }
+}
+@media (max-width: 420px) {
+  /* a narrow phone: the Company's Hold keeps its kegs and number; its name is in the title (the sea card needs the room) */
+  html[data-look='d2'] .game .status > .top-hold .hold-label { display: none !important; }
+}
+@media (max-width: 759px) and (max-height: 820px) {
+  /* a shorter phone (430 × 740): the hand and the Hold strip give the Scheme the height they can spare */
+  html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard:not(.lifted):not(.lift-place):not(.back) {
+    width: 66px !important;
+    flex: 0 0 66px !important;
+    height: 92px !important;
+  }
+  html[data-look='d2'] .game[data-game-scale] { --phone-card-h: 92px; }
+  html[data-look='d2'] .game .board-bottom .team-row.team-row { min-height: 34px !important; height: 34px !important; padding-block: 0 !important; }
+  html[data-look='d2'] .game .board-bottom .team-row .btn.cmd.cmd { min-height: 28px !important; padding-block: 2px !important; }
+  html[data-look='d2'] .game .sea-table.sea-table { padding-block: 4px !important; }
+  /* the names of the upper row go to the lower left corner of the nest, off the masts */
+  html[data-look='d2'] .d2-nest.up .d2-name { top: auto; bottom: 1px; left: 4px; translate: none; font-size: 11px; }
+  html[data-look='d2'] .d2-nest .d2-name { font-size: 11px; }
+}

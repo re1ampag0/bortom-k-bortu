@@ -512,6 +512,7 @@ function PlankView({
   const handLabel = cardsWord(ship.hand.length);
   const cls = [
     'plank',
+    D2 ? 'd2-plank' : '',
     buttons.length > 0 ? 'has-buttons' : '',
     own ? 'own' : 'enemy',
     selected ? 'selected' : '',
@@ -685,7 +686,7 @@ function PlankView({
         )}
       </header>
       {/* d2 «Морская карта» on a laptop: the printed board of «Вид: стол» with live tokens is the plank's face */}
-      {D2 && !phone && <PrintBoard s={s} data={data} code={ship.code} className="d2-pb" />}
+      {D2 && <PrintBoard s={s} data={data} code={ship.code} className="d2-pb" />}
       {!phone && statusRow}
       <div className={`plank-body${d.souls !== undefined ? ' with-souls' : ''}`}>
         <div className="tracks" key={fxGen}>
