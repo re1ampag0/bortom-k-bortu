@@ -216,9 +216,9 @@ test.describe('tutorial', () => {
     await waitStep(page, 'sea-zones');
     await page.screenshot({ path: `${SHOTS}/sea-2-zones.png` });
     await page.locator('[data-testid="sea-map"] .sm-hex.sm-can').first().click({ force: true });
-    // One hint for reef, current and fort: a ring on each such zone.
+    // One hint for reef, current and fort: the hexes of each such zone are outlined in the colour of their kind.
     await waitStep(page, 'sea-kinds');
-    await expect.poll(() => page.getByTestId('coach-ring').count()).toBeGreaterThanOrEqual(3);
+    for (const kind of ['reef', 'current', 'fort']) await expect(page.locator(`[data-testid="coach-zones"] .coach-zone[data-kind="${kind}"]`).first()).toBeAttached();
     await page.screenshot({ path: `${SHOTS}/sea-3-kinds.png` });
     await page.getByTestId('coach-ack').click();
     // «Кого достаёшь» goes away with the Volley panel (or the chart closed).

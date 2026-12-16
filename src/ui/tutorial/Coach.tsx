@@ -89,6 +89,27 @@ function anchorSelector(a: Anchor, side: Side, enemies: string[], chart: boolean
   }
 }
 
+/** Anchors on the zones of the sea chart: drawn as the outlines of their hexes, not as rings. */
+const ZONES = new Set(['zones', 'reef', 'current', 'fort', 'kinds']);
+
+/** The hexes of a zone anchor in screen points, with the kind of their zone (for the colour). */
+function zoneShapes(sel: string): { points: string; kind: string }[] {
+  const out: { points: string; kind: string }[] = [];
+  for (const e of visible(sel)) {
+    if (!(e instanceof SVGPolygonElement)) continue;
+    const m = e.getScreenCTM();
+    if (!m) continue;
+    const pts = [...Array(e.points.numberOfItems)].map((_, i) => {
+      const p = e.points.getItem(i);
+      const q = new DOMPoint(p.x, p.y).matrixTransform(m);
+      return `${Math.round(q.x * 10) / 10},${Math.round(q.y * 10) / 10}`;
+    });
+    const kind = ['reef', 'current', 'fort'].find((k) => e.classList.contains(`sm-${k}`)) ?? 'can';
+    out.push({ points: pts.join(' '), kind });
+  }
+  return out;
+}
+
 /** Anchors of one thing: the first one on screen is enough (a button can be drawn twice, for the phone and the PC). */
 const SINGLE = new Set(['ship', 'volley', 'seaMove', 'end', 'fire', 'sea', 'plans']);
 
@@ -178,7 +199,7 @@ export default function Coach({ game, lesson, onEnd }: { game: LocalGame; lesson
   const enemies = useMemo(() => game.data.ships.filter((x) => x.side !== side).map((x) => x.code), [game, side]);
   const memRef = useRef<CoachMemory>(newMemory());
   const [step, setStep] = useState<CoachStep | null>(null);
-  const [rings, setRings] = useState<{ boxes: Box[]; around: Box | null }>({ boxes: [], around: null });
+  const [rings, setRings] = useState<{ boxes: Box[]; around: Box | null; zones: { points: string; kind: string }[] }>({ boxes: [], around: null, zones: [] });
   const [skipped, setSkipped] = useState(false);
   const [size, setSize] = useState({ w: 300, h: 110 });
   const bubbleRef = useRef<HTMLDivElement>(null);
@@ -199,11 +220,16 @@ export default function Coach({ game, lesson, onEnd }: { game: LocalGame; lesson
       if (coachOver(lesson, mem)) markLesson(lesson, 'done');
       setStep((prev) => (prev?.id === next?.id && prev?.text === next?.text ? prev : next));
       const sel: string | string[] = next ? anchorSelector(next.anchor, side, enemies.filter((c) => !game.state.ships[c]?.sunk), facts.seaChart) : '';
-      const boxes = next ? anchorRings(sel, SINGLE.has(next.anchor.kind)) : [];
+      const zoneAnchor = !!next && ZONES.has(next.anchor.kind);
+      const found = next ? anchorRings(sel, SINGLE.has(next.anchor.kind)) : [];
+      // The zones: their hexes are outlined; the bubble keeps out of all of them.
+      const zones = zoneAnchor && typeof sel === 'string' ? zoneShapes(sel) : [];
+      const boxes = zoneAnchor && zones.length > 0 ? [] : found;
       const aroundSel = next ? AROUND[next.anchor.kind] : undefined;
-      const around = aroundSel ? union(anchorRings(aroundSel, false)) : null;
-      const key = JSON.stringify([boxes, around].flat().map((b) => b && [Math.round(b.x), Math.round(b.y), Math.round(b.w), Math.round(b.h)]));
-      setRings((prev) => (JSON.stringify([prev.boxes, prev.around].flat().map((b) => b && [Math.round(b.x), Math.round(b.y), Math.round(b.w), Math.round(b.h)])) === key ? prev : { boxes, around }));
+      const around = zoneAnchor ? union(found) : aroundSel ? union(anchorRings(aroundSel, false)) : null;
+      const round = (b: Box | null) => b && [Math.round(b.x), Math.round(b.y), Math.round(b.w), Math.round(b.h)];
+      const key = JSON.stringify([boxes.map(round), round(around), zones]);
+      setRings((prev) => (JSON.stringify([prev.boxes.map(round), round(prev.around), prev.zones]) === key ? prev : { boxes, around, zones }));
       if (game.state.winner) markLesson(lesson, 'done');
     };
     tick();
@@ -227,7 +253,7 @@ export default function Coach({ game, lesson, onEnd }: { game: LocalGame; lesson
   });
 
   if (skipped || !step) return null;
-  const box = union(rings.boxes);
+  const box = union(rings.boxes) ?? rings.around;
   const p = place(box, size, rings.around);
   const ack = () => {
     memRef.current = coachAck(memRef.current, step.id);
@@ -245,6 +271,13 @@ export default function Coach({ game, lesson, onEnd }: { game: LocalGame; lesson
   const pad = 5;
   return (
     <div className="coach" data-testid="coach" data-step={step.id} data-lesson={lesson}>
+      {rings.zones.length > 0 && (
+        <svg className="coach-zones" data-testid="coach-zones" width="100%" height="100%" aria-hidden>
+          {rings.zones.map((z, i) => (
+            <polygon key={i} className="coach-zone" data-kind={z.kind} points={z.points} />
+          ))}
+        </svg>
+      )}
       {rings.boxes.map((b, i) => (
         <div
           key={i}
