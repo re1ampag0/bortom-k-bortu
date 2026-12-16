@@ -24,7 +24,8 @@ export interface FaceSpec {
 }
 
 const TYPE_ICON: Record<string, string> = { charge: chargeUrl, order: orderUrl, reaction: reactionUrl, repair: repairUrl };
-const RIBBON_LEGEND_JACK = 'в любой момент';
+// tools/print/text/cards.json
+const RIBBON_LEGEND_JACK = 'когда тонет', SEA_BAND = 'КОЛОДА МОРЯ';
 
 /** The face of a deck card or a Legend: what print's faceSpec gives in mode { glass: 'type', index }. */
 export function cardSpec(data: GameData, c: CardInstance): FaceSpec {
@@ -45,7 +46,7 @@ export function cardSpec(data: GameData, c: CardInstance): FaceSpec {
 export function seaSpec(c: SeaCardInstance): FaceSpec {
   return {
     key: c.code, name: c.name, art: 'sea-' + c.key, frame: SEA.band, band: SEA.band, rim: SEA.rim, tint: SEA.tint,
-    bandText: 'КАРТА МОРЯ', copies: 1, medal: 'sea', ribbon: { bold: c.when.toUpperCase(), rest: '', t: SEA.t, td: SEA.td },
+    bandText: SEA_BAND, copies: 1, medal: 'sea', ribbon: { bold: c.when.toUpperCase(), rest: '', t: SEA.t, td: SEA.td },
     big: c.big, text: c.text, flavor: c.flavor, price: { powder: 0, soul: 0 }, legend: false, sea: true,
   };
 }
@@ -53,7 +54,7 @@ export function seaSpec(c: SeaCardInstance): FaceSpec {
 // ——— text (kit.ts rich(), cards.ts typo()) ———
 const esc = (s: unknown) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** Short lines (big result, flavour): a dash does not start a line, a number stays with its word. */
-export const typo = (t: string) => esc(uiWords(t)).replace(/ (—|–) /g, '\u00a0$1 ').replace(/(\d) (?=[А-ЯЁа-яё])/g, '$1\u00a0');
+export const typo = (t: string, words = true) => esc(words ? uiWords(t) : t).replace(/ (—|–) /g, '\u00a0$1 ').replace(/(\d) (?=[А-ЯЁа-яё])/g, '$1\u00a0');
 /** Rule text → HTML: keeps <b> and <br/>, «2 Души» becomes the digit, a small flask and the teal word (print decision 0.4). */
 export function rich(text: string, dark = true): string {
   const col = dark ? ON_GLASS.soul : '#0f6e64';
@@ -126,6 +127,8 @@ export function faceHtml(s: FaceSpec, o: FaceOpts): string {
   if (!hand) {
     if (s.price.powder) price += coinHtml(s.price.powder, 'pc-price');
     if (s.price.soul) price += flaskHtml(s.price.soul, `pc-price${s.price.powder ? ' pc-price2' : ''}`);
+    if (!L && s.price.powder) price += coinHtml(s.price.powder, 'pc-ixp');
+    else if (!L && s.price.soul) price += flaskHtml(s.price.soul, 'pc-ixp');
   } else if (!L) {
     if (s.price.powder) price = coinHtml(s.price.powder, 'pc-ixp');
     else if (s.price.soul) price = flaskHtml(s.price.soul, 'pc-ixp');
@@ -138,7 +141,7 @@ export function faceHtml(s: FaceSpec, o: FaceOpts): string {
     : `<div class="bd">${BAND_FADE}<span>${esc(s.bandText)}</span>${full && s.copies > 1 ? `<i>×${s.copies}</i>` : ''}</div>`;
   const nameCls = 'nm';
   const text = o.mode === 'table' ? '' : `<div class="tx">${rich(rule, !L)}</div>${plan && full ? `<div class="pl"><span>ПЛАН</span><div>${rich(plan, !L)}</div></div>` : ''}`;
-  const flavor = full && s.flavor ? `<div class="fv">${typo(s.flavor)}</div>` : '';
+  const flavor = full && s.flavor ? `<div class="fv">${typo(s.flavor, false)}</div>` : '';
   const style = `--frame:${s.frame};--band:${s.band};--rim:${s.rim};--tint:${s.tint}${glass ? `;--glass:url(&quot;${glass}&quot;)` : ''}`;
   return `<div class="pc pc-${o.mode}${L ? ' lgd' : ''}${s.sea ? ' pc-sea' : ''}${art ? '' : ' no-art'}${o.cls ? ' ' + o.cls : ''}" data-pc="${esc(s.key)}" style="${style}"><div class="pc-in">`
     + (art ? `<img class="art" src="${art}" alt="" decoding="async" draggable="false">` : `<span class="art plain"></span>`)
@@ -162,6 +165,7 @@ export function fitFace(root: HTMLElement): void {
   const maxH = CARD.h - FACE.glass.minTop - (cd.classList.contains('lgd') ? FACE.legend.glass.bottom : FACE.glass.bottom);
   const gl = cd.querySelector<HTMLElement>('.gl')!, nm = gl.querySelector<HTMLElement>('.nm')!, tx = gl.querySelector<HTMLElement>('.tx'), pl = gl.querySelector<HTMLElement>('.pl');
   const bg = gl.querySelector<HTMLElement>('.bg'), fv = gl.querySelector<HTMLElement>('.fv');
+  gl.style.maxHeight = 'none';
   let name = parseFloat(nm.style.getPropertyValue('--pt')) || 14;
   nm.classList.remove('wrap');
   for (;;) { nm.style.setProperty('--pt', String(name)); if (nm.scrollWidth <= nm.clientWidth + .5) break; if (name <= 11) { nm.classList.add('wrap'); break; } name = Math.max(11, name - (name > 12 ? 1 : .5)); }
@@ -178,6 +182,7 @@ export function fitFace(root: HTMLElement): void {
     if (fv.getBoundingClientRect().height > h0 + .5) fv.innerHTML = old;
   }
   cd.dataset.fit = gl.getBoundingClientRect().height > maxH * MM + 1 ? 'over' : 'ok';
+  gl.style.maxHeight = '';
 }
 
 /** A card instance or a sea card by its code: the face spec. */
