@@ -1127,13 +1127,13 @@ html[data-look='d2'] .charge-btns .cs-cancel.brs-btn {
   box-shadow: inset 0 0 0 1px rgb(60 40 10 / 0.6), inset 0 1px 0 rgb(255 241 192 / 0.8), 2px 4px 7px rgb(43 66 98 / 0.4) !important;
   text-shadow: 0 1px 0 rgb(255 241 192 / 0.6) !important;
 }
-html[data-look='d2'] .fire-btn.oak-btn,
-html[data-look='d2'] .fire-btn .oak-in {
+html[data-look='d2'] :is(.fire-btn.oak-btn, .ds-actions .oak-btn),
+html[data-look='d2'] :is(.fire-btn, .ds-actions .oak-btn) .oak-in {
   background: none !important;
   border: 0 !important;
   box-shadow: none !important;
 }
-html[data-look='d2'] .fire-btn .oak-pan {
+html[data-look='d2'] :is(.fire-btn, .ds-actions .oak-btn) .oak-pan {
   font-family: var(--d2-sc) !important;
   color: #fff4e6 !important;
   background:
@@ -1144,19 +1144,19 @@ html[data-look='d2'] .fire-btn .oak-pan {
   box-shadow: inset -3px -4px 6px rgb(60 10 4 / 0.55), inset 2px 3px 4px rgb(255 190 160 / 0.4), 3px 5px 8px rgb(0 0 0 / 0.45) !important;
   text-shadow: 0 1px 0 rgb(80 10 4 / 0.85) !important;
 }
-html[data-look='d2'] .fire-btn .oak-pan::before,
-html[data-look='d2'] .fire-btn .oak-pan::after,
-html[data-look='d2'] .fire-btn .oak-in::before,
-html[data-look='d2'] .fire-btn .oak-in::after { display: none !important; }
-html[data-look='d2'] .fire-btn .oak-med {
+html[data-look='d2'] :is(.fire-btn, .ds-actions .oak-btn) .oak-pan::before,
+html[data-look='d2'] :is(.fire-btn, .ds-actions .oak-btn) .oak-pan::after,
+html[data-look='d2'] :is(.fire-btn, .ds-actions .oak-btn) .oak-in::before,
+html[data-look='d2'] :is(.fire-btn, .ds-actions .oak-btn) .oak-in::after { display: none !important; }
+html[data-look='d2'] :is(.fire-btn, .ds-actions .oak-btn) .oak-med {
   border-radius: 50% !important;
   background:
     radial-gradient(circle at 34% 30%, rgb(255 200 175 / 0.55) 0 10%, transparent 34%),
     radial-gradient(circle, #c43c26 0 48%, var(--d2-cinnabar-dk) 100%) !important;
   box-shadow: inset -3px -4px 5px rgb(60 10 4 / 0.6), inset 0 0 0 3px rgb(140 36 20 / 0.6), 3px 5px 8px rgb(0 0 0 / 0.45) !important;
 }
-html[data-look='d2'] .fire-btn .oak-med svg { opacity: 0; }
-html[data-look='d2'] .fire-btn .oak-med::after {
+html[data-look='d2'] :is(.fire-btn, .ds-actions .oak-btn) .oak-med svg { opacity: 0; }
+html[data-look='d2'] :is(.fire-btn, .ds-actions .oak-btn) .oak-med::after {
   content: '';
   position: absolute;
   inset: 24%;
@@ -1164,8 +1164,8 @@ html[data-look='d2'] .fire-btn .oak-med::after {
   background: radial-gradient(circle at 40% 36%, #3a3f44 0 30%, #14171a 62%, #6e1a10 64%, transparent 70%);
   box-shadow: 0 0 0 2px rgb(110 26 16 / 0.7), inset 0 1px 2px rgb(255 255 255 / 0.2);
 }
-html[data-look='d2'] .fire-btn[disabled] .oak-pan,
-html[data-look='d2'] .fire-btn.disabled .oak-pan { filter: saturate(0.35) brightness(0.95); }
+html[data-look='d2'] :is(.fire-btn, .ds-actions .oak-btn)[disabled] .oak-pan,
+html[data-look='d2'] :is(.fire-btn, .ds-actions .oak-btn).disabled .oak-pan { filter: saturate(0.35) brightness(0.95); }
 /* the gunner's seal on the chosen target: pressed into the corner of the cartouche */
 .d2-seal {
   position: absolute;
@@ -1248,4 +1248,17 @@ html[data-look='d2'] .game .sheet .sheet-head .btn.close {
   color: #2b1d08 !important;
   border: 0 !important;
   box-shadow: inset 0 0 0 1.5px rgb(60 40 10 / 0.6), 2px 3px 5px rgb(43 66 98 / 0.4) !important;
+}
+html[data-look='d2'] .ds-actions .ds-cancel .btn {
+  background: linear-gradient(180deg, #e9cf86, var(--d2-brass) 55%, #a17a2c) !important;
+  color: #2b1d08 !important;
+  font-family: var(--d2-sc) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgb(60 40 10 / 0.6), inset 0 1px 0 rgb(255 241 192 / 0.8), 2px 4px 7px rgb(43 66 98 / 0.35) !important;
+  text-shadow: 0 1px 0 rgb(255 241 192 / 0.6) !important;
+}
+@media (min-width: 701px) {
+  /* the «Палуба» measure lifts the hand by --deck-lift over the old deck's edge; on the d2 chart there is no deck, and while a
+     card flies the measure ran away (the hand grew to 3000 px and pushed the table out) — the hand keeps its own padding */
+  html[data-look='d2'] .game.view-hand-deck .board .hand-cards.hand-cards { padding-bottom: 8px !important; }
 }
