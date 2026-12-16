@@ -232,7 +232,7 @@ html[data-look='v3'] #stage .menus-surface[data-menu-pin] :is(.menu-prep-bottom,
 html[data-look='v3'] #stage .menus-surface[data-menu-pin] :is(.menu-prep-bottom, .menu-placement-actions) > .menu-primary {
   z-index: 6;
 }
-html[data-look='v3'] #stage .menus-surface:not(.v3-start) .menu-back {
+html[data-look='v3'] body[data-menu-layout='phone'] #stage .menus-surface:not(.v3-start) .menu-back {
   background: var(--v3-brass-ring) !important;
   box-shadow: 0 0 0 2px #5c3a12, 2px 3px 0 rgba(0, 0, 0, 0.35) !important;
   border: 0 !important;
@@ -762,4 +762,67 @@ html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-placement .menu
 }
 html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-placement .menu-enemy-slot .menu-boat {
   width: 96px;
+}
+
+/* computer: «← Назад» is an ink link on the parchment, not a brass plate (art director r3: the plate cut «Наза») */
+html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-prep-content .menu-back {
+  color: var(--v3-title-on-light) !important;
+  background: none !important;
+  box-shadow: none !important;
+  border: 0 !important;
+  font-family: var(--v3-font-sc);
+}
+html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-prep-content .menu-back > :is(.menu-arrow, svg) {
+  color: var(--v3-title-on-light);
+}
+/* computer: the free band of the orders holds the captain's things — a spyglass and a compass lying on the paper */
+html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-prep-content::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  bottom: 20px;
+  width: 300px;
+  height: 92px;
+  transform: translateX(-50%);
+  background:
+    url('../../../docs/mockups/menus/assets/icons/ic_spyglass.svg') 0 18px / 92px 92px no-repeat,
+    url('../../../docs/mockups/menus/assets/icons/ic_compass.svg') 112px 6px / 76px 76px no-repeat,
+    url('../../../docs/mockups/menus/assets/icons/ic_hourglass.svg') 214px 10px / 70px 70px no-repeat;
+  filter: drop-shadow(4px 6px 3px rgba(60, 36, 12, 0.45));
+  pointer-events: none;
+}
+
+/* placement (art director r3: the ships stood on brown boards without water): each slot is a patch of evening sea in
+   the oak-and-brass frame, the ship keeps a short reflection under its waterline */
+html[data-look='v3'] #stage .menu-placement :is(.menu-own-slot.menu-own-slot.menu-own-slot) {
+  background:
+    radial-gradient(ellipse 70% 40% at 50% 30%, rgba(255, 214, 150, 0.22), transparent 70%),
+    repeating-linear-gradient(176deg, transparent 0 9px, rgba(190, 225, 235, 0.09) 9px 10px, transparent 10px 17px),
+    linear-gradient(180deg, #3a3a3c 0%, #24414e 34%, #183748 52%, #0e2633 100%) !important;
+}
+/* under the waterline: the hull's dark reflection and a line of foam (y of the waterline per layout) */
+html[data-look='v3'] #stage .menu-placement .menu-own-slot {
+  --wl: 106px;
+}
+html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-placement .menu-own-slot {
+  --wl: 96px;
+}
+html[data-look='v3'] #stage .menu-placement .menu-own-slot::before {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: calc(var(--wl) - 6px);
+  height: 30px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 10% at 52% 18%, rgba(240, 248, 250, 0.55), transparent 100%),
+    radial-gradient(ellipse 42% 60% at 52% 40%, rgba(4, 10, 14, 0.55), transparent 100%),
+    repeating-linear-gradient(180deg, transparent 0 4px, rgba(200, 230, 240, 0.16) 4px 5px);
+  -webkit-mask: radial-gradient(ellipse 50% 100% at 50% 0, #000 40%, transparent 100%);
+  mask: radial-gradient(ellipse 50% 100% at 50% 0, #000 40%, transparent 100%);
+}
+html[data-look='v3'] #stage .menu-placement .menu-own-slot :is(.menu-slot-name h2, .menu-slot-name small) {
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9);
 }
