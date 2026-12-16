@@ -1071,3 +1071,20 @@ html[data-look='d2'] .game .plank.sunk { animation-fill-mode: both; }
   }
   html[data-look='d2'] .game .plank:has(> .d2-pb) > .plank-head > .polish-captain-tab::before { width: 6px; height: 6px; margin: 0; }
 }
+@media (min-width: 760px) {
+  /* a sunk ship's printed board: the print set's own back «Затонул» (PrintBoard) — shown whole, turned over once */
+  html[data-look='d2'] .game .plank.sunk:has(> .d2-pb) {
+    background: none !important;
+    opacity: 1 !important;
+  }
+  html[data-look='d2'] .game .plank.sunk:has(> .d2-pb) > .d2-pb { opacity: 1 !important; }
+}
+@media (min-width: 760px) {
+  /* the lower row always keeps the place of the buttons (even on the other side's turn), so the boards stay one size */
+  html[data-look='d2'] .game .planks.bottom > .plank:has(> .d2-pb) {
+    grid-template-rows: auto minmax(0, 1fr) auto 46px !important;
+  }
+}
+@media (min-width: 760px) {
+  html[data-look='d2'] .game .plank.sunk:has(> .d2-pb) > .plank-statuses { display: none !important; }
+}
