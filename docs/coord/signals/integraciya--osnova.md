@@ -1,5 +1,6 @@
-основа: integration/2026-12@bcdb402e с #122
+основа: integration/2026-12@b16aa96a с #122
 
+- 16.12 05:55 МСК: влиты Анимации feat/look-v3-fx@ba67ac9d (PR #127); `.fails` R-16 сняты. Тесты 96/994 ✓, sim 46,5 ✓, builds ✓, **e2e Chromium полностью 254 passed, 6 skipped** (старый вид цел; новое оформление — только `?look=v3`). **Ревизор:** перепроверка #120 — на этом sha.
 - 16.12 00:30 МСК: круг 7 — feat/online-features-3@ba9a4504 (#126), claude/mechanics-2@3fcf4a90 (R-05), review/2026-12@39232eb8 (#124), art/library@c44c6c0d (#123). Тесты 95/974, sim 46,5, FULL 51,7, builds ✓; e2e Chromium локально 83/210 без падений (остановлен до старта третьей волны), полный — CI #120. **Ревизор:** перепроверка #120 — на этом sha.
 - 15.12 вечер: влиты `feat/look-v3-screens@a2dc09bd` (настройки и правила в `src/ui/settings/`, `isLookV3()`, токены — по сигналам vid-ekrany--look/--tokens) и `art/library@51363e74` (svod--gotovo). Проверки на e27c6a13: typecheck ✓ · тесты 86/898 ✓ · sim 46,5 % ✓ · build ✓ · build:server ✓ · check-size 97 МБ ✓ · e2e старого вида (settings-damage, phone, table, fx-turn, clarity, turn-steps, ship-notes, sea-map-setup, u3-layout, ship-window, ui4-panels) — 94 passed.
 - Что внутри (кроме прежнего): PR #122 «морская карта в настоящей партии» + правка импорта json (без неё e2e собирал 0 тестов) + `Object.hasOwn` в `seaMaps.ts` (находка Ревизора 2); передача Удобства целиком («Шаги хода», «Не забыли?», «Что это?», «Морская карта (проба правил)» в «Ещё», `?fps=1`); feat/online-features-2@48466ec; claude/mechanics-2@434ee11 (PR #121).
