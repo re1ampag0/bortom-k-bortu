@@ -163,19 +163,22 @@ const plansStep: StepDef = {
 const choiceStep: StepDef = {
   id: 'choice',
   show: (c) => c.f.choice,
-  done: (c) => seen(c, 'choice') && !c.f.choice,
+  // Every choice of the first two rounds: Tortuga at the start and «Колокол» after it are two different windows (the
+  // novice, round 3, met the second one without a hint).
+  done: (c) => c.s.round > 2 && seen(c, 'choice') && !c.f.choice,
   step: () => ({ anchor: { kind: 'choice' }, title: 'Твой выбор', text: 'Карта просит решить. Что решить — в строке на листе; потом кнопка внизу.' }),
 };
 
-/** The enemy fires: the first Reaction window. */
+/** The enemy fires or plays a card: the first Reaction window. */
 const reactionStep: StepDef = {
   id: 'reaction',
   show: (c) => c.f.alarm,
   done: (c) => seen(c, 'reaction') && !c.f.alarm,
   step: () => ({
     anchor: { kind: 'alarm' },
-    title: 'Ответ на Залп',
-    text: 'Можно сыграть Реакцию из руки — или пропустить.',
+    // Not «на Залп»: the window opens on an enemy card too (the novice, round 3: «Шпион Мерсер»).
+    title: 'Можно ответить',
+    text: 'Враг ходит — можно сыграть Реакцию из руки или пропустить.',
   }),
 };
 

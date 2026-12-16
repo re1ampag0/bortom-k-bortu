@@ -134,7 +134,7 @@ describe('the coach of the first game', () => {
     expect(lessonSteps('table').filter((id) => !c.mem.seen.includes(id))).toEqual([]);
   });
 
-  it('after the lesson: a choice met for the first time in round 2 still has its hint, once', () => {
+  it('after the lesson: a choice window still has its hint in the first two rounds', () => {
     const c = coach('table');
     const s = newGame();
     for (const id of lessonSteps('table').filter((x) => x !== 'choice')) c.ack(id);
@@ -142,7 +142,12 @@ describe('the coach of the first game', () => {
     expect(c.at(s)).toBeNull();
     expect(c.at(s, { choice: true })?.id).toBe('choice');
     expect(c.at(s)).toBeNull();
-    expect(c.at(s, { choice: true })).toBeNull();
+    // Another choice window in the first two rounds (Tortuga, then «Колокол»): the hint again (the novice, round 3).
+    expect(c.at(s, { choice: true })?.id).toBe('choice');
+    // From round 3 on: once seen, no more.
+    const late = { ...s, round: 3 };
+    c.at(late);
+    expect(c.at(late, { choice: true })).toBeNull();
   });
 
   it('a player who fires before reading: the reading hints go away with the Volley', () => {
