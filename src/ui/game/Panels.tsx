@@ -316,7 +316,7 @@ export function TortugaPanel({ s, data, side, onAct }: { s: GameState; data: Gam
     <DecisionSheet title="Море · Тортуга" sub={`1 Порох за карту, не больше ${data.rules.seaTortuga}.`}
       hold={{powder: s.teams[side].powder, cap: data.econ.cap}} testid="tortuga-panel"
       actions={<DecisionActions cancel={<button className="btn" onClick={() => onAct({ type: 'tortuga', side, draws: {} })}>Не брать</button>}
-        primary={{key: 'tortuga-take', label: `Взять ${total} ${total===1?'карту':total<5?'карты':'карт'} · ${powderWord(total)}`, disabled: total === 0 ? 'Выберите, сколько карт взять' : null,
+        primary={{key: 'tortuga-take', label: total === 0 ? 'Взять карты' : `Взять ${total} ${total===1?'карту':total<5?'карты':'карт'} · ${powderWord(total)}`, disabled: total === 0 ? 'Выберите, сколько карт взять' : null,
           onClick: () => onAct({type: 'tortuga', side, draws})}} />}>
       <p className="polish-tortuga-total">Карт {total} · Пороха {total} из {s.teams[side].powder} в Трюме</p>
       {seats.map(x => <DecisionStepper key={x.code}
