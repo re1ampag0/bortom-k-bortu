@@ -1,5 +1,5 @@
 // Round and turn order, drawing, card limits and free actions (RULES.md 4, 5, 7, 8).
-import { firstIncome } from './perekos';
+import { firstIncome, sellRefusal } from './perekos';
 import { hookTurn } from './field';
 import { isSea, seaEndTurn, seaRoundStart } from './seaPlay';
 import { holesSellRefusal } from './holes';
@@ -278,6 +278,8 @@ export function sell(ctx: Ctx, seat: string, card: string): void {
   if (ctx.s.turn.sold.includes(seat)) throw new RuleError('Продать карту можно один раз за ход');
   const hole = holesSellRefusal(ctx.s, seat);
   if (hole) throw new RuleError(hole);
+  const poor = sellRefusal(ctx.s, holder.side);
+  if (poor) throw new RuleError(poor);
   takeCard(holder.hand, card, 'Этой карты нет на руке');
   ctx.s.turn.sold.push(seat);
   discard(ctx, card);

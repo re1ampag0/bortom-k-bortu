@@ -64,6 +64,10 @@ export const MEH_CONFIGS: Record<string, MehConfig> = {
   mhR3: { name: 'Р3 + П2б: «Казна Компании» стоит 3 Пороха', off: [], redesign: { perekos: { surfaceReact: true, treasuryCost: 3 } } },
   mhR4: { name: 'Р4 + П2б: в первый ход Пираты кладут 3 Пороха, как все (уходит исключение 5.2)', off: [], redesign: { perekos: { surfaceReact: true, firstIncome: 3 } } },
   mhR4only: { name: 'Р4 без П2б (замер)', off: [], redesign: { perekos: { firstIncome: 3 } } },
+  mhR23: { name: 'Р2а + Р3 + П2б: Сердце без Заряда, Казна за 3 Пороха', off: [], redesign: { perekos: { surfaceReact: true, heartNoCharge: true, treasuryCost: 3 } } },
+  mhND_Start3: { name: 'Замер без нырка: Компания начинает с 3 Порохами (вместо 4)', off: ['dive'], redesign: { perekos: { secondStart: 3 } } },
+  mhS1: { name: 'Р6 + П2б: продать карту — раз в ход на команду (флаг Ботов holes.sellPerTeam)', off: [], redesign: { perekos: { surfaceReact: true }, holes: { sellPerTeam: true } } },
+  mhS2: { name: 'Р5 + П2б: продать карту можно, только если в Трюме меньше 4 Пороха', off: [], redesign: { perekos: { surfaceReact: true, sellBelow: 4 } } },
   mhR1only: { name: 'Р1 без П2б (замер)', off: [], redesign: { perekos: { secondStart: 2 } } },
   mhR2only: { name: 'Р2 без П2б (замер)', off: [], redesign: { perekos: { heartCost: 2 } } },
   // ---- Task 5: the recommended set of the window.

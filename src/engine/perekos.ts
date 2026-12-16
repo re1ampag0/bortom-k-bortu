@@ -27,6 +27,8 @@ export interface PerekosRules {
   heartCrew?: number;
   /** Р3 «Казна дороже»: the Powder of «Казна Компании» (14.5; 2 by the rules). */
   treasuryCost?: number;
+  /** Р5 «Продают бедные»: a card may be sold (8.1) only while the Hold has fewer than this Powder. */
+  sellBelow?: number;
 }
 
 export const perekos = (s: GameState): PerekosRules | undefined => s.redesign?.perekos;
@@ -76,4 +78,10 @@ export function heartNoCharge(s: GameState): boolean {
 /** Crew the Dutchman loses for «Сердце Дейви Джонса» (14.6), unless Р2б. */
 export function heartCrew(s: GameState, rulesValue: number): number {
   return perekos(s)?.heartCrew ?? rulesValue;
+}
+
+/** Why the seat's team cannot sell now under Р5, or null. */
+export function sellRefusal(s: GameState, side: 'ПИРАТЫ' | 'КОМПАНИЯ'): string | null {
+  const n = perekos(s)?.sellBelow;
+  return n !== undefined && s.teams[side].powder >= n ? `Продать карту можно, только если в Трюме меньше ${n} Пороха` : null;
 }
