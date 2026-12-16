@@ -117,8 +117,9 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
   // Window «Боты и баланс», the site's «Сильный» (src/net/strongBot.ts of «Фичи онлайн»): «site<K>» — the first K actions
   // of each own turn by strongMove (the turn's time limit lets ~2–3 strong decisions on a slow phone), the rest of the
   // turn by the base bot step by step (baseNext); each answer by strongMove. No time limit here: K stands for it.
-  const site = /^site(\d+)$/.exec(spec);
-  if (site) return siteAgent(Number(site[1]), off[side], seed);
+  // «site<K>h<H>c<C>» — the same with strongMove's horizon H and candidates C (the faster settings: h1c6 ≈ 2× faster).
+  const site = /^site(\d+)(?:h(\d+))?(?:c(\d+))?$/.exec(spec);
+  if (site) return siteAgent(Number(site[1]), off[side], seed, site[2] ? Number(site[2]) : undefined, site[3] ? Number(site[3]) : undefined);
   // Window «Боты и баланс»: «<bot>^pass+sell» — «Наперёд» that never tries these kinds of actions (the search for holes).
   const [bare, banned] = spec.split('^');
   if (banned !== undefined) {
@@ -135,10 +136,10 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
   throw new Error(`Нет бота ${spec}`);
 }
 
-function siteAgent(k: number, off: BotOff, seed: number): Agent {
-  const opts = { msPerMove: 600000, seed };
+function siteAgent(k: number, off: BotOff, seed: number, horizon?: number, maxCandidates?: number): Agent {
+  const opts = { msPerMove: 600000, seed, ...(horizon ? { horizon } : {}), ...(maxCandidates ? { maxCandidates } : {}) };
   return {
-    name: `site${k}`,
+    name: `site${k}${horizon ? `h${horizon}` : ''}${maxCandidates ? `c${maxCandidates}` : ''}`,
     turn(state, data, answer) {
       let s = settleWith(state, data, answer);
       const turnOf = `${s.round}:${s.active}`;
