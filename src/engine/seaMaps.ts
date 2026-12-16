@@ -22,8 +22,8 @@ export const SEA_MAPS: Record<string, SeaMapFile> = {
 /** Random maps that hold the norm in 1000 bot games (scripts/sea-map-random.ts, variant zK). */
 export const GOOD_RANDOM = [15, 22, 23, 27, 30, 50, 51, 63, 70, 72];
 
-/** Random maps on cells that hold the norm in bot games (scripts/sea-map-random.ts --hex, variant hK). */
-export const GOOD_HEX_RANDOM: number[] = [12];
+/** Random maps on cells that hold the norm in 1000 bot games (scripts/sea-map-random.ts --hex, variant hK). */
+export const GOOD_HEX_RANDOM: number[] = [14, 19, 33, 34, 35, 41, 44];
 
 const drawn = new Map<string, SeaMapFile>();
 const random = new Map<string, SeaMapFile>();

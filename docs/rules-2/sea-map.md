@@ -41,6 +41,9 @@
   «Играть на этой карте» — сразу партия; «Показать файл карты» — JSON для `data/maps/`.
 - **Случайное море:** вкладка в `?seaMap` — партия на случайной карте из 10 проверенных (1000 партий ботов, норма).
   Генератор — `src/engine/seaRandom.ts` (seeded RNG), отбор — `npx vite-node scripts/sea-map-random.ts -- --count 20`.
+- **Случайные клетки:** вкладка в `?seaMap` — случайная карта «Клеток» из 7 проверенных (1000 партий ботов, норма);
+  в партии — `?seaGame=hexrandom-<n>`. Генератор — `randomHexMap` (поворот на 180°: обеим командам одно море), отбор —
+  `npx vite-node scripts/sea-map-random.ts -- --hex --from 1 --count 10`.
 - **Проверка формы карты:** `npx vite-node scripts/sea-map-symmetry.ts data/maps/archipelago.json`.
 
 ## Три карты
