@@ -139,6 +139,18 @@ function phoneLantern(game:HTMLElement,g:DOMRect,W:number){
  return {lantern,lx:l+25*ls,ly:t+21*ls,ls,space:0,hook:undefined};
 }
 
+/** How far down a card still moves: the end of its running «translate» transition minus where it is now (0 at rest). */
+const restShift = (e: Element): number => {
+  const t = e.getAnimations?.().find((a) => (a as CSSTransition).transitionProperty === 'translate');
+  if (!t) return 0;
+  const y = (v: unknown) => {
+    const p = String(v ?? '').trim().split(/\s+/);
+    return p.length > 1 ? parseFloat(p[1]) || 0 : 0;
+  };
+  const kf = (t.effect as KeyframeEffect | null)?.getKeyframes() ?? [];
+  return kf.length ? y(kf[kf.length - 1].translate) - y(getComputedStyle(e).translate) : 0;
+};
+
 /** Where the pieces of the deck stand on this window. */
 function deckPlace(game: HTMLElement): DeckPlace | null {
   const g = game.getBoundingClientRect();
@@ -146,7 +158,8 @@ function deckPlace(game: HTMLElement): DeckPlace | null {
     W = g.width / stageK();
   const hand = rect(game.querySelector('.hand-row > .hand'), g);
   const cardsBox = rect(game.querySelector('.hand-cards'), g);
-  const cards = Array.from(game.querySelectorAll('.hand-cards .hcard')).map((c) => rect(c, g)).filter((c): c is Box => !!c);
+  const cardEls = Array.from(game.querySelectorAll('.hand-cards .hcard'));
+  const cards = cardEls.map((c) => rect(c, g)).filter((c): c is Box => !!c);
   if (!hand) return null;
   if (W < 701) {
     // a big gun, 70 % of the width, behind the row of the Hold — the lowest layer: the frame of the sea, the tray, «2/8»,
@@ -208,7 +221,9 @@ function deckPlace(game: HTMLElement): DeckPlace | null {
   const cs = 1.8 / 2.6;
   const coilP = pieceAt('coil', coilL + 41 * cs, coilTop + 18 * cs, cs);
   // every card whole in the window: the lowest point of the fan ≥ 4 px above the edge (the padding under the cards)
-  const lowest = cards.length ? Math.max(...cards.map((c) => c.t + c.h)) : 0;
+  // (where the cards come to rest: a card still gliding to its place in the fan — a slow first frame under load — is counted
+  // at the end of its glide, else the lift is measured from the glide and the hand stands 10 px low until the next measure)
+  const lowest = cards.length ? Math.max(...cardEls.map((e) => { const c = rect(e, g); return c ? c.t + c.h + restShift(e) : 0; })) : 0;
   const curLift = (parseFloat(game.style.getPropertyValue('--deck-lift')) || 0) * f;
   const lift = Math.max(0, curLift + (lowest ? lowest - (H - 4) : 0));
   return {
@@ -371,10 +386,19 @@ export const TableBackdrop = memo(function TableBackdrop({ look }: { look: 'deck
     // A real viewport resize still needs immediate placement, including during a clip.
     const resized = () => { measure(); ask(); };
     measure();
-    const ro = new ResizeObserver(ask);
+    // A box changed size (a late font, a lazy screen's styles): measure at once, in the same frame — after layout, before
+    // paint — so the hand does not stand 10 px low for a frame or more (e2e «Палуба» measures 0.4 s after the cards came)
+    const ro = new ResizeObserver(() => {
+      if (game.hasAttribute('data-fx-busy')) return ask();
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      dirty = false;
+      measure();
+    });
     const watch = () => {
-      ro.observe(game);
-      game.querySelectorAll('.hand-cards, .log-col, .team-row, .sea-table, .status, .top-hold').forEach((e) => ro.observe(e));
+      // border-box: the paddings this measure writes (--deck-lift under the cards) change the box, not its content — a lift
+      // measured while the fan still glided (0 instead of 11 px under load) was never measured again, the hand stood 10 px low
+      ro.observe(game, { box: 'border-box' });
+      game.querySelectorAll('.hand-cards, .log-col, .team-row, .sea-table, .status, .top-hold').forEach((e) => ro.observe(e, { box: 'border-box' }));
     };
     watch();
     // the hand grows and shrinks card by card, the fan tilts its cards (their inline --r/--dy): look again when they change
