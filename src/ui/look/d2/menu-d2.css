@@ -1,0 +1,380 @@
+/* d2 «Морская карта» — the main menu as an open atlas (BRIEFS.md §8): the left page is the engraved chart with the title
+   cartouche and the four ships, the right page is the table of contents — the modes marked with cinnabar seals. */
+html[data-look='d2'] .menus-surface.menu-main {
+  background: radial-gradient(90% 70% at 30% 20%, rgb(255 243 214 / 0.1), transparent 60%) !important;
+}
+/* the letterbox around the scaled stage: the same dark desk, not the old menu chart */
+html[data-look='d2'] body.on-menu {
+  background: radial-gradient(130% 120% at 50% 50%, #26384c 0%, #1d2a3a 55%, #121b26 100%) fixed !important;
+}
+html[data-look='d2'] .menus-surface.menu-main > picture.menu-chart,
+html[data-look='d2'] .menus-surface.menu-main > .menu-chart-animation,
+html[data-look='d2'] .menu-start-hero > .menu-scene,
+html[data-look='d2'] .menu-start-heading .menu-flourish {
+  display: none !important;
+}
+html[data-look='d2'] .menus-surface.menu-main > main {
+  position: relative;
+  color: #1f2f45;
+}
+/* the title cartouche */
+html[data-look='d2'] .menu-start-heading {
+  position: relative !important;
+  inset: auto !important;
+  margin: 0 auto !important;
+  padding: 14px 18px 16px !important;
+  width: min(86%, 470px) !important;
+  height: auto !important;
+  text-align: center;
+  background:
+    radial-gradient(80% 70% at 40% 30%, rgb(255 253 246 / 0.98), rgb(244 234 208 / 0.97)) !important;
+  border-radius: 4px;
+  box-shadow:
+    inset 0 0 0 1.2px #1f2f45,
+    inset 0 0 0 4px rgb(250 244 226 / 0.95),
+    inset 0 0 0 4.8px #1f2f45,
+    inset 0 0 0 7px rgb(250 244 226 / 0.9),
+    inset 0 0 0 7.5px rgb(181 50 31 / 0.7),
+    4px 7px 14px rgb(43 66 98 / 0.35);
+}
+html[data-look='d2'] .menu-start-heading small {
+  font: 700 12px/1.2 'Alegreya SC', serif !important;
+  letter-spacing: 0.24em !important;
+  color: #b5321f !important;
+  text-shadow: none !important;
+}
+html[data-look='d2'] .menu-start-heading h1 {
+  font-family: 'Alegreya SC', 'Alegreya', serif !important;
+  font-weight: 700 !important;
+  color: #1f2f45 !important;
+  background: none !important;
+  -webkit-text-fill-color: #1f2f45 !important;
+  text-shadow: 1px 1px 0 rgb(255 255 255 / 0.7), 0 0 1px rgb(31 47 69 / 0.4) !important;
+  filter: none !important;
+  margin: 2px 0 !important;
+  letter-spacing: 0.01em;
+}
+html[data-look='d2'] .menu-start-heading p {
+  font-family: 'Alegreya', serif !important;
+  font-style: italic;
+  color: #3b4d66 !important;
+  text-shadow: none !important;
+}
+/* the modes: entries of the table of contents */
+html[data-look='d2'] .menu-mode-card.menu-plaque {
+  background: none !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: #1f2f45 !important;
+  text-align: left;
+}
+html[data-look='d2'] .menu-mode-card.menu-plaque::before,
+html[data-look='d2'] .menu-mode-card.menu-plaque::after,
+html[data-look='d2'] .menu-plaque::before,
+html[data-look='d2'] .menu-plaque::after {
+  display: none !important;
+}
+html[data-look='d2'] .menu-mode-card h2 {
+  font-family: 'Alegreya SC', serif !important;
+  color: #1f2f45 !important;
+  text-shadow: none !important;
+  background: none !important;
+  -webkit-text-fill-color: #1f2f45 !important;
+}
+html[data-look='d2'] .menu-mode-card p,
+html[data-look='d2'] .menu-mode-card .menu-cta {
+  color: #3b4d66 !important;
+  font-family: 'Alegreya', serif !important;
+  text-shadow: none !important;
+}
+html[data-look='d2'] .menu-mode-card .menu-cta {
+  font-family: 'Alegreya SC', serif !important;
+  color: #b5321f !important;
+}
+html[data-look='d2'] .menu-mode-card .menu-cta svg,
+html[data-look='d2'] .menu-mode-card .menu-mobile-chevron svg {
+  color: #b5321f !important;
+  stroke: currentColor;
+}
+/* the seal: cinnabar wax under the engraved icon */
+html[data-look='d2'] .menu-mode-card .menu-medal,
+html[data-look='d2'] .menu-start-links .menu-medal {
+  background:
+    radial-gradient(ellipse 30% 26% at 32% 28%, rgb(255 205 180 / 0.55), transparent 70%),
+    radial-gradient(circle at 46% 40%, #d34a30 0%, #b5321f 46%, #8c2414 78%, #6e1a10 100%) !important;
+  border: 0 !important;
+  border-radius: 47% 53% 50% 50% / 52% 47% 53% 48% !important;
+  box-shadow: inset -3px -4px 6px rgb(60 10 4 / 0.55), inset 2px 3px 4px rgb(255 190 160 / 0.35), 3px 5px 8px rgb(43 66 98 / 0.45) !important;
+}
+html[data-look='d2'] .menu-medal::before,
+html[data-look='d2'] .menu-medal::after {
+  display: none !important;
+}
+html[data-look='d2'] .menu-medal .menu-icon {
+  border-radius: 50%;
+  background: radial-gradient(circle, #fbf3df 0 62%, #e2cf9e 100%);
+  box-shadow: 0 0 0 2px rgb(110 26 16 / 0.6), inset 0 1px 2px rgb(60 30 10 / 0.35);
+  padding: 3px;
+  box-sizing: border-box;
+}
+html[data-look='d2'] .menu-start-links button {
+  color: #1f2f45 !important;
+  font-family: 'Alegreya SC', serif !important;
+  text-shadow: none !important;
+  background: none !important;
+}
+html[data-look='d2'] .menu-start-links .menu-medal.dark {
+  background:
+    radial-gradient(circle at 36% 30%, #fff1c0 0 7%, #e3c272 20%, #c9a048 50%, #6b4e1c 100%) !important;
+  box-shadow: inset 0 0 0 1.5px rgb(60 40 10 / 0.6), 2px 3px 5px rgb(43 66 98 / 0.45) !important;
+}
+html[data-look='d2'] .menu-version,
+html[data-look='d2'] .menu-version button {
+  color: #3b4d66 !important;
+  text-shadow: none !important;
+}
+
+/* ——— the laptop: the open atlas, two pages and the spine ——— */
+@media (min-width: 760px) {
+  html[data-look='d2'] .menus-surface.menu-main > main {
+    width: min(1260px, 94vw);
+    height: min(640px, calc(100% - 20px)) !important;
+    min-height: 0 !important;
+    margin: 10px auto;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    column-gap: 0;
+    border-radius: 6px 6px 10px 10px;
+    background:
+      linear-gradient(90deg, rgb(0 0 0 / 0) 46%, rgb(43 66 98 / 0.08) 48.6%, rgb(29 42 58 / 0.45) 50%, rgb(43 66 98 / 0.1) 51.4%, rgb(0 0 0 / 0) 54%),
+      linear-gradient(90deg, transparent 50%, rgb(255 252 242 / 0.25) 50%, transparent 70%),
+      url('../../art/d2/atlas-left.webp') left center / 50% auto no-repeat,
+      linear-gradient(180deg, #f6eedb, #ecdfbf);
+    box-shadow:
+      0 1px 0 #d8c8a0, 0 2px 0 #f3ead2, 0 3px 0 #cdbb90, 0 4px 0 #efe4c8, 0 5px 0 #c2ae80,
+      0 0 0 1px rgb(31 47 69 / 0.35),
+      0 18px 40px rgb(0 0 0 / 0.55), 0 6px 12px rgb(0 0 0 / 0.4);
+    overflow: hidden;
+  }
+  html[data-look='d2'] .menu-start-hero {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    position: relative !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding-top: 26px !important;
+    background: none !important;
+  }
+  /* the four ships of the game sail below the cartouche, each with its shadow on the paper */
+  html[data-look='d2'] .menu-start-hero::after {
+    content: '';
+    position: absolute;
+    left: 4%;
+    right: 4%;
+    bottom: 6%;
+    height: 44%;
+    background:
+      url('../../art/d2/ship-pearl.webp') 2% 100% / 25% auto no-repeat,
+      url('../../art/d2/ship-revenge.webp') 34% 88% / 23% auto no-repeat,
+      url('../../art/d2/ship-endeavour.webp') 67% 96% / 26% auto no-repeat,
+      url('../../art/d2/ship-dutch.webp') 99% 84% / 25% auto no-repeat;
+    filter: drop-shadow(4px 6px 3px rgb(43 66 98 / 0.4));
+    pointer-events: none;
+  }
+  html[data-look='d2'] .menu-mode-grid {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex !important;
+    flex-direction: column;
+    justify-content: center;
+    gap: 6px !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 58px 56px 6px 64px !important;
+    position: relative;
+  }
+  html[data-look='d2'] .menu-mode-grid::before {
+    content: 'Оглавление';
+    position: absolute;
+    top: 22px;
+    left: 64px;
+    right: 56px;
+    text-align: center;
+    font: 700 13px/1 'Alegreya SC', serif;
+    letter-spacing: 0.32em;
+    color: #b5321f;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgb(31 47 69 / 0.5);
+    box-shadow: 0 3px 0 -2px rgb(31 47 69 / 0.35);
+  }
+  html[data-look='d2'] .menu-mode-card.menu-plaque {
+    display: grid !important;
+    grid-template-columns: 76px 1fr;
+    grid-template-rows: auto auto;
+    column-gap: 16px;
+    align-items: center;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 12px 8px 12px 0 !important;
+    border-bottom: 1px dashed rgb(31 47 69 / 0.35) !important;
+    transition: background 0.2s ease, transform 0.2s ease;
+  }
+  html[data-look='d2'] .menu-mode-card.menu-plaque:hover {
+    background: linear-gradient(90deg, rgb(181 50 31 / 0.06), transparent 80%) !important;
+    transform: translateX(3px);
+  }
+  html[data-look='d2'] .menu-mode-card .menu-mode-head {
+    display: contents !important;
+  }
+  html[data-look='d2'] .menu-mode-card .menu-medal {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    width: 70px !important;
+    height: 70px !important;
+  }
+  html[data-look='d2'] .menu-mode-card h2 {
+    grid-column: 2;
+    font-size: 26px !important;
+    margin: 0 !important;
+  }
+  html[data-look='d2'] .menu-mode-card p {
+    grid-column: 2;
+    margin: 2px 0 0 !important;
+    font-size: 15px !important;
+  }
+  html[data-look='d2'] .menu-mode-card .menu-cta {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    translate: 0 -50%;
+    width: auto !important;
+    font-size: 14px !important;
+    gap: 6px;
+  }
+  html[data-look='d2'] .menu-start-links {
+    grid-column: 2;
+    grid-row: 2;
+    position: relative !important;
+    inset: auto !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 18px !important;
+    padding: 8px 56px 4px 64px !important;
+    width: auto !important;
+    height: auto !important;
+  }
+  html[data-look='d2'] .menu-start-links button {
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    font-size: 16px !important;
+    height: 44px !important;
+    width: auto !important;
+  }
+  html[data-look='d2'] .menu-start-links .menu-medal.dark {
+    width: 40px !important;
+    height: 40px !important;
+  }
+  html[data-look='d2'] .menu-start-links .menu-medal .menu-icon {
+    width: 28px !important;
+    height: 28px !important;
+  }
+  html[data-look='d2'] .menu-version {
+    grid-column: 2;
+    grid-row: 3;
+    position: relative !important;
+    inset: auto !important;
+    padding: 4px 56px 14px 64px !important;
+    text-align: right;
+    width: auto !important;
+  }
+}
+
+/* ——— the phone: one page of the atlas — the chart with the cartouche above, the contents below ——— */
+@media (max-width: 759px) {
+  html[data-look='d2'] .menus-surface.menu-main {
+    background: linear-gradient(180deg, #f6eedb, #ecdfbf) !important;
+  }
+  html[data-look='d2'] .menus-surface.menu-main > main {
+    min-height: 100dvh;
+    display: flex !important;
+    flex-direction: column;
+    padding-bottom: 30px;
+    box-sizing: border-box;
+    background:
+      url('../../art/d2/atlas-left.webp') center top / 100% auto no-repeat,
+      linear-gradient(180deg, #f6eedb, #ecdfbf);
+    box-shadow: inset 0 0 0 1px rgb(31 47 69 / 0.4), inset 10px 0 18px -10px rgb(29 42 58 / 0.4);
+  }
+  html[data-look='d2'] .menu-start-hero {
+    background: none !important;
+    height: 330px !important;
+    min-height: 0 !important;
+    padding-top: 18px !important;
+    position: relative !important;
+  }
+  html[data-look='d2'] .menu-start-hero::after {
+    content: '';
+    position: absolute;
+    left: 2%;
+    right: 2%;
+    bottom: 4px;
+    height: 120px;
+    background:
+      url('../../art/d2/ship-pearl.webp') 0% 100% / 26% auto no-repeat,
+      url('../../art/d2/ship-revenge.webp') 34% 80% / 23% auto no-repeat,
+      url('../../art/d2/ship-endeavour.webp') 68% 96% / 25% auto no-repeat,
+      url('../../art/d2/ship-dutch.webp') 100% 78% / 25% auto no-repeat;
+    filter: drop-shadow(3px 5px 2px rgb(43 66 98 / 0.4));
+    pointer-events: none;
+  }
+  html[data-look='d2'] .menu-start-heading h1 { font-size: 38px !important; }
+  html[data-look='d2'] .menu-mode-grid {
+    position: relative;
+    flex: 1 0 auto;
+    justify-content: space-evenly !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 30px 30px 4px !important;
+    background: linear-gradient(180deg, rgb(246 238 219 / 0), #f6eedb 18px) !important;
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+  html[data-look='d2'] .menu-mode-grid::before {
+    content: 'Оглавление';
+    position: absolute;
+    top: 12px;
+    left: 18px;
+    right: 18px;
+    text-align: center;
+    font: 700 11px/1 'Alegreya SC', serif;
+    letter-spacing: 0.3em;
+    color: #b5321f;
+    padding-bottom: 5px;
+    border-bottom: 1px solid rgb(31 47 69 / 0.45);
+  }
+  html[data-look='d2'] .menu-mode-card.menu-plaque {
+    border-bottom: 1px dashed rgb(31 47 69 / 0.35) !important;
+    padding-top: 6px !important;
+    padding-bottom: 6px !important;
+    min-height: 0 !important;
+  }
+  html[data-look='d2'] .menu-start-links {
+    margin-top: auto !important;
+    padding-top: 10px !important;
+  }
+  html[data-look='d2'] .menu-start-links {
+    background: none !important;
+    border-top: 1px solid rgb(31 47 69 / 0.45) !important;
+    box-shadow: 0 -3px 0 -2px rgb(31 47 69 / 0.3) !important;
+  }
+  html[data-look='d2'] .menu-version {
+    bottom: 8px !important;
+    top: auto !important;
+  }
+  html[data-look='d2'] .menu-start-links button {
+    font-size: 13px !important;
+  }
+}

@@ -9,6 +9,7 @@ import './tokens.css';
 import './screens-v3.css';
 import './helper-v3.css';
 import './d2/d2.css';
+import './d2/menu-d2.css';
 
 // Wave 4 (CONTRACTS §8.1): each direction adds only its own key; this branch — «d2» «Морская карта» (Свод рисунка).
 export type Look = 'classic' | 'v3' | 'd2';
