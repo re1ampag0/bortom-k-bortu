@@ -21,7 +21,7 @@ const TRACKS = ['sails', 'crew', 'guns', 'hull'] as const;
 const MARKER = 11, FIRE = 20;
 
 /** The board picture of a ship: front (alive) or back («Затонул»). */
-export const boardPicture = (code: string, side: 'front' | 'back') => PICS[`../art/boards-print/${DECK_KEY[code as DeckCode]}-${side}.webp`];
+export const boardPicture = (code: string, side: 'front' | 'back', x2 = false) => PICS[`../art/boards-print/${DECK_KEY[code as DeckCode]}-${side}${x2 ? '@2x' : ''}.webp`];
 
 interface Token { key: string; cls: string; x: number; y: number; w: number; h: number; label?: string; title: string }
 
@@ -52,11 +52,21 @@ export const PrintBoard = memo(function PrintBoard({ s, data, code, className }:
   const tokens = useMemo(() => boardTokens(s, code), [s, code]);
   if (!ship || !P) return null;
   const nest = P.nest;
+  const side = ship.sunk ? 'back' : 'front';
   const legend = !ship.sunk && ship.legend ? cardByCode(data, `${code}-Л`) : null;
   return (
     <div className={`pb${ship.sunk ? ' pb-sunk' : ''}${className ? ' ' + className : ''}`} data-print-board={code} data-fx-portrait={code}>
       <div className="pb-in">
-        <img className="pb-pic" src={boardPicture(code, ship.sunk ? 'back' : 'front')} alt="" draggable={false} decoding="async" />
+        <img
+          className="pb-pic"
+          src={boardPicture(code, side)}
+          // the sharp one (2800 px) for a big window and a phone's DPR: the print's lines and small text stay crisp
+          srcSet={`${boardPicture(code, side)} 1400w, ${boardPicture(code, side, true)} 2800w`}
+          sizes="(max-width: 700px) 95vh, 70vw"
+          alt=""
+          draggable={false}
+          decoding="async"
+        />
         {legend && nest && (
           <div className="pb-nest" style={{ ['--x' as string]: nest[0] + (nest[2] - 63) / 2, ['--y' as string]: nest[1] + (nest[3] - 88) / 2 }}>
             <PrintCard data={data} card={legend} mode="full" />

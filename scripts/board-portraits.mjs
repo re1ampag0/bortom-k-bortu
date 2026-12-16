@@ -7,7 +7,8 @@ import { chromium } from 'playwright';
 import fs from 'node:fs';
 import path from 'node:path';
 const [, , printRoot = '.', gameSrc = 'src'] = process.argv;
-const W = 1400, SHIPS = ['pearl', 'revenge', 'endeavour', 'dutch'];
+// BOARD_W=2800 SUFFIX=@2x — the sharp version for a big window and DPR ≥ 2 (srcset in PrintBoard)
+const W = +(process.env.BOARD_W || 1400), SUFFIX = process.env.BOARD_SUFFIX || '', SHIPS = ['pearl', 'revenge', 'endeavour', 'dutch'];
 const exe = fs.existsSync('/opt/pw-browsers/chromium') ? { executablePath: '/opt/pw-browsers/chromium' } : {};
 const b = await chromium.launch(exe);
 const p = await b.newPage({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: W / (297 * 96 / 25.4) });
@@ -32,8 +33,8 @@ for (let i = 0; i < n; i++) {
   });
   await sh.scrollIntoViewIfNeeded();
   const png = await sh.screenshot();
-  const webp = await p.evaluate(async (b64) => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); return c.toDataURL('image/webp', 0.8).split(',')[1]; }, png.toString('base64'));
-  const f = path.join(outDir, `${key}-${side}.webp`);
+  const webp = await p.evaluate(async ([b64, q]) => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); return c.toDataURL('image/webp', q).split(',')[1]; }, [png.toString('base64'), W > 2000 ? 0.72 : 0.8]);
+  const f = path.join(outDir, `${key}-${side}${SUFFIX}.webp`);
   fs.writeFileSync(f, Buffer.from(webp, 'base64'));
   console.log(path.basename(f), (fs.statSync(f).size / 1024).toFixed(0), 'KB');
 }
