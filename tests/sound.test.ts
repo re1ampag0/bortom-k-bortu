@@ -427,6 +427,16 @@ describe('sounds of the animation clips (onCue of «Анимации»)', () => 
   });
 });
 
+describe('the signals to the ally (onOutsideCue of «Анимации»)', () => {
+  it('«нет» goes down, every other signal goes up; other names are silent', async () => {
+    const { outsideCueSound } = await import('../src/ui/sound/clips');
+    for (const k of ['target', 'save', 'first', 'powder', 'regroup', 'reaction', 'wait', 'yes']) expect(outsideCueSound(`signal:${k}`)).toBe('signal-ping');
+    expect(outsideCueSound('signal:no')).toBe('signal-no');
+    expect(outsideCueSound('shot')).toBe(null);
+    for (const id of ['signal-ping', 'signal-no']) expect(catalog.cues.map((q) => q.id)).toContain(id);
+  });
+});
+
 describe('a burst of actions (bots at «мгновенно»)', () => {
   it('each sound once, the last ones of the turn, one after another', async () => {
     const { burstCues } = await import('../src/ui/sound/events');

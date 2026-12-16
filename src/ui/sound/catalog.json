@@ -33,6 +33,8 @@
     { "id": "sea-fog", "group": "sea", "channel": "fx", "variants": 1, "dur": 2.8, "load": "game", "shortMs": 700, "where": "Морская карта: туман, далёкий колокол" },
     { "id": "sea-fort", "group": "sea", "channel": "fx", "variants": 1, "dur": 2.8, "load": "game", "shortMs": 600, "where": "Морская карта: выстрел форта издалека" },
     { "id": "sea-loot", "group": "sea", "channel": "fx", "variants": 1, "dur": 1.1, "load": "game", "shortMs": 400, "where": "Морская карта: обломки, добыча Пороха" },
+    { "id": "signal-ping", "group": "ui", "channel": "fx", "variants": 1, "dur": 0.5, "load": "game", "shortMs": 250, "where": "Сигнал союзнику: «Бью сюда», «Спаси», «Хожу первым», «Порох», «Перестроение», «Реакция», «Жди», «Да» — два тона вверх" },
+    { "id": "signal-no", "group": "ui", "channel": "fx", "variants": 1, "dur": 0.5, "load": "game", "shortMs": 250, "where": "Сигнал союзнику «Нет» — два тона вниз" },
     { "id": "sea-flag", "group": "sea", "channel": "fx", "variants": 1, "dur": 1.9, "load": "game", "shortMs": 500, "where": "Морская карта: флаг поднимают над фортом (фал, блок, полощется ткань)" },
     { "id": "stand-struck", "group": "battle", "channel": "fx", "variants": 1, "dur": 2.4, "load": "game", "shortMs": 600, "where": "«Последний бой»: флаг спущен (блок, глухой удар колокола)" },
     { "id": "stand-tow", "group": "battle", "channel": "fx", "variants": 1, "dur": 1.8, "load": "game", "shortMs": 500, "where": "«Последний бой»: корабль берут на буксир (скрип троса, вода)" },
