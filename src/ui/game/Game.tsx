@@ -737,14 +737,15 @@ export function Game({
         ...(joint?.code === code ? { tag: `+${data.rules.jointBonus} совместно`, tip: joint.text } : {}),
       },
     ];
+    // Window «Поле и мир»: a ship that may go somewhere on the sea map opens the map with itself picked. Second, right after
+    // the Volley (R-17): on a phone a row shows three buttons, and the fifth of «Голландец» was never found.
+    if (onSeaMap(s) && seaMapOf(s).cells.some((_, to) => tryAction(s, { type: 'bfMove', side: bottom, ship: code, to }, data).ok)) {
+      btns.push({ key: 'seaMove', label: 'Плыть по карте', short: 'Плыть', onClick: () => setSheet({ k: 'seaMap', ship: code }), testid: `sea-move-${code}` });
+    }
     if (heartTargets(s, data, code).length > 0) {
       btns.push({ key: 'heart', label: 'Сердце: Залп', short: 'Сердце', onClick: () => setMode({ k: 'aim', shooter: code, charge: null, chargeFrom: null, heart: true, target: null, paid: 0 }) });
     }
     for (const a of abilityButtons(s, data, code)) btns.push({ key: a.key, label: a.label, short: a.short, onClick: () => act(a.action) });
-    // Window «Поле и мир»: a ship that may go somewhere on the sea map opens the map with itself picked.
-    if (onSeaMap(s) && seaMapOf(s).cells.some((_, to) => tryAction(s, { type: 'bfMove', side: bottom, ship: code, to }, data).ok)) {
-      btns.push({ key: 'seaMove', label: 'Плыть по карте', short: 'Плыть', onClick: () => setSheet({ k: 'seaMap', ship: code }), testid: `sea-move-${code}` });
-    }
     return btns;
   };
 
@@ -753,7 +754,8 @@ export function Game({
     setSheet({ k: 'card', seat: code, code: `${code}-Л` });
   };
 
-  const SEA_MAP_TIP = 'Карта моря боя: где стоят корабли, куда можно плыть, кого вы достаёте';
+  // R-02: «карта моря» is the event of a round; this button opens the sea map of the battle
+  const SEA_MAP_TIP = 'Морская карта: где стоят корабли, куда можно плыть, кого вы достаёте';
   // online-fixes: nobody used «Перестроение» at the table — the button says what it does
   const REGROUP_TIP = 'Поменять свои корабли местами (раз в ход): цели напротив и по диагонали поменяются';
   const regroupBtn = (side: Side): Btn | null => cached(`regroup:${side}`, engineDeps, () => regroupNow(side));
