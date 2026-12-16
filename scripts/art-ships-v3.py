@@ -8,7 +8,20 @@
 # small=True gives a lighter version for the 58x28 icon in the plank head.
 import json, sys, os
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'docs', 'mockups', 'a5', 'art'))
-from shipgen2 import f, sq, sq_shade, sq_light
+from shipgen2 import f, sq as _sq, sq_shade, sq_light
+
+def sq(X, t, b, w, rag=False):
+    """v3: as shipgen2.sq; the rags of the Dutchman hang deeper and more often, so the torn foot reads in a small picture."""
+    if not rag: return _sq(X, t, b, w)
+    wf, m = w * 1.07, t + (b - t) * .55
+    bulge, belly = min(.75, (b - t) * .06), min(2.6, (b - t) * .2)
+    pts = []
+    for i in range(1, 10):
+        x = X + wf - 2 * wf * i / 10
+        y = b + belly * .5 + ((2.8 if i % 3 else 1.4) if i % 2 else -2.4)
+        pts.append(f'L{f(x)} {f(y)}')
+    return (f'M{f(X-w)} {f(t)} L{f(X+w)} {f(t)} Q{f(X+wf+bulge)} {f(m)} {f(X+wf)} {f(b)} ' + ' '.join(pts) +
+            f' L{f(X-wf)} {f(b)} Q{f(X-wf-bulge)} {f(m)} {f(X-w)} {f(t)} Z')
 
 P = dict(
     pearl=dict(hull='#1d1916', hullTop='#3b332c', band='#2a2420', wale='#0b0908', trim='#a8894a', sail='#34302c', sail2='#1b1816',
@@ -80,8 +93,12 @@ def ship(kind, small=False):
              f'<radialGradient id="{k}G"><stop offset="0" stop-color="{c["glow"]}" stop-opacity=".9"/><stop offset="1" stop-color="{c["glow"]}" stop-opacity="0"/></radialGradient>'
              # v3: brass with a glint, the light belly of a sail, the reflection that fades with depth, the soft shadow on the water
              f'<linearGradient id="{k}B" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".22" stop-color="{c["trim"]}"/><stop offset=".6" stop-color="#6b5124"/><stop offset="1" stop-color="{c["trim"]}"/></linearGradient>'
-             f'<radialGradient id="{k}V" cx=".38" cy=".52" r=".6"><stop offset="0" stop-color="#fff" stop-opacity="{f(min(.42, c["hi"]*1.5 + .06))}"/><stop offset=".55" stop-color="#fff" stop-opacity="{f(min(.14, c["hi"]*.5 + .02))}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+             f'<radialGradient id="{k}V" cx=".38" cy=".52" r=".6"><stop offset="0" stop-color="#fff" stop-opacity="{f(.26 if dark else min(.42, c["hi"]*1.5 + .06))}"/><stop offset=".55" stop-color="#fff" stop-opacity="{f(min(.14, c["hi"]*.5 + .02))}"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
              f'<linearGradient id="{k}R" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{c["hull"]}" stop-opacity=".5"/><stop offset="1" stop-color="{c["hull"]}" stop-opacity="0"/></linearGradient>'
+             f'<linearGradient id="{k}Q" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset=".55" stop-color="#000" stop-opacity="{f(c["shade"]*1.1)}"/><stop offset="1" stop-color="#000" stop-opacity="{f(min(.6, c["shade"]*2))}"/></linearGradient>'
+             f'<linearGradient id="{k}Bd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>'
+             f'<linearGradient id="{k}Mg" x1="0" y1="71" x2="0" y2="78" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>'
+             f'<mask id="{k}M" maskUnits="userSpaceOnUse" x="0" y="70" width="120" height="8"><rect x="0" y="70" width="120" height="8" fill="url(#{k}Mg)"/></mask>'
              f'<radialGradient id="{k}W" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#000" stop-opacity=".34"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>'
              f'</defs>')
     # ---------- shadow on the water (the reflection is drawn after the hull)
@@ -170,7 +187,7 @@ def ship(kind, small=False):
         for si, (t, b, w) in enumerate(sails):
             g.append(f'<path d="M{f(X-w-1.3)} {f(t)} H{f(X+w+1.3)}" stroke="{L}" stroke-width="{sw(.95)}" stroke-linecap="round"/>')
             g.append(f'<path d="{sq(X, t, b, w, rag)}" {sa}/>')
-            g.append(f'<path d="{sq_shade(X, t, b, w)}" fill="#000" opacity="{shade_op}"/>')
+            g.append(f'<path d="{sq_shade(X, t, b, w)}" fill="url(#{k}Q)"/>' if det else f'<path d="{sq_shade(X, t, b, w)}" fill="#000" opacity="{shade_op}"/>')
             g.append(f'<path d="{sq_light(X, t, b, w)}" fill="#fff" opacity="{c["hi"]}"/>')
             g.append(f'<path d="M{f(X-w)} {f(t)} H{f(X+w)} L{f(X+w*1.01)} {f(t+min(2.2,(b-t)*.24))} H{f(X-w*1.01)} Z" fill="url(#{k}Y)"/>')
             wf, m = w * 1.07, t + (b - t) * .55
@@ -198,7 +215,7 @@ def ship(kind, small=False):
             # patches and tears
             if kind == 'pearl' and det:
                 if (mi + si) % 2 == 0: g.append(patch(X - w * .6, t + (b - t) * .45, w * .42, (b - t) * .26))
-                if si == 0: g.append(f'<path d="M{f(X+w*.3)} {f(t+(b-t)*.3)} l.9 1.6 l-.3 1.4 l.7 1.8 l-.5 -.1 l-.6 -1.6 l.2 -1.3 Z" fill="var(--hole,#efe3c8)" stroke="{L}" stroke-width=".15"/>')
+                if si == 0: g.append(f'<path d="M{f(X+w*.3)} {f(t+(b-t)*.3)} l.9 1.6 l-.3 1.4 l.7 1.8 l-.5 -.1 l-.6 -1.6 l.2 -1.3 Z" fill="var(--hole,#16232a)" stroke="{c["seam"]}" stroke-width=".3"/>')
             if kind == 'revenge' and det and (mi + si) % 3 == 1:
                 g.append(patch(X + w * .1, t + (b - t) * .3, w * .44, (b - t) * .3))
         for (t, b, w) in sails[1:]:
@@ -230,19 +247,20 @@ def ship(kind, small=False):
         mb = 23.6 if not two else 22.5
         g.append(f'<path d="M{f(miz-6.8)} {f(mt)} H{f(miz+6.8)}" stroke="{L}" stroke-width="{sw(.8)}" stroke-linecap="round"/>')
         g.append(f'<path d="{sq(miz, mt, mb, 5.6)}" {sa}/>')
-        g.append(f'<path d="{sq_shade(miz, mt, mb, 5.6)}" fill="#000" opacity="{shade_op}"/>')
+        g.append(f'<path d="{sq_shade(miz, mt, mb, 5.6)}" fill="url(#{k}Q)"/>' if det else f'<path d="{sq_shade(miz, mt, mb, 5.6)}" fill="#000" opacity="{shade_op}"/>')
         g.append(volume(f'{k}mz', sq(miz, mt, mb, 5.6), f'M{f(miz-5.6)} {f(mb-.3)} Q{f(miz-3)} {f(mt+5)} {f(miz-1)} {f(mt+1)} M{f(miz+5.6)} {f(mb-.3)} Q{f(miz+3.2)} {f(mt+5)} {f(miz+1)} {f(mt+1)}'))
         g.append(yard(miz, mt, 6.8, .75))
-        if kind == 'pearl' and det: g.append(f'<path d="M{miz-2} {f(mt+3)} l.8 1.4 l-.2 1.4 l-.5 -.1 l-.1 -1.2 Z" fill="var(--hole,#efe3c8)" stroke="{L}" stroke-width=".15"/>')
+        if kind == 'pearl' and det: g.append(f'<path d="M{miz-2} {f(mt+3)} l.8 1.4 l-.2 1.4 l-.5 -.1 l-.1 -1.2 Z" fill="var(--hole,#16232a)" stroke="{c["seam"]}" stroke-width=".3"/>')
     if rag and det:  # rags hanging from the yards
         for X, t, w in ((fore, 37, 10.1), (main, 35, 12.2), (main, 19, 10.8), (fore, 23.5, 8.8)):
             for q in (-.85, .7):
                 x = X + q * w
                 g.append(f'<path d="M{f(x-.5)} {f(t)} L{f(x+.6)} {f(t)} L{f(x+.4)} {f(t+3.2)} L{f(x+.1)} {f(t+2.4)} L{f(x-.3)} {f(t+3.8)} Z" fill="{c["sail2"]}" stroke="{L}" stroke-width=".15"/>')
     if rag:
-        g.append('<g fill="var(--hole,#efe3c8)"><ellipse cx="33" cy="44" rx="1.6" ry="1.2"/><ellipse cx="64" cy="26" rx="2" ry="1.5"/>'
+        g.append(f'<g fill="var(--hole,#16232a)" stroke="{c["sail"]}" stroke-width=".3"><ellipse cx="33" cy="44" rx="1.6" ry="1.2"/><ellipse cx="64" cy="26" rx="2" ry="1.5"/>'
                  '<ellipse cx="55" cy="42.5" rx="1.3" ry="1"/><ellipse cx="38" cy="29" rx="1.2" ry=".9"/><ellipse cx="93" cy="38" rx="1.1" ry="1.7"/>'
-                 '<ellipse cx="66" cy="45.6" rx=".9" ry=".7"/><ellipse cx="57" cy="22.4" rx=".8" ry="1.1"/></g>')
+                 '<ellipse cx="66" cy="45.6" rx=".9" ry=".7"/><ellipse cx="57" cy="22.4" rx=".8" ry="1.1"/></g>'
+                 f'<g fill="none" stroke="{c["sail2"]}" stroke-width=".22"><path d="M31.6 43.2 l-.5 -.6 M34.4 44.8 l.6 .5 M62.2 25.4 l-.6 -.7 M65.8 26.8 l.7 .4 M54 42 l-.5 -.4 M37 28.6 l-.4 -.5 M92.2 36.6 l-.3 -.7"/></g>')
         if det:
             g.append(f'<path d="M30 40 l-1.6 3 M41 46 l1.4 2.4 M68 28 l1.2 2.6 M51 24 l-1 2 M88 33 l1.4 1.6" stroke="{c["sail2"]}" stroke-width=".5" fill="none"/>'
                      f'<path d="M26.4 51.6 q-.4 1.8 .4 3 M47 51.6 q.5 1.6 -.2 2.8 M72 51.6 q-.4 1.4 .3 2.6" stroke="{c["sail"]}" stroke-width=".5" fill="none" opacity=".8"/>')
@@ -290,7 +308,7 @@ def ship(kind, small=False):
         g.append(f'<path d="{d}" fill="{c["flag"]}" stroke="{L}" stroke-width=".2"/>')
         if det:
             g.append(f'<g opacity=".38">{place(skull(c["flag"]), main + 4.4, t1 + 3.6, .62)}</g>'
-                     f'<ellipse cx="{main+2}" cy="{t1+2}" rx=".5" ry=".35" fill="var(--hole,#efe3c8)" opacity=".85"/><ellipse cx="{main+6.8}" cy="{t1+1.6}" rx=".35" ry=".5" fill="var(--hole,#efe3c8)" opacity=".85"/>')
+                     f'<ellipse cx="{main+2}" cy="{t1+2}" rx=".5" ry=".35" fill="var(--hole,#16232a)" opacity=".85"/><ellipse cx="{main+6.8}" cy="{t1+1.6}" rx=".35" ry=".5" fill="var(--hole,#16232a)" opacity=".85"/>')
     elif kind == 'pearl':  # Jack Rackham's flag: skull over crossed cutlasses
         d, sh = wave_flag(main, t1, 11.6, 7.2, ink, L)
         g.append(f'<path d="{d}" fill="{ink}" stroke="{L}" stroke-width=".25"/>' + (sh if det else '') + place(calico(ink, det), main + 5.8, t1 + 3.9, .78))
@@ -325,8 +343,9 @@ def ship(kind, small=False):
             g.append(f'<path d="M108.8 {f(fy+.2)} H112 V{f(fy+2.3)} H108.8 Z" fill="#f4ead6"/><path d="M110.4 {f(fy+.2)} V{f(fy+2.3)} M108.8 {f(fy+1.25)} H112" stroke="#a3261c" stroke-width=".6"/><path d="M108.8 {f(fy+.2)} L112 {f(fy+2.3)} M112 {f(fy+.2)} L108.8 {f(fy+2.3)}" stroke="#a3261c" stroke-width=".25"/>')
         elif kind == 'pearl':
             g.append(place(calico(col, det), 112.3, fy + 2.1, .5))
-        elif kind == 'revenge':
-            g.append(place(crossbones(col, det), 112.3, fy + 2.1, .5))
+        elif kind == 'revenge':  # v3: the ensign repeats the main flag — the skull and the bleeding heart
+            g.append(place(skull(col, det), 111.4, fy + 2.1, .34) +
+                     f'<path d="M113.4 {f(fy+1.4)} q.4 -.5 .8 0 q.4 -.5 .8 0 q0 .8 -.8 1.4 q-.8 -.6 -.8 -1.4 Z" fill="#c8281c"/><ellipse cx="114.3" cy="{f(fy+3.4)}" rx=".14" ry=".2" fill="#c8281c"/>')
     # ---------- hull
     if two:
         sheer = 'M10.5 50.5 L18 51 L23 51.4 L30 52.6 L80 52.6 L86 49 L94 46.6 L104 44.5'
@@ -336,6 +355,20 @@ def ship(kind, small=False):
         sheer = f'M11 52 L18 52.4 L23 53 L30 55.4 L80 55.4 L86 51.6 L94 {f(st+2)} L104 {f(st)}'
         hull = sheer + f' L106.6 {f(st+2.4)} C105.6 57 102 65 95 70.4 Q64 72.6 33 71.4 C24 69.4 17.5 62 14 55 Z'
         w_y = 55.4
+    def band_detail(d):
+        """v3: the gun band is planked too — two seams along it, butts, grain — and lit from above."""
+        import re
+        n = [float(v) for v in re.findall(r'-?[\d.]+', d)]
+        x0, y0, xa, ya, xb, yb, x1, y1, x2, y2, xc, yc, xd, yd, x3, y3 = n
+        seams = ' '.join(f'M{f(x0 + (x3-x0)*q)} {f(y0 + (y3-y0)*q)} C{f(xa + (xd-xa)*q)} {f(ya + (yd-ya)*q)} {f(xb + (xc-xb)*q)} {f(yb + (yc-yb)*q)} {f(x1 + (x2-x1)*q)} {f(y1 + (y2-y1)*q)}' for q in (.34, .67))
+        r = rnd(int(x0 * 10))
+        grain = ' '.join(f'M{f(x)} {f(y0 + (y3-y0)*(.15 + .7*r()) + (x-20)*(-.05 if x>60 else .02))} h{f(1.5 + r()*3)}' for x in [22 + r()*80 for _ in range(26)])
+        butts = ' '.join(f'M{f(x)} {f(y0 + (y3-y0)*.36 + (x-20)*(-.05 if x>60 else .02))} v{f((y3-y0)*.3)}' for x in (31, 47, 63, 79, 93))
+        return (f'<path d="{d}" fill="url(#{k}Bd)"/>'
+                f'<path d="{seams}" stroke="#000" stroke-width=".2" fill="none" opacity=".35"/>'
+                f'<path d="{grain}" stroke="#000" stroke-width=".12" opacity=".22"/>'
+                f'<path d="{butts}" stroke="#000" stroke-width=".18" opacity=".3"/>')
+    g.append(f'<g id="{k}Hg">')  # v3: the hull group, reflected in the water below
     # rudder behind the stern
     g.append(f'<path d="M105.9 {f(st+3)} L107.7 {f(st+3.5)} C107.2 58 104.2 66.6 97.8 70.8 L95.6 70.4 C102 65 105.6 57 105.9 {f(st+3)} Z" fill="{c["hull"]}" stroke="{L}" stroke-width=".4"/>')
     if det: g.append(f'<path d="M106.6 {f(st+3.6)} C106.2 58 103.4 66 97.4 70.2" stroke="{c["trim"]}" stroke-width=".25" fill="none" opacity=".5"/>')
@@ -398,12 +431,15 @@ def ship(kind, small=False):
         return ''.join(out)
     if two:
         g.append(f'<path d="M16.4 55.6 C34 58 74 58 105.4 52 L105 56.4 C74 62.6 34 62.4 17.6 59.6 Z" fill="{c["band"]}"/>')
+        if det: g.append(band_detail('M16.4 55.6 C34 58 74 58 105.4 52 L105 56.4 C74 62.6 34 62.4 17.6 59.6 Z'))
         g.append(f'<path d="M19.6 62 C36 64.2 72 64.2 103.6 59 L102.6 63.2 C72 69 36 68.6 21.4 66 Z" fill="{c["band"]}"/>')
+        if det: g.append(band_detail('M19.6 62 C36 64.2 72 64.2 103.6 59 L102.6 63.2 C72 69 36 68.6 21.4 66 Z'))
         g.append(ports(range(26, 102, 6), 56.6, -.03, lid=False) + ports(range(29, 95, 6), 63.2, -.03, lid=False))
         g.append(f'<path d="M16.6 55.4 C34 57.8 74 57.8 105.4 51.8 M19.8 61.8 C36 64 72 64 103.6 58.8" stroke="{c["wale"]}" stroke-width=".7" fill="none"/>')
         g.append(f'<path d="M17.6 59.8 C34 62.6 74 62.6 105 56.6 M21.4 66.2 C36 68.8 72 68.8 102.6 63.4" stroke="{c["wale"]}" stroke-width="1.1" fill="none"/>')
     else:
         g.append(f'<path d="M15.6 57.2 C34 59.8 74 59.8 105.2 53 L104.2 57.4 C74 64.2 34 64.2 17.4 61.6 Z" fill="{c["band"]}"/>')
+        if det: g.append(band_detail('M15.6 57.2 C34 59.8 74 59.8 105.2 53 L104.2 57.4 C74 64.2 34 64.2 17.4 61.6 Z'))
         g.append(ports(range(30, 99, 7), 60.4, -.036, lid=True))
         g.append(f'<path d="M15.8 57 C34 59.6 74 59.6 105.2 52.8" stroke="{c["wale"]}" stroke-width=".8" fill="none"/>')
     if not two:
@@ -475,6 +511,7 @@ def ship(kind, small=False):
     for x, y in lan:
         g.append(f'<path d="M{f(x)} {f(y+.9)} v1.4" stroke="{L}" stroke-width=".35"/><rect x="{f(x-.75)}" y="{f(y-1)}" width="1.5" height="2" rx=".3" fill="{win}" stroke="{L}" stroke-width=".3"/><path d="M{f(x-.9)} {f(y-1.1)} h1.8 l-.9 -.8 z" fill="{L}"/>')
         if det: g.append(f'<circle cx="{f(x)}" cy="{f(y)}" r="2.6" fill="url(#{k}G)" opacity=".6"/>')
+    g.append('</g>')
     if kind == 'dutch':
         if det: g.append(f'<circle cx="60" cy="40" r="26" fill="url(#{k}G)" opacity=".1"/>')
     # reflection of the hull in the water, squashed and broken by ripples
@@ -484,13 +521,13 @@ def ship(kind, small=False):
         if kind == 'dutch':  # mist along the waterline
             g.append('<g stroke="#e6f2ec" stroke-linecap="round" fill="none"><path d="M6 73.4 q8 -1.2 16 0 t16 0 M50 74.2 q9 -1.1 18 0 t18 0 M90 73.2 q7 -1 14 0 t12 .2" stroke-width="1.1" opacity=".22"/><path d="M14 75.6 q10 -.8 20 0 M60 76.2 q12 -.9 24 0 M96 75.4 q6 -.6 12 0" stroke-width=".7" opacity=".16"/></g>')
     if det:  # v3: the reflection fading with depth, the lanterns in the water, the bow wave, foam along the hull and the wake
-        g.append(f'<g transform="matrix(1 0 0 -.42 0 100.8)"><path d="{hull}" fill="url(#{k}R)"/></g>'
+        g.append(f'<g mask="url(#{k}M)"><use href="#{k}Hg" transform="matrix(1 0 0 -.5 0 106.5)"/></g>'
                  f'<path d="M18 74.6 h7 M28 75.6 h12 M46 76.2 h9 M60 75.4 h14 M80 76 h8 M92 75.2 h6 M24 77 h9 M52 77.4 h12 M78 77.2 h7" stroke="#0a1418" stroke-width=".5" opacity=".35"/>')
         for x, y in lan:
             g.append(f'<path d="M{f(x-.3)} 72.4 h.8 M{f(x-.5)} 73.4 h1.3 M{f(x-.2)} 74.5 h.7 M{f(x-.6)} 75.6 h1.1 M{f(x-.25)} 76.7 h.5" stroke="{win}" stroke-width=".35" opacity=".55"/>')
         g.append('<path d="M9.6 70.4 Q12.4 66.8 16.2 68 Q14 68.4 13.2 70 Q15 68.8 17.4 69.6 Q20 70.6 24 70.2" fill="#e9f2f2" stroke="#9fc4cc" stroke-width=".2" opacity=".9"/>'
                  '<path d="M10.4 70 Q12.6 67.6 15.2 68.2" stroke="#fff" stroke-width=".35" fill="none"/>'
-                 '<path d="M24 70.6 Q40 71.6 60 71.8 Q80 71.8 95.6 70.6" stroke="#e9f2f2" stroke-width=".35" fill="none" stroke-dasharray="3 1.4 1 1.8" opacity=".55"/>'
+                 '<path d="M24 70.6 Q40 71.6 60 71.8 Q80 71.8 95.6 70.6" stroke="#e9f2f2" stroke-width=".28" fill="none" stroke-dasharray="4.2 .8 1.1 2.6 2.4 .6 .5 1.9 6 1.3" opacity=".45"/>'
                  '<path d="M97 71 Q106 70.2 118 71.4 M99 72.2 Q108 71.8 117 73 M101 73.4 q6 -.2 12 .8" stroke="#e9f2f2" stroke-width=".3" fill="none" stroke-dasharray="2.6 .9 .7 1.6 3.4 1.1 1.2 2.2" opacity=".45"/>'
                  '<g fill="#fff"><circle cx="11.2" cy="67.8" r=".22" opacity=".8"/><circle cx="9.4" cy="68.6" r=".18" opacity=".7"/><circle cx="12.6" cy="66.6" r=".16" opacity=".7"/>'
                  '<circle cx="8.4" cy="69.8" r=".24" opacity=".6"/><circle cx="17" cy="67.4" r=".14" opacity=".6"/><circle cx="19.4" cy="69.4" r=".2" opacity=".6"/></g>')
