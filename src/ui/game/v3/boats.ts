@@ -1,10 +1,24 @@
-// The ships on the water of the new table: the detailed ships of A5 (art/bigShips.ts, bigships.json) — the same drawings,
+// The ships on the water of the new table: the detailed ships of A5 (art/bigShips.ts, bigships.json) and the accepted v3
+// ships of the drawing library — the same drawings,
 // every path and gradient kept — with what the table needs around them (признак 1 of «ВИД И РИСУНОК»): the reflection in
 // the water, the shadow on it, the foam at the bow and the wake, one light from the top left over the whole ship (a light
 // on the bellies of the sails, a shade at the far edge) and, for the far row, the haze of the distance.
 // Each drawing is one <img> (a blob URL made once per kind): the browser rasterises it once, and the table only moves it —
 // nothing inside a large SVG is animated (docs/mockups/anim/RULES.md 2).
 import { bigShip, type BigShipKind } from '../art/bigShips';
+import { SHIPS_V3_ACCEPTED, shipV3Svg, type ShipV3 } from '../../art/library/ships-v3';
+
+/**
+ * The drawing of a ship: the v3 ships of the drawing library where the art director accepted them («Месть», «Голландец»:
+ * ratlines, lit sails, carved stern — signal svod--ships-v3), the A5 ship elsewhere. Both are 120×78 with the waterline at
+ * 71; the library file is nested at the corner of the frame bigShip draws around (66, 71).
+ */
+function shipArt(kind: BigShipKind): string {
+  if ((SHIPS_V3_ACCEPTED as readonly string[]).includes(kind)) {
+    return shipV3Svg(kind as ShipV3).replace(/<svg\b[^>]*>/, '<svg x="6" y="0" width="120" height="78" viewBox="0 0 120 78" overflow="visible">');
+  }
+  return bigShip(kind, 66, 71, 1);
+}
 
 export const BOAT_KIND: Record<string, BigShipKind> = { Ж: 'pearl', М: 'revenge', И: 'endeavour', Г: 'dutch' };
 
@@ -27,7 +41,7 @@ export function boatSvg(kind: BigShipKind, row: BoatRow, sea: BoatSea): string {
   // the far row sails the other way (bow to the right): the drawing is mirrored, the light stays top left
   const far = row === 'far';
   const flip = (svg: string) => (far ? `<g transform="translate(${BOAT_VB.w} 0) scale(-1 1)">${svg}</g>` : svg);
-  const ship = flip(bigShip(kind, 66, 71, 1));
+  const ship = flip(shipArt(kind));
   // the wake trails behind the stern (right), the bow (left) cuts a fan of foam
   const wake =
     `<path d="M104 71.6 C112 72.4 120 73.6 131 74.8" stroke="${t.foam}" stroke-width=".9" fill="none" opacity=".55" stroke-linecap="round"/>` +
