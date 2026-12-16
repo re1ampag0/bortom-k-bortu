@@ -472,3 +472,9 @@
 html[data-look] .d3-ship.under.fx-rising { -webkit-mask-image: none; mask-image: none; }
 html[data-look] .d3-ship.under.fx-rising .d3-bob { translate: none; opacity: 1; }
 html[data-look] .v3-boat.under.fx-rising > img { translate: none; clip-path: none; opacity: 1; }
+
+/* wave 4: the printed face in the effects (cardHTML) — no white paper round it; the strip of who played it stays under it */
+.flyc .fcard:has(> .hcard.has-print) { background: none; border: 0; overflow: visible; }
+.flyc .fcard > .hcard.has-print, .fx-layer .hcard.has-print { border: 0; height: auto; min-height: 0; padding: 0; }
+.fx-layer .hcard.has-print > .polish-card-paper { position: relative !important; inset: auto !important; display: block !important; }
+.flyc .fcard:has(> .hcard.has-print) > .fcard-foot { margin-top: 3px; border-radius: 6px; background: var(--by); color: #fff; }

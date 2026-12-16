@@ -114,7 +114,8 @@ type Under = 'sink' | 'dive' | 'rise';
  */
 export function boatUnder(ctx: FxCtx, code: string, delay: number, d: number, how: Under): () => void {
   const el = boatEl(ctx, code), wl = boatPart(ctx, code, 'waterline');
-  const inner = el?.querySelector<HTMLElement>('.d3-bob') ?? el?.querySelector<HTMLElement>('img');
+  // the part that goes under: [data-fx-bob] (any look: the picture with its holes and fire), else d3's bob, else the picture
+  const inner = el?.querySelector<HTMLElement>('[data-fx-bob]') ?? el?.querySelector<HTMLElement>('.d3-bob') ?? el?.querySelector<HTMLElement>('img');
   if (!el || !wl || !inner) return () => {};
   const bb = bx(ctx, el), share = Math.min(0.98, Math.max(0.3, (wl.y - bb.y) / Math.max(1, bb.h)));
   const pct = +(share * 100).toFixed(1);

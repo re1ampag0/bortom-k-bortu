@@ -65,7 +65,7 @@ export const D3Ship = memo(function D3Ship({ code, far, sunk, submerged, fires, 
       data-art-overlap-ok
       aria-hidden
     >
-      <span className="d3-bob">
+      <span className="d3-bob" data-fx-bob>
         <img className="d3-ship-pic" src={url} alt="" draggable={false} decoding="async" />
         {holes && <span className="d3-holes" dangerouslySetInnerHTML={{ __html: holes }} />}
         {flames.map((f, i) => (
