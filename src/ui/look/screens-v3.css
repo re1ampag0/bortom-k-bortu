@@ -730,3 +730,18 @@ html[data-look='v3'] #stage .polish-catalog .toc {
     var(--v3-wood-800) !important;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35) !important;
 }
+
+/* ═════ Admin — only its variables (admin.css), so the tables keep their layout: the desk instead of the navy ═════ */
+html[data-look='v3'] .admin {
+  --a-bg: var(--v3-wood-800);
+  --a-panel: linear-gradient(180deg, var(--v3-wood-600), var(--v3-wood-700));
+  --a-line: #b08a3e;
+  --a-gold: var(--v3-title-on-dark);
+  --a-text: var(--v3-text-on-dark);
+  --a-muted: var(--v3-text-soft-on-dark);
+  --a-field: #1c110a;
+  background:
+    var(--v3-lamp-light),
+    var(--v3-tex-grain) 0 0 / 300px 300px,
+    var(--v3-wood-700);
+}
