@@ -1,0 +1,11 @@
+/* «Капитанская доска»: the battle drawn in chalk on a slate in a wooden frame; tally marks for the Hull,
+   coloured chalk for the sides (Pirates — warm yellow, Company — pink-red), paper cards held by magnets. */
+:root {
+  --slate: #26302f; --slate-d: #161d1c; --frame: #6b4527; --frame-d: #3b220f;
+  --chalk: #f2f0e6; --chalk-2: rgba(242,240,230,.78); --chalk-3: rgba(242,240,230,.45); --chalk-4: rgba(242,240,230,.18);
+  --yel: #ffe17a; --pink: #ff9a9a; --blue: #9ad4ff; --green: #a8e6a0;
+  --paper: #f6efdd; --ink: #262019;
+  --t-charge: #e67a45; --t-order: #9a7ec4; --t-repair: #5fa06a; --t-reaction: #4f8fbf;
+  --f-head: 'Alegreya SC', Georgia, serif; --f-hand: 'Alegreya', Georgia, serif; --f-body: 'Alegreya', Georgia, serif; --f-num: 'Alegreya', Georgia, serif;
+  --focus: #ffe17a;
+}

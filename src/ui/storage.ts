@@ -24,7 +24,25 @@ export interface Settings {
   tapSkip: boolean;
   /** ⚙ «Вид стола» (rig, г): the first variant of each switch is the default. */
   view: TableView;
+  /** ⚙ «Новый вид (проба)»: the look «Каюта капитана» (src/ui/look/look.ts); off by default. */
+  lookV3: boolean;
+  /** ⚙ «Размер текста» of the new look: md (default), lg (+15 %), xl (+30 %). */
+  textSize: TextSize;
+  /** ⚙ «Контраст» of the new look. */
+  contrast: 'normal' | 'high';
+  /** ⚙ «Меньше движения»: menus and windows without movement (the system setting does the same). */
+  lessMotion: boolean;
+  /** ⚙ «Шаги хода» over the sea on the own turn (with the hints on); read by the table. */
+  turnSteps: boolean;
+  /** ⚙ «Не забыли?» before «Ход окончен» (with the hints on); read by the table. */
+  forgotCheck: boolean;
+  /** ⚙ «Правила партии → Морская карта (проба)»: the map new local games start with; null — the main game. */
+  trialSeaMap: string | null;
+  /** «Сложность ботов» by default in the setup (MatchSetup.bots, src/net/strongBot.ts). */
+  botLevel: 'normal' | 'strong';
 }
+
+export type TextSize = 'md' | 'lg' | 'xl';
 
 /** «Залп на планшете»: the Guns track as icons (default) or as the gun ports of a ship's side. */
 export type GunsView = 'icons' | 'ports';
@@ -44,7 +62,7 @@ export interface TableView {
 
 export const DEFAULT_VIEW: TableView = { guns: 'icons', hand: 'deck', frame: 'bulwark', damage: 'show', play: 'sheet' };
 
-export const DEFAULT_SETTINGS: Settings = { speed: 'normal', effects: 'rich', hints: null, sound: false, fastEnd: false, tapSkip: false, view: DEFAULT_VIEW };
+export const DEFAULT_SETTINGS: Settings = { speed: 'normal', effects: 'rich', hints: null, sound: false, fastEnd: false, tapSkip: false, view: DEFAULT_VIEW, lookV3: false, textSize: 'md', contrast: 'normal', lessMotion: false, turnSteps: true, forgotCheck: true, trialSeaMap: null, botLevel: 'normal' };
 
 function read(key: string): string | null {
   try {
@@ -130,10 +148,19 @@ function readView(v: unknown): TableView {
   };
 }
 
+/** ⚙ «Сбросить настройки»: every setting back to its default (the saved game, the name and the presets stay). */
+export function resetSettings(): Settings {
+  storeSettings(DEFAULT_SETTINGS);
+  return DEFAULT_SETTINGS;
+}
+
 export function loadSettings(): Settings {
   try {
-    const { seaFrame: _old, ...stored } = JSON.parse(read(SETTINGS) ?? '{}') as Partial<Settings> & { seaFrame?: unknown };
+    // seaFrame — an old field; volume and muted — the sound of wave 2 before «Звук» kept its own key (src/ui/sound/settings.ts)
+    const { seaFrame: _old, volume: _vol, muted: _muted, ...stored } = JSON.parse(read(SETTINGS) ?? '{}') as Partial<Settings> & { seaFrame?: unknown; volume?: unknown; muted?: unknown };
     void _old;
+    void _vol;
+    void _muted;
     return { ...DEFAULT_SETTINGS, ...stored, view: readView(stored.view) };
   } catch {
     return DEFAULT_SETTINGS;

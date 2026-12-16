@@ -1,0 +1,68 @@
+/* «Помощник за столом» in the new look (window «Вид: экраны», wishes of «Фичи» in their status): the sheets are
+   parchment with a burnt edge and spots, the step ribbon fits the phone without running off the edge, the oak buttons
+   cast their shadow right and down like the rest of the cabin, and on a short phone «Начать партию» is on the first
+   screen. Only colours, sizes and layout of the helper's own classes (src/ui/helper/helper.css); logic and test ids
+   untouched. Every rule is under html[data-look='v3']. */
+
+/* the sheets (setup, «Корабли», «Журнал», round windows): parchment */
+html[data-look='v3'] .th-window {
+  background:
+    var(--v3-burn-edge),
+    radial-gradient(30% 20% at 86% 12%, rgba(130, 88, 34, 0.16), rgba(130, 88, 34, 0) 70%),
+    radial-gradient(26% 18% at 14% 88%, rgba(120, 80, 30, 0.14), rgba(120, 80, 30, 0) 70%),
+    var(--v3-tex-parch) 0 0 / var(--v3-tex-parch-size),
+    var(--v3-parch-hi);
+}
+
+/* oak buttons: the shadow right and down, as the light of the lamp from the top left */
+html[data-look='v3'] .th .oak-btn,
+html[data-look='v3'] .th-window .oak-btn {
+  filter: drop-shadow(3px 4px 2px rgba(10, 5, 2, 0.5));
+}
+
+/* phone: the ribbon is one line that fits — the step of now with its name, the others by their number (the name
+   stays for screen readers and in the tooltip) */
+@media (max-width: 899px) {
+  html[data-look='v3'] .th .th-ribbon {
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow: visible;
+    margin: 0;
+    padding: 0 0 2px;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  html[data-look='v3'] .th .th-chip:not(.now) {
+    padding: 3px 4px;
+  }
+  html[data-look='v3'] .th .th-chip:not(.now) > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* short phone (375×548): the setup fits, «Начать партию» on the first screen */
+@media (max-height: 700px) and (max-width: 899px) {
+  html[data-look='v3'] .th-setup-card {
+    gap: 6px;
+    padding-top: 12px;
+  }
+  html[data-look='v3'] .th-setup-card .th-window-kicker {
+    display: none;
+  }
+  html[data-look='v3'] .th-setup-card .th-window-note {
+    font-size: 13px;
+    line-height: 1.3;
+  }
+  html[data-look='v3'] .th-setup-card .th-opt {
+    min-height: 42px;
+    padding-block: 3px;
+  }
+  html[data-look='v3'] .th-setup-card .th-seg button {
+    min-height: 38px;
+  }
+}

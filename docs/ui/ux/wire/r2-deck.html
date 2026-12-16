@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Р2 Поле сверху, пульт снизу</title>
+<link rel="stylesheet" href="../shared/fonts.css"><link rel="stylesheet" href="wire.css">
+<script>if(location.search.includes('notes'))document.documentElement.classList.add('notes')</script>
+</head><body>
+<!-- R2 "Battlefield on top, control deck under the thumb": all four ships are compact tokens on a 2x2 battle
+     scheme in the upper half (targets for drags), everything you touch lives in the lower half. -->
+<div class="screen">
+  <div class="thumb"></div>
+  <!-- top strip -->
+  <div class="b mid" style="left:8px;top:8px;right:8px;height:30px"><div class="row">
+    <span class="lbl">II</span><span class="pip">Море</span><span class="pip on">Пираты</span><span class="pip">Компания</span>
+    <span class="sm" style="margin-left:auto">Компания: Трюм 4 · рук 5+4</span></div></div>
+  <!-- battle field -->
+  <div class="b dash" style="left:8px;top:44px;right:8px;height:330px;background:#e6e6e6"></div>
+  <div class="b" style="left:20px;top:56px;width:160px;height:96px">
+    <div class="lbl">Голландец</div><div class="row"><span class="pip">К9</span><span class="pip">П3</span><span class="pip">Пу2</span><span class="pip">Ко3</span></div>
+    <div class="row" style="margin-top:4px"><span class="sm">Души 2 · Пожар 1 · рука 4</span></div><div class="sm">Легенда: есть</div></div>
+  <div class="b" style="right:20px;top:56px;width:160px;height:96px">
+    <div class="lbl">Индевор</div><div class="row"><span class="pip">К6</span><span class="pip">П1</span><span class="pip">Пу3</span><span class="pip">Ко2</span></div>
+    <div class="row" style="margin-top:4px"><span class="sm">рука 5 · Легенда: есть</span></div></div>
+  <div class="line" style="left:100px;top:152px;height:110px;width:0;border-top:0;border-left:2px solid #888"></div>
+  <div class="line" style="left:290px;top:152px;height:110px;width:0;border-top:0;border-left:2px solid #888"></div>
+  <div class="line diag" style="left:110px;top:207px;width:170px;transform:rotate(33deg)"></div>
+  <div class="line diag" style="left:110px;top:207px;width:170px;transform:rotate(-33deg)"></div>
+  <div class="b dash" style="left:150px;top:170px;width:90px;height:74px;text-align:center"><div class="lbl">Море</div><div class="sm">смахни<br>открыть</div></div>
+  <div class="b" style="left:20px;top:266px;width:160px;height:96px;border-width:3px">
+    <div class="lbl">Жемчужина · ВЫ</div><div class="row"><span class="pip">К7</span><span class="pip">П3</span><span class="pip">Пу2</span><span class="pip">Ко3</span></div>
+    <div class="row" style="margin-top:4px"><span class="pip">Залп</span><span class="sm">Планы ▭▭</span></div></div>
+  <div class="b" style="right:20px;top:266px;width:160px;height:96px">
+    <div class="lbl">Месть · союзник</div><div class="row"><span class="pip">К10</span><span class="pip">П2</span><span class="pip">Пу3</span><span class="pip">Ко3</span></div>
+    <div class="row" style="margin-top:4px"><span class="pip on">Залп дан</span><span class="sm">1/3</span></div></div>
+  <!-- control deck -->
+  <div class="b mid" style="left:0;right:0;top:384px;bottom:0;border-radius:0;border-left:0;border-right:0"></div>
+  <div class="b" style="left:8px;top:392px;right:8px;height:40px"><div class="row"><span class="lbl">Союзник сейчас:</span><span class="sm">«Месть» целится в Индевор…</span><span class="pip" style="margin-left:auto">не готов</span></div></div>
+  <div class="b" style="left:8px;top:438px;right:8px;height:52px">
+    <div class="row"><span class="lbl">Трюм</span><span class="coin on"></span><span class="coin on"></span><span class="coin on"></span><span class="coin on"></span><span class="coin on"></span><span class="coin"></span><span class="coin"></span><span class="coin"></span><span class="sm">5/8</span>
+    <span class="pip" style="margin-left:auto">Перестр. 0</span></div>
+    <div class="sm">Шаг: Порох ✓ · Добор ✓ · <b>Действия</b> · Конец</div></div>
+  <!-- drop zones row -->
+  <div class="b dash" style="left:8px;top:496px;width:120px;height:44px"><span class="lbl">Продать +1</span><div class="sm">раз в ход</div></div>
+  <div class="b dash" style="left:134px;top:496px;width:120px;height:44px"><span class="lbl">Планы 0/2</span><div class="sm">рубашкой</div></div>
+  <div class="b dash" style="left:260px;top:496px;width:122px;height:44px"><span class="lbl">Союзнику</span><div class="sm">передать 1</div></div>
+  <!-- hand -->
+  <div class="sm" style="position:absolute;left:12px;top:546px">Рука 4 · сыграно 0 из 3</div>
+  <div class="card" style="left:10px;top:562px;width:88px;height:130px"><b>Ядра</b>Заряд · 0<br>+1 урон</div>
+  <div class="card" style="left:104px;top:562px;width:88px;height:130px"><b>Плотник</b>Ремонт · 0<br>+2 своему</div>
+  <div class="card" style="left:198px;top:562px;width:88px;height:130px"><b>Ограбление</b>Приказ · 0<br>Порох врага</div>
+  <div class="card" style="left:292px;top:562px;width:88px;height:130px"><b>Книппели</b>Заряд · 0<br>по Парусам</div>
+  <div class="b dark" style="left:8px;right:8px;top:702px;height:56px;text-align:center"><div class="lbl" style="font-size:16px">Готов — закончить ход</div><div class="sm">ход закончится, когда готовы оба</div></div>
+  <div class="b" style="left:0;right:0;bottom:0;height:70px;border-radius:14px 14px 0 0;background:#bbb">
+    <div style="width:40px;height:4px;background:#777;border-radius:2px;margin:2px auto 6px"></div>
+    <div class="row"><span class="pip on">Журнал</span><span class="pip">Правила</span><span class="pip">Памятка</span></div></div>
+  <div class="tag" style="left:200px;top:46px">главный объект: поле 2×2 = цели</div>
+  <div class="tag" style="left:200px;top:540px">зона большого пальца: всё, что тянем</div>
+</div>
+</body></html>

@@ -51,9 +51,10 @@
  .ship-window {width:100%!important;height:auto!important;min-height:100%;border:0!important;border-radius:0!important;transform:none;}
  .sw-scene {height:auto!important;padding-top:196px;overflow:hidden!important;}
  .ship-window[data-ship-window='Г'] .sw-scene {padding-top:calc(196px * var(--sw-phone-scale,1));}
- .sw-native-scene,.sw-scene-still {left:calc(50% - 535px);}
- .sw-native-scene {height:196px;}
- .sw-native-scene[data-mobile-art] {left:0;width:390px;height:196px;transform:scale(var(--sw-phone-scale,1));transform-origin:0 0;}
+ /* .sw-scene in front: scene.css (left:0) can load after this file, and the live ship then stood off the screen */
+ .sw-scene .sw-native-scene,.sw-scene .sw-scene-still {left:calc(50% - 535px);}
+ .sw-scene .sw-native-scene {height:196px;}
+ .sw-scene .sw-native-scene[data-mobile-art] {left:0;width:390px;height:196px;transform:scale(var(--sw-phone-scale,1));transform-origin:0 0;}
  .sw-plaque {position:relative!important;left:auto!important;top:auto!important;width:auto;gap:14px!important;border-radius:0!important;}
  .sw-plaque h1 {font-size:25px!important;}
  .sw-close {top:12px!important;right:12px!important;}
@@ -79,3 +80,17 @@
 .sw-legend-spent>div{filter:sepia(.7) contrast(.8);opacity:.65}
 .sw-feature-frames .sw-medal-clip{position:absolute;inset:0;border-radius:50%;overflow:hidden;pointer-events:none}
 .sw-feature-frames .sw-medal-ray{opacity:0;width:34px;height:34px}
+
+/* «Что это?» (hand-off of the UX window): phone — in the column; PC — in the footer, the list opens upwards over the body. */
+.sw-notes {font:13px/1.35 'Alegreya Sans',sans-serif;color:var(--ink-soft,#4a4238);}
+.sw-notes summary {min-height:34px;display:flex;align-items:center;cursor:pointer;font-weight:700;color:var(--brass-dark,#8a6a24);}
+.sw-notes dl {margin:4px 0 0;display:grid;gap:4px;}
+.sw-notes dt {font-weight:700;color:var(--ink,#2a241d);}
+.sw-notes dd {margin:0;}
+.sw-notes small {color:var(--muted,#6f655a);}
+.sw-footer .sw-notes {position:relative;margin-left:auto;}
+.sw-footer .sw-notes summary {color:#f6dc8e;}
+.sw-footer .sw-notes dl {position:absolute;right:0;bottom:calc(100% + 10px);width:440px;max-height:300px;overflow:auto;margin:0;padding:10px 14px;border:1px solid #6a5030;border-radius:6px;background:#efe5cf;box-shadow:0 6px 18px rgba(0,0,0,.35);}
+.sw-main .sw-notes {color:#e3d7bb;}
+.sw-main .sw-notes summary,.sw-main .sw-notes dt {color:#f6dc8e;}
+.sw-main .sw-notes small {color:#b9ab8c;}

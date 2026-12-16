@@ -8,6 +8,7 @@ import { HIDDEN, eventFor, eventsFor, viewFor, type Viewer, type ViewOptions } f
 import { playGame } from '../src/engine/sim/sim';
 import { LocalGame } from '../src/net/local';
 import { act, cardIn, data, passTo, POSITIONS, turnOf } from './helpers';
+import { fuzzGame } from '../scripts/fuzz';
 
 const play = (s: GameState, seat: string, name: string, extra: Partial<Extract<Action, { type: 'playCard' }>> = {}) =>
   act(s, { type: 'playCard', seat, card: cardIn(s, seat, name), ...extra });
@@ -334,6 +335,37 @@ describe('log lines name only the cards the reader sees', () => {
   });
 });
 
+describe('the sea map in a real game (window «Поле и мир»): nothing new to hide, the moves are public', () => {
+  it('in 6 bot games on each map no team view holds an enemy card; every seaMoved reaches both teams whole', () => {
+    for (const seaMap of ['open-sea', 'archipelago', 'fort-strait', 'random-15']) {
+      for (let seed = 1; seed <= 6; seed++) {
+        const g = new LocalGame(data, { game: { seed, seaMap }, players: { ПИРАТЫ: 'bot', КОМПАНИЯ: 'bot' }, openHands: true });
+        expect(g.state.redesign?.field?.sea?.map).toBe(seaMap);
+        for (let i = 0; i < 20000 && !g.state.winner; i++) if (!g.botStep()) throw new Error(`${seaMap} ${seed}: the game waits for nobody`);
+        expect(g.state.winner).toBeTruthy();
+        let s = createGame(data, g.setup.game).state;
+        let moved = 0;
+        for (const action of g.actions) {
+          const r = applyAction(s, action, data);
+          for (const [mine, theirs] of [[PIRATES, COMPANY], [COMPANY, PIRATES]]) {
+            const v = viewFor(r.state, mine);
+            expect(v.redesign).toEqual(r.state.redesign);
+            const leaked = visibleCards(v, theirs);
+            if (leaked.length > 0) throw new Error(`${seaMap} ${seed}: ${mine.join('')} sees ${leaked.join(', ')}`);
+            // The card events are the ordinary ones (checked above in this file); the sea map adds only seaMoved, with no card.
+            const evs = eventsFor(r.state, mine, r.events);
+            const sea = r.events.filter((e) => e.type === 'seaMoved');
+            expect(evs.filter((e) => e.type === 'seaMoved')).toEqual(sea);
+            moved += sea.length;
+          }
+          s = r.state;
+        }
+        expect(moved).toBeGreaterThan(0);
+      }
+    }
+  });
+});
+
 // During placement GameState does not exist yet. Check the actual RoomInfo sent
 // to the enemy, rather than disguising an already-disclosed order with CSS.
 describe('secret placement: the enemy client receives no left ship',()=>{
@@ -352,4 +384,30 @@ describe('secret placement: the enemy client receives no left ship',()=>{
   expect(room.info('company')).toEqual(enemy);expect(room.info('spectator')).toEqual(spectator);
   expect(room.placement.ПИРАТЫ).toEqual(['Ж','М']);
  });
+});
+
+describe('bug hunt: random legal play, one player each, the allies’ hands hidden', () => {
+  it('in 40 random games no single seat sees another seat’s hand, a deck or a card drawn by another seat', () => {
+    const problems: string[] = [];
+    for (let g = 1; g <= 40 && problems.length === 0; g++) {
+      fuzzGame(g * 104729, g % 3 === 0 ? 'quick' : 'standard', (action, s, events) => {
+        for (const viewer of [...PIRATES, ...COMPANY]) {
+          const v = viewFor(s, [viewer], { allyHands: false });
+          const where = `игра ${g * 104729}, ${viewer}, ${JSON.stringify(action)}`;
+          for (const ship of Object.values(v.ships)) {
+            if (!allHidden(ship.deck)) problems.push(`${where}: колода ${ship.code}`);
+            if (ship.code !== viewer && !allHidden(ship.hand)) problems.push(`${where}: рука ${ship.code}`);
+            if (ship.side !== s.ships[viewer].side && !allHidden(ship.plans)) problems.push(`${where}: Планы ${ship.code}`);
+          }
+          const p = v.pending;
+          if (p?.kind === 'choice' && p.seat !== viewer && !allHidden(p.options)) problems.push(`${where}: выбор`);
+          for (const e of eventsFor(s, [viewer], events, { allyHands: false })) {
+            if (e.type === 'drew' && e.seat !== viewer && e.cards) problems.push(`${where}: добор ${e.seat}`);
+            if (e.type === 'passed' && e.to !== viewer && e.seat !== viewer && e.card !== HIDDEN) problems.push(`${where}: передача`);
+          }
+        }
+      });
+    }
+    expect(problems.slice(0, 5)).toEqual([]);
+  }, 60_000);
 });
