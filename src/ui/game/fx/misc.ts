@@ -38,8 +38,8 @@ import {
   wisp, type FlyCard, type FxCtx, type Pt,
 } from './primitives';
 
-import { boatPart, hitPoint, onBoats } from './boatPoints';
-import { boatFire, boatImpact, boatPill, boatShake, boatSinkUnder, boatBurn, boatDive } from './boatFx';
+import { boatPart, hitPoint, onBoats, overBoat } from './boatPoints';
+import { boatFire, boatImpact, boatPill, boatShake, boatSinkUnder, boatBurn, boatDive, foamWhirl } from './boatFx';
 
 const R1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -264,7 +264,8 @@ async function sinkOnBoat(c: SinkClip & { events: GameEvent[] }, ctx: FxCtx): Pr
   for (let i = 0; i < 5; i++) splash(ctx, wl.x + wl.w * (0.15 + i * 0.17), wl.y, tDown + 300 + i * 260);
   const sw = sinkSticker(ctx, 'sink-swirl-' + small);
   A(ctx, sw, [{ transform: `translate(${wl.cx}px,${wl.y + 4}px) rotate(0deg) scale(.6)`, opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 1, offset: 0.75 }, { transform: `translate(${wl.cx}px,${wl.y + 4}px) rotate(-200deg) scale(.6)`, opacity: 0 }], D + 1200, tDown + D * 0.45, 'linear');
-  for (let i = 0; i < 4; i++) ringSvg(ctx, svg, wl.cx, wl.y + 2, 20, (small ? 110 : 200) - i * 30, '#e4f3f6', 1500, tDown + D * 0.5 + i * 340, 2);
+  // the water closes over the wreck: a whirl and foam, not white rings over the numbers by the ship (blind review, round 2)
+  foamWhirl(ctx, svg, wl.cx, wl.y + 2, Math.min(small ? 110 : 200, wl.w * 0.9), 2200, tDown + D * 0.5);
   // 5. the table shows the wreck; the stamp, the captain in the longboat
   const tBack = tDown + D + S.settle;
   at(ctx, tBack, () => {
@@ -573,7 +574,7 @@ export async function drawFx(ctx: FxCtx, e: { seat: string; count: number; cards
     const pb = bx(ctx, plank(ctx, e.seat));
     for (let k = 0; k < e.count; k++) { const back = mk(ctx, 'flyc', 0, 0, '<span class="hcard back"></span>'); A(ctx, back, [{ opacity: 1, transform: `translate(${deck.x}px,${deck.y}px) scale(.6)` }, { opacity: 0, transform: `translate(${pb.r - 70}px,${pb.cy - 50}px) scale(.35)` }], 500, k * 150, 'ease-in-out', 'forwards'); }
     // game (S1): the label is above the plank, not on its head
-    tag(ctx, pb.r - 40, pb.y - 14, `+${e.count} ${e.count === 1 ? 'карта' : e.count < 5 ? 'карты' : 'карт'}`, 300, 'plus', 1000);
+    { const ob = overBoat(ctx, e.seat); tag(ctx, ob ? ob.x : pb.r - 40, ob ? ob.y : pb.y - 14, `+${e.count} ${e.count === 1 ? 'карта' : e.count < 5 ? 'карты' : 'карт'}`, 300, 'plus', 1000); }
     await wait(ctx, 500 + e.count * 150);
   }
 }
@@ -656,7 +657,7 @@ PLAY.turnEnd = async (c, ctx) => {
       const back = mk(ctx, 'flyc', 0, 0, '<span class="hcard back"></span><span class="rib plan">ПЛАН</span>');
       A(ctx, back, [{ opacity: 1, transform: `translate(${from.x}px,${from.y}px) scale(1)` }, { opacity: 1, transform: `translate(${pb.r - 64 - k * 8}px,${pb.cy - 40}px) rotate(${-6 + k * 5}deg) scale(.45)`, offset: 0.7 }, { opacity: 0, transform: `translate(${pb.r - 64 - k * 8}px,${pb.cy - 40}px) rotate(${-6 + k * 5}deg) scale(.4)` }], 1100, k * 160, 'cubic-bezier(.2,.8,.3,1)');
     }
-    tag(ctx, pb.r - 50, pb.y - 10, `План: ${plans.count}`, 500, 'plus', 1200);
+    { const ob = overBoat(ctx, plans.seat); tag(ctx, ob ? ob.x : pb.r - 50, ob ? ob.y : pb.y - 10, `План: ${plans.count}`, 500, 'plus', 1200); }
     await wait(ctx, 1200 + plans.count * 160);
     return;
   }
@@ -689,7 +690,7 @@ export function repairFx(ctx: FxCtx, e: { ship: string; track: Track; amount: nu
     at(ctx, t + R.drop + 2 * R.strike, () => setTrack(ctx, e.ship, e.track, now + j + 1, '#2F7A4F'));
   }
   pillAt(ctx, e.ship, e.track, e.amount, t0 + 300 + (e.amount - 1) * R.unit + R.drop + 2 * R.strike, true);
-  tag(ctx, b.cx, b.y - 12, `${nick(ctx, e.ship)}: +${e.amount} ${TRACK_NAME[e.track]}`, t0 + 200, 'good', 1500);
+  { const ob = overBoat(ctx, e.ship); tag(ctx, ob ? ob.x : b.cx, ob ? ob.y : b.y - 12, `${nick(ctx, e.ship)}: +${e.amount} ${TRACK_NAME[e.track]}`, t0 + 200, 'good', 1500); }
   return t0 + 600 + e.amount * T.repair.unit;
 }
 
@@ -786,7 +787,7 @@ export function statusFx(ctx: FxCtx, e: StatusEv, t0: number, from?: Pt): number
   // game (U3): «Чёрная метка» stays on the plank as a small stamp (Table.tsx, .mark-stamp), set when the blot lands.
   const stamps = e.flag === 'mark' ? Array.from(el.querySelectorAll<HTMLElement>('[data-fx-mark-stamp]')) : [];
   if (stamps.length) at(ctx, land, () => { for (const st of stamps) { st.style.visibility = ''; A(ctx, st, [{ opacity: 0, transform: 'scale(1.6)' }, { opacity: 1, transform: 'scale(1)' }], 350, 0, 'cubic-bezier(.3,1.4,.5,1)', 'none'); } });
-  tag(ctx, cb.cx, out, e.flag === 'mark' ? `${label} до конца хода` : label, land, 'plus', 1700);
+  { const ob = overBoat(ctx, e.ship); tag(ctx, ob ? ob.x : cb.cx, ob ? ob.y : out, e.flag === 'mark' ? `${label} до конца хода` : label, land, 'plus', 1700); }
   return land + 1100;
 }
 
@@ -826,7 +827,7 @@ async function playCard(c: CardClip, ctx: FxCtx, legend: boolean): Promise<void>
     { opacity: 1, transform: `translate(${spot.x}px,${spot.y}px) scale(${spot.s})` }], T.card.fly, 0, 'cubic-bezier(.2,.8,.3,1.1)', 'forwards');
   el._pos = spot;
   // on the ships the card stays by its ship a little longer: its effects play on the ship under the reader's eyes
-  const BOAT_CARD = onBoats(ctx, c.ship), STAY = BOAT_CARD ? 900 : 0;
+  const BOAT_CARD = onBoats(ctx, c.ship), STAY = BOAT_CARD ? 500 : 0; // round 2 of the blind review: 900 left dead frames
   const fade = A(ctx, el, [{ opacity: 1 }, { opacity: 0 }], T.card.fade, T.card.show - T.card.fade + STAY, 'ease-in', 'forwards');
   CUR_CARD = { el, code: c.card, size, fade };
   A(ctx, el.firstElementChild!, [{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], T.card.settle, T.card.fly, 'ease-out', 'none');
@@ -852,7 +853,7 @@ async function playCard(c: CardClip, ctx: FxCtx, legend: boolean): Promise<void>
     else if (e.type === 'stolen' || e.type === 'passed' || e.type === 'discarded' || e.type === 'shown' || e.type === 'seaLooked' || e.type === 'dice') { const g = gapBox(ctx); tag(ctx, boardW(ctx) / 2, g.cy + 50, smallLabel(ctx, e), t, '', 1300); t = Math.max(t, 1000); }
     done.push(e);
   }
-  await wait(ctx, t + 350);
+  await wait(ctx, t + (BOAT_CARD ? 1300 : 350)); // on the ships the damage numbers must stay to be read: the clip's end takes them away (blind review, round 3)
   if (c.resolvedTo) { // resolved at once — the card goes to the discard (or is gone for good)
     FADING = fade.finished.then(() => el.remove(), () => {});
     CUR_CARD = null;
@@ -928,7 +929,7 @@ PLAY.sell = async (c, ctx) => {
   await wait(ctx, 1400);
 };
 const BACK = '<span class="hcard back"></span>';
-PLAY.pass = async (c, ctx) => { const a = bx(ctx, plank(ctx, c.seat)), b = bx(ctx, plank(ctx, c.to)); const back = mk(ctx, 'flyc', 0, 0, BACK); A(ctx, back, [{ opacity: 1, transform: `translate(${a.cx - 30}px,${a.cy - 40}px) scale(.5)` }, { opacity: 0, transform: `translate(${b.cx - 30}px,${b.cy - 40}px) scale(.5)` }], 700, 0, 'ease-in-out', 'forwards'); tag(ctx, b.cx, b.y - 10, smallLabel(ctx, { type: 'passed', seat: c.seat, to: c.to, card: c.card }), 300, '', 1200); await wait(ctx, 1100); };
+PLAY.pass = async (c, ctx) => { const a = bx(ctx, plank(ctx, c.seat)), b = bx(ctx, plank(ctx, c.to)); const back = mk(ctx, 'flyc', 0, 0, BACK); A(ctx, back, [{ opacity: 1, transform: `translate(${a.cx - 30}px,${a.cy - 40}px) scale(.5)` }, { opacity: 0, transform: `translate(${b.cx - 30}px,${b.cy - 40}px) scale(.5)` }], 700, 0, 'ease-in-out', 'forwards'); { const ob = overBoat(ctx, c.to); tag(ctx, ob ? ob.x : b.cx, ob ? ob.y : b.y - 10, smallLabel(ctx, { type: 'passed', seat: c.seat, to: c.to, card: c.card }), 300, '', 1200); } await wait(ctx, 1100); };
 PLAY.steal = async (c, ctx) => {
   // game: «cardResolved → stolen» may come without the seat that took it — the label is in the gap then.
   if (c.from && c.seat) { const a = bx(ctx, plank(ctx, c.from)), b = bx(ctx, plank(ctx, c.seat)); const back = mk(ctx, 'flyc', 0, 0, BACK); A(ctx, back, [{ opacity: 1, transform: `translate(${a.cx - 30}px,${a.cy - 40}px) scale(.5)` }, { opacity: 0, transform: `translate(${b.cx - 30}px,${b.cy - 40}px) scale(.5) rotate(20deg)` }], 700, 0, 'ease-in-out', 'forwards'); burst(ctx, 'gold-dust', a.cx, a.cy, 0, 10, 10, 30, 500); }
@@ -938,7 +939,7 @@ PLAY.steal = async (c, ctx) => {
   await wait(ctx, 1100);
 };
 PLAY.discard = async (c, ctx) => { const db = deckBox(ctx); const el = flyCard(ctx, c.card || HIDDEN, cardOrigin(ctx, c.card, c.seat), { x: db.x, y: db.y - 30, s: 0.4 }, 0, 500); A(ctx, el, [{ opacity: 1 }, { opacity: 0 }], 250, 550, 'ease-in', 'forwards'); await wait(ctx, 900); };
-PLAY.peek = async (c, ctx) => { const b = bx(ctx, plank(ctx, c.seat)); tag(ctx, b.cx, b.y - 10, c.sea ? 'Смотрит карты моря' : 'Подсмотрел руку', 0, '', 1300); await wait(ctx, 900); };
+PLAY.peek = async (c, ctx) => { const b = bx(ctx, plank(ctx, c.seat)), ob = overBoat(ctx, c.seat); tag(ctx, ob ? ob.x : b.cx, ob ? ob.y : b.y - 10, c.sea ? 'Смотрит карты моря' : 'Подсмотрел руку', 0, '', 1300); await wait(ctx, 900); };
 PLAY.dice = async (c, ctx) => {
   const g = gapBox(ctx), W = boardW(ctx), seats = Object.keys(c.cards || {});
   seats.forEach((s, k) => { const el = flyCard(ctx, c.cards[s], cardOrigin(ctx, c.cards[s], s), { x: W / 2 - 120 + k * 130, y: g.cy - 60, s: 0.8 }, k * 150, 450); if (c.winner === s) { A(ctx, el, [{ scale: '1' }, { scale: '1.08' }, { scale: '1' }], 400, 900, 'ease-out', 'none'); burst(ctx, 'gold-dust', W / 2 - 75 + k * 130, g.cy, 900, 14, 20, 60, 700); } A(ctx, el, [{ opacity: 1 }, { opacity: 0 }], 300, 1900, 'ease-in', 'forwards'); });

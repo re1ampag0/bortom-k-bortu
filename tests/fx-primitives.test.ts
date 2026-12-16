@@ -60,7 +60,19 @@ describe('effect primitives', () => {
     }
   });
 
-  it('a flying card has the markup of a card in the hand', () => {
+  it('a flying card wears the printed face, as the hand does', () => {
+    const html = cardHTML(data, 'Ж-01');
+    expect(html).toMatch(/^<button class="hcard charge has-print" tabindex="-1" data-fx-card="Ж-01">/);
+    expect(html).toContain('data-pc="Ж-01"');
+    expect(html).toContain('Ядра');
+    expect(html).not.toContain('class="hcard-name"');
+    expect(cardHTML(data, 'Ж-Л')).toContain('has-print');
+    expect(cardHTML(data, '?')).toContain('hcard back');
+  });
+
+  it('?cards=old: a flying card has the markup of the old card in the hand', () => {
+    vi.stubGlobal('location', { search: '?cards=old' });
+    try {
     const html = cardHTML(data, 'Ж-01');
     expect(html).toMatch(/^<button class="hcard charge has-card-art" tabindex="-1" data-fx-card="Ж-01">/);
     expect(html).toContain('class="hcard-name"');
@@ -68,5 +80,8 @@ describe('effect primitives', () => {
     expect(html).toContain('background-size:contain');
     expect(cardHTML(data, 'Ж-Л')).not.toContain('/thumb/');
     expect(cardHTML(data, '?')).toContain('hcard back');
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

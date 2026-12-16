@@ -7,7 +7,7 @@
 // The number of the damage rises over the ship; a fire starts on its deck. Only transform and opacity move
 // (docs/mockups/anim/RULES.md); the small SVG of a sailor and of a tear are drawn once and reused.
 import type { Track } from '../../../engine/types';
-import { boatEl, boatPart, boatPt, boatTop } from './boatPoints';
+import { boatEl, boatPart, boatPt, boatTop, overBoat } from './boatPoints';
 import { A, at, burst, bx, fireGroup, fireWall, flameEl, fxSvg, isPhone, mk, pill, puff, ringSvg, rnd, room, setTrack, shownTrack, smokeColumn, splash, sparksSvg, splintersSvg, steam, sv, tag, trackMark, waterColumn, type FxCtx, type Pt } from './primitives';
 import { T } from './timing';
 
@@ -17,7 +17,9 @@ export function anyBoats(ctx: FxCtx): boolean {
 }
 
 const SAILOR = '<svg viewBox="-6 -12 12 16" width="12" height="16"><circle cx="0" cy="-9" r="2.2" fill="#2a1d14"/><path d="M-2.6 -6.4 L2.6 -6.4 L2.2 0 L-2.2 0 Z" fill="#3a2a1e"/><path d="M-2.6 -6 L-5.4 -2.6 M2.6 -6 L5.6 -8.6 M-1.4 0 L-2.8 4 M1.4 0 L3 3.6" stroke="#2a1d14" stroke-width="1.5" stroke-linecap="round"/><path d="M-2.2 -10.6 h4.4" stroke="#8a2420" stroke-width="1.2"/></svg>';
-const TEAR = '<svg viewBox="-10 -12 20 24" width="20" height="24"><path d="M-6 -8 L-2 -10 L1 -7 L5 -9 L7 -3 L4 0 L6 5 L1 6 L-1 10 L-4 5 L-7 2 L-5 -3 Z" fill="#0d0b09" opacity=".88"/><path d="M-1 10 L-2 16 M4 6 L5 11" stroke="#d8ccb0" stroke-width="1.2" stroke-linecap="round" opacity=".8"/></svg>';
+// the hole in a sail (blind review, round 2: «a flat black blot»): a scorched ragged rim, the dark hole through it, light
+// flaps of canvas bent out of it and loose threads hanging — the canvas reads as cloth, the hole as torn, not painted
+const TEAR = '<svg viewBox="-14 -14 28 30" width="28" height="30"><path d="M-9 -9 L-4 -12 L0 -9 L5 -12 L9 -6 L7 -1 L10 4 L5 7 L2 11 L-3 7 L-8 8 L-10 2 L-7 -3 Z" fill="#6b4a26" opacity=".55"/><path d="M-6 -7 L-2 -9 L1 -6 L5 -8 L6 -3 L4 0 L6 4 L2 5 L0 8 L-3 4 L-6 5 L-7 0 L-5 -3 Z" fill="#120d09" opacity=".92"/><path d="M-6 -7 L-2 -9 L1 -6 L5 -8 L6 -3 L4 0 L6 4 L2 5 L0 8 L-3 4 L-6 5 L-7 0 L-5 -3 Z" fill="none" stroke="#2a1a0c" stroke-width="1.1"/><g class="flap"><path d="M1 -6 L5 -8 L8 -12 L3 -11 Z" fill="#efe3c6" stroke="#9c8a66" stroke-width=".5"/><path d="M-6 5 L-3 4 L-5 11 L-9 9 Z" fill="#e3d4b2" stroke="#9c8a66" stroke-width=".5"/><path d="M6 4 L2 5 L6 10 L9 7 Z" fill="#f3e9d0" stroke="#9c8a66" stroke-width=".5"/></g><path d="M0 8 L-1 15 M-3 6 L-4 12 M2 6 L4 13 M4 1 L7 8" stroke="#e8dcc0" stroke-width=".7" stroke-linecap="round" opacity=".9"/></svg>';
 
 /** A sailor thrown off the deck: up and out, a turn in the air, down into the water with a splash. */
 function sailorOverboard(ctx: FxCtx, from: Pt, toWater: number, dir: number, delay: number): void {
@@ -45,8 +47,8 @@ export function boatImpact(ctx: FxCtx, svg: Element, code: string, t: Track, p: 
     burst(ctx, 'shred', p.x, p.y, delay, 9, 16, 40, 800, -Math.PI / 2, Math.PI);
     const tear = mk(ctx, 'fx-tear', 0, 0, TEAR);
     // the hole in the sail: big enough to read at the size of the ship, it stays while the ragged edges flap in the wind
-    const k = 1.9;
-    A(ctx, tear, [{ opacity: 0, transform: `translate(${p.x - 10}px,${p.y - 12}px) scale(.3)` }, { opacity: 1, transform: `translate(${p.x - 10}px,${p.y - 12}px) scale(${k})`, offset: 0.1 }, { opacity: 1, transform: `translate(${p.x - 10}px,${p.y - 12}px) scale(${k * 0.94},${k * 1.04})`, offset: 0.3 }, { opacity: 1, transform: `translate(${p.x - 10}px,${p.y - 12}px) scale(${k})`, offset: 0.5 }, { opacity: 1, transform: `translate(${p.x - 10}px,${p.y - 12}px) scale(${k * 0.95},${k * 1.03})`, offset: 0.8 }, { opacity: 0, transform: `translate(${p.x - 10}px,${p.y - 12}px) scale(${k})` }], 2600, delay, 'ease-out');
+    const k = 1.6;
+    A(ctx, tear, [{ opacity: 0, transform: `translate(${p.x - 14}px,${p.y - 14}px) scale(.3)` }, { opacity: 1, transform: `translate(${p.x - 14}px,${p.y - 14}px) scale(${k})`, offset: 0.1 }, { opacity: 1, transform: `translate(${p.x - 14}px,${p.y - 14}px) scale(${k * 0.94},${k * 1.04})`, offset: 0.3 }, { opacity: 1, transform: `translate(${p.x - 14}px,${p.y - 14}px) scale(${k})`, offset: 0.5 }, { opacity: 1, transform: `translate(${p.x - 14}px,${p.y - 14}px) scale(${k * 0.95},${k * 1.03})`, offset: 0.8 }, { opacity: 0, transform: `translate(${p.x - 14}px,${p.y - 14}px) scale(${k})` }], 2600, delay, 'ease-out');
   } else if (t === 'crew') {
     puff(ctx, p.x, p.y - 6, delay);
     puff(ctx, p.x + 8, p.y - 10, delay + 90);
@@ -66,11 +68,16 @@ const WORD: Record<Track, string> = { hull: 'Корпус', sails: 'Паруса
 
 /** The number of the damage over the ship: «−3 Паруса», and under it the overflow into the Hull. */
 export function boatPill(ctx: FxCtx, code: string, t: Track, n: number, toHull: number, delay: number, good = false): boolean {
-  const top = boatTop(ctx, code);
+  // over the sails, not on them: the number must not cover the hit it tells of (blind review, round 2); two numbers —
+  // side by side in one row
+  const top = overBoat(ctx, code, 22);
   if (!top) return false;
-  const sign = good ? '+' : '−';
-  if (n > 0) { const pl = pill(ctx, top.x, top.y, `${sign}${n} ${WORD[t]}`, delay, `boat ${good ? 'good' : ''}${n >= 4 ? ' huge' : ''}`); pl.style.marginLeft = `${-pl.offsetWidth / 2}px`; }
-  if (toHull > 0) { const pl = pill(ctx, top.x, top.y + 30, `${sign}${toHull} Корпус`, delay + 100, 'boat'); pl.style.marginLeft = `${-pl.offsetWidth / 2}px`; }
+  const sign = good ? '+' : '−', y = top.y;
+  const a = n > 0 ? pill(ctx, top.x, y, `${sign}${n} ${WORD[t]}`, delay, `boat ${good ? 'good' : ''}${n >= 4 ? ' huge' : ''}`) : null;
+  const b = toHull > 0 ? pill(ctx, top.x, y, `${sign}${toHull} Корпус`, delay + 100, 'boat') : null;
+  const wa = a ? a.offsetWidth : 0, wb = b ? b.offsetWidth : 0, gap = a && b ? 6 : 0, x0 = -(wa + gap + wb) / 2;
+  if (a) a.style.marginLeft = `${x0}px`;
+  if (b) b.style.marginLeft = `${x0 + wa + gap}px`;
   return true;
 }
 
@@ -83,6 +90,15 @@ export function boatFire(ctx: FxCtx, code: string, delay: number): boolean {
     ctx.layer.appendChild(f);
     A(ctx, f, [{ opacity: 0, scale: '.3' }, { opacity: 1, scale: '1', offset: 0.25 }, { opacity: 1, offset: 0.85 }, { opacity: 0, scale: '1' }], 1500, delay + k * 120, 'ease-out');
   }
+  // a fire also smokes and lights the sea (blind review, round 2: «one flame, no smoke, no glow on the water»): dark
+  // smoke rises off the deck; a warm light flickers on the water under the ship
+  const svg = fxSvg(ctx), wl = boatPart(ctx, code, 'waterline');
+  smokeColumn(ctx, svg, deck.cx, deck.y - 6, isPhone(ctx) ? 0.6 : 0.8, 3, 450, delay + 200);
+  if (wl) {
+    const glow = sv(svg, `<g><ellipse rx="${(deck.w * 0.55).toFixed(1)}" ry="9" fill="#ff9a3c" opacity=".2"/><ellipse rx="${(deck.w * 0.32).toFixed(1)}" ry="5" fill="#ffc46a" opacity=".3"/></g>`);
+    const p = `translate(${deck.cx.toFixed(1)}px,${(wl.y + 6).toFixed(1)}px)`;
+    A(ctx, glow, [{ transform: `${p} scale(.4,.6)`, opacity: 0 }, { transform: `${p} scale(1)`, opacity: 1, offset: 0.2 }, { transform: `${p} scale(.92,1)`, opacity: 0.6, offset: 0.4 }, { transform: `${p} scale(1.05,1)`, opacity: 1, offset: 0.6 }, { transform: `${p} scale(.95,1)`, opacity: 0.7, offset: 0.8 }, { transform: `${p} scale(1)`, opacity: 0 }], 1700, delay, 'linear');
+  }
   const top = boatTop(ctx, code);
   if (top) tag(ctx, top.x, deck.y - 30, 'Пожар', delay + 300, 'plus', 1200);
   return true;
@@ -94,14 +110,19 @@ export function boatRecoil(ctx: FxCtx, code: string, toward: Pt, delay: number, 
   if (!el) return;
   const c = boatPt(ctx, code, 'hull');
   const away = c && toward.y < c.y ? 1 : -1;
-  A(ctx, el, [{ rotate: '0deg' }, { rotate: `${away * 1.6}deg`, offset: 0.18 }, { rotate: '0deg' }], d, delay, 'ease-out', 'none');
+  const r0 = getComputedStyle(el).rotate, base = !r0 || r0 === 'none' ? '0deg' : r0;
+  A(ctx, el, [{ rotate: base }, { rotate: `calc(${base} + ${away * 1.6}deg)`, offset: 0.18 }, { rotate: base }], d, delay, 'ease-out', 'none');
 }
 
 /** A short shake of the ship that is hit. */
 export function boatShake(ctx: FxCtx, code: string, delay: number, amp = 3): void {
   const el = boatEl(ctx, code);
   if (!el) return;
-  A(ctx, el, [{ translate: '0 0' }, { translate: `${amp}px 1px`, offset: 0.2 }, { translate: `${-amp}px 0`, offset: 0.45 }, { translate: `${amp * 0.5}px 0`, offset: 0.7 }, { translate: '0 0' }], 320, delay, 'ease-out', 'none');
+  // on top of the ship's own `translate` (v3 centres its ship with translate: -50%): replacing it threw the ship half its
+  // width aside, out of the frame (the blind review, round 2)
+  const base = getComputedStyle(el).translate, [b0 = '0px', b1 = '0px'] = !base || base === 'none' ? [] : base.split(' ');
+  const tr = (x: number, y: number) => `calc(${b0} + ${x}px) calc(${b1} + ${y}px)`;
+  A(ctx, el, [{ translate: tr(0, 0) }, { translate: tr(amp, 1), offset: 0.2 }, { translate: tr(-amp, 0), offset: 0.45 }, { translate: tr(amp * 0.5, 0), offset: 0.7 }, { translate: tr(0, 0) }], 320, delay, 'ease-out', 'none');
   void at;
 }
 
@@ -128,9 +149,9 @@ export function boatUnder(ctx: FxCtx, code: string, delay: number, d: number, ho
   if (how === 'rise') el.classList.add('fx-rising');
   const kf: Keyframe[] = how === 'sink' ? [
     { transform: 'translateY(0) rotate(0deg)' },
-    { transform: `translateY(2%) rotate(${dir * 5}deg)`, offset: 0.22 },
-    { transform: `translateY(${(100 - pct) * 0.6 + 14}%) rotate(${dir * 11}deg)`, offset: 0.58 },
-    { transform: `translateY(${pct + 4}%) rotate(${dir * 17}deg)` },
+    { transform: `translateY(2%) rotate(${dir * 7}deg)`, offset: 0.22 },
+    { transform: `translateY(${(100 - pct) * 0.6 + 14}%) rotate(${dir * 18}deg)`, offset: 0.58 },
+    { transform: `translateY(${pct + 4}%) rotate(${dir * 28}deg)` },
   ] : how === 'dive' ? [
     { transform: 'translateY(0) rotate(0deg)' },
     { transform: `translateY(2%) rotate(${dir * 2}deg)`, offset: 0.25 },
@@ -156,6 +177,21 @@ export function boatUnder(ctx: FxCtx, code: string, delay: number, d: number, ho
 /** The sinking: the ship goes under for good (see boatUnder). */
 export const boatSinkUnder = (ctx: FxCtx, code: string, delay: number, d: number) => boatUnder(ctx, code, delay, d, 'sink');
 
+/** The water closing over a ship that dives (blind review, round 2: «hard white rings»): a slow whirl drawn flat on the
+ *  sea and lumps of foam drifting out round it and thinning; only transform and opacity move. */
+export function foamWhirl(ctx: FxCtx, svg: Element, cx: number, y: number, w: number, d: number, delay: number): void {
+  const R = w / 2, pts: string[] = [];
+  for (let t = 0; t <= 1.0001; t += 0.04) { const a = t * Math.PI * 5, r = 3 + t * R; pts.push(`${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)}`); }
+  const wh = sv(svg, `<path d="M${pts.join(' L')}" fill="none" stroke="#e4f3f6" stroke-width="2.4" stroke-linecap="round" opacity=".55"/>`);
+  const at0 = (rot: number, k: number) => `translate(${cx.toFixed(1)}px,${y.toFixed(1)}px) scale(${k},${(k * 0.28).toFixed(3)}) rotate(${rot}deg)`;
+  A(ctx, wh, [{ transform: at0(0, 0.4), opacity: 0 }, { transform: at0(-120, 0.85), opacity: 0.85, offset: 0.3 }, { transform: at0(-300, 1.05), opacity: 0 }], d, delay + 200, 'ease-out');
+  for (let i = 0, m = room(ctx, 12); i < m; i++) {
+    const a = (i / m) * Math.PI * 2 + rnd(-0.2, 0.2), r0 = R * rnd(0.15, 0.4), r1 = R * rnd(0.7, 1.05), rx = rnd(5, 11);
+    const f = sv(svg, `<ellipse rx="${rx.toFixed(1)}" ry="${(rx * 0.38).toFixed(1)}" fill="#f2fafb" opacity=".8"/>`);
+    const p = (r: number, da: number) => `translate(${(cx + Math.cos(a + da) * r).toFixed(1)}px,${(y + Math.sin(a + da) * r * 0.28).toFixed(1)}px)`;
+    A(ctx, f, [{ transform: `${p(r0, 0)} scale(.4)`, opacity: 0 }, { transform: `${p((r0 + r1) / 2, -0.5)} scale(1)`, opacity: 0.9, offset: 0.3 }, { transform: `${p(r1, -1)} scale(1.5,1.2)`, opacity: 0 }], d * rnd(0.85, 1.1), delay + 120 + i * 30, 'ease-out');
+  }
+}
 /**
  * The dive of «Летучий голландец» (up = false) and its surfacing (up = true) on the ship: rings and bubbles at its
  * waterline, the ship settles under to its masts, the fires go out in steam; coming up the water runs off its sails, two
@@ -166,7 +202,7 @@ export function boatDive(ctx: FxCtx, code: string, delay: number, up: boolean): 
   const top = boatTop(ctx, code) ?? { x: wl.cx, y: sails.y };
   if (!up) {
     const undo = boatUnder(ctx, code, delay, D.down + 300, 'dive');
-    for (let i = 0; i < 3; i++) ringSvg(ctx, svg, wl.cx, wl.y + 2, 16, Math.min(200, wl.w * 0.8) - i * 26, '#d8eef3', D.down, delay + i * 260, 2);
+    foamWhirl(ctx, svg, wl.cx, wl.y + 2, Math.min(200, wl.w * 0.8), D.down + 500, delay);
     for (let i = 0, m = room(ctx, 18); i < m; i++) {
       const x = wl.x + rnd(0, wl.w), c = sv(svg, `<circle r="${rnd(1.6, 4).toFixed(1)}" fill="rgba(220,244,248,.2)" stroke="#e8f8fb" stroke-width="1"/>`);
       A(ctx, c, [{ transform: `translate(${x.toFixed(1)}px,${(wl.y + 4).toFixed(1)}px)`, opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: `translate(${(x + rnd(-8, 8)).toFixed(1)}px,${(wl.y - rnd(14, 40)).toFixed(1)}px)`, opacity: 0 }], rnd(900, 1500), delay + rnd(150, D.down + 400));
