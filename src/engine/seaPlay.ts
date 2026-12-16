@@ -179,7 +179,8 @@ function takeLoot(ctx: Ctx, ship: ShipState): void {
   const st = ctx.s.seaCells;
   if (!st || !st.loot.includes(ship.pos)) return;
   st.loot = st.loot.filter((c) => c !== ship.pos);
-  ctx.events.push({ type: 'seaEffect', key: 'loot' });
+  // No «seaEffect loot» event: the Powder tells it (powderGained, reason 'sea'); the planner has no cue for a bare tag and
+  // showed the raw type on the table (Revizor, tests/revizor-fx-sea.test.ts).
   const r = seaRulesOf(ctx.s)!;
   // «Сокровище на мели» (a new mechanic) is a bigger token of the same kind.
   const treasure = hasMech(r, 'treasure') && !!seaMapOf(ctx.s).mech.treasure?.includes(ship.pos);
