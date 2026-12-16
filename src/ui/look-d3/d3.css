@@ -178,16 +178,13 @@ html[data-look='d3'] .plank .ship-art { display: none; }
   filter: drop-shadow(0 0 6px rgba(255, 150, 60, 0.7));
 }
 .d3-fire svg { display: block; }
-.d3-under {
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  top: 52%;
-  height: 22%;
-  background: linear-gradient(180deg, rgba(20, 70, 80, 0) 0%, rgba(14, 60, 72, 0.85) 30%, rgba(8, 36, 48, 0.95) 100%);
-  border-radius: 40% 40% 0 0 / 30% 30% 0 0;
+/* «Под водой»: the ship stands deep, cut at its waterline (--wl: the waterline's share of the box, from D3Ship), dim
+   under the green water — the same place the dive clip leaves it (fx/boatFx.ts boatUnder) */
+.d3-ship.under {
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(var(--wl) + 1px), transparent calc(var(--wl) + 6px));
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(var(--wl) + 1px), transparent calc(var(--wl) + 6px));
 }
-.d3-ship.under .d3-ship-pic { transform: translateY(14%); opacity: 0.65; }
+.d3-ship.under .d3-bob { translate: 0 calc(var(--wl) * 0.3); opacity: 0.75; }
 .d3-ship.wreck { width: 70%; }
 .d3-pts, .d3-pts i { position: absolute; }
 .d3-pts { inset: 0; }

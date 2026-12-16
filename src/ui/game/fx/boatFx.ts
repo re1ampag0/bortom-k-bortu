@@ -8,7 +8,8 @@
 // (docs/mockups/anim/RULES.md); the small SVG of a sailor and of a tear are drawn once and reused.
 import type { Track } from '../../../engine/types';
 import { boatEl, boatPart, boatPt, boatTop } from './boatPoints';
-import { A, at, burst, bx, flameEl, mk, pill, puff, splash, sparksSvg, splintersSvg, tag, type FxCtx, type Pt } from './primitives';
+import { A, at, burst, bx, fireGroup, fireWall, flameEl, fxSvg, isPhone, mk, pill, puff, ringSvg, rnd, room, setTrack, shownTrack, smokeColumn, splash, sparksSvg, splintersSvg, steam, sv, tag, trackMark, waterColumn, type FxCtx, type Pt } from './primitives';
+import { T } from './timing';
 
 /** The table has ships on the water now (v3, d1, d3): the plate becomes a caption, the cards go to the ships. */
 export function anyBoats(ctx: FxCtx): boolean {
@@ -102,28 +103,115 @@ export function boatShake(ctx: FxCtx, code: string, delay: number, amp = 3): voi
   void at;
 }
 
+type Under = 'sink' | 'dive' | 'rise';
 /**
- * The ship goes under at its own waterline: the picture inside the ship's box lists bow first and sinks, the part under
- * the waterline is cut off (a mask on the box, which stays put). Returns the undo, called when the table shows the wreck.
+ * The ship goes under (or comes up) at its own waterline: the picture inside the ship's box moves, the part under the
+ * waterline is cut off by a mask on the box, which stays put. 'sink' — lists bow first and goes down for good; 'dive' —
+ * rocks and settles straight down to its masts; 'rise' — comes up from there with a bob. Returns the undo (the mask off,
+ * the animation cancelled), called when the table shows the new state of the ship.
  */
-export function boatSinkUnder(ctx: FxCtx, code: string, delay: number, d: number): () => void {
+export function boatUnder(ctx: FxCtx, code: string, delay: number, d: number, how: Under): () => void {
   const el = boatEl(ctx, code), wl = boatPart(ctx, code, 'waterline');
   const inner = el?.querySelector<HTMLElement>('.d3-bob') ?? el?.querySelector<HTMLElement>('img');
   if (!el || !wl || !inner) return () => {};
   const bb = bx(ctx, el), share = Math.min(0.98, Math.max(0.3, (wl.y - bb.y) / Math.max(1, bb.h)));
-  const pct = (share * 100).toFixed(1);
+  const pct = +(share * 100).toFixed(1);
   const bowRight = el.dataset.fxBow === 'right' || el.classList.contains('far'), dir = bowRight ? 1 : -1;
-  at(ctx, delay, () => {
-    const mask = `linear-gradient(to bottom, #000 0, #000 calc(${pct}% + 1px), transparent calc(${pct}% + 6px))`;
-    el.style.setProperty('mask-image', mask);
-    el.style.setProperty('-webkit-mask-image', mask);
-    inner.style.transformOrigin = `50% ${pct}%`;
-  });
-  const anim = A(ctx, inner, [
+  const mask = `linear-gradient(to bottom, #000 0, #000 calc(${pct}% + 1px), transparent calc(${pct}% + 6px))`;
+  const on = () => { el.style.setProperty('mask-image', mask); el.style.setProperty('-webkit-mask-image', mask); inner.style.transformOrigin = `50% ${pct}%`; };
+  if (how === 'rise') on(); else at(ctx, delay, on);
+  // how deep a ship under water stands: the steady look of the table (d3.css .d3-ship.under, table-v3.css .v3-boat.under)
+  const v3 = el.classList.contains('v3-boat'), deep = v3 ? 22 : pct * 0.3, dim = v3 ? 0.28 : 0.75;
+  if (how === 'rise') el.classList.add('fx-rising');
+  const kf: Keyframe[] = how === 'sink' ? [
     { transform: 'translateY(0) rotate(0deg)' },
     { transform: `translateY(2%) rotate(${dir * 5}deg)`, offset: 0.22 },
-    { transform: `translateY(${(100 - +pct) * 0.6 + 14}%) rotate(${dir * 11}deg)`, offset: 0.58 },
-    { transform: `translateY(${+pct + 4}%) rotate(${dir * 17}deg)` },
-  ], d, delay, 'cubic-bezier(.42,0,.78,1)', 'forwards');
-  return () => { anim?.cancel(); el.style.removeProperty('mask-image'); el.style.removeProperty('-webkit-mask-image'); inner.style.transformOrigin = ''; };
+    { transform: `translateY(${(100 - pct) * 0.6 + 14}%) rotate(${dir * 11}deg)`, offset: 0.58 },
+    { transform: `translateY(${pct + 4}%) rotate(${dir * 17}deg)` },
+  ] : how === 'dive' ? [
+    { transform: 'translateY(0) rotate(0deg)' },
+    { transform: `translateY(2%) rotate(${dir * 2}deg)`, offset: 0.25 },
+    { transform: `translateY(${deep * 0.5}%) rotate(${-dir * 1.5}deg)`, offset: 0.6 },
+    { transform: `translateY(${deep}%) rotate(0deg)`, opacity: dim },
+  ] : [
+    { transform: `translateY(${deep}%) rotate(0deg)`, opacity: dim },
+    { transform: `translateY(-3%) rotate(${dir * 1.5}deg)`, opacity: 1, offset: 0.62 },
+    { transform: 'translateY(1%) rotate(0deg)', offset: 0.82 },
+    { transform: 'translateY(0) rotate(0deg)' },
+  ];
+  const anim = A(ctx, inner, kf, d, delay, how === 'rise' ? 'cubic-bezier(.2,.7,.3,1)' : 'cubic-bezier(.42,0,.78,1)', 'forwards');
+  const undo = () => { anim.cancel(); el.style.removeProperty('mask-image'); el.style.removeProperty('-webkit-mask-image'); inner.style.transformOrigin = ''; el.classList.remove('fx-rising'); };
+  // the undo waits for the table to show the new state of the ship (its class changes), so no frame shows the old one
+  return () => {
+    const want = how === 'dive' ? el.classList.contains('under') : how === 'rise' ? !el.classList.contains('under') : true;
+    if (want || !el.isConnected) { undo(); return; }
+    const mo = new MutationObserver(() => { mo.disconnect(); clearTimeout(tm); undo(); });
+    const tm = setTimeout(() => { mo.disconnect(); undo(); }, 4000);
+    mo.observe(el, { attributes: true, attributeFilter: ['class'] });
+  };
+}
+/** The sinking: the ship goes under for good (see boatUnder). */
+export const boatSinkUnder = (ctx: FxCtx, code: string, delay: number, d: number) => boatUnder(ctx, code, delay, d, 'sink');
+
+/**
+ * The dive of «Летучий голландец» (up = false) and its surfacing (up = true) on the ship: rings and bubbles at its
+ * waterline, the ship settles under to its masts, the fires go out in steam; coming up the water runs off its sails, two
+ * spouts at its sides, a green ring. Returns when the clip may end (T.dive as the plank's dive).
+ */
+export function boatDive(ctx: FxCtx, code: string, delay: number, up: boolean): number {
+  const D = T.dive, svg = fxSvg(ctx), wl = boatPart(ctx, code, 'waterline')!, sails = boatPart(ctx, code, 'sails')!, deck = boatPart(ctx, code, 'deck')!;
+  const top = boatTop(ctx, code) ?? { x: wl.cx, y: sails.y };
+  if (!up) {
+    const undo = boatUnder(ctx, code, delay, D.down + 300, 'dive');
+    for (let i = 0; i < 3; i++) ringSvg(ctx, svg, wl.cx, wl.y + 2, 16, Math.min(200, wl.w * 0.8) - i * 26, '#d8eef3', D.down, delay + i * 260, 2);
+    for (let i = 0, m = room(ctx, 18); i < m; i++) {
+      const x = wl.x + rnd(0, wl.w), c = sv(svg, `<circle r="${rnd(1.6, 4).toFixed(1)}" fill="rgba(220,244,248,.2)" stroke="#e8f8fb" stroke-width="1"/>`);
+      A(ctx, c, [{ transform: `translate(${x.toFixed(1)}px,${(wl.y + 4).toFixed(1)}px)`, opacity: 0 }, { opacity: 1, offset: 0.2 }, { transform: `translate(${(x + rnd(-8, 8)).toFixed(1)}px,${(wl.y - rnd(14, 40)).toFixed(1)}px)`, opacity: 0 }], rnd(900, 1500), delay + rnd(150, D.down + 400));
+    }
+    for (let i = 0; i < 3; i++) splash(ctx, wl.x + wl.w * (0.25 + i * 0.25), wl.y, delay + 300 + i * 220);
+    const plankEl = boatEl(ctx, code)?.closest('[data-fx-ship]');
+    const fb = plankEl?.querySelector('[data-fx-fires]');
+    if (fb || (boatEl(ctx, code)?.querySelector('.d3-fire, .v3-boat-fire'))) { steam(ctx, deck.cx, deck.y, delay + 450); tag(ctx, deck.cx, deck.y - 26, 'Пожары гаснут', delay + 550, 'good', 1200); }
+    tag(ctx, top.x, top.y, 'Под водой', delay + 500, '', 1400);
+    const end = delay + Math.max(D.hold, D.down + 400);
+    at(ctx, end, undo);
+    return end;
+  }
+  const undo = boatUnder(ctx, code, delay + 200, D.rise + 300, 'rise');
+  for (let i = 0, m = room(ctx, 20); i < m; i++) {
+    const x = sails.x + rnd(0, sails.w), c = sv(svg, `<path d="M0 0 v${rnd(6, 12).toFixed(1)}" stroke="#cfe8ef" stroke-width="1.3" stroke-linecap="round"/>`);
+    A(ctx, c, [{ transform: `translate(${x.toFixed(1)}px,${(sails.y + rnd(0, sails.h * 0.7)).toFixed(1)}px)`, opacity: 0.9 }, { transform: `translate(${x.toFixed(1)}px,${(wl.y + rnd(0, 6)).toFixed(1)}px)`, opacity: 0 }], rnd(600, 1000), delay + rnd(700, 1400), 'ease-in');
+  }
+  waterColumn(ctx, svg, wl.x + wl.w * 0.12, wl.y, 36, delay + 500);
+  waterColumn(ctx, svg, wl.r - wl.w * 0.12, wl.y, 30, delay + 580);
+  ringSvg(ctx, svg, wl.cx, wl.y + 2, 20, Math.min(180, wl.w * 0.7), '#7fd59a', D.glow, delay + 1300, 3);
+  tag(ctx, top.x, top.y, 'Всплытие: первый Залп +1 и без Реакций', delay + 500, 'plus', 1600);
+  const end = delay + 1300 + D.glow;
+  at(ctx, delay + 200 + D.rise + 320, undo);
+  return end;
+}
+
+/**
+ * A Fire burns the Hull on the ship (burnFx of the planks): flames run along the deck and lick the hull, black smoke
+ * goes up, sparks and embers where the planks burn through; the Hull number goes down, the loss rises over the ship.
+ */
+export function boatBurn(ctx: FxCtx, code: string, n: number, delay: number): number {
+  const F = T.fire, svg = fxSvg(ctx), small = isPhone(ctx), group = fireGroup(ctx);
+  const deck = boatPart(ctx, code, 'deck')!, hull = boatPart(ctx, code, 'hull')!;
+  fireWall(ctx, svg, deck.x + deck.w * 0.12, deck.r - deck.w * 0.12, deck.y + 2, small ? 16 : 22, { delay, spread: 22, embers: small ? 10 : 20, life: F.glow, host: group });
+  [0.3, 0.55, 0.78].forEach((k, i) => fireWall(ctx, svg, hull.x + hull.w * k - 10, hull.x + hull.w * k + 10, hull.y + hull.h * 0.5, small ? 12 : 16, { delay: delay + 150 + i * F.spot, spread: 24, embers: 4, life: F.glow - 150 - i * F.spot, host: group }));
+  smokeColumn(ctx, svg, deck.cx - deck.w * 0.2, deck.y - 8, small ? 0.7 : 1, 5, 600, delay);
+  smokeColumn(ctx, svg, deck.cx + deck.w * 0.18, deck.y - 8, small ? 0.6 : 0.9, 5, 650, delay);
+  const cur = shownTrack(ctx, code, 'hull');
+  for (let k = 0; k < n; k++) {
+    const t = delay + F.spread + k * F.cellStep, x = hull.x + hull.w * (0.25 + 0.5 * ((k * 0.37) % 1));
+    sparksSvg(ctx, svg, x, hull.y + hull.h * 0.4, 6, t + F.cell * 0.6, ['#ffd27a', '#ff8a2a', '#3a2412']);
+  }
+  const burnt = delay + F.spread + Math.max(0, n - 1) * F.cellStep + F.cell * 0.8;
+  at(ctx, burnt, () => setTrack(ctx, code, 'hull', Math.max(0, cur - n), '#F2913D'));
+  trackMark(ctx, code, 'hull', n, burnt + 30);
+  boatPill(ctx, code, 'hull', n, 0, burnt);
+  const end = burnt + F.hold;
+  A(ctx, group, [{ opacity: 1 }, { opacity: 0 }], F.out, end, 'ease-in', 'forwards');
+  return end + F.out;
 }

@@ -39,7 +39,7 @@ import {
 } from './primitives';
 
 import { boatPart, hitPoint, onBoats } from './boatPoints';
-import { boatShake, boatSinkUnder } from './boatFx';
+import { boatFire, boatImpact, boatPill, boatShake, boatSinkUnder, boatBurn, boatDive } from './boatFx';
 
 const R1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -396,6 +396,7 @@ PLAY.sink = async (c, ctx) => {
  * plank from below (.underwater), bubbles go up, the Fires go out.
  */
 export function diveFx(ctx: FxCtx, code: string, delay: number): number {
+  if (onBoats(ctx, code)) return boatDive(ctx, code, delay, false);
   const D = T.dive, el = plank(ctx, code), b = bx(ctx, el), fy = facingY(ctx, code), toGap = dirOf(ctx, code), svg = fxSvg(ctx);
   const w = mk(ctx, 'underwater', 0, 0); w.style.width = b.w + 'px'; w.style.height = b.h + 'px'; w.style.transformOrigin = '50% 100%';
   A(ctx, w, [{ opacity: 1, transform: `translate(${b.x}px,${b.y}px) scaleY(0)` }, { opacity: 1, transform: `translate(${b.x}px,${b.y}px) scaleY(1)` }], D.down, delay + 200, 'ease-in', 'forwards');
@@ -415,6 +416,7 @@ export function diveFx(ctx: FxCtx, code: string, delay: number): number {
  * its edge, then a green frame (T.dive).
  */
 export function surfaceFx(ctx: FxCtx, code: string, delay: number): number {
+  if (onBoats(ctx, code)) return boatDive(ctx, code, delay, true);
   const D = T.dive, el = plank(ctx, code), b = bx(ctx, el), fy = facingY(ctx, code), toGap = dirOf(ctx, code), svg = fxSvg(ctx);
   const w = mk(ctx, 'underwater', 0, 0); w.style.width = b.w + 'px'; w.style.height = b.h + 'px'; w.style.transformOrigin = '50% 100%';
   A(ctx, w, [{ opacity: 1, transform: `translate(${b.x}px,${b.y}px) scaleY(1)` }, { opacity: 1, transform: `translate(${b.x}px,${b.y}px) scaleY(0)` }], D.up, delay + 300, 'ease-in', 'forwards');
@@ -465,6 +467,7 @@ export function weatherHit(ctx: FxCtx, e: { ship: string; track: Track; amount: 
 export function burnFx(ctx: FxCtx, ship: string, n: number, delay: number): number {
   ctx = Object.create(ctx) as typeof ctx;
   ctx.canvasParticles = true;
+  if (onBoats(ctx, ship)) return boatBurn(ctx, ship, n, delay);
   const F = T.fire, el = plank(ctx, ship), b = bx(ctx, el), head = el.querySelector('.plank-head');
   const hb = head ? bx(ctx, head) : b;
   const art = el.querySelector('.ship-art');
@@ -700,6 +703,14 @@ function cardSpot(ctx: FxCtx, ship?: string) {
   const g = gapBox(ctx), W = boardW(ctx), base = W < 701 ? 0.7 : 0.9;
   const sc = Math.min(base, Math.max(0.5, (g.h - LAST_H - 12) / CARD_H));
   const w = CARD_W * sc, h = CARD_H * sc;
+  // amendment №1: with ships on the water the card comes to its ship — over the water by its hull (the top row: under it,
+  // the bottom row: over its sails)
+  const hull = ship ? boatPart(ctx, ship, 'hull') : null, sails = ship ? boatPart(ctx, ship, 'sails') : null, wl = ship ? boatPart(ctx, ship, 'waterline') : null;
+  if (hull && sails && wl) {
+    const H = boardH(ctx), bx0 = Math.min(Math.max(hull.cx - w / 2, 8), W - w - 8);
+    const by = isTop(ctx, ship!) ? wl.y + 10 : sails.y - h - 6;
+    return { x: bx0, y: Math.min(Math.max(8, by), H - h - 8), s: sc, r: 0 };
+  }
   const pb = ship ? bx(ctx, plank(ctx, ship)) : null;
   const x = Math.min(Math.max(pb ? pb.cx - w / 2 : W / 2 - w / 2, 8), W - w - 8);
   const y = !pb ? g.cy - h / 2 : isTop(ctx, ship!) ? g.y + 4 : g.y + g.h - LAST_H - 4 - h;
@@ -714,16 +725,19 @@ function cardFrom(ctx: FxCtx): Pt {
 /** An effect of a card: a projectile from the card into the cells (damage). */
 function cardDamage(ctx: FxCtx, e: { ship: string; track: Track; amount: number; toHull: number }, from: Pt, t0: number): number {
   let n = 0, last = t0;
+  const BOATS = onBoats(ctx, e.ship);
   for (const [tr, units] of [[e.track, e.amount], ['hull', e.toHull]] as [Track, number][]) {
     const now = shownTrack(ctx, e.ship, tr);
     for (let j = 0; j < units; j++, n++) {
-      const t = t0 + n * 130, p = fxPoint(ctx, e.ship, tr, now - 1 - j);
+      const t = t0 + n * 130, bp = BOATS ? hitPoint(ctx, e.ship, tr, n) : null, p = bp ?? fxPoint(ctx, e.ship, tr, now - 1 - j);
       fly(ctx, projectile(ctx, KIND_BY_TRACK[tr]), curve(from, p, 0.08), 420, t, { spin: tr === 'sails' ? 720 : 0 });
-      flash(ctx, p.x, p.y, t + 420, 1.1); burst(ctx, tr === 'sails' ? 'shred' : tr === 'crew' ? 'dust' : 'splinter', p.x, p.y, t + 420, 7, 12, 32, 600);
-      if (n === 0) shake(ctx, plank(ctx, e.ship), t + 420, 3);
+      flash(ctx, p.x, p.y, t + 420, 1.1);
+      if (bp) boatImpact(ctx, fxSvg(ctx), e.ship, tr, p, t + 420, n);
+      else burst(ctx, tr === 'sails' ? 'shred' : tr === 'crew' ? 'dust' : 'splinter', p.x, p.y, t + 420, 7, 12, 32, 600);
+      if (n === 0) { if (BOATS) boatShake(ctx, e.ship, t + 420, 3); else shake(ctx, plank(ctx, e.ship), t + 420, 3); }
       last = t + 420;
     }
-    if (units) { at(ctx, t0 + 420, () => setTrack(ctx, e.ship, tr, Math.max(0, now - units), '#c0392b')); pillAt(ctx, e.ship, tr, units, last + 60); }
+    if (units) { at(ctx, t0 + 420, () => setTrack(ctx, e.ship, tr, Math.max(0, now - units), '#c0392b')); if (!(BOATS && boatPill(ctx, e.ship, tr, units, 0, last + 60))) pillAt(ctx, e.ship, tr, units, last + 60); }
   }
   return last;
 }
@@ -801,7 +815,8 @@ async function playCard(c: CardClip, ctx: FxCtx, legend: boolean): Promise<void>
   const el = flyCard(ctx, c.card, origin, spot, 0, T.card.fly, { ship: c.ship, legend });
   const size = { w: el.offsetWidth, h: el.offsetHeight };
   spot.x = Math.max(8, Math.min(boardW(ctx) - size.w * spot.s - 8, spot.x));
-  spot.y = Math.min(spot.y, lastTop - size.h * spot.s - 8);
+  if (!onBoats(ctx, c.ship)) spot.y = Math.min(spot.y, lastTop - size.h * spot.s - 8);
+  else spot.y = Math.max(8, Math.min(boardH(ctx) - size.h * spot.s - 8, spot.y));
   // Use the actual card including its ship footer, with an unambiguous top-left origin.
   el.style.transformOrigin = '0 0';
   el.getAnimations().forEach(a => a.cancel());
@@ -811,7 +826,7 @@ async function playCard(c: CardClip, ctx: FxCtx, legend: boolean): Promise<void>
   const fade = A(ctx, el, [{ opacity: 1 }, { opacity: 0 }], T.card.fade, T.card.show - T.card.fade, 'ease-in', 'forwards');
   CUR_CARD = { el, code: c.card, size, fade };
   A(ctx, el.firstElementChild!, [{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], T.card.settle, T.card.fly, 'ease-out', 'none');
-  if (c.target) { const tb = bx(ctx, plank(ctx, c.target)); const ar = mk(ctx, 'svgabs', 0, 0, `<svg width="${boardW(ctx)}" height="${boardH(ctx)}"><path d="M${spot.x + (CARD_W / 2) * spot.s} ${spot.y + (CARD_H / 2) * spot.s} L${tb.cx} ${tb.cy}" fill="none" stroke="#6b4f8a" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round"/></svg>`); A(ctx, ar, [{ opacity: 0 }, { opacity: 0.9, offset: 0.3 }, { opacity: 0.9, offset: 0.8 }, { opacity: 0 }], 1300, 450); }
+  if (c.target) { const tb = boatPart(ctx, c.target, 'hull') ?? bx(ctx, plank(ctx, c.target)); const ar = mk(ctx, 'svgabs', 0, 0, `<svg width="${boardW(ctx)}" height="${boardH(ctx)}"><path d="M${spot.x + (CARD_W / 2) * spot.s} ${spot.y + (CARD_H / 2) * spot.s} L${tb.cx} ${tb.cy}" fill="none" stroke="#6b4f8a" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round"/></svg>`); A(ctx, ar, [{ opacity: 0 }, { opacity: 0.9, offset: 0.3 }, { opacity: 0.9, offset: 0.8 }, { opacity: 0 }], 1300, 450); }
   // game: shorter than the reference (900 / 700 ms): players found the card at the middle hung too long. The full text
   // stays a press away (the Journal, «Сразу итог»).
   await wait(ctx, 550); // time to read the card
@@ -824,6 +839,7 @@ async function playCard(c: CardClip, ctx: FxCtx, legend: boolean): Promise<void>
     else if (e.type === 'powderGained') { t = Math.max(t, gainKegs(ctx, e.side, e.amount, from, 0)); }
     else if (e.type === 'powderLost') { payKegs(ctx, e.side, e.amount, 0); t = Math.max(t, 900); }
     else if (e.type === 'flagSet' || e.type === 'turnFlag' || e.type === 'limitRaised') { t = Math.max(t, statusFx(ctx, e.type === 'limitRaised' ? { ...e, flag: 'limitRaised' } : e, 0, from)); }
+    else if (e.type === 'fireAdded' && onBoats(ctx, e.ship)) { const dk = boatPart(ctx, e.ship, 'deck')!; fly(ctx, projectile(ctx, 'fire'), curve(from, { x: dk.cx, y: dk.y }, 0.1), 500, 0); boatFire(ctx, e.ship, 480); t = Math.max(t, 1500); }
     else if (e.type === 'fireAdded') { const hd = bx(ctx, plank(ctx, e.ship).querySelector('.plank-head')!); fly(ctx, projectile(ctx, 'fire'), curve(from, { x: hd.r - 24, y: hd.cy }, 0.1), 500, 0); tag(ctx, hd.cx, hd.b + 10, 'Пожар', 500, 'plus', 1200); t = Math.max(t, 1100); }
     else if (e.type === 'soulsGained') { t = Math.max(t, 1200, soulsFly(ctx, e.ship, e.amount, t * 0.5)); }
     else if (e.type === 'soulsSpent') { const sb = plank(ctx, e.ship).querySelector('[data-fx-souls]'); if (sb && visible(sb)) { const b = bx(ctx, sb); wisp(ctx, { x: b.cx, y: b.cy }, from, 0); } t = Math.max(t, 900); }
@@ -850,6 +866,15 @@ PLAY.impact = async (c, ctx) => {
 };
 /** A Fire is set: the fire flares up at the picture of the ship and leaves a scorch mark (a medium trace). */
 PLAY.fire = async (c, ctx) => {
+  if (onBoats(ctx, c.ship)) {
+    const deck = boatPart(ctx, c.ship, 'deck')!, svg = fxSvg(ctx), group = fireGroup(ctx);
+    fireWall(ctx, svg, deck.x + deck.w * 0.2, deck.r - deck.w * 0.2, deck.y + 2, isPhone(ctx) ? 14 : 20, { spread: 20, embers: 10, life: T.fire.ignite, host: group });
+    smokeColumn(ctx, svg, deck.cx, deck.y - 8, isPhone(ctx) ? 0.6 : 0.9, 4, 600, 100);
+    A(ctx, group, [{ opacity: 1 }, { opacity: 0 }], 300, T.fire.ignite, 'ease-in', 'forwards');
+    tag(ctx, deck.cx, deck.y - 34, `Пожар ${c.fires}`, 300, 'plus', 1200);
+    await wait(ctx, T.fire.ignite + 300);
+    return;
+  }
   const el = plank(ctx, c.ship), hd = bx(ctx, el.querySelector('.plank-head')!), art = el.querySelector('.ship-art');
   const pb = visible(art) ? bx(ctx, art) : hd;
   const svg = fxSvg(ctx), group = fireGroup(ctx);

@@ -7,7 +7,7 @@
 // [data-fx-bow=left|right] and inside it [data-fx-pt=hull|ports|deck|sails|waterline|bow|stern] — boxes (hull, sails) and
 // lines (ports, deck, waterline) in the places of this drawing (tools/look-d3 writes them to art/ships.json). The layer of
 // the effects reads them (fx/boatPoints.ts): the guns fire from the ports, the balls hit the hull, the sails, the deck.
-import { memo, useMemo } from 'react';
+import { memo, useMemo, type CSSProperties } from 'react';
 import { FLAME } from '../game/art/fire';
 import { wreckUrl } from '../game/v3/boats';
 import { shipGeo, shipSprite, SHIP_BOX, type ShipGeo } from './d3';
@@ -61,6 +61,7 @@ export const D3Ship = memo(function D3Ship({ code, far, sunk, submerged, fires, 
       data-fx-boat={code}
       data-fx-bow={far ? 'right' : 'left'}
       data-list={list}
+      style={{ '--wl': pct(g.waterline) } as CSSProperties}
       data-art-overlap-ok
       aria-hidden
     >
@@ -70,7 +71,6 @@ export const D3Ship = memo(function D3Ship({ code, far, sunk, submerged, fires, 
         {flames.map((f, i) => (
           <span key={i} className="d3-fire" style={{ left: pct(f.x), top: pct(g.deck) }} dangerouslySetInnerHTML={{ __html: f.svg }} />
         ))}
-        {submerged && !sunk && <span className="d3-under" />}
       </span>
       {!sunk && (
         <span className="d3-pts">

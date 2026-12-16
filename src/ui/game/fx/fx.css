@@ -467,3 +467,7 @@
 /* the number of the damage over a ship */
 .pill.boat { white-space: nowrap; font-size: 15px; z-index: 4; }
 .fx-sailor, .fx-tear, .fx-barrel { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 3; will-change: transform, opacity; }
+/* a ship coming up (boatFx.ts boatUnder 'rise'): the clip moves the picture itself, the steady «under» look steps aside */
+html[data-look] .d3-ship.under.fx-rising { -webkit-mask-image: none; mask-image: none; }
+html[data-look] .d3-ship.under.fx-rising .d3-bob { translate: none; opacity: 1; }
+html[data-look] .v3-boat.under.fx-rising > img { translate: none; clip-path: none; opacity: 1; }
