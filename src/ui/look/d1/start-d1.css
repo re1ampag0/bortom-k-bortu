@@ -533,8 +533,8 @@ html[data-look='d1'] body[data-menuscale='1']:has(.d1-start-wide)::before {
   position: fixed;
   inset: -24px;
   z-index: -1;
-  background: url('../../art/d1/menu-wide.webp') center / cover no-repeat;
-  filter: blur(10px) brightness(0.8);
+  /* round 1: no blurred copy of the picture (its stars were soft blots) — the sky and the deck of its edges, plain */
+  background: linear-gradient(180deg, #1c2638 0, #34415a calc(50% - 330px), #0c0e17 calc(50% + 330px), #070910 100%);
   pointer-events: none;
 }
 .d1-start-wide .d1-night-scene {
@@ -542,4 +542,166 @@ html[data-look='d1'] body[data-menuscale='1']:has(.d1-start-wide)::before {
 }
 html[data-look='d1'] body[data-menuscale='1'][data-menuscale='1'][data-menuscale='1'] #stage .menus-surface.d1-start-wide {
   background: transparent !important;
+}
+
+/* ——— round 1 of the art director (16.12): the menu must not repeat the scheme of the other looks.
+   Phone: the three modes hang side by side from the rail cap as tall plaques (not a list); the four other places are one
+   engraved brass strip screwed to the bulwark (not round medallions); the service links are a quiet line of brass words. */
+.d1-start-phone .d1-plaques {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 14px 10px;
+  width: calc(100% - 20px);
+}
+.d1-start-phone .d1-plaques > .d1-plaque,
+.d1-start-phone .d1-plaques > .d1-plaque + .d1-plaque {
+  --rope: 16px;
+}
+.d1-start-phone .d1-plaques > .d1-resume + .d1-plaque,
+.d1-start-phone .d1-plaques > .d1-resume ~ .d1-plaque {
+  --rope: 14px;
+}
+.d1-start-phone .d1-plaque:not(.d1-resume) {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 172px;
+}
+.d1-start-phone .d1-resume {
+  flex: 0 0 100%;
+  height: 62px;
+}
+.d1-start-phone .d1-plaques[data-count='4'] .d1-plaque:not(.d1-resume) {
+  height: 138px;
+}
+.d1-start-phone .d1-plaque:not(.d1-resume) .d1-plaque-face {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto 1fr;
+  justify-items: center;
+  align-items: start;
+  text-align: center;
+  gap: 8px;
+  padding: 18px 8px 10px;
+}
+.d1-start-phone .d1-plaque:not(.d1-resume) .d1-plaque-medal {
+  margin-left: 0;
+}
+.d1-start-phone .d1-plaque:not(.d1-resume) .d1-plaque-words {
+  align-items: center;
+  gap: 4px;
+}
+.d1-start-phone .d1-plaque:not(.d1-resume) .d1-plaque-words b {
+  font-size: 17px;
+  line-height: 1.05;
+  white-space: normal;
+}
+.d1-start-phone .d1-plaque:not(.d1-resume) .d1-plaque-text {
+  font-size: 12px;
+  line-height: 1.2;
+}
+.d1-start-phone .d1-plaques[data-count='4'] .d1-plaque:not(.d1-resume) .d1-plaque-text {
+  display: none;
+}
+.d1-start-phone .d1-plaque:not(.d1-resume) .d1-plaque-cta {
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+}
+.d1-start-phone .d1-plaque:not(.d1-resume) .d1-ropes i.l {
+  left: 20px;
+}
+.d1-start-phone .d1-plaque:not(.d1-resume) .d1-ropes i.r {
+  right: 20px;
+}
+.d1-start-phone .d1-plaque:not(.d1-resume) .d1-screw.bl,
+.d1-start-phone .d1-plaque:not(.d1-resume) .d1-screw.br {
+  display: none;
+}
+
+/* the strip of the other places: dark brass, engraved cells; the pictures are cut into the metal */
+.d1-links {
+  gap: 0 !important;
+  border-radius: 6px;
+  background:
+    radial-gradient(50% 120% at 18% 0%, rgba(255, 240, 200, 0.28), transparent 70%),
+    linear-gradient(176deg, #e9cd84 0%, #c9a048 30%, #a27b2c 62%, #6e5218 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 248, 220, 0.85),
+    inset 0 -2px 0 rgba(40, 26, 6, 0.8),
+    inset 0 0 0 3px rgba(90, 64, 18, 0.45),
+    0 3px 0 #2d2008,
+    0 8px 14px rgba(2, 6, 16, 0.7);
+  padding: 4px;
+}
+.d1-links button {
+  flex: 1 1 0;
+  min-width: 0 !important;
+  color: #2a1a04 !important;
+  text-shadow: 0 1px 0 rgba(255, 244, 210, 0.7) !important;
+  border-radius: 3px;
+}
+.d1-links button + button {
+  box-shadow: inset 1px 0 0 rgba(60, 40, 8, 0.55), inset 2px 0 0 rgba(255, 236, 180, 0.4);
+}
+.d1-links button:hover,
+.d1-links button:focus-visible {
+  background: rgba(255, 244, 210, 0.18);
+}
+.d1-link-medal {
+  width: 28px !important;
+  height: 28px !important;
+  background: none !important;
+  box-shadow: none !important;
+}
+.d1-link-medal img {
+  width: 26px !important;
+  height: 26px !important;
+  filter: brightness(0.3) sepia(1) saturate(2) hue-rotate(-10deg) drop-shadow(0 1px 0 rgba(255, 240, 200, 0.6)) !important;
+}
+.d1-start-phone .d1-links {
+  left: 12px;
+  right: 12px;
+  height: 58px;
+  bottom: auto;
+  top: calc(100cqh - 92.5cqw + 14px + 172px + 26px);
+}
+.d1-start-phone:has(.d1-plaques[data-count='4']) .d1-links {
+  top: calc(100cqh - 92.5cqw + 14px + 62px + 14px + 138px + 22px);
+}
+/* the service words: brass small caps on the night, no web underline */
+.d1-version button {
+  text-decoration: none !important;
+  font: 700 12px/1 'Alegreya SC', serif !important;
+  letter-spacing: 0.04em;
+  color: #e2c47a !important;
+  text-shadow: 0 1px 2px #000;
+}
+.d1-version button:hover,
+.d1-version button:focus-visible {
+  color: #fff1c4 !important;
+}
+
+/* laptop: the strip under the plaques, the service words at the foot of the deck (out of the sky and the title) */
+.d1-start-wide .d1-links {
+  left: 50%;
+  right: auto;
+  translate: -50% 0;
+  width: 720px;
+  height: 44px;
+  top: 590px;
+}
+.d1-start-wide .d1-version .v3-extra {
+  display: inline;
+  margin: 0 14px 0 0;
+}
+.d1-start-wide .d1-links button {
+  justify-content: center;
+}
+.d1-start-wide .d1-version {
+  top: auto;
+  bottom: 2px;
+  left: 0;
+  right: 0;
+  width: auto;
+  text-align: center;
 }

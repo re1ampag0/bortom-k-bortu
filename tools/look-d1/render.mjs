@@ -99,7 +99,7 @@ function menuSvg(w, h, o) {
   const HZ = o.hz;
   const L = K.makeLight({ ...LIGHT, key: { type: 'moon', x: o.moon[0], y: o.moon[1] } }, { horizon: HZ, cx: w / 2, f: 300, eye: 6 });
   let s = '';
-  s += K.sky('m', L, { horizon: HZ, stars: o.stars, seed: 7, clear: 22 });
+  s += K.sky('m', L, { horizon: HZ, stars: o.stars, seed: 7, clear: 22, density: o.density, avoid: o.avoid });
   s += K.sunMoon('m', L, { r: o.moonR, seed: 3 });
   s += K.cloudBank('m', L, { y: HZ - o.cloudY, h: 16, x0: o.cloud[0], x1: o.cloud[1], n: 3, seed: 5, far: .55 });
   s += K.water('m', L, { horizon: HZ, bottom: h, swell: .7, seed: 8, glitter: o.moon[0] });
@@ -116,9 +116,9 @@ function menuSvg(w, h, o) {
   return s;
 }
 if (want('menu')) {
-  jobs.push({ name: 'menu-phone', vb: [0, 0, 200, 433], svg: menuSvg(200, 433, { hz: 150, moon: [34, 24], moonR: 8, stars: 110, cloud: [110, 200], cloudY: 30, far: [168, 6, .26], ship: [104, 228, 1.08, false], rail: 248, railH: 36, posts: 26, lamp: [18, .95] }), px: 860, q: 78 });
+  jobs.push({ name: 'menu-phone', vb: [0, 0, 200, 433], svg: menuSvg(200, 433, { hz: 150, moon: [34, 24], moonR: 8, stars: 110, cloud: [110, 200], cloudY: 30, far: [168, 6, .26], ship: [114, 226, 0.98, false], rail: 248, railH: 36, posts: 26, lamp: [18, .95] }), px: 860, q: 78 });
   // the laptop stage of the menu is 1366 × 660 (menus/layout.ts): the picture has its proportions, the title goes right
-  jobs.push({ name: 'menu-wide', vb: [0, 0, 200, 96.6], svg: menuSvg(200, 96.6, { hz: 40, moon: [30, 14], moonR: 4.2, stars: 110, cloud: [112, 196], cloudY: 7, far: [176, 1.6, .1], ship: [70, 70.5, .44, false], rail: 71, railH: 12, posts: 34, lamp: [11, .4] }), px: 1600, q: 78 });
+  jobs.push({ name: 'menu-wide', vb: [0, 0, 200, 96.6], svg: menuSvg(200, 96.6, { hz: 40, moon: [30, 14], moonR: 4.2, stars: 70, density: 1.6, avoid: [{ x: 146, y: 25, w: 66, h: 17 }], cloud: [112, 196], cloudY: 7, far: [176, 1.6, .1], ship: [72, 62.5, .4, false], rail: 71, railH: 12, posts: 34, lamp: [11, .4] }), px: 1600, q: 78 });
 }
 
 // ——— render
