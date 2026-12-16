@@ -60,6 +60,7 @@ export function applyVisible(d: Display, e: GameEvent, rules: DisplayRules): Dis
       break;
     }
     case 'seaMoved': sh(e.ship).pos = e.to; break; // window «Поле и мир»: zone to zone
+    case 'burning': { const s = sh(e.ship); s.tracks.hull = 0; s.fires = 0; break; } // wave 2, «Последний бой»: Hull 0, afloat
     case 'dived': sh(e.ship).submerged = true; sh(e.ship).fires = 0; break;
     case 'surfaced': sh(e.ship).submerged = false; break;
     case 'fireAdded': sh(e.ship).fires = e.fires; break;

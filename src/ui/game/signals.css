@@ -1,12 +1,14 @@
 /* «Сигналы за столом»: the minimal view; the colours are the variables of styles.css (CONTRACTS, раздел 3). */
+/* A phone: in the line over the hand, left of «Колода · Сброс» (R-13 — it lay on the first card and on the buttons of
+   the bottom sheets); --signal-bottom / --signal-right are measured by Signals.tsx. */
 .signal-bar {
   position: fixed;
-  left: 8px;
-  bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+  right: var(--signal-right, 8px);
+  bottom: var(--signal-bottom, calc(env(safe-area-inset-bottom, 0px) + 84px));
   z-index: 40;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: flex-end;
   gap: 6px;
   pointer-events: none;
   max-width: min(320px, calc(100vw - 16px));
@@ -74,4 +76,30 @@ body:has(.sheet-backdrop) .signal-bar,
 body:has(.replay) .signal-bar,
 body:has([data-testid='log-sheet']) .signal-bar {
   display: none;
+}
+/* R-13: a phone — a bottom sheet (a decision, the Charge, the Reaction window) has its buttons where the signal stands:
+   it steps aside until the sheet is closed. A laptop keeps it by the cannon. */
+@media not ((min-width: 900px) and (hover: hover)) {
+  body:has(.board.has-sheet) .signal-bar,
+  body:has(.board.alarm-open) .signal-bar,
+  body:has(.charge-sheet) .signal-bar,
+  body:has(.decision-sheet) .signal-bar {
+    display: none;
+  }
+}
+/* the small plaque in the line over the hand: 28 px seen, 44 px to press (docs/ui/RULES.md §3) */
+@media not ((min-width: 900px) and (hover: hover)) {
+  .signal-bar[data-spot='hand'] .signal-open {
+    position: relative;
+    min-height: 28px;
+    padding: 3px 7px;
+    font-size: 12px;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+  .signal-bar[data-spot='hand'] .signal-open::after {
+    content: '';
+    position: absolute;
+    inset: -8px 0;
+  }
 }

@@ -60,7 +60,7 @@ import { BannerView, useBanners } from './Banners';
 import { instantUrl, reducedMotion } from '../start/motion';
 import {prepareInfoWindows} from './scene-window/loadWindows';
 import { FxLayer, useFxPart, useFxQueue, type FxQueue, type FxSnapshot } from './fx/FxLayer';
-import { playTurnSound } from '../sound';
+import { playTurnSound, useGameSound } from '../sound';
 import { Button, OakButton, Plank, RoundButton, ROUND_ICON, SeaChip, StatusBar, TeamRow, TopHold, useWideLog, type Btn, type Plate } from './Table';
 import { TableBackdrop, useSeaClip } from './TableThings';
 import { enemyTurnLines } from './lastTurn';
@@ -371,6 +371,7 @@ export function Game({
     hold: held,
     start: newGame ? { round: s.round, sea: s.sea?.current ?? null, active: s.active } : null,
   });
+  useGameSound({ recent: game.recent, version, kind: game.kind, state: s, viewer, bottom, animated: fxEnabled, myTurn }); // window «Звук»
   // The table, the log and the Hold as they are shown, and «busy», are read by the parts that draw them (useFxPart):
   // a step of a clip renders those parts, not Game. The bots and the show buttons follow «busy» the same way.
   /** A bot decides now (the show of the layer adds to it: see botBusyOf). */

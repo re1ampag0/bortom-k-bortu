@@ -26,6 +26,19 @@
 .turn-steps .ts-row::-webkit-scrollbar {
   display: none;
 }
+/* R-01 (window «Фичи онлайн 2»): the edge that still hides steps fades — a finger brings them (docs/ui/RULES.md §3) */
+.turn-steps .ts-row[data-more='right'] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+.turn-steps .ts-row[data-more='left'] {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+}
+.turn-steps .ts-row[data-more='both'] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+}
 .turn-steps li {
   flex: none;
 }
