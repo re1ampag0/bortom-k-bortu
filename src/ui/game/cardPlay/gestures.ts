@@ -173,7 +173,8 @@ export function useCardGestures(rowRef: { current: HTMLElement | null }, seat: s
       }
       if (l.raf) cancelAnimationFrame(l.raf);
       const p = pointIn(l.f, e.clientX, e.clientY);
-      const over = l.marks.boxes.find((b) => inside(b.box, p.x, p.y, 6)) ?? null;
+      // the target under the finger; else the one lit last (what the person saw glow when letting go)
+      const over = l.marks.boxes.find((b) => inside(b.box, p.x, p.y, 6)) ?? (l.marks.hot !== null ? l.marks.boxes.find((b) => b.code === l.marks.hot) : null) ?? null;
       const card = d.card,
         code = d.code,
         a = apiRef.current;
