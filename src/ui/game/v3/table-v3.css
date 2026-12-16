@@ -650,9 +650,14 @@ html[data-look='v3'] .game .plans-sheet.play-sheet {
     linear-gradient(#3b2616, #1e130b);
 }
 @media (min-width: 701px) {
+  /* the band covers the Hold tray, the hourglass and the lantern (round 6: «из-под листа торчат Трюм и фонарь»); the
+     Hold row of the table hides while the sheet is open — its head shows «Трюм N из 8» */
+  html[data-look='v3'] .board .board-bottom.charge-open > .team-row {
+    visibility: hidden;
+  }
   html[data-look='v3'] .board .board-bottom.charge-open > .charge-sheet.cs-none {
     top: auto;
-    min-height: 112px;
+    min-height: 161px;
     display: grid;
     place-items: center;
   }
@@ -874,11 +879,15 @@ html[data-look='v3'] .sheet[data-testid='discard'] .discard-empty {
   margin: 4px auto 2px;
   padding: 10px 14px 12px;
   border-radius: 6px;
+  /* the nap of the cloth (own SVG noise), a worn lighter middle and one old stain (round 6: «сукно почти однотонное») */
   background:
     radial-gradient(ellipse 70% 90% at 15% 0%, rgba(255, 226, 160, 0.22), rgba(255, 226, 160, 0) 70%),
     radial-gradient(ellipse 100% 120% at 100% 100%, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0) 60%),
-    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.05) 0 1px, rgba(0, 0, 0, 0) 1px 3px),
-    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.03) 0 1px, rgba(255, 255, 255, 0) 1px 3px),
+    radial-gradient(ellipse 38% 30% at 50% 58%, rgba(150, 190, 140, 0.14), rgba(150, 190, 140, 0) 100%),
+    radial-gradient(circle at 82% 26%, rgba(20, 30, 15, 0.28) 0 7px, rgba(20, 30, 15, 0) 14px),
+    url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='160'%20height='160'%3E%3Cfilter%20id='f'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.85'%20numOctaves='2'%20seed='7'%20stitchTiles='stitch'/%3E%3CfeColorMatrix%20values='0%200%200%200%20.05%20%200%200%200%200%20.12%20%200%200%200%200%20.06%20%200%200%200%20.55%200'/%3E%3C/filter%3E%3Crect%20width='160'%20height='160'%20filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 160px 160px,
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.07) 0 1px, rgba(0, 0, 0, 0) 1px 3px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.04) 0 1px, rgba(255, 255, 255, 0) 1px 3px),
     linear-gradient(160deg, #2f5a3e, #1f4029 60%, #15301e);
   box-shadow:
     inset 0 0 0 4px rgba(10, 20, 12, 0.35),
