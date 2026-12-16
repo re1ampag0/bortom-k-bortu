@@ -11,7 +11,9 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import raw from '../data/game-data.json';
-import { AHEAD_DEFAULT, aheadAgent, baseAgent, chooserAgent, newStats, playAgents, type Agent, type AheadStats } from '../src/engine/ai/ahead';
+import { AHEAD_DEFAULT, aheadAgent, baseAgent, baseNext, chooserAgent, newStats, playAgents, settleWith, type Agent, type AheadStats } from '../src/engine/ai/ahead';
+import { strongMove } from '../src/engine/ai/strongMove';
+import { applyAction } from '../src/engine/engine';
 import type { BotOff } from '../src/engine/ai/bot';
 import { BASE_WEIGHTS, WEIGHT_NAMES, monteCarloChooser, weightedChooser } from '../src/engine/ai/smart';
 import { loadGameData } from '../src/engine/data';
@@ -112,6 +114,11 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
     const pick = () => (rng.next() < p ? strong : weak);
     return { name: spec, turn: (s, d, answer) => pick().turn(s, d, answer), answer: (s, d) => pick().answer(s, d) };
   }
+  // Window «Боты и баланс», the site's «Сильный» (src/net/strongBot.ts of «Фичи онлайн»): «site<K>» — the first K actions
+  // of each own turn by strongMove (the turn's time limit lets ~2–3 strong decisions on a slow phone), the rest of the
+  // turn by the base bot step by step (baseNext); each answer by strongMove. No time limit here: K stands for it.
+  const site = /^site(\d+)$/.exec(spec);
+  if (site) return siteAgent(Number(site[1]), off[side], seed);
   // Window «Боты и баланс»: «<bot>^pass+sell» — «Наперёд» that never tries these kinds of actions (the search for holes).
   const [bare, banned] = spec.split('^');
   if (banned !== undefined) {
@@ -126,6 +133,31 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
   }
   if (spec === 'ahead' || spec.startsWith('ahead:')) return aheadBanned(spec, off, side, seed, [], stats);
   throw new Error(`Нет бота ${spec}`);
+}
+
+function siteAgent(k: number, off: BotOff, seed: number): Agent {
+  const opts = { msPerMove: 600000, seed };
+  return {
+    name: `site${k}`,
+    turn(state, data, answer) {
+      let s = settleWith(state, data, answer);
+      const turnOf = `${s.round}:${s.active}`;
+      for (let step = 0; step < 80 && !s.winner && `${s.round}:${s.active}` === turnOf; step++) {
+        const a = step < k ? strongMove(s, data, { ...opts, off }) : baseNext(s, data, off);
+        let next: typeof s | null = null;
+        try {
+          next = applyAction(s, a ?? { type: 'endTurn', side: s.active }, data).state;
+        } catch {
+          next = applyAction(s, { type: 'endTurn', side: s.active }, data).state;
+        }
+        s = settleWith(next, data, answer);
+      }
+      return s;
+    },
+    answer(s, data) {
+      return strongMove(s, data, { ...opts, off })!;
+    },
+  };
 }
 
 function aheadBanned(spec: string, off: Record<Side, BotOff>, side: Side, seed: number, ban: string[], stats?: AheadStats): Agent {
