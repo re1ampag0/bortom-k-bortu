@@ -173,15 +173,15 @@ describe('Ревизор: the choice of the enemy player and of the card (RULES.
 });
 
 describe('Ревизор: «Помощник за столом» keeps the limits of the rules', () => {
-  // Found by the code critic (docs/progress/revizor.md, R-06): the phone adds the income without the cap of the Hold
-  // and lets a ship have more Fires than the rules allow. Logic only (no screen yet): marked `fails` until fixed.
-  it.fails('the Hold holds at most 8 Powder (data econ.cap) after many turns', () => {
+  // Found by the code critic (docs/progress/revizor.md, R-06): the helper added the income without the cap of the Hold
+  // and let a ship have more Fires than the rules allow (fixed in feat/online-features-3).
+  it('the Hold holds at most 8 Powder (data econ.cap) after many turns', () => {
     let h = helperStart(data, { seed: 1 });
     for (let i = 0; i < 8; i++) h = helperAct(h, data, { type: 'endTurn' });
     expect(Math.max(h.powder.ПИРАТЫ, h.powder.КОМПАНИЯ)).toBeLessThanOrEqual(data.econ.cap);
   });
 
-  it.fails('a ship has at most 3 Fires (data rules.maxFires)', () => {
+  it('a ship has at most 3 Fires (data rules.maxFires)', () => {
     let h = helperStart(data, { seed: 1 });
     for (let i = 0; i < 6; i++) h = helperAct(h, data, { type: 'fire', ship: 'И', n: 1 });
     expect(h.fires['И']).toBeLessThanOrEqual(data.rules.maxFires);

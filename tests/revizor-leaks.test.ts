@@ -135,10 +135,8 @@ describe('Ревизор: the previews of a turn read only what the team sees', 
 
 describe('Ревизор: «Ложный флаг» — which ship holds the flag', () => {
   // viewFor hides trap.flag from the Company (view.ts). The event of the Legend carries its target, and for «Ложный
-  // флаг» 2/3 the target IS the flag ship, so eventsFor hands it to the Company. Bot games only today (the site and the
-  // server play no Legend of the team), so the test is marked `fails`: it turns red when the leak is fixed — then
-  // remove `.fails`. Finding R-? in docs/review/2026-12.md.
-  it.fails('the Company does not learn the flag ship from the event of the Legend', () => {
+  // флаг» 2/3 the target IS the flag ship: eventsFor must not hand it to the Company (R-05, fixed in claude/mechanics-2).
+  it('the Company does not learn the flag ship from the event of the Legend', () => {
     const set: Redesign = { ...SET_0912, legend3: { p: 'ambush', c: 'depth', n: { ambushTokens: 1, ambushAsk: 1 } } };
     const s = structuredClone(createGame(data, { seed: 1, redesign: set }).state);
     s.active = 'ПИРАТЫ';

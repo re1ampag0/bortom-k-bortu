@@ -792,9 +792,9 @@ describe('game server: the captain offers a Charge (P6)', () => {
     await b.until(() => b.game!.offers.length === 1, 'предложение у союзника');
     expect(b.game!.offers).toEqual([{ from: 'М', to: 'Ж', card }]);
     expect(a.game!.offers).toEqual([{ from: 'М', to: 'Ж', card }]);
-    // The enemy and the spectator got the new message too — and it is the same as before: no offer, no card.
-    await v.until(() => v.messages > vn, 'сообщение противнику');
-    await w.until(() => w.messages > wn, 'сообщение зрителю');
+    // The enemy and the spectator get no message at all (an empty update would tell them when the team spoke, R-08).
+    await new Promise((r) => setTimeout(r, 200));
+    expect([v.messages, w.messages]).toEqual([vn, wn]);
     expect(JSON.stringify(v.game)).toBe(enemyBefore);
     expect(JSON.stringify(w.game)).toBe(watcherBefore);
     expect(v.game!.offers).toEqual([]);
@@ -1146,7 +1146,7 @@ describe('game server: «Сигналы за столом»', () => {
     await w.until(() => !!w.game, 'вид зрителя');
     a.send({ t: 'signal', seat: 'М', kind: 'target', target: 'Г' });
     for (const c of [a, b, v, w]) await c.until(() => (c.game!.signals ?? []).length === 1, `сигнал у ${c.name}`);
-    expect(v.game!.signals![0]).toMatchObject({ n: 1, from: 'М', kind: 'target', target: 'Г' });
+    expect(v.game!.signals![0]).toMatchObject({ from: 'М', kind: 'target', target: 'Г' });
     expect(signalText(data, v.game!.signals![0])).toBe('«Месть»: Бью сюда → «Голландец»');
     // Too soon, not one's own ship, the wrong side of the target, a spectator, an unknown phrase.
     const refusals: [Client, ClientMsg, string][] = [
@@ -1166,7 +1166,9 @@ describe('game server: «Сигналы за столом»', () => {
     }
     b.send({ t: 'signal', seat: 'Ж', kind: 'save', target: 'М' });
     await v.until(() => v.game!.signals!.length === 2, 'второй сигнал');
-    expect(v.game!.signals!.map((x) => x.n)).toEqual([1, 2]);
+    // The numbers grow (the clock in ms, R-07), they are not 1, 2, 3.
+    const ns = v.game!.signals!.map((x) => x.n);
+    expect(ns[1]).toBeGreaterThan(ns[0]);
     for (const c of [a, b, v, w]) expect(c.problems).toEqual([]);
   });
 
@@ -1181,7 +1183,7 @@ describe('game server: «Сигналы за столом»', () => {
     for (const [i, kind] of kinds.entries()) {
       const [c, seat] = i % 2 ? [b, 'М'] : [a, 'Ж'];
       c.send({ t: 'signal', seat, kind });
-      await a.until(() => (a.game!.signals ?? []).at(-1)?.n === i + 1, `сигнал ${i + 1}`);
+      await a.until(() => (a.game!.signals ?? []).at(-1)?.kind === kind, `сигнал ${i + 1}`);
       await new Promise((r) => setTimeout(r, SIGNAL_MS / 2 + 20));
     }
     expect(a.game!.signals!.map((x) => x.kind)).toEqual(kinds.slice(1));
@@ -1195,9 +1197,9 @@ describe('game server: «Сигналы за столом»', () => {
 });
 
 // Window «Ревизор» (docs/review/2026-12.md): a hung turn. Both bugs are older than PR #120 (they are in main) and wait
-// for the owner of server/; the tests are marked `fails` and turn red when fixed — then remove `.fails`.
+// for the owner of server/: fixed by «Фичи онлайн 2» (server/table.ts driveKey, server/rooms.ts replace in the placement).
 describe('Ревизор: the game does not hang', () => {
-  it.fails('a player toggling «Сдаться» does not stop the bots: their timer is not restarted by a message that moves nothing (R-03)', async () => {
+  it('a player toggling «Сдаться» does not stop the bots: their timer is not restarted by a message that moves nothing (R-03)', async () => {
     const { srv } = await server(undefined, { delays: { bot: [300, 300], pause: [5, 5] } });
     const { all } = await table(srv, { Вера: ['И', 'Г'] });
     const [v] = all;
@@ -1220,7 +1222,7 @@ describe('Ревизор: the game does not hang', () => {
     expect(v.game!.actions).toBeGreaterThan(start);
   }, 15_000);
 
-  it.fails('a player who leaves during the secret placement does not hang the room: the seat can go to a bot (R-04)', async () => {
+  it('a player who leaves during the secret placement does not hang the room: the seat can go to a bot (R-04)', async () => {
     const { srv } = await server();
     const host = await enter(srv, 'Аня', undefined, { seed: 7 });
     const code = host.room!.code;
@@ -1240,4 +1242,35 @@ describe('Ревизор: the game does not hang', () => {
     host.send({ t: 'bot', seat: 'И', on: true });
     await host.until(() => !!host.game, 'партия началась', 3000);
   }, 15_000);
+
+  it('signals after a restart of the server are numbered above the old ones: the clients do not miss them (R-07)', async () => {
+    const first = await server();
+    const { all } = await table(first.srv, { Аня: ['Ж', 'М'], Боря: ['И', 'Г'] });
+    const [a] = all;
+    a.send({ t: 'signal', seat: 'Ж', kind: 'yes' });
+    await a.until(() => (a.game!.signals ?? []).length === 1, 'сигнал до перезапуска');
+    const before = a.game!.signals![0].n;
+    for (const c of all) c.close();
+    await first.srv.close();
+    servers.splice(servers.indexOf(first.srv), 1);
+    const second = await server(first.dir);
+    const a2 = await new Client(`ws://127.0.0.1:${second.srv.port}/ws`, 'Аня').open();
+    a2.send({ t: 'hello', token: a.token });
+    await a2.until(() => !!a2.game, 'вернулась');
+    a2.send({ t: 'signal', seat: 'Ж', kind: 'no' });
+    await a2.until(() => (a2.game!.signals ?? []).length === 1, 'сигнал после перезапуска');
+    expect(a2.game!.signals![0].n).toBeGreaterThan(before);
+  });
+
+  it('«Сигналы только своей команде»: the other team gets no message at the moment of a signal (R-08)', async () => {
+    const { srv } = await server();
+    const { all } = await table(srv, { Аня: ['Ж'], Боря: ['М'], Вера: ['И', 'Г'] }, { seed: 7, secretSignals: true });
+    const [a, b, v] = all;
+    await new Promise((r) => setTimeout(r, 200));
+    const seen = v.messages;
+    a.send({ t: 'signal', seat: 'Ж', kind: 'yes' });
+    await b.until(() => (b.game!.signals ?? []).length === 1, 'союзник видит сигнал');
+    await new Promise((r) => setTimeout(r, 200));
+    expect(v.messages).toBe(seen);
+  });
 });

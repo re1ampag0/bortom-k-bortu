@@ -22,6 +22,7 @@ import {
 import type { Variant } from '../../engine/state';
 import type { Side } from '../../engine/types';
 import { MAIN, MAIN_NAME, type Preset, type RawData } from '../presets';
+import { FLAG_INFO, NO_FLAGS, consoleCommand, flagsRedesign, flagsText, labMaps, type LabFlags } from './labFlags';
 import { startLab, workerCount, type LabRun } from './labPool';
 import { fmt } from './model';
 
@@ -37,6 +38,7 @@ interface SetChoice {
   data: string;
   first: Side;
   off: Feature[];
+  flags: LabFlags;
 }
 
 interface Done {
@@ -53,8 +55,8 @@ interface Done {
 
 export function LabTab({ presets, main }: { presets: Preset[]; main: RawData }) {
   const [sets, setSets] = useState<[SetChoice, SetChoice]>([
-    { data: MAIN, first: 'ПИРАТЫ', off: [] },
-    { data: MAIN, first: 'ПИРАТЫ', off: [] },
+    { data: MAIN, first: 'ПИРАТЫ', off: [], flags: NO_FLAGS },
+    { data: MAIN, first: 'ПИРАТЫ', off: [], flags: NO_FLAGS },
   ]);
   const [gamesText, setGamesText] = useState(String(DEFAULT_LAB.games));
   const [seedText, setSeedText] = useState(String(DEFAULT_LAB.seed));
@@ -93,7 +95,7 @@ export function LabTab({ presets, main }: { presets: Preset[]; main: RawData }) 
         return;
       }
     }
-    const settings = chosen.map((c): LabSettings => ({ ...common, first: c.first, off: c.off }));
+    const settings = chosen.map((c): LabSettings => ({ ...common, first: c.first, off: c.off, ...flagsRedesign(c.flags) }));
     const started = performance.now();
     setRun({ done: 0, total: games * 2 });
     const r = startLab(
@@ -124,6 +126,8 @@ export function LabTab({ presets, main }: { presets: Preset[]; main: RawData }) 
   };
 
   const setOne = (i: 0 | 1, patch: Partial<SetChoice>) => setSets((s) => (i === 0 ? [{ ...s[0], ...patch }, s[1]] : [s[0], { ...s[1], ...patch }]));
+  const setFlag = (i: 0 | 1, patch: Partial<LabFlags>) => setOne(i, { flags: { ...sets[i].flags, ...patch } });
+  const maps = labMaps();
   const firstVsFirst = () => {
     const both: [SetChoice, SetChoice] = [
       { ...sets[0], first: 'ПИРАТЫ' },
@@ -158,6 +162,31 @@ export function LabTab({ presets, main }: { presets: Preset[]; main: RawData }) 
                   <option value="КОМПАНИЯ">Компания</option>
                 </select>
               </label>
+              <div className="admin-lab-flags" data-testid={`lab-flags-${i}`}>
+                <span className="admin-lab-flags-title">Флаги правил</span>
+                {FLAG_INFO.map((f) => (
+                  <label key={f.id} className="admin-check" title={f.note}>
+                    <input type="checkbox" checked={sets[i].flags[f.id]} onChange={(e) => setFlag(i, { [f.id]: e.target.checked })} data-testid={`lab-flag-${f.id}-${i}`} />
+                    {f.name}
+                  </label>
+                ))}
+                <label className="admin-form">
+                  <span>Морская карта</span>
+                  <select value={sets[i].flags.sea} onChange={(e) => setFlag(i, { sea: e.target.value })} data-testid={`lab-sea-${i}`}>
+                    <option value="">нет — обычный стол</option>
+                    {maps.map((m) => (
+                      <option key={m.id} value={m.id} disabled={!m.playable}>
+                        {m.name}
+                        {m.playable ? '' : ' (клетки — пока не играется)'}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label className="admin-check" title="Карты-клетки появятся с окном «Поле и мир 2»">
+                  <input type="checkbox" disabled checked={false} onChange={() => {}} data-testid={`lab-flag-cells-${i}`} />
+                  «Клетки» — появятся с «Поле и мир 2»
+                </label>
+              </div>
               <details className="admin-lab-off">
                 <summary>Отключить особенности{sets[i].off.length > 0 ? ` (${sets[i].off.length})` : ''}</summary>
                 {FEATURES.map((f) => (
@@ -253,6 +282,41 @@ function meanRow(label: string, a: Stat, b: Stat, unit: string, digits = 2): Row
     diff: `${sign(b.mean - a.mean, digits)}${unit.replace(' ', NB)}`,
     p: welchP(a, b),
   };
+}
+
+/** The first sinking and the single-ship turns (sim/lab.ts stateWatch), as the console runs count them. */
+function courseRows(ra: LabResult, rb: LabResult) {
+  const sink = (r: LabResult): Stat => {
+    const n = r.m['sink.any']?.s ?? 0;
+    const a = r.m['sink.round'] ?? { s: 0, q: 0 };
+    const mean = n > 0 ? a.s / n : NaN;
+    return { mean, variance: n > 1 ? Math.max(0, (a.q - n * mean * mean) / (n - 1)) : 0, n };
+  };
+  const sinks = [sink(ra), sink(rb)];
+  const noSink = [ra, rb].map((r) => r.games - (r.m['sink.any']?.s ?? 0));
+  const turns = [ra, rb].map((r) => r.m.turns?.s ?? 0);
+  const lone = [ra, rb].map((r) => r.m.lone?.s ?? 0);
+  const pct = (k: number, n: number) => (n > 0 ? (k / n) * 100 : 0);
+  const sinkText = (st: Stat) => (st.n > 0 ? fmt(st.mean, 2) : '—');
+  const loneText = (i: number) => `${fmt(pct(lone[i], turns[i]), 1)}${NB}%`;
+  const rows: Row[] = [
+    { ...meanRow('Первое потопление, раунд', sinks[0], sinks[1], '', 2), a: sinkText(sinks[0]), b: sinkText(sinks[1]) },
+    {
+      label: 'Партий без потоплений',
+      a: `${fmt(pct(noSink[0], ra.games), 1)}${NB}%`,
+      b: `${fmt(pct(noSink[1], rb.games), 1)}${NB}%`,
+      diff: `${sign(pct(noSink[1], rb.games) - pct(noSink[0], ra.games), 1)}${NB}п.${NB}п.`,
+      p: twoProportionP(noSink[0], ra.games, noSink[1], rb.games),
+    },
+    {
+      label: 'Ходов одним кораблём',
+      a: loneText(0),
+      b: loneText(1),
+      diff: `${sign(pct(lone[1], turns[1]) - pct(lone[0], turns[0]), 1)}${NB}п.${NB}п.`,
+      p: null,
+    },
+  ];
+  return { rows, firstSink: sinks.map(sinkText), lone: [loneText(0), loneText(1)] };
 }
 
 const scaled = (s: Stat, k: number): Stat => ({ mean: s.mean * k, variance: s.variance * k * k, n: s.n });
@@ -374,9 +438,17 @@ function LabResults({ done }: { done: Done }) {
   const setText = (i: 0 | 1) => {
     const s = done.sets[i];
     const off = s.off.map((id) => FEATURES.find((f) => f.id === id)?.name ?? id);
-    return `«${done.names[i]}», первыми ходят ${SIDE_NAME[s.first]}${off.length ? `, без: ${off.join(', ')}` : ''}`;
+    const flags = flagsText(s.flags);
+    return `«${done.names[i]}», первыми ходят ${SIDE_NAME[s.first]}${flags ? `; ${flags}` : '; основная игра'}${off.length ? `; без: ${off.join(', ')}` : ''}`;
   };
   const sigCount = [...wins, ...rounds].filter((r) => r.p !== null && r.p < P).length;
+  const course = courseRows(ra, rb);
+  const pirates = ([0, 1] as const).map((i) => {
+    const r = done.results[i];
+    const [lo, hi] = wilson(r.wins.ПИРАТЫ, r.games);
+    return { pct: (r.wins.ПИРАТЫ / r.games) * 100, half: ((hi - lo) / 2) * 100 };
+  });
+  const commands = ([0, 1] as const).map((i) => (done.sets[i].data === MAIN && done.sets[i].off.length === 0 && done.sets[i].first === 'ПИРАТЫ' ? consoleCommand(done.sets[i].flags, done.common.games, done.common.seed) : null));
 
   return (
     <div className="admin-lab-results" data-testid="lab-results">
@@ -392,9 +464,26 @@ function LabResults({ done }: { done: Done }) {
           воркеров: {done.workers}. Подсвечены различия с p &lt; 0,05 (победы — z-тест двух долей, средние — t-тест Уэлча); p — в подсказке строки.
           {sigCount === 0 ? ' Значимых различий в победах и длине партии нет.' : ''}
         </p>
+        <div className="admin-lab-headline" data-testid="lab-headline">
+          {([0, 1] as const).map((i) => (
+            <p key={i} data-testid={`lab-pirates-${i}`}>
+              <b>{i === 0 ? 'A' : 'B'}</b>: Пираты {fmt(pirates[i].pct, 1)}{NB}% ±{NB}{fmt(pirates[i].half, 1)} · раундов {fmt(stat(done.results[i], 'rounds').mean, 2)} · первое потопление — раунд{' '}
+              {course.firstSink[i]} · ходов одним кораблём {course.lone[i]}
+              {commands[i] && (
+                <>
+                  <br />
+                  <small className="admin-note">
+                    то же в консоли: <code>{commands[i]}</code>
+                  </small>
+                </>
+              )}
+            </p>
+          ))}
+        </div>
       </section>
       {table('Победы (95 % доверительный интервал Уилсона)', wins)}
       {table('Длина партии', rounds)}
+      {table('Ход боя', course.rows, 'Первое потопление — среднее по партиям, где корабль утонул. Ходы одним кораблём — доля ходов обеих команд, когда на плаву один корабль команды (как в sim:rules2).')}
       {SIDES.map((side) => table(`Порох за ход: ${SIDE_NAME[side]}`, powder(side), side === 'ПИРАТЫ' ? 'Среднее по партиям: в каждой партии — Порох за ход команды.' : undefined))}
       {SIDES.map((side) => table(`Урон по кораблям: ${SIDE_NAME[side]}, за партию`, damage(side), 'Урон, который получили корабли команды, по источнику.'))}
       {table('Легенды, розыгрышей за партию', legends)}
