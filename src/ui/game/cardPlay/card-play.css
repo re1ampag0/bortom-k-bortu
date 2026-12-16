@@ -1,0 +1,71 @@
+/* Card play without the window (wave 4). The layer catches no press; what moves moves by transform and opacity only,
+   its shadow is a picture (a gradient), not box-shadow (docs/mockups/anim/RULES.md 15, docs/ui/RULES.md 17). */
+.cp-layer{position:absolute;inset:0;pointer-events:none;z-index:40;overflow:visible;contain:layout style}
+.cp-layer *{pointer-events:none}
+
+/* the lifted card */
+.cp-ghost{position:absolute;left:0;top:0;transform-origin:50% 50%;will-change:transform;transform-style:preserve-3d}
+.cp-ghost .cp-face,.cp-ghost .cp-back{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.cp-ghost .cp-face .pc-host{width:100%}
+.cp-ghost .cp-back{transform:rotateY(180deg);border-radius:6%/4.3%;
+  background:radial-gradient(ellipse at 50% 40%,#6b4423 0,#3d2512 60%,#24150a 100%);
+  outline:2px solid #b8893a;outline-offset:-5px}
+.cp-ghost .cp-back::after{content:'';position:absolute;left:50%;top:50%;width:38%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;
+  background:radial-gradient(circle at 38% 32%,#f6d98a,#c99a42 45%,#6e4a16 80%);opacity:.9}
+/* the shadow under the card: drawn, not computed; it grows a little apart from the card while it is lifted */
+.cp-ghost .cp-shadow{position:absolute;left:-14%;right:-14%;top:4%;bottom:-16%;border-radius:50%;
+  background:radial-gradient(ellipse at 50% 55%,rgba(12,7,2,.55) 0,rgba(12,7,2,.28) 45%,rgba(12,7,2,0) 72%);
+  transform:translate(6px,14px);opacity:.9;transition:opacity .2s}
+.cp-ghost.flying .cp-shadow,.cp-ghost.landed .cp-shadow{opacity:0}
+/* the card in the hand while its copy is up */
+.hcard.cp-src{opacity:0!important;transition:none!important}
+
+/* glows of the targets, the veil over the others */
+.cp-marks{position:absolute;inset:0;animation:cp-in .16s ease-out both}
+.cp-marks.out{animation:cp-out .18s ease-in both}
+@keyframes cp-in{from{opacity:0}to{opacity:1}}
+@keyframes cp-out{from{opacity:1}to{opacity:0}}
+.cp-glow,.cp-veil{position:absolute;left:0;top:0;border-radius:10px}
+.cp-veil{background:rgba(14,10,6,.42)}
+.cp-glow{border:3px dashed #ffd36a;background:radial-gradient(ellipse at 50% 50%,rgba(255,210,110,.26),rgba(255,210,110,.1) 70%)}
+.cp-glow::after{content:'';position:absolute;inset:-6px;border-radius:14px;border:3px solid #ffd36a;
+  background:radial-gradient(ellipse at 50% 50%,rgba(255,214,110,.32),rgba(255,214,110,.08) 75%);opacity:0;transition:opacity .12s}
+.cp-glow.hot::after{opacity:1}
+.cp-middle{display:flex;align-items:center;justify-content:center}
+.cp-middle span{font:700 15px/1.1 'Alegreya SC',Georgia,serif;letter-spacing:.06em;color:#ffe7a8;text-shadow:0 1px 2px #000;opacity:.85}
+
+/* the rope: a twisted cord (a picture of stripes), its box turns about the card, the cord slides out of it */
+.cp-rope{position:absolute;left:0;top:-3px;width:2400px;height:6px;overflow:hidden;transform-origin:0 50%}
+.cp-cord{position:absolute;inset:0;border-radius:3px;
+  background:repeating-linear-gradient(115deg,#d9b779 0 3px,#a47a3c 3px 6px,#6e4c22 6px 8px)}
+.cp-ring{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;
+  border:3px solid #ffd36a;background:radial-gradient(circle,rgba(255,211,106,.45),rgba(255,211,106,0) 70%)}
+
+/* «Коснуться и выбрать цель»: the picked card stands up out of the fan; its small «Сыграть» */
+.hand-cards>.hcard.cp-picked{z-index:6}
+.hand-cards>.hcard.cp-picked>.polish-card-paper{transform:translateY(-22px) scale(1.08);transition:transform .16s cubic-bezier(.3,1.4,.5,1)}
+.cp-play{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:7;white-space:nowrap;
+  font:700 14px/1 'Alegreya SC',Georgia,serif;letter-spacing:.04em;padding:8px 14px;min-height:34px;border-radius:999px;
+  color:#2a1806;background:linear-gradient(#ffe39a,#e2b04e);border:1.5px solid #7a5418;cursor:pointer}
+.cp-play.hint{background:rgba(24,16,8,.86);color:#ffe7a8;border-color:#b8893a;cursor:default}
+.cp-play:focus-visible{outline:3px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){
+  .hand-cards>.hcard.cp-picked>.polish-card-paper{transition:none}
+  .cp-marks,.cp-marks.out{animation:none}
+}
+/* «Перетащить»: on a phone the strip still scrolls sideways; an upward move is the card's */
+.hand[data-play-how="drag"] .hand-cards>.hcard{touch-action:pan-x}
+.hand[data-play-how="drag"] .hcard img,.hand[data-play-how="tap"] .hcard img{-webkit-user-drag:none;user-select:none}
+.hand[data-play-how] .hcard{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+
+/* «Как играть карту» in the window of a card */
+.cp-how{display:flex;flex-direction:column;align-items:center;gap:6px;margin:10px auto 2px}
+.cp-how-title{font-size:12px;letter-spacing:.06em;text-transform:uppercase;opacity:.7}
+.cp-how-row{display:flex;gap:6px;flex-wrap:nowrap}
+.cp-how-btn{min-height:44px;padding:0 12px;border-radius:8px;border:1px solid rgba(120,84,30,.6);background:rgba(255,248,230,.65);
+  font-weight:600;font-size:14px;line-height:1;color:#3a250e;cursor:pointer;flex:1 1 0;white-space:nowrap}
+.cp-how-btn.on{background:#3a250e;color:#ffe7a8;border-color:#3a250e}
+.cp-how-btn:focus-visible{outline:3px solid #b8893a;outline-offset:2px}
+/* a phone, «Коснуться»: the lifted card that waits for its target says so in its strip (not a button) */
+.hcard.lift-open .lift-strip.hint{display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:8px;padding:0 10px;
+  background:rgba(24,16,8,.88);color:#ffe7a8;border:1.5px solid #b8893a;font:700 15px/1.1 'Alegreya SC',Georgia,serif;letter-spacing:.04em}

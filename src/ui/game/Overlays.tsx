@@ -1,4 +1,6 @@
 import { PrintCard, printCardsOn } from '../print-card/PrintCard';
+import { PlayHowSwitch } from './cardPlay/PlayHowSwitch';
+import './cardPlay/card-play.css';
 import { PrintBoard } from '../print-board/PrintBoard';
 /** `?board=print`: the window of a ship shows its printed board (wave 4; the directions place it themselves). */
 const printBoardInUrl = () => typeof location !== 'undefined' && new URLSearchParams(location.search).get('board') === 'print';
@@ -151,7 +153,7 @@ export function CardDetail({
           Цена: {c.cost} <span aria-label="Порох" dangerouslySetInnerHTML={{__html:CELLS.KEG_S}}/>{c.soul ? `, ${c.soul} Души` : ''} · {shipData(data, c.deck).nick}
         </p>
       </article>}
-
+      <PlayHowSwitch />
     </Sheet>
   );
 }

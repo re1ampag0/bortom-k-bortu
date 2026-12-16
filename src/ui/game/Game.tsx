@@ -77,6 +77,9 @@ import {pressOpen, pressRender} from './perf/press';
 import { onSeaMap, teamColumns } from './seaTable';
 import { seaMapOf } from '../../engine/seaPlay';
 import { SeaMapSheet } from './SeaMapSheet';
+import { usePlayHow } from './cardPlay/setting';
+import type { CardPlayApi, PickInfo } from './cardPlay/gestures';
+import { boxIn, clearMarks, faceEl, flyTo, frameOf, hotAt, makeGhost, markTargets, pointIn } from './cardPlay/layer';
 
 /** V7: the victory sheet is a chunk of its own (the big ships of its panorama). */
 const Victory = lazy(() => import('./Victory').then((m) => ({ default: m.Victory })));
@@ -85,6 +88,8 @@ type Mode =
   | { k: 'idle' }
   | AimMode
   | CardMode
+  /** «Коснуться и выбрать цель» (wave 4): a card of the hand is picked, its targets glow; a tap on one plays it. */
+  | { k: 'pick'; seat: string; card: string }
   | { k: 'legend'; seat: string; target: string | null; confirmed: boolean }
   | { k: 'confirmEnd'; text: string }
   | { k: 'plans'; seat: string }
@@ -156,6 +161,8 @@ export function Game({
     storeSettings({ ...loadSettings(), effects: v });
   };
   const [look, setLook] = useState(() => loadSettings().view);
+  // «Как играть карту» (wave 4): drag / tap / the window — the hand and the planks follow it at once
+  const playHowNow = usePlayHow();
   const [sound, setSoundState] = useState(() => loadSettings().sound);
   const setSound = (v: boolean) => {
     setSoundState(v);
@@ -532,7 +539,43 @@ export function Game({
 
   const tableInteraction = useMemo(() => ({}), [game, version, data, view, bottom, seat, mode, reactPickRaw,
     hints, alarmFolded, sheet, botTurn, held, fastTurn, openHands, fastEnd, endSeconds, flash,
-    curtainSide, banner, endClosed, memoSeen, memoSide, speed, effects, look, sound]);
+    curtainSide, banner, endClosed, memoSeen, memoSide, speed, effects, look, sound, playHowNow]);
+  // «Коснуться»: the targets of the picked card glow over the table (the same marks as a drag), the one under the mouse brighter
+  const pickTargets = useRef<string[]>([]);
+  useEffect(() => {
+    const targets = pickTargets.current;
+    const board = boardRef.current;
+    if (mode.k !== 'pick' || targets.length === 0 || !board) return;
+    const f = frameOf(board);
+    if (!f) return;
+    const marks = markTargets(f, targets, false);
+    const move = (e: PointerEvent) => {
+      const pt = pointIn(f, e.clientX, e.clientY);
+      hotAt(marks, pt.x, pt.y);
+    };
+    board.addEventListener('pointermove', move);
+    return () => {
+      board.removeEventListener('pointermove', move);
+      clearMarks(marks);
+    };
+  }, [mode]);
+  // «Коснуться»: Esc or a press beside the card and its targets puts the picked card back
+  useEffect(() => {
+    if (mode.k !== 'pick') return;
+    const back = () => setMode((m) => (m.k === 'pick' ? { k: 'idle' } : m));
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && back();
+    const down = (e: PointerEvent) => {
+      const t = e.target as Element | null;
+      if (!t?.closest || t.closest('.hcard, .plank.aimable, .cp-play, .hand-lift, .sheet, .sheet-backdrop, [role="dialog"]')) return;
+      back();
+    };
+    addEventListener('keydown', key);
+    addEventListener('pointerdown', down, true);
+    return () => {
+      removeEventListener('keydown', key);
+      removeEventListener('pointerdown', down, true);
+    };
+  }, [mode.k]);
 
   // The dry runs of the engine depend only on the real game, not on the frame of a clip: a render the show asks for
   // (the displayed state moved on) reuses them. A ref, not useMemo: the code that fills it runs after the curtain return.
@@ -614,6 +657,81 @@ export function Game({
     setMode({ k: 'card', seat: holder, card, target: null, ship: null, repair: null, souls: null, regroup: false });
   };
 
+  // ——— «Как играть карту» (wave 4): the same actions as the window, chosen by a drag or a tap on the target ———
+  /** What the card can do now from the hand; null — it is not played from the hand now (the window of the card opens). */
+  const pickInfo = (holder: string, code: string): PickInfo | null =>
+    cached(`pick:${holder}:${code}`, engineDeps, () => pickInfoNow(holder, code));
+  const pickInfoNow = (holder: string, code: string): PickInfo | null => {
+    if (code === HIDDEN || code.endsWith('-Л') || !myTurn || !mySeats.includes(holder) || s.winner) return null;
+    const ship = s.ships[holder];
+    if (!ship || (!ship.hand.includes(code) && !ship.plans.includes(code))) return null;
+    const c = cardByCode(data, code);
+    const opts = cardHints.get(code) ?? playOptions(s, data, holder, code);
+    if (opts.actions.length === 0) return null;
+    if (c.type === 'ЗАРЯД') {
+      if (mustOffer(holder)) return null;
+      const shooter = seatShip(s, holder)!.code;
+      const order = { ship: shooter, charge: code, ...(holder !== shooter ? { chargeFrom: holder } : {}) };
+      const targets = volleyTargets(s, data, order).targets.map((t) => t.target);
+      return targets.length > 0 ? { kind: 'charge', targets } : null;
+    }
+    if (c.type === 'РЕАКЦИЯ') return { kind: 'free', targets: [] };
+    const needs = cardNeeds(s, data, holder, code);
+    const more = !!needs.ship || !!needs.cells || needs.souls !== null || !!needs.regroup;
+    if (needs.target && !more) {
+      const targets = [...new Set(opts.actions.flatMap((a) => (a.type === 'playCard' && a.target ? [a.target] : [])))];
+      return targets.length > 0 ? { kind: 'target', targets } : null;
+    }
+    return { kind: more || needs.target ? 'params' : 'free', targets: [] };
+  };
+  /** The engine side of a throw: a target card is played on it, a Charge opens its Volley at that target. */
+  const playThrown = (holder: string, code: string, target: string | null) => {
+    const info = pickInfoNow(holder, code);
+    if (!info) {
+      setMode({ k: 'idle' });
+      return;
+    }
+    if (info.kind === 'charge' && target) {
+      const shooter = seatShip(s, holder)!.code;
+      setMode({ k: 'aim', shooter, charge: code, chargeFrom: holder, heart: false, target, paid: 0 });
+      return;
+    }
+    if (info.kind === 'target' && target) {
+      const a = playOptions(s, data, holder, code).actions.find((x) => x.type === 'playCard' && x.target === target);
+      if (a) act(a);
+      return;
+    }
+    startPlay(holder, code);
+  };
+  /** «Коснуться»: the card flies from the hand (the fan or the lifted card of a phone) onto the target, then plays. */
+  const throwFromHand = (holder: string, code: string, target: string | null) => {
+    const root = boardRef.current?.closest('.game') ?? document;
+    const src = root.querySelector<HTMLElement>(`.hand-lift .hcard[data-card="${code}"]`) ?? root.querySelector<HTMLElement>(`[data-fx-hand] .hcard[data-card="${code}"]`);
+    const f = src ? frameOf(src) : null;
+    const to = target ? root.querySelector(`[data-fx-ship="${target}"]`) : root.querySelector('[data-fx-gap]');
+    if (!src || !f || !to || speed === 'instant' || reducedMotion()) {
+      playThrown(holder, code, target);
+      return;
+    }
+    const home = boxIn(f, faceEl(src)),
+      box = boxIn(f, to);
+    const g = makeGhost(f, data, code, home, src.classList.contains('plan'));
+    src.classList.add('cp-src');
+    flyTo(g, target ? box : { x: box.x + box.w / 2 - home.w / 2, y: box.y, w: home.w, h: Math.max(home.h, box.h) }, () => {
+      src.classList.remove('cp-src');
+      playThrown(holder, code, target);
+    }, false);
+  };
+  const playApi: CardPlayApi = {
+    how: playHowNow,
+    instant: speed === 'instant',
+    info: (holder, code) => pickInfo(holder, code),
+    play: (holder, code, target) => playThrown(holder, code, target),
+    long: (holder, code) => setSheet({ k: 'card', seat: holder, code }),
+  };
+  const pickedNow = mode.k === 'pick' ? pickInfo(mode.seat, mode.card) : null;
+  pickTargets.current = pickedNow?.targets ?? [];
+
   const cardButtons = (holder: string, code: string): Btn[] => {
     if (!myTurn || !mySeats.includes(holder)) {
       if (myDecision && d!.kind === 'reactions' && cardByCode(data, code).type === 'РЕАКЦИЯ') {
@@ -656,6 +774,10 @@ export function Game({
   const liftActions = (holder: string, code: string): LiftActions | null => {
     if (code === HIDDEN || code.endsWith('-Л')) return null;
     const btns = cardButtons(holder, code);
+    const pi = playHowNow === 'tap' ? pickInfo(holder, code) : null;
+    if (pi && (pi.kind === 'target' || pi.kind === 'charge') && btns.length > 0) {
+      return { play: { key: 'aim-hint', label: pi.kind === 'charge' ? 'Коснитесь цели Залпа' : 'Коснитесь цели', onClick: () => {} }, more: btns.slice(1).filter((b) => !b.disabled).map((b) => ({ ...b, label: LIFT_SHORT[b.key] ?? b.label })) };
+    }
     if (btns.length === 0) return null;
     return { play: btns[0], more: btns.slice(1).filter((b) => !b.disabled).map((b) => ({ ...b, label: LIFT_SHORT[b.key] ?? b.label })) };
   };
@@ -693,6 +815,11 @@ export function Game({
 
   const plateFor = (code: string): Plate | null => cached(`plate:${code}`, engineDeps, () => plateNow(code));
   const plateNow = (code: string): Plate | null => {
+    if (mode.k === 'pick') {
+      if (!pickedNow || !pickedNow.targets.includes(code)) return null;
+      const { seat: holder, card } = mode;
+      return { tip: null, chosen: false, onClick: () => throwFromHand(holder, card, code) };
+    }
     if (mode.k === 'aim') {
       const t = aimTargets.find((x) => x.target === code);
       if (!t) return null;
@@ -992,6 +1119,12 @@ export function Game({
       return mode.charge ? `Залп по ${to}: проверьте и нажмите «Огонь»` : `Залп по ${to}: Заряд картой из руки`;
     }
     if (mode.k === 'card') return `${nick(mode.seat)}, «${cardByCode(data, mode.card).name}»: выберите параметры`;
+    if (mode.k === 'pick') {
+      const name = `«${cardByCode(data, mode.card).name}»`;
+      if (pickedNow?.kind === 'charge') return `${name}: коснитесь цели Залпа`;
+      if (pickedNow?.kind === 'target') return `${name}: коснитесь корабля-цели`;
+      return `${name}: нажмите «Сыграть» на карте`;
+    }
     if (!useful) return 'Полезных действий не осталось: нажмите «Ход окончен»';
     return `${nick(seat)}: выберите карту или действие`;
   })();
@@ -1066,7 +1199,7 @@ export function Game({
     if (d!.kind !== 'turn') return 'Сначала закончите выбор';
     return cardHints.get(code)?.reason ?? null;
   };
-  const chosenCard = mode.k === 'aim' ? mode.charge : mode.k === 'card' ? mode.card : (reactPick?.card ?? null);
+  const chosenCard = mode.k === 'aim' ? mode.charge : mode.k === 'card' ? mode.card : mode.k === 'pick' ? mode.card : (reactPick?.card ?? null);
   /** «Подсказки»: «→ итог 4» on the Charges while aiming, «4 → 2» on the Reactions in the window. */
   const noteOf = (code: string): string | undefined => {
     if (code === HIDDEN) return undefined;
@@ -1195,7 +1328,7 @@ export function Game({
   // The ship the card repairs, as the engine decides it: framed green while the card panel is open.
   const repairing = mode.k === 'card' ? cardNeeds(s, data, mode.seat, mode.card, mode.ship ? { ship: mode.ship } : {}).repairShip : null;
   // fix-ui (TASKS-2 PH 4): while a target is chosen the targets are framed with a dashed line and the other ships are dimmed
-  const choosingTarget = mode.k === 'aim' || (mode.k === 'card' && !!cardNeeds(s, data, mode.seat, mode.card).target) || (mode.k === 'legend' && mode.confirmed);
+  const choosingTarget = (mode.k === 'pick' && !!pickedNow && pickedNow.targets.length > 0) || mode.k === 'aim' || (mode.k === 'card' && !!cardNeeds(s, data, mode.seat, mode.card).target) || (mode.k === 'legend' && mode.confirmed);
 
   /**
    * «✓ готов»: the player of the team whose turn it is pressed «Ход окончен». By network — the seats the server lists
@@ -1265,7 +1398,20 @@ export function Game({
           else setReactPick(reactPick?.card === code ? null : { seat: holder, card: code });
           return;
         }
+        // «Коснуться» (laptop): a tap picks the card (its targets glow), a tap again puts it back
+        if (playHowNow === 'tap' && pickInfo(holder, code)) {
+          setSheet(null);
+          setMode(mode.k === 'pick' && mode.card === code && mode.seat === holder ? { k: 'idle' } : { k: 'pick', seat: holder, card: code });
+          return;
+        }
         setSheet({ k: 'card', seat: holder, code });
+      }}
+      play={playApi}
+      picked={mode.k === 'pick' && mode.seat === seat ? mode.card : null}
+      pickAction={mode.k === 'pick' && pickedNow ? (pickedNow.kind === 'target' || pickedNow.kind === 'charge' ? { label: pickedNow.kind === 'charge' ? 'Коснитесь цели Залпа' : 'Коснитесь цели', onPlay: null } : { label: 'Сыграть', onPlay: () => throwFromHand(mode.seat, mode.card, null) }) : null}
+      onPick={(holder, code) => {
+        if (code) setMode({ k: 'pick', seat: holder, card: code });
+        else setMode((m) => (m.k === 'pick' ? { k: 'idle' } : m));
       }}
       // V2: on a phone the first tap lifts a card, but the two choices above take it at once (the user's call)
       direct={(holder: string, code: string) =>
@@ -1386,6 +1532,8 @@ export function Game({
             {!wideLog && handActions}
           </div>
         </div>
+        {/* card play (wave 4): the lifted card, its rope, the glow of the targets — no press is caught here */}
+        <div className="cp-layer" data-fx-hand aria-hidden />
         <FxLayer fx={fx} />
       </main>
       <aside className="log-col">
