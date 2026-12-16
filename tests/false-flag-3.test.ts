@@ -8,7 +8,7 @@ import { applyAction, createGame } from '../src/engine/engine';
 import { labSeeds } from '../src/engine/sim/lab';
 import { playGame } from '../src/engine/sim/sim';
 import { SET_0912 } from '../src/engine/rules2';
-import { viewFor } from '../src/engine/view';
+import { eventsFor, viewFor } from '../src/engine/view';
 import { type Action, type GameState, type Redesign } from '../src/engine/state';
 
 const data = loadGameData(raw);
@@ -81,6 +81,18 @@ describe('«Ложный флаг» 3: the flag at any Company Volley', () => {
     s = step(s, { type: 'volley', ship: 'И', target: 'М' });
     expect(s.pending?.kind).toBe('reactions');
     expect(() => step(s, { type: 'openFlag', seat: 'М' })).toThrow(/первый Залп/);
+  });
+
+  it('the event of the Legend does not tell the Company the flag ship (finding R-05 of «Ревизор»)', () => {
+    let s = structuredClone(createGame(data, { seed: 1, redesign: set }).state);
+    s.active = 'ПИРАТЫ';
+    s.r2!.charges = { ПИРАТЫ: 5, КОМПАНИЯ: 0 };
+    s.teams.ПИРАТЫ.powder = 6;
+    const r = applyAction(s, { type: 'legend3', seat: 'Ж', full: false, target: 'М' }, data);
+    const shown = (viewer: string[]) => eventsFor(r.state, viewer, r.events).filter((e) => e.type === 'legend3');
+    expect(shown(['И', 'Г'])).toHaveLength(1);
+    expect(JSON.stringify(shown(['И', 'Г']))).not.toContain('"М"');
+    expect(shown(['Ж', 'М'])[0]).toMatchObject({ target: 'М' });
   });
 
   it('the flag ends with the Company turn; the Company does not see where it lies', () => {

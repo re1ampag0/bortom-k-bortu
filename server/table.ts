@@ -57,12 +57,19 @@ export class Table {
   offers: ChargeOffer[] = [];
   /** «Сигналы за столом»: the last few (outside the engine and the record; lost on a restart of the server). */
   signals: Signal[] = [];
+  /**
+   * The number of the last signal: the clock in ms, never less than the last + 1. After a restart of the server the
+   * numbers go on above the old ones, so the clients' «new since» does not hide the first new signals (Ревизор R-07);
+   * with «только своей команде» the numbers say nothing of how many signals the other team gave (R-08).
+   */
   private signalN = 0;
 
   private mem: BotMemory;
   private teamGen: { key: string; gen: Generator<Action, void, { state: GameState; error?: string }>; error?: string } | null = null;
   private shipBots: ShipBots = {};
   private timer: ReturnType<typeof setTimeout> | null = null;
+  /** What the running timer waits for (driveKey): a message that changes none of it keeps the timer (Ревизор R-03). */
+  private timerKey = '';
   private windowDeadline: { key: number; at: number } | null = null;
   private disposed = false;
   private totals: Record<Side, SideTotals> | null = null;
@@ -213,7 +220,7 @@ export class Table {
 
   /** A signal of `from` (checked by the room): kept with the last few and sent to everybody. */
   addSignal(from: Seat, kind: SignalKind, target: Seat | null): void {
-    this.signals = [...this.signals, { n: ++this.signalN, from, kind, target, round: this.state.round }].slice(-SIGNALS_KEPT);
+    this.signals = [...this.signals, { n: (this.signalN = Math.max(Date.now(), this.signalN + 1)), from, kind, target, round: this.state.round }].slice(-SIGNALS_KEPT);
     this.changed();
   }
 
@@ -305,10 +312,22 @@ export class Table {
     }, ms);
   }
 
+  /**
+   * Everything drive() decides by: the moves, who is awaited, «Ход окончен», the bots. A message that changes none of
+   * it — «Сдаться» toggled, a signal, a chat line — must not restart the bots' timer: sent every 100 ms it froze them.
+   */
+  private driveKey(): string {
+    const ships = Object.entries(this.shipBots).map(([seat, r]) => `${seat}${r?.done ? '+' : '-'}`);
+    return [this.actions.length, JSON.stringify(this.state.pending ?? null), [...this.ready].sort(), [...this.bots].sort(), ships.sort()].join('|');
+  }
+
   /** What the game waits for next: a bot's move, the end of a pause, the end of the turn. */
   private drive(): void {
+    const key = this.driveKey();
+    if (this.timer && this.timerKey === key) return;
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
+    this.timerKey = key;
     const s = this.state;
     if (s.winner) return;
     const p = s.pending;
