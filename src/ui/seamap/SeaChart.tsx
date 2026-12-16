@@ -45,6 +45,11 @@ export interface SeaChartProps {
   selected?: string | null;
   /** Zones to tap now (a move, the Sword): framed; the others fade. */
   can?: ReadonlySet<number>;
+  /**
+   * Zones among `can` from which the picked ship reaches an enemy (a warm tint): the novice's fix 3, «show where I can
+   * fire from, not only where I can go» (wave 3: hints and highlights only).
+   */
+  aim?: ReadonlySet<number>;
   /** The zone tapped to read about it. */
   zone?: number | null;
   /** Ships framed as possible targets (dashed ring). */
@@ -177,7 +182,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
             <path
               key={`zv${z}`}
               d={hexes.map(([x, y]) => 'M' + hexPoints(x, y, R + 0.6).replace(/ /g, 'L') + 'Z').join('')}
-              className={`sm-hex sm-${map.cells[z].type}${can?.has(z) ? ' sm-can' : ''}${zone === z ? ' sm-sel' : ''}`}
+              className={`sm-hex sm-${map.cells[z].type}${can?.has(z) ? ' sm-can' : ''}${can?.has(z) && p.aim?.has(z) ? ' sm-aim' : ''}${zone === z ? ' sm-sel' : ''}`}
               data-zone={z}
               onClick={p.onZone ? () => p.onZone!(z) : undefined}
             />
@@ -194,7 +199,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
           <polygon
             key={`h${x},${y}`}
             points={hexPoints(x, y, R + 0.6)}
-            className={`sm-hex sm-${map.cells[z].type}${can?.has(z) ? ' sm-can' : ''}${zone === z ? ' sm-sel' : ''}`}
+            className={`sm-hex sm-${map.cells[z].type}${can?.has(z) ? ' sm-can' : ''}${can?.has(z) && p.aim?.has(z) ? ' sm-aim' : ''}${zone === z ? ' sm-sel' : ''}`}
             data-zone={z}
             onClick={p.onZone ? () => p.onZone!(z) : undefined}
           />

@@ -43,6 +43,7 @@
 .sm-v3 .v3c-sel-edge { stroke: #b8893a; stroke-width: 2.6; stroke-linecap: round; }
 .sm-v3 .sm-border { stroke: var(--c3-ink); stroke-width: 0.9; stroke-dasharray: 0.5 3.2; stroke-linecap: round; opacity: 0.85; }
 .sm-v3.sm-grid-hex .sm-border { stroke-dasharray: none; stroke-width: 0.6; opacity: 0.55; }
+.sm-v3 .sm-hex.sm-can.sm-aim { fill: #c0583a; fill-opacity: 0.3; }
 .sm-v3 .sm-can-edge { stroke: var(--c3-focus); stroke-width: 2.4; stroke-linecap: round; }
 
 /* Rhumbs and the rose (the print chart's inks: main, second, third) */

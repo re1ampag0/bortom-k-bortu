@@ -40,6 +40,10 @@
 @supports (fill: color-mix(in srgb, red 25%, blue)) {
   .sm-hex.sm-can { fill: color-mix(in srgb, var(--sm-focus) 25%, var(--sm-sea)); }
 }
+.sm-hex.sm-can.sm-aim { fill: #e8c3a8; }
+@supports (fill: color-mix(in srgb, red 25%, blue)) {
+  .sm-hex.sm-can.sm-aim { fill: color-mix(in srgb, #c0583a 32%, var(--sm-sea)); }
+}
 .sm-hex.sm-sel { fill: #efd98a; }
 .sm-chart.sm-picking .sm-hex:not(.sm-can) { opacity: 0.55; }
 .sm-can-edge { stroke: var(--sm-focus); stroke-width: 3; stroke-linecap: round; pointer-events: none; }

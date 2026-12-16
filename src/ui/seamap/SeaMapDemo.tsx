@@ -5,7 +5,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { botAnswer, botTurn, newBotMemory, type BotFeedback } from '../../engine/ai/bot';
 import { applyAction, createGame } from '../../engine/engine';
-import { SEA_MECHS, canEnter, mapOf, stormZone, type SeaMech } from '../../engine/seaMap';
+import { SEA_MECHS, canEnter, fireReach, mapOf, stormZone, type SeaMech } from '../../engine/seaMap';
 import { fortFor, isHexMap, seaMoves, seaReach } from '../../engine/seaPlay';
 import { movePreview, shipMoveLines } from '../../engine/movePreview';
 import { RuleError, seaCardByCode, type Action, type GameState, type ShipState } from '../../engine/state';
@@ -229,6 +229,9 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
   const fortShip = mine ? ships.find((x) => x.side === side && !x.sunk && !x.submerged && (s.turn.volleys[x.code] ?? 0) === 0 && fortFor(s, x) !== null) : undefined;
 
   const lit = pick.k === 'sword' && pick.target ? swordZones : movable && moves.size ? new Set<number>(moves.keys()) : undefined;
+  // Of the zones to go, those from which the picked ship reaches an enemy (the novice's fix 3: where to fire from).
+  const foes = ships.filter((e) => e.side === enemy && !e.sunk && !e.submerged);
+  const aim = lit && pick.k === 'ship' ? new Set([...lit].filter((z) => foes.some((e) => fireReach(map, rules, z, e.pos) < 2))) : undefined;
   const marked =
     pick.k === 'sword'
       ? new Set(pick.target ? [pick.target] : ships.filter((e) => e.side === enemy && !e.sunk && !e.submerged).map((e) => e.code))
@@ -247,7 +250,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
       const lines = [`Корпус ${selected.tracks.hull} · Паруса ${selected.tracks.sails} · Пушки ${selected.tracks.guns}`, `Стоит: ${zoneName(selected.pos)} (${ZONE_NAME[map.cells[selected.pos].type].toLowerCase()}).`];
       if (selected.side === side && mine) {
         if (movable && moves.size) {
-          lines.push(cellWords('Светлые зоны — куда можно пойти (до первого Залпа команды).', map.grid === 'hex'));
+          lines.push(cellWords('Светлые зоны — куда можно пойти (до первого Залпа команды); красноватые — оттуда достанете врага.', map.grid === 'hex'));
           // Window «Фичи онлайн», «Что даст Манёвр» (src/engine/movePreview.ts): the best moves against staying.
           lines.push(...shipMoveLines(movePreview(s, data, side), selected.code, 3, zoneName));
         }
@@ -347,6 +350,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
             cells={s.seaCells}
             selected={pick.k === 'ship' ? pick.code : pick.k === 'sword' ? (pick.target ?? null) : null}
             can={lit}
+            aim={aim}
             zone={pick.k === 'zone' ? pick.zone : null}
             marked={marked}
             tappable={mine && pick.k === 'none' ? new Set(ships.filter((x) => x.side === side && !x.sunk && !x.submerged).map((x) => x.code)) : undefined}
