@@ -50,3 +50,21 @@ test('on, every sound file missing: nothing breaks', async ({ page }) => {
   await page.getByTestId('game').click({ position: { x: 5, y: 5 } }).catch(() => {});
   expect(errors).toEqual([]);
 });
+
+test('wave 4, ?look=d1: the direction’s own background and interface sounds load; the common ones they replace do not', async ({ page }) => {
+  const sfx: string[] = [];
+  const errors: string[] = [];
+  page.on('request', (r) => r.url().includes('/sfx/') && sfx.push(r.url().replace(/^.*\/sfx\//, '')));
+  page.on('pageerror', (e) => errors.push(e.message));
+  await botMatch(page, '?seed=3&speed=fast&sound=on&look=d1');
+  // the game sounds load two at a time in the order of the catalog: the direction's own come last
+  await expect.poll(() => sfx.includes('d1-creak-1.mp3'), { timeout: 60_000 }).toBe(true);
+  expect(sfx).toContain('volley-1.mp3');
+  expect(sfx).toContain('d1-amb-1.mp3');
+  expect(sfx).toContain('d1-tap-1.mp3');
+  expect(sfx).toContain('d1-play-1.mp3');
+  // replaced: the common interface sounds and the seas; other directions: never
+  expect(sfx.filter((f) => /^(ui-tap|ui-open|ui-close|card-draw|card-play|turn-end|amb-menu|amb-table)-/.test(f))).toEqual([]);
+  expect(sfx.filter((f) => /^d[23]-/.test(f))).toEqual([]);
+  expect(errors).toEqual([]);
+});
