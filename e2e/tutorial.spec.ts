@@ -34,6 +34,18 @@ async function expectPointsAt(page: Page, target: Locator) {
   await expect.poll(() => pointsAt(page, target), { timeout: 5000 }).toBe('');
 }
 
+/** The bubble covers neither the ✕ of an open sheet nor the buttons at its foot (the novice, round 2). */
+async function keepsClear(page: Page) {
+  const b = await page.getByTestId('coach-bubble').boundingBox();
+  expect(b).toBeTruthy();
+  for (const e of await page.locator('.sheet .close, .sheet-foot button').all()) {
+    if (!(await e.isVisible())) continue;
+    const k = (await e.boundingBox())!;
+    const over = Math.max(0, Math.min(b!.x + b!.width, k.x + k.width) - Math.max(b!.x, k.x)) * Math.max(0, Math.min(b!.y + b!.height, k.y + k.height) - Math.max(b!.y, k.y));
+    expect(over, `the hint covers «${(await e.textContent())?.trim()}»`).toBe(0);
+  }
+}
+
 /** The hint of the sea card: «Понятно», or a tap on the big card (it closes) — whichever the screen shows. */
 async function passSeaCard(page: Page) {
   await waitStep(page, 'sea');
@@ -215,7 +227,11 @@ test.describe('tutorial', () => {
     await visibleOne(page, 'sea-move-Ж').click();
     await waitStep(page, 'sea-zones');
     await page.screenshot({ path: `${SHOTS}/sea-2-zones.png` });
-    await page.locator('[data-testid="sea-map"] .sm-hex.sm-can').first().click({ force: true });
+    // Only the zones from which an enemy is in reach are outlined: one of them.
+    const zone = await page.locator('[data-testid="coach-zones"] .coach-zone').first().getAttribute('data-zone');
+    const all = await page.locator('[data-testid="sea-map"] .sm-hex.sm-can').count();
+    expect(await page.locator('[data-testid="coach-zones"] .coach-zone').count()).toBeLessThan(all);
+    await page.locator(`[data-testid="sea-map"] .sm-hex.sm-can[data-zone="${zone}"]`).first().click({ force: true });
     // One hint for reef, current and fort: the hexes of each such zone are outlined in the colour of their kind.
     await waitStep(page, 'sea-kinds');
     for (const kind of ['reef', 'current', 'fort']) await expect(page.locator(`[data-testid="coach-zones"] .coach-zone[data-kind="${kind}"]`).first()).toBeAttached();
@@ -224,6 +240,35 @@ test.describe('tutorial', () => {
     // «Кого достаёшь» goes away with the Volley panel (or the chart closed).
     await waitStep(page, 'sea-reach');
     await page.screenshot({ path: `${SHOTS}/sea-4-reach.png` });
+    await keepsClear(page);
+    expect(errors).toEqual([]);
+  });
+
+  test('the sea map: a zone with nobody in reach → «Враги далеко» → ✕ → «Закончи ход»', async ({ page }) => {
+    test.setTimeout(240_000);
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(String(e)));
+    await page.goto('?tutorial=sea&seed=3');
+    await page.evaluate(() => localStorage.removeItem('bortom-k-bortu.tutorial'));
+    await passSeaCard(page);
+    await waitStep(page, 'sea-open');
+    await visibleOne(page, 'sea-move-Ж').click();
+    await waitStep(page, 'sea-zones');
+    // A legal zone the coach did not outline: from it nobody is in reach (the novice's way, round 2).
+    const meant = new Set(await page.locator('[data-testid="coach-zones"] .coach-zone').evaluateAll((es) => es.map((e) => e.getAttribute('data-zone'))));
+    const legal = await page.locator('[data-testid="sea-map"] .sm-hex.sm-can').evaluateAll((es) => es.map((e) => e.getAttribute('data-zone')));
+    const far = legal.find((z) => !meant.has(z));
+    expect(far).toBeTruthy();
+    await page.locator(`[data-testid="sea-map"] .sm-hex.sm-can[data-zone="${far}"]`).first().click({ force: true });
+    await waitStep(page, 'sea-kinds');
+    await page.getByTestId('coach-ack').click();
+    await waitStep(page, 'sea-back');
+    const back = page.locator('[data-testid="sea-map"] .close');
+    await expectPointsAt(page, back);
+    await keepsClear(page);
+    await page.screenshot({ path: `${SHOTS}/sea-5-far.png` });
+    await back.click();
+    await waitStep(page, 'end');
     expect(errors).toEqual([]);
   });
 });

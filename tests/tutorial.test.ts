@@ -20,7 +20,7 @@ import {
   type CoachMemory,
   type Lesson,
 } from '../src/engine/tutorial';
-import { tryAction } from '../src/engine/hints';
+import { tryAction, unfiredShips } from '../src/engine/hints';
 import { viewFor } from '../src/engine/view';
 import { actDecline, data, declineAll, newGame } from './helpers';
 
@@ -128,8 +128,21 @@ describe('the coach of the first game', () => {
     c.ack('free');
     expect(coachOver('table', c.mem)).toBe(true);
     expect(c.at(s)).toBeNull();
+    // The lesson is over: the rare windows not met yet still speak once (here the Plans, seen already: silent).
+    expect(c.at(s, { plans: true })).toBeNull();
     // Every step of the lesson came to the player once.
     expect(lessonSteps('table').filter((id) => !c.mem.seen.includes(id))).toEqual([]);
+  });
+
+  it('after the lesson: a choice met for the first time in round 2 still has its hint, once', () => {
+    const c = coach('table');
+    const s = newGame();
+    for (const id of lessonSteps('table').filter((x) => x !== 'choice')) c.ack(id);
+    expect(coachOver('table', c.mem)).toBe(true);
+    expect(c.at(s)).toBeNull();
+    expect(c.at(s, { choice: true })?.id).toBe('choice');
+    expect(c.at(s)).toBeNull();
+    expect(c.at(s, { choice: true })).toBeNull();
   });
 
   it('a player who fires before reading: the reading hints go away with the Volley', () => {
@@ -186,15 +199,32 @@ describe('the coach of the sea map', () => {
     return { type: 'bfMove' as const, side: P, ship, to };
   }
 
+  /** A legal move after which some Pirate ship has an enemy in reach (the chart of the lesson has one). */
+  function reachMove(s: GameState) {
+    for (const ship of movableShips(s, data, P))
+      for (let to = 0; to < 40; to++) {
+        if (to === s.ships[ship].pos) continue;
+        const r = tryAction(s, { type: 'bfMove', side: P, ship, to }, data);
+        if (r.ok && unfiredShips(actDecline(s, { type: 'bfMove', side: P, ship, to }), data, P).length > 0) return { type: 'bfMove' as const, side: P, ship, to };
+      }
+    throw new Error('no move brings an enemy in reach');
+  }
+
   it('«Плыть по карте» → a zone → reef, current, fort, reach → the Volley', () => {
     const c = coach('sea');
-    let s = newGame({ seaMap: 'fort-strait', sea: true });
+    // Seed 1 brings nobody in reach this turn (see the next test); seed 3 does, from some zones.
+    let s = newGame({ seaMap: 'fort-strait', sea: true, seed: 3 });
     c.ack('sea');
     const open = c.at(s)!;
     expect(open.id).toBe('sea-open');
     expect(open.anchor.kind).toBe('seaMove');
-    expect(c.at(s, { seaChart: true })?.id).toBe('sea-zones');
-    s = actDecline(s, firstMove(s));
+    const zones = c.at(s, { seaChart: true })!;
+    expect(zones.id).toBe('sea-zones');
+    // Only the zones from which an enemy is in reach are outlined (the novice, round 2).
+    const move = reachMove(s);
+    expect(zones.anchor.zones).toContain(move.to);
+    expect(zones.anchor.zones!.length).toBeLessThan(8);
+    s = actDecline(s, move);
     const facts = { seaChart: true };
     const kinds = c.at(s, facts)!;
     expect(kinds.id).toBe('sea-kinds');
@@ -206,6 +236,21 @@ describe('the coach of the sea map', () => {
     expect(c.at(s, { seaChart: true, aiming: true })?.id).not.toBe('sea-reach');
     // The chart is closed: now the Volley (or the end of the turn, when nobody is in reach).
     expect(['volley', 'end']).toContain(c.at(s)?.id);
+  });
+
+  it('nobody in reach (no Powder): not «Кого достаёшь» but «Враги далеко» → ✕, then the end of the turn', () => {
+    const c = coach('sea');
+    let s = newGame({ seaMap: 'fort-strait', sea: true });
+    c.ack('sea');
+    s = actDecline(s, firstMove(s));
+    s = { ...s, teams: { ...s.teams, [P]: { ...s.teams[P], powder: 0 } } };
+    c.ack('sea-kinds');
+    const back = c.at(s, { seaChart: true })!;
+    expect(back.id).toBe('sea-back');
+    expect(back.anchor.kind).toBe('back');
+    expect(c.mem.seen).not.toContain('sea-reach');
+    // The chart is closed: the hint is gone, «Закончи ход» speaks.
+    expect(c.at(s)?.id).toBe('end');
   });
 
   it('the sea lesson ends with «Дальше — сам» after the first own turn', () => {

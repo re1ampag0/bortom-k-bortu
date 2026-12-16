@@ -3,8 +3,9 @@
 // (src/ui/tutorial/Coach.tsx) reads a few facts of the screen (is the Volley panel open, is the sea map open…), passes
 // them here with the state the player sees, and draws the bubble at the anchor. No React, no DOM: the steps are
 // checked by tests/tutorial.test.ts on real games.
-import { unfiredShips } from './hints';
-import { fieldMoves, hasMoved } from './movePreview';
+import { tryAction, unfiredShips } from './hints';
+import { fieldMoves, hasMoved, movableShips } from './movePreview';
+import { seaMapOf } from './seaPlay';
 import { aliveShips, seaCardByCode, shipData, type GameState } from './state';
 import type { GameData, Side } from './types';
 import { HIDDEN } from './view';
@@ -63,11 +64,16 @@ export type AnchorKind =
   | 'fort'
   | 'kinds'
   | 'plans'
-  | 'choice';
+  | 'choice'
+  | 'back'
+  /** No place: the bubble stands in the upper part of the screen, off the hand. */
+  | 'none';
 
 export interface Anchor {
   kind: AnchorKind;
   ship?: string;
+  /** The zones of the chart to outline (when only some of the legal ones are meant). */
+  zones?: number[];
 }
 
 export interface CoachStep {
@@ -179,7 +185,8 @@ const waitStep: StepDef = {
   show: (c) => !c.myTurn && !c.s.winner && c.mem.turnsEnded > 0 && !c.f.alarm && !c.f.choice && !c.f.plans,
   done: (c) => (seen(c, 'wait') && c.myTurn) || c.mem.turnsEnded > 1,
   step: (c) => ({
-    anchor: { kind: 'end' },
+    // Not at «Ход окончен» (the bubble covered the hand, the novice, round 2): up in the screen, and it goes away by itself.
+    anchor: { kind: 'none' },
     title: 'Ход врага',
     text: `Ходят боты ${c.side === 'ПИРАТЫ' ? 'Компании' : 'Пиратов'}. Смотри; если они стреляют, можно ответить Реакцией.`,
   }),
@@ -189,9 +196,11 @@ const waitStep: StepDef = {
 const volleySteps: StepDef[] = [
   {
     id: 'volley',
-    show: (c) => c.myTurn && !c.f.aiming && !c.f.seaChart && !!first(c) && c.unfired.includes(first(c)) && c.powder > 0,
-    done: (c) => c.f.aiming || c.anyVolley,
-    step: (c) => ({ anchor: { kind: 'volley', ship: first(c) }, title: 'Залп — сюда', text: `Залп ${genOf(c, first(c))} стоит Порох — цена на кнопке.` }),
+    // The first ship with an enemy in reach (on the sea chart it may be the second one).
+    show: (c) => c.myTurn && !c.f.aiming && !c.f.seaChart && !!nextGun(c) && c.powder > 0,
+    // Done by the Volley itself: a panel opened and closed without a shot leaves the hint to come back.
+    done: (c) => c.anyVolley,
+    step: (c) => ({ anchor: { kind: 'volley', ship: nextGun(c)! }, title: 'Залп — сюда', text: `Залп ${genOf(c, nextGun(c)!)} стоит Порох — цена на кнопке.` }),
   },
   {
     id: 'aim',
@@ -282,7 +291,13 @@ const SEA: StepDef[] = [
     id: 'sea-zones',
     show: (c) => c.f.seaChart && !hasMoved(c.s) && !c.anyVolley,
     done: (c) => hasMoved(c.s) || c.anyVolley,
-    step: () => ({ anchor: { kind: 'zones' }, title: 'Ход по зонам', text: 'Обведённые зоны — куда можно пойти до первого Залпа. Нажми зону.' }),
+    // The zones from which a Volley reaches an enemy, when there are such (the novice, round 2, went where nobody was in reach).
+    step: (c) => {
+      const zones = reachZones(c.s, c.data, c.side);
+      return zones.length > 0
+        ? { anchor: { kind: 'zones', zones }, title: 'Ход по зонам', text: 'Из обведённых зон враг будет в зоне Залпа. Нажми одну.' }
+        : { anchor: { kind: 'zones' }, title: 'Ход по зонам', text: 'Обведённые зоны — куда можно пойти до первого Залпа. Нажми зону.' };
+    },
   },
   {
     // One hint for the three kinds of zones (the rings stand on each zone of the kind): one «Понятно», not three.
@@ -296,10 +311,19 @@ const SEA: StepDef[] = [
     }),
   },
   {
+    // Only when a Volley is possible (an enemy in reach and Powder): else the hint asked for a tap that could not be
+    // done (the novice, round 2: the enemies were in the fog).
     id: 'sea-reach',
-    show: (c) => c.f.seaChart && hasMoved(c.s) && !c.f.aiming,
+    show: (c) => c.f.seaChart && hasMoved(c.s) && !c.f.aiming && canFire(c),
     done: (c) => c.f.aiming || c.anyVolley || (seen(c, 'sea-reach') && !c.f.seaChart),
     step: () => ({ anchor: { kind: 'enemies' }, title: 'Кого достаёшь', text: '«в упор» — полный урон, «−1» — издали, «нет» — далеко. Нажми обведённого врага — Залп.' }),
+  },
+  {
+    // No Volley this turn (every enemy far away or no Powder): back to the table and end the turn.
+    id: 'sea-back',
+    show: (c) => c.myTurn && c.f.seaChart && hasMoved(c.s) && !c.f.aiming && !canFire(c) && !c.anyVolley,
+    done: (c) => c.anyVolley || c.mem.turnsEnded > 0 || (seen(c, 'sea-back') && !c.f.seaChart),
+    step: () => ({ anchor: { kind: 'back' }, title: 'Враги далеко', text: 'Отсюда Залпа нет. Закрой карту — ✕, потом «Ход окончен».' }),
   },
   ...volleySteps.map((x) => (x.id === 'volley' ? { ...x, show: (c: Ctx) => x.show(c) && hasMoved(c.s) } : x)),
   endStep,
@@ -313,6 +337,32 @@ const SEA: StepDef[] = [
     step: () => ({ anchor: { kind: 'end' }, title: 'Дальше — сам', text: 'Ход: сначала по зонам, потом Залпы. Утопи оба корабля врага!', ack: 'В бой', last: true }),
   },
 ];
+
+/**
+ * The zones of the chart a ship of the side may go to now and from which some own ship then has an enemy in reach
+ * (on the player's view: the enemies in the fog do not count).
+ */
+export function reachZones(s: GameState, data: GameData, side: Side): number[] {
+  const out = new Set<number>();
+  const n = s.redesign?.field ? (seaMapOf(s)?.cells.length ?? 0) : 0;
+  for (const ship of movableShips(s, data, side))
+    for (let to = 0; to < n; to++) {
+      if (to === s.ships[ship].pos || out.has(to)) continue;
+      try {
+        const r = tryAction(s, { type: 'bfMove', side, ship, to }, data);
+        if (r.ok && r.state !== s && unfiredShips(r.state, data, side).length > 0) out.add(to);
+      } catch {
+        // A view cannot play every move out (the hidden cards): such a zone is not outlined.
+      }
+    }
+  return [...out].sort((a, b) => a - b);
+}
+
+/** A Volley is possible now: an own ship with an enemy in reach, and Powder. */
+const canFire = (c: Ctx) => c.unfired.length > 0 && c.powder > 0;
+
+/** Hints of the windows that come rarely (a choice, a Reaction, the Plans): they speak the first time even after the lesson. */
+const LATE = new Set(['choice', 'reaction', 'plans']);
 
 function seaCard(c: Ctx) {
   const code = c.s.sea?.current;
@@ -362,11 +412,15 @@ export function coachUpdate(lesson: Lesson, s: GameState, data: GameData, side: 
 
 /** The hint to show now, or null (nothing to say, or the lesson is over). */
 export function coachStep(lesson: Lesson, s: GameState, data: GameData, side: Side, f: CoachFacts, mem: CoachMemory): CoachStep | null {
-  if (s.winner || coachOver(lesson, mem) || f.sheet) return null;
+  if (s.winner || f.sheet) return null;
+  const over = coachOver(lesson, mem);
   const c = ctxOf(s, data, side, f, mem);
   // While a choice is asked, only its hint may speak: the rest of the table waits.
   // The big sea card covers the table: only its own hint speaks until it is closed.
-  const def = LESSONS[lesson].find((x) => !was(c, x.id) && x.show(c) && (!f.choice || x.id === 'choice') && (!f.seaPop || x.id === 'sea'));
+  // After the lesson only the rare windows speak, once each (the novice, round 2: «Игра в кости лжеца» in round 2).
+  const def = LESSONS[lesson].find(
+    (x) => !was(c, x.id) && (!over || LATE.has(x.id)) && x.show(c) && (!f.choice || x.id === 'choice') && (!f.seaPop || x.id === 'sea'),
+  );
   return def ? { id: def.id, ...def.step(c) } : null;
 }
 
