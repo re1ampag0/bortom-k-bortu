@@ -237,6 +237,10 @@
   font-family: var(--v3-font-head, Alegreya, serif);
   font-style: italic;
 }
+/* A laptop (1366×660): the chart leaves room for the legend under it, the page fits the screen without a scroll. */
+@media (min-width: 861px) {
+  [data-look='v3'] .seamap-map .sm-chart { max-height: calc(100vh - 150px); }
+}
 @media (max-width: 860px) {
   /* A phone: the card of the tapped zone or ship comes first under the map. */
   [data-look='v3'] .seamap-side .sm-why { order: -1; }

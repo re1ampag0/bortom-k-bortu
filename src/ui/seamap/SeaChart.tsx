@@ -38,6 +38,11 @@ export interface SeaChartProps {
   zone?: number | null;
   /** Ships framed as possible targets (dashed ring). */
   marked?: ReadonlySet<string>;
+  /**
+   * Own ships the player may tap now (their turn, nothing picked): a brass ring round each, the hint of what to tap first
+   * (wave 3: the Auditor's novice spent ≈440 of ≈650 taps on things that do nothing).
+   */
+  tappable?: ReadonlySet<string>;
   /** Short labels next to ships (reach of the selected ship: «в упор», «−1», «нет»). */
   reach?: Readonly<Record<string, { text: string; ok: boolean }>>;
   /** Bigger tokens (a phone): 32 px and a 44 px hit area at the usual width of the map. */
@@ -213,6 +218,12 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
         );
       })}
       {p.rules?.mech?.length ? <MechMarks map={map} rules={p.rules} round={p.round ?? 1} centres={st.centres} w={w} /> : null}
+      {ships
+        .filter((x) => !x.sunk && p.tappable?.has(x.code) && selected !== x.code)
+        .map((x) => {
+          const [tx, ty] = placeOf(x);
+          return <circle key={`tap${x.code}`} cx={tx} cy={ty} r={19.5 * scaleOf(x)} className="sm-tappable" pointerEvents="none" />;
+        })}
       {ships
         .filter((x) => !x.sunk && marked?.has(x.code))
         .map((x) => {

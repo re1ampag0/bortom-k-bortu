@@ -335,6 +335,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
             can={lit}
             zone={pick.k === 'zone' ? pick.zone : null}
             marked={marked}
+            tappable={mine && pick.k === 'none' ? new Set(ships.filter((x) => x.side === side && !x.sunk && !x.submerged).map((x) => x.code)) : undefined}
             reach={reach}
             big={big}
             label={`Морская карта «${map.name}»`}
