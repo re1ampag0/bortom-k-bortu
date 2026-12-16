@@ -288,6 +288,18 @@ const SEA: StepDef[] = [
     step: (c) => ({ anchor: { kind: 'seaMove', ship: first(c) }, title: 'Морская карта', text: `Корабли ходят по зонам. Нажми «Плыть по карте» у ${genOf(c, first(c))}.` }),
   },
   {
+    // One hint for the three kinds of zones (the rings stand on each zone of the kind): one «Понятно», not three.
+    // Before the move: the novice (round 2) went under the guns of the fort and was told so only after.
+    id: 'sea-kinds',
+    show: (c) => c.f.seaChart && !c.anyVolley,
+    step: () => ({
+      anchor: { kind: 'kinds' },
+      title: 'Опасные зоны',
+      text: 'Риф ранит при входе. Течение сносит по стрелке в конце хода. Форт бьёт врагов в своей зоне.',
+      ack: 'Понятно',
+    }),
+  },
+  {
     id: 'sea-zones',
     show: (c) => c.f.seaChart && !hasMoved(c.s) && !c.anyVolley,
     done: (c) => hasMoved(c.s) || c.anyVolley,
@@ -298,17 +310,6 @@ const SEA: StepDef[] = [
         ? { anchor: { kind: 'zones', zones }, title: 'Ход по зонам', text: 'Из обведённых зон враг будет в зоне Залпа. Нажми одну.' }
         : { anchor: { kind: 'zones' }, title: 'Ход по зонам', text: 'Обведённые зоны — куда можно пойти до первого Залпа. Нажми зону.' };
     },
-  },
-  {
-    // One hint for the three kinds of zones (the rings stand on each zone of the kind): one «Понятно», not three.
-    id: 'sea-kinds',
-    show: (c) => c.f.seaChart && hasMoved(c.s),
-    step: () => ({
-      anchor: { kind: 'kinds' },
-      title: 'Опасные зоны',
-      text: 'Риф ранит при входе. Течение сносит по стрелке в конце хода. Форт бьёт врагов в своей зоне.',
-      ack: 'Понятно',
-    }),
   },
   {
     // Only when a Volley is possible (an enemy in reach and Powder): else the hint asked for a tap that could not be

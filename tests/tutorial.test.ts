@@ -210,7 +210,7 @@ describe('the coach of the sea map', () => {
     throw new Error('no move brings an enemy in reach');
   }
 
-  it('«Плыть по карте» → a zone → reef, current, fort, reach → the Volley', () => {
+  it('«Плыть по карте» → reef, current, fort → a zone → reach → the Volley', () => {
     const c = coach('sea');
     // Seed 1 brings nobody in reach this turn (see the next test); seed 3 does, from some zones.
     let s = newGame({ seaMap: 'fort-strait', sea: true, seed: 3 });
@@ -218,18 +218,19 @@ describe('the coach of the sea map', () => {
     const open = c.at(s)!;
     expect(open.id).toBe('sea-open');
     expect(open.anchor.kind).toBe('seaMove');
-    const zones = c.at(s, { seaChart: true })!;
+    const facts = { seaChart: true };
+    // The dangerous zones first, before the move (the novice, round 2, went under the fort's guns unwarned).
+    const kinds = c.at(s, facts)!;
+    expect(kinds.id).toBe('sea-kinds');
+    expect(kinds.anchor.kind).toBe('kinds');
+    c.ack('sea-kinds');
+    const zones = c.at(s, facts)!;
     expect(zones.id).toBe('sea-zones');
     // Only the zones from which an enemy is in reach are outlined (the novice, round 2).
     const move = reachMove(s);
     expect(zones.anchor.zones).toContain(move.to);
     expect(zones.anchor.zones!.length).toBeLessThan(8);
     s = actDecline(s, move);
-    const facts = { seaChart: true };
-    const kinds = c.at(s, facts)!;
-    expect(kinds.id).toBe('sea-kinds');
-    expect(kinds.anchor.kind).toBe('kinds');
-    c.ack('sea-kinds');
     // «Кого достаёшь» goes away by itself: with the Volley panel, or when the chart is closed.
     expect(c.at(s, facts)?.id).toBe('sea-reach');
     expect(c.at(s, facts)?.ack).toBeUndefined();
