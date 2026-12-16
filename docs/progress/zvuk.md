@@ -632,3 +632,6 @@ origin/claude/festive-cerf-bw7uut origin/integration/2026-12 && echo влит` �
 - PR https://github.com/re1ampag0/bortom-k-bortu/pull/135 → `integration/2026-12`; сигнал `zvuk--looks.md`; статус — «свободен».
 - Пункты 1–6 — проверено; 7 — проверено, кроме критика (не прошёл за 3 раунда, см. выше); 0 — ждёт отзыва автора.
 - Дальше: входящие на доске — раз в ~90 мин, не больше 3 раз; отзыв автора по звукам — первым.
+- Проверка входящих 1 из 3 (17.12 ~01:10 МСК): поручений и отзыва автора нет. Штурман (круг В4-2): PR #135 держать вместе
+  с `look/d*`. `feat/fx-ships@818f1a74` не меняет `timing.ts`, `planFx.ts`, `cue.ts`, `sea.ts`, `seamap.ts`
+  (`git diff --stat integration...feat/fx-ships` по ним пуст) — привязка звука не сдвигается.
