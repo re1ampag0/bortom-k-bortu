@@ -95,6 +95,8 @@
 .sm-v3 .v3c-fog-bank-0 { fill: none; stroke: #fffdf6; stroke-width: 11; stroke-linecap: round; opacity: 0.3; }
 .sm-v3 .v3c-fog-bank-1 { fill: none; stroke: #fffdf6; stroke-width: 6.5; stroke-linecap: round; opacity: 0.4; }
 .sm-v3 .v3c-fog-bank-2 { fill: none; stroke: #fffdf6; stroke-width: 2.6; stroke-linecap: round; opacity: 0.6; }
+.sm-v3 .v3c-fog-cloud { fill: #fffdf6; stroke: #6f6a5c; stroke-width: 0.55; stroke-linejoin: round; }
+.sm-v3 .v3c-fog-back .v3c-fog-cloud { fill: #ece6d6; opacity: 0.92; }
 .sm-v3 .v3c-fog-line { fill: none; stroke: #7d7868; stroke-width: 0.6; stroke-linecap: round; opacity: 0.55; }
 .sm-v3 .v3c-stream { fill: none; stroke: #2b4f4b; stroke-width: 0.8; stroke-linecap: round; opacity: 0.8; }
 .sm-v3 .v3c-stream-thin { stroke-width: 0.45; opacity: 0.6; }
@@ -158,6 +160,8 @@
 .v3i .v3i-rockbase { fill: #8a7458; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.6; }
 .v3i .v3i-cannon { fill: #2a1c0c; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.3; }
 .v3i .v3i-muzzle { fill: #0f0a06; }
+.v3i .v3i-cannon-band { stroke: #c9a463; stroke-width: 0.6; }
+.v3i .v3i-wheel { fill: #5a3d1e; stroke: #2a1c0c; stroke-width: 0.5; }
 .v3i .v3i-mast { fill: none; stroke: #5a3a1c; stroke-width: 1.5; }
 .v3i .v3i-rag { fill: #efe2c2; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.5; }
 .v3i .v3i-plank { fill: #a8763a; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.5; }
@@ -195,8 +199,23 @@
 .sm-v3 .v3p-dot { fill: var(--c3-ink); opacity: 0.5; }
 .sm-v3 .v3p-cross { fill: none; stroke: #4a3020; stroke-width: 0.6; stroke-linecap: round; opacity: 0.4; }
 .sm-v3 .v3p-break { fill: none; stroke: var(--c3-ink); stroke-width: 0.45; opacity: 0.5; }
-.sm-v3 .v3p-haze { fill: none; stroke: #8a8577; stroke-width: 0.9; stroke-linecap: round; opacity: 0.55; }
+.sm-v3 .v3p-haze { fill: none; stroke: #8a8577; stroke-width: 0.9; stroke-linecap: round; opacity: 0.35; }
 
 /* The shore stipple and the ripples of the open water */
-.sm-v3 .v3c-ripple { fill: none; stroke: #3f5a56; stroke-width: 0.5; stroke-linecap: round; opacity: 0.6; }
-.sm-v3 .v3c-glint { fill: none; stroke: #fffaf0; stroke-width: 0.9; stroke-linecap: round; opacity: 0.9; }
+.sm-v3 .v3c-ripple { fill: none; stroke: #2f4a46; stroke-width: 0.7; stroke-linecap: round; opacity: 0.75; }
+.sm-v3 .v3c-glint { fill: none; stroke: #fffdf6; stroke-width: 1.3; stroke-linecap: round; opacity: 0.95; }
+
+/* Engraved ships (V3Ship). */
+.sm-v3 .v3s-wash { fill: #fbf3dc; opacity: 0.55; }
+.sm-v3 .v3s-refl { fill: #3a2a18; opacity: 0.16; }
+.sm-v3 .v3s-foam { fill: none; stroke: #fffaf0; stroke-width: 0.55; stroke-linecap: round; }
+.sm-v3 .v3s-ripple { fill: none; stroke: #2a1c0c; stroke-width: 0.16; opacity: 0.7; }
+.sm-v3 .v3s-rig { fill: none; stroke: #2a1c0c; stroke-width: 0.26; }
+.sm-v3 .v3s-sail { fill: #fbf3dc; stroke: #2a1c0c; stroke-width: 0.2; }
+.sm-v3 .v3s-sail-hatch { fill: none; stroke: #2a1c0c; stroke-width: 0.1; opacity: 0.6; }
+.sm-v3 .v3s-hull { stroke: #1c130c; stroke-width: 0.22; }
+.sm-v3 .v3s-wale { stroke: #f6e8c8; stroke-width: 0.14; opacity: 0.7; }
+.sm-v3 .v3s-flag-p { fill: #1c130c; }
+.sm-v3 .v3s-flag-c { fill: #2d4f7a; }
+.sm-v3 .v3s-letter { font-family: var(--v3-font-sc, 'Alegreya SC', serif); font-weight: 700; font-size: 10px; fill: #2a1c0c; text-anchor: middle; pointer-events: none; }
+.sm-v3 .sm-under .v3s-hull { opacity: 0.6; }

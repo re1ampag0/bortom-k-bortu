@@ -193,7 +193,7 @@ function tornEdge(w: number, h: number, m: number): string {
 /** Margin of the sheet around the map box (SVG units): neatline, chequered border, torn edge. */
 export const V3_MARGIN = 17;
 /** The strip under the map (new look): the wind rose, the title cartouche and the scale, off the playing area. */
-export const V3_STRIP = 46;
+export const V3_STRIP = 60;
 
 /** Gradients and masks of the new look (one <defs> per chart). `id` keeps two charts on one page apart. */
 /** The water-lines: offsets from the coast (SVG units), denser near it, as the print chart. */
@@ -364,8 +364,10 @@ export function V3Strip({ w, h, name }: { w: number; h: number; name: string }) 
   const scale = w >= 420;
   const right = scale ? sx - 14 : w - 10;
   const cx = (left + right) / 2;
-  const tw = Math.min(right - left, Math.max(100, name.length * 7.4 + 44));
-  const fs = Math.min(13, (tw - 30) / (name.length * 0.6));
+  const tw = Math.min(right - left, Math.max(120, name.length * 9.6 + 60));
+  const fs = Math.min(17, (tw - 40) / (name.length * 0.6));
+  // The plate is drawn at 1 and scaled to the strip; the title is set outside the scale, so it keeps its size.
+  const K = 1.32;
   const bars = Array.from({ length: 5 }, (_, i) => (
     <rect key={i} x={r1(sx + (sl / 5) * i)} y={r1(y + 1)} width={r1(sl / 5)} height={3.2} className={i % 2 ? 'v3c-scale-lit' : 'v3c-scale-dark'} />
   ));
@@ -373,6 +375,7 @@ export function V3Strip({ w, h, name }: { w: number; h: number; name: string }) 
     <g className="v3c-strip" pointerEvents="none" data-art-overlap-ok="strip">
       <V3Rose at={roseInStrip(h)} r={V3_STRIP / 2 - 5} />
       {/* The cartouche: a double-framed plate with scrolled ends and corner leaves, a shadow to the lower right. */}
+      <g transform={`translate(0 ${r1(y)}) scale(1 ${K}) translate(0 ${r1(-y)})`}>
       <path d={`M${r1(cx - tw / 2 + 2.4)} ${r1(y - 10.4)}h${r1(tw)}v23h${r1(-tw)}z`} className="v3c-cart-shadow" />
       <path
         d={`M${r1(cx - tw / 2)} ${r1(y - 13)}h${r1(tw)}q-5 6.5 0 13q-5 6.5 0 13h${r1(-tw)}q5 -6.5 0 -13q5 -6.5 0 -13z`}
@@ -393,6 +396,7 @@ export function V3Strip({ w, h, name }: { w: number; h: number; name: string }) 
         d={`M${r1(cx - tw / 2 - 2)} ${r1(y)}c-6 -5 -12 3 -6 6c3 1.5 5 -2 3 -3M${r1(cx + tw / 2 + 2)} ${r1(y)}c6 -5 12 3 6 6c-3 1.5 -5 -2 -3 -3`}
         className="v3c-cart-scroll"
       />
+      </g>
       <text x={r1(cx)} y={r1(y + fs * 0.32)} className="v3c-cart-title" style={{ fontSize: `${r1(fs)}px` }}>
         {name}
       </text>
@@ -695,16 +699,16 @@ export function V3Soundings({ map, labels, rose }: { map: SeaMap; labels: (P | n
       const [cx, cy] = hexCentre(x, y);
       if (hash(x, y, 11) > 0.5) {
         // No figure here: a few engraved ripples on the open water instead.
-        if (kind !== 'sea' || hash(x, y, 16) > 0.85) return;
+        if (kind === 'reef') return;
         const rx = r1(cx + (hash(x, y, 17) - 0.5) * 12);
         const ry = r1(cy + (hash(x, y, 18) - 0.5) * 10);
         if (clear.some(([a, b]) => Math.hypot(a - rx, b - ry) < 19)) return;
         if (boxes.some((b) => rx > b[0] - 6 && rx < b[2] + 6 && ry > b[1] && ry < b[3])) return;
         out.push(
           <g key={`w${x},${y}`}>
-            <path d={`M${r1(rx - 5)} ${ry}q1.6 -1.4 3.3 0t3.3 0t3.3 0M${r1(rx - 2.6)} ${r1(ry + 2.4)}q1.4 -1.2 2.8 0t2.8 0`} className="v3c-ripple" />
+            <path d={`M${r1(rx - 8)} ${ry}q2 -1.8 4 0t4 0t4 0t4 0M${r1(rx - 5)} ${r1(ry + 3)}q1.8 -1.6 3.6 0t3.6 0t3.6 0M${r1(rx - 1)} ${r1(ry - 3)}q1.5 -1.3 3 0t3 0`} className="v3c-ripple" />
             {/* The glint: a short stroke of light on the crest (the lamp at the upper left). */}
-            <path d={`M${r1(rx - 4.2)} ${r1(ry - 1.4)}q0.9 -0.8 1.9 -0.5M${r1(rx + 3)} ${r1(ry + 1.1)}h1.6`} className="v3c-glint" />
+            <path d={`M${r1(rx - 7)} ${r1(ry - 1.6)}q1.2 -1.1 2.6 -0.7M${r1(rx + 1)} ${r1(ry - 1.6)}q1 -0.9 2.2 -0.6M${r1(rx - 3)} ${r1(ry + 1.5)}h2.4M${r1(rx + 0.6)} ${r1(ry - 4.4)}h1.8`} className="v3c-glint" />
           </g>,
         );
         return;
@@ -791,19 +795,34 @@ export function V3ZoneMarks({ id, map, labels = [] }: { id: string; map: SeaMap;
           </g>,
         );
       } else if (c.type === 'fog' && !nearCentre) {
-        // Fog in layers: wide pale banks with narrower, denser ones inside and a grey edge — soft without a blur.
-        [-6, 6].forEach((oy, i) => {
-          const sx = px - HW * 0.62 + (hash(x, y, 90 + i) - 0.5) * 6;
+        // Fog in layers, as the print chart's cloud banks: a soft pale wash, then two scalloped banks — the back one
+        // greyer and higher, the front one paper-white — each with a hatched shadow under its flat foot.
+        [-7, 5].forEach((oy, i) => {
+          const len = HW * (1.05 - i * 0.12);
+          const sx = px - len / 2 + (i ? 3 : -3) + (hash(x, y, 90 + i) - 0.5) * 5;
           const yy = py + oy + (hash(x, y, 92 + i) - 0.5) * 3;
-          const d = `M${r1(sx)} ${r1(yy)}q${r1(HW * 0.31)} -4 ${r1(HW * 0.62)} 0t${r1(HW * 0.62)} 0`;
-          if (labelHit(px, yy, HW * 0.6, 4)) return;
+          if (labelHit(px, yy - 3, HW * 0.65, 6)) return;
+          // Nor over the zone's icon (drawn 22 above its centre).
+          if (map.grid !== 'hex' && Math.abs(sx + len / 2 - centre[0]) < len / 2 + 14 && Math.abs(yy - 3 - (centre[1] - 22)) < 14) return;
+          let top = `M${r1(sx)} ${r1(yy)}`;
+          let at = 0;
+          let j = 0;
+          while (at < len - 2) {
+            // Puffs swell towards the middle of the bank, as a cumulus.
+            const mid = Math.sin(Math.PI * Math.min(1, (at + 3) / len));
+            const step = Math.min(3.6 + hash(x, y, 95 + i * 7 + j) * 3.4, len - at);
+            const rr = step * (0.55 + mid * 0.6);
+            top += `a${r1(step / 2)} ${r1(rr)} 0 0 1 ${r1(step)} 0`;
+            at += step;
+            j++;
+          }
+          const d = `${top}q1.6 1.4 0 2.6H${r1(sx)}q-1.6 -1.2 0 -2.6z`;
           if (!fog.has(z)) fog.set(z, []);
           fog.get(z)!.push(
-            <g key={`${k}f${i}`}>
-              <path d={d} className="v3c-fog-bank-0" />
-              <path d={d} className="v3c-fog-bank-1" />
-              <path d={d} className="v3c-fog-bank-2" />
-              <path d={d} transform="translate(0 3.4)" className="v3c-fog-line" />
+            <g key={`${k}f${i}`} className={i === 0 ? 'v3c-fog-back' : 'v3c-fog-front'}>
+              <path d={`M${r1(sx - 4)} ${r1(yy + 1)}h${r1(len + 8)}`} className="v3c-fog-bank-0" />
+              <path d={d} className="v3c-fog-cloud" />
+              <path d={`M${r1(sx + 2)} ${r1(yy + 4.4)}h${r1(len - 4)}M${r1(sx + 5)} ${r1(yy + 6)}h${r1(len - 11)}`} className="v3c-fog-line" />
             </g>,
           );
         });
@@ -1070,10 +1089,11 @@ export function V3ZoneIcon({ type, x, y, to, from, owner }: { type: string; x: n
       // round tower with merlons, the gate; the right faces hatched (light from the upper left); the flag on its staff —
       // the owner's colour, plain cloth while nobody holds the fort.
       const courses = [3, 6].map((dy) => `M${f(x - 12 + (dy / 10) * 1.6)} ${f(y + dy)}H${f(x + 12 - (dy / 10) * 1.6)}`);
-      const cannons = [-7.5, 0, 7.5].map((dx) => {
-        const cx = x + dx;
-        return `M${f(cx - 1.1)} ${f(y - 0.2)}h2.2l0.4 -3.4h-3z`;
-      });
+      // Two guns run out over the flanks (barrel, a band at the muzzle, the carriage wheel), three muzzles in the
+      // embrasures facing the viewer.
+      const side = (k: 1 | -1) =>
+        `M${f(x + k * 10.5)} ${f(y - 3.4)}L${f(x + k * 19)} ${f(y - 2.6)}L${f(x + k * 19)} ${f(y - 0.6)}L${f(x + k * 10.5)} ${f(y + 0.4)}Z`;
+      const cannons = [side(-1), side(1)];
       const flag = owner === 'ПИРАТЫ' ? 'v3i-flag-p' : owner === 'КОМПАНИЯ' ? 'v3i-flag-c' : 'v3i-flag-none';
       return (
         <g className="v3i v3i-fort">
@@ -1084,8 +1104,14 @@ export function V3ZoneIcon({ type, x, y, to, from, owner }: { type: string; x: n
           {/* The parapet with embrasures, the cannons in them. */}
           <path d={`M${f(x - 11)} ${f(y - 0.5)}v-2.4h2.4v1.4h3v-1.4h4.4v1.4h3v-1.4h4.4v1.4h3v-1.4h2.4v2.4z`} className="v3i-wall" />
           <path d={cannons.join('')} className="v3i-cannon" />
+          <path d={`M${f(x - 17.6)} ${f(y - 3)}v2.6M${f(x + 17.6)} ${f(y - 3)}v2.6`} className="v3i-cannon-band" />
+          <circle cx={f(x - 12.6)} cy={f(y + 0.9)} r={1.5} className="v3i-wheel" />
+          <circle cx={f(x + 12.6)} cy={f(y + 0.9)} r={1.5} className="v3i-wheel" />
           {[-7.5, 0, 7.5].map((dx) => (
-            <circle key={dx} cx={f(x + dx)} cy={f(y - 3.9)} r={0.9} className="v3i-muzzle" />
+            <g key={dx}>
+              <circle cx={f(x + dx)} cy={f(y - 1.7)} r={1.55} className="v3i-cannon" />
+              <circle cx={f(x + dx)} cy={f(y - 1.7)} r={0.85} className="v3i-muzzle" />
+            </g>
           ))}
           <path d={`M${f(x - 4.5)} ${f(y - 2.9)}v-7.5h1.8v-2h2v2h1.4v-2h2v2h1.8v7.5z`} className="v3i-wall" />
           <path d={`M${f(x + 2.6)} ${f(y - 9.6)}v6.4M${f(x + 3.8)} ${f(y - 9.6)}v6.4`} className="v3i-hatch" />
@@ -1120,6 +1146,52 @@ export function V3Chest({ x, y }: { x: number; y: number }) {
       <path d={`M${x - 6} ${y - 2}q5 -5.6 10 0l2 -1.4q-5 -5.2 -10 -0.2z`} className="v3i-chest-lid" />
       <path d={`M${x - 3} ${y - 4.4}v10.4M${x + 1.5} ${y - 4.4}v10.4`} className="v3i-band" />
       <rect x={x - 1.6} y={y - 0.8} width={2.6} height={2.8} rx={0.4} className="v3i-lock" />
+    </g>
+  );
+}
+
+/**
+ * A ship as on the print chart (tools/print/map/chart.ts, shipGlyph): three masts, two courses of sails a mast, a hull in the
+ * side's colour, a bow wave and a reflection under it. The ship's letter sits on the main topsail, the side's flag flies
+ * from the main truck. Drawn round (0 0); about 36 wide and 30 high at k = 1.
+ */
+export function V3Ship({ id, side, code, flip }: { id: string; side: 'p' | 'c'; code: string; flip: boolean }) {
+  const S = 2.35;
+  const sails: [number, number, number][] = [
+    [-2.6, 8.6, 1.9],
+    [0.8, 10, 2.2],
+    [3.6, 7.4, 1.6],
+  ];
+  return (
+    <g className="v3s">
+      {/* Reflection and wake lie in screen space, not flipped. */}
+      <ellipse cx={0} cy={10.5} rx={17} ry={3.4} className="v3s-wash" />
+      <g transform={`translate(0 9) scale(${flip ? -S : S} ${S})`}>
+        <path d="M-5 0.5C-3 2.6 3 2.6 5.2 0.7L5.6 0.2H-5.6Z" className="v3s-refl" />
+        <path d="M-9 0.8Q-7 0.2 -5.6 0.7M5.8 0.4Q7.2 -0.4 8.8 0.6Q10 1.2 11.2 0.7" className="v3s-foam" />
+        <path d="M-7.6 1.6Q-5.6 1 -3.4 1.6T0.8 1.6T5 1.6T8.4 1.3" className="v3s-ripple" />
+        <path d="M-5.6 -1.4H5.6M-2.6 -1.4V-8.6M0.8 -1.4V-10M3.6 -1.4V-7.4M5.6 -1.4L8.4 -3.6" className="v3s-rig" />
+        {sails.map(([mx, H, w]) => (
+          <g key={mx}>
+            <path
+              d={`M${mx - w} ${-H + 0.6}Q${mx} ${-H - 0.2} ${mx + w} ${-H + 0.6}Q${mx + w + 0.5} ${-H / 2 - 1} ${mx + w} ${-H * 0.45}Q${mx} ${-H * 0.45 - 0.6} ${mx - w} ${-H * 0.45}Q${mx - w + 0.4} ${-H / 2 - 1} ${mx - w} ${-H + 0.6}Z`}
+              className="v3s-sail"
+            />
+            <path
+              d={`M${mx - w} ${-H * 0.45 - 0.5}Q${mx} ${-H * 0.45 - 1.1} ${mx + w} ${-H * 0.45 - 0.5}Q${mx + w + 0.4} ${-H * 0.25} ${mx + w} -2Q${mx} -2.6 ${mx - w} -2Q${mx - w + 0.4} ${-H * 0.25} ${mx - w} ${-H * 0.45 - 0.5}Z`}
+              className="v3s-sail"
+            />
+            <path d={`M${mx + w * 0.45} ${-H + 0.5}V-2.3M${mx + w * 0.8} ${-H + 0.7}V-2.2`} className="v3s-sail-hatch" />
+          </g>
+        ))}
+        <path d="M-5 0C-3 1.6 3 1.6 5.2 -0.4L5.6 -1.4H-5.6Z" fill={`url(#${id}-${side === 'p' ? 'pir' : 'com'})`} className="v3s-hull" />
+        <path d="M-4.4 -0.5H4.8" className="v3s-wale" />
+        <path d="M0.8 -10L3.2 -10.5L0.8 -11Z" className={side === 'p' ? 'v3s-flag-p' : 'v3s-flag-c'} />
+      </g>
+      {/* The letter on the main course: upright whichever way the ship sails. */}
+      <text className="v3s-letter" x={(flip ? -0.8 : 0.8) * S} y={9 - 5.35 * S}>
+        {code}
+      </text>
     </g>
   );
 }

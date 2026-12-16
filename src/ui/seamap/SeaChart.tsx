@@ -22,7 +22,7 @@ export function seaChartV3(search: string = typeof location === 'undefined' ? ''
 function useChartV3(): boolean {
   return useLookV3() && seaChartV3();
 }
-import { V3Chest, V3Strip, V3ZoneIcon, V3_MARGIN, V3_STRIP, V3Defs, V3Label, V3Land, V3Rhumbs, V3Sheet, roseInStrip, V3Soundings, V3ZoneMarks, coastLoops, labelPlaces, rosePlace } from './chartV3';
+import { V3Chest, V3Strip, V3ZoneIcon, V3_MARGIN, V3_STRIP, V3Defs, V3Label, V3Land, V3Rhumbs, V3Ship, V3Sheet, roseInStrip, V3Soundings, V3ZoneMarks, coastLoops, labelPlaces, rosePlace } from './chartV3';
 import './chart.css';
 import './chart-v3.css';
 
@@ -249,18 +249,12 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
                 <circle r={20} className="sm-hit" />
                 {v3 ? (
                   <>
-                    {/* A brass token: drawn shadow (lower right), brass rim lit from the upper left, enamel of the team. */}
-                    <ellipse cx={2.4} cy={3.4} rx={16.5} ry={15.5} className="v3c-token-shadow" />
-                    <circle r={18.5} className="v3c-token-sel" />
-                    <circle r={15.2} fill={`url(#${uid}-brass)`} className="v3c-token-rim" />
-                    <circle r={11.8} fill={`url(#${uid}-${pir ? 'pir' : 'com'})`} className="v3c-token-enamel" />
-                    <path d="M-9.6 -4.2 A10.4 10.4 0 0 1 -2.6 -10" className="v3c-token-glint" />
-                    <text className="v3c-token-letter" y={4.6}>
-                      {x.code}
-                    </text>
-                    <g transform="translate(13 -12)">
-                      <circle cx={0.8} cy={1.1} r={7.6} className="v3c-token-shadow" />
-                      <circle r={7.6} fill={`url(#${uid}-seal)`} className="v3c-seal" />
+                    {/* An engraved ship (print chart): hull in the side's colour, letter on the main topsail; pirates sail west. */}
+                    <circle r={19} className="v3c-token-sel" />
+                    <V3Ship id={uid} side={pir ? 'p' : 'c'} code={x.code} flip={pir} />
+                    <g transform={`translate(${pir ? 19 : -19} -5)`}>
+                      <circle cx={0.8} cy={1.1} r={7.2} className="v3c-token-shadow" />
+                      <circle r={7.2} fill={`url(#${uid}-seal)`} className="v3c-seal" />
                       <text className="v3c-seal-num" y={3.3}>
                         {x.tracks.hull}
                       </text>
