@@ -911,9 +911,11 @@ html[data-look='v3'] .sheet[data-testid='discard'] .discard-empty p {
 @media (min-width: 701px) {
   html[data-look='v3'] .sheet[data-testid='card-detail'] .card-full {
     display: grid;
-    grid-template-columns: 280px minmax(0, 1fr);
+    /* 240 px of picture: the words get the width and the whole card fits over the footer (round 6: «Цена» cut, no
+       bottom edge) */
+    grid-template-columns: 240px minmax(0, 1fr);
     column-gap: 20px;
-    row-gap: 6px;
+    row-gap: 4px;
     align-items: start;
     align-content: start;
     text-align: left;
@@ -932,7 +934,7 @@ html[data-look='v3'] .sheet[data-testid='discard'] .discard-empty p {
   html[data-look='v3'] .sheet[data-testid='card-detail'] .card-full > .card-art {
     grid-column: 1;
     grid-row: 2 / span 5;
-    width: 280px;
+    width: 240px;
     height: auto;
     aspect-ratio: 5 / 3;
     align-self: start;
@@ -942,6 +944,11 @@ html[data-look='v3'] .sheet[data-testid='discard'] .discard-empty p {
     width: 100%;
     height: 100%;
     object-fit: cover;
+  }
+  html[data-look='v3'] .sheet[data-testid='card-detail'] .card-full > :not(.card-art):not(.card-full-head) {
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
   }
   html[data-look='v3'] .sheet[data-testid='card-detail'] .card-full > :is(.card-name, .card-big) {
     justify-self: start;
