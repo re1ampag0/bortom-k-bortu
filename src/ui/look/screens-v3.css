@@ -52,8 +52,9 @@ html[data-look='v3'] #stage .menu-prep-content .menu-kicker {
 html[data-look='v3'] #stage .menu-prep-content .menu-flourish {
   filter: sepia(1) saturate(2.2) hue-rotate(-18deg) brightness(0.55);
 }
+/* a link is small text: the deep bordo keeps 4.5:1 on the parchment (the title bordo gave 4.27, Ревизор) */
 html[data-look='v3'] #stage .menu-prep-content .menu-link {
-  color: var(--v3-title-on-light);
+  color: #5e1c14;
 }
 
 /* the sides: engravings in a brass frame, the name on an oak plaque; the chosen one — a lit brass frame */
@@ -220,7 +221,7 @@ html[data-look='v3'] #stage .menus-surface[data-menu-pin] :is(.menu-prep-bottom,
   left: 0;
   right: 0;
   bottom: 0;
-  height: calc(82px + env(safe-area-inset-bottom, 0px));
+  height: calc(78px + env(safe-area-inset-bottom, 0px));
   z-index: 5;
   pointer-events: none;
   border-top: 3px solid #1a0f08;
@@ -231,6 +232,10 @@ html[data-look='v3'] #stage .menus-surface[data-menu-pin] :is(.menu-prep-bottom,
 }
 html[data-look='v3'] #stage .menus-surface[data-menu-pin] :is(.menu-prep-bottom, .menu-placement-actions) > .menu-primary {
   z-index: 6;
+}
+/* «Ещё настройки», last in the flow, ends above the desk strip (375×667: its lower 12 px went under it) */
+html[data-look='v3'] #stage .menus-surface[data-menu-pin] .menu-prep-content .menu-prep-bottom {
+  padding-top: 0 !important;
 }
 html[data-look='v3'] body[data-menu-layout='phone'] #stage .menus-surface:not(.v3-start) .menu-back {
   background: var(--v3-brass-ring) !important;
