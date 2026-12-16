@@ -290,6 +290,11 @@ export function V3Defs({ id, w, h, loops }: { id: string; w: number; h: number; 
       <clipPath id={`${id}-land-clip`}>
         <path d={land} />
       </clipPath>
+      {/* The sea alone: zone outlines (the move, the choice) stop at the drawn coast, not at the hex under it. */}
+      <mask id={`${id}-sea`} maskUnits="userSpaceOnUse" {...box}>
+        <rect {...box} fill="#fff" />
+        <path d={land} fill="#000" />
+      </mask>
     </defs>
   );
 }
@@ -734,12 +739,12 @@ export function V3Soundings({ map, labels, rose }: { map: SeaMap; labels: (P | n
 }
 
 /** The marks of a zone's kind over its whole area: stippled shoals, reef crosses, fog lines, feathered currents. */
-export function V3ZoneMarks({ id, map, labels = [] }: { id: string; map: SeaMap; labels?: (P | null)[] }) {
+export function V3ZoneMarks({ id, map, labels = [], lk = 1 }: { id: string; map: SeaMap; labels?: (P | null)[]; lk?: number }) {
   const out: JSX.Element[] = [];
   // Fog banks are wide and soft: each zone's banks are cut at its own outline.
   const fog = new Map<number, JSX.Element[]>();
   // The marks keep off the lettering: a mark of half-size (hw, hh) at (x, y) is left out where it would touch a label.
-  const boxes = labels.flatMap((l, z) => (l && map.cells[z].label ? [[l[0] - labelWidth(map.cells[z].label!) / 2, l[1] - 9, l[0] + labelWidth(map.cells[z].label!) / 2, l[1] + 3]] : []));
+  const boxes = labels.flatMap((l, z) => (l && map.cells[z].label ? [[l[0] - labelWidth(map.cells[z].label!, lk) / 2, l[1] - 9 * lk, l[0] + labelWidth(map.cells[z].label!, lk) / 2, l[1] + 3 * lk]] : []));
   const labelHit = (x: number, y: number, hw: number, hh: number) => boxes.some((b) => x + hw > b[0] && x - hw < b[2] && y + hh > b[1] && y - hh < b[3]);
   (map.hexes ?? []).forEach((hs, z) => {
     const c = map.cells[z];
@@ -887,8 +892,8 @@ export function V3Label({ x, y, text }: { x: number; y: number; text: string }) 
 }
 
 /** The width of a zone label in SVG units (italic 9 px). */
-export function labelWidth(text: string): number {
-  return text.length * 4.7 + 6;
+export function labelWidth(text: string, k = 1): number {
+  return text.length * 4.7 * k + 6;
 }
 
 /**
@@ -928,7 +933,8 @@ export function rosePlace(map: SeaMap, w: number, h: number): { at: P; r: number
  * of the zone icons (above each centre), the land with its coast and the labels placed before. Returns the centre of
  * each label (null — the zone has no label).
  */
-export function labelPlaces(map: SeaMap): (P | null)[] {
+/** Where each zone's name goes; k > 1 sets the lettering larger (a phone), so its boxes grow and the tries reach further. */
+export function labelPlaces(map: SeaMap, k = 1): (P | null)[] {
   type Box = [number, number, number, number];
   const hit = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
   const blocks: Box[] = [];
@@ -937,7 +943,7 @@ export function labelPlaces(map: SeaMap): (P | null)[] {
   centres.forEach((c, z) => {
     if (!c) return;
     // The icon (the fort with its flag is taller) and the wreck to the right of it.
-    blocks.push([c[0] - 16, c[1] - (map.cells[z].type === 'fort' ? 46 : 34), c[0] + 16, c[1] - 10], [c[0] - 22, c[1] - 26, c[0] + 26, c[1] + 21]);
+    blocks.push([c[0] - 16, c[1] - (map.cells[z].type === 'fort' ? 46 : 34), c[0] + 16, c[1] - 10], [c[0] - 28, c[1] - 26, c[0] + 28, c[1] + 21]);
     if (map.cells[z].loot) blocks.push([c[0] + 12, c[1] - 32, c[0] + 40, c[1] - 14]);
   });
   for (const [x, y] of landHexes(map)) {
@@ -960,19 +966,22 @@ export function labelPlaces(map: SeaMap): (P | null)[] {
   return map.cells.map((c, z) => {
     const at = centres[z];
     if (!at || !c.label) return null;
-    const lw = labelWidth(c.label) + 6;
-    const tries: P[] = [[0, 33], [0, 44], [0, -40], [-24, 33], [24, 33], [-36, 40], [36, 40], [0, 54], [-30, 52], [30, 52], [0, -52], [-44, 24], [44, 24]];
+    const lw = labelWidth(c.label, k) + 6;
+    const down = 33 + 6 * (k - 1);
+    const tries: P[] = [[0, down], [0, down + 11], [0, -40], [-24, down], [24, down], [-36, down + 7], [36, down + 7], [0, down + 21], [-30, down + 19], [30, down + 19], [0, -52 - 6 * (k - 1)], [-44, 24], [44, 24], [-60, 0], [60, 0]];
     let best: { p: P; n: number } | null = null;
     for (const [dx, dy] of tries) {
       const x = Math.min(w - lw / 2 - 2, Math.max(lw / 2 + 2, at[0] + dx));
-      const y = Math.min(h - 6, Math.max(8, at[1] + dy));
-      const box: Box = [x - lw / 2, y - 9, x + lw / 2, y + 4];
+      const y = Math.min(h - 6, Math.max(8 * k, at[1] + dy));
+      const box: Box = [x - lw / 2, y - 9 * k, x + lw / 2, y + 4 * k];
       const n = blocks.filter((b) => hit(b, box)).length + (onLand(box) ? 3 : 0);
       if (!best || n < best.n) best = { p: [x, y], n };
       if (n === 0) break;
     }
+    // Large lettering (a phone) is left out where it finds no clear place: the card names the zone on a tap.
+    if (k > 1 && best!.n > 0) return null;
     const [x, y] = best!.p;
-    blocks.push([x - lw / 2, y - 9, x + lw / 2, y + 4]);
+    blocks.push([x - lw / 2, y - 9 * k, x + lw / 2, y + 4 * k]);
     return best!.p;
   });
 }

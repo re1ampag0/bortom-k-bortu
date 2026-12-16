@@ -258,5 +258,7 @@
   .seamap-head { gap: 6px; }
   .seamap-tabs { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
   .seamap-tabs::-webkit-scrollbar { display: none; }
+  /* The row fades out at its right end: there is more of it to scroll to (art director, wave 3). */
+  .seamap-tabs { -webkit-mask-image: linear-gradient(to right, #000 82%, transparent); mask-image: linear-gradient(to right, #000 82%, transparent); padding-right: 36px; }
   .seamap-tab { flex: none; white-space: nowrap; }
 }

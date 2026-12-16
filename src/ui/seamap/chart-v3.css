@@ -27,8 +27,8 @@
    engraving over them (art director, call 2: one monochrome sheet, not coloured patches). Deep water is the darkest,
    shoals lighter than the open sea, fog nearly white. */
 .sm-v3 .sm-hex { fill: #6f8c86; fill-opacity: 0.17; }
-.sm-v3 .sm-hex.sm-reef { fill: #4e4438; fill-opacity: 0.2; }
-.sm-v3 .sm-hex.sm-shoal { fill: #f3e5bd; fill-opacity: 0.62; }
+.sm-v3 .sm-hex.sm-reef { fill: #4e4438; fill-opacity: 0.3; }
+.sm-v3 .sm-hex.sm-shoal { fill: #faf0d2; fill-opacity: 0.7; }
 .sm-v3 .sm-hex.sm-fog { fill: #fbf8f0; fill-opacity: 0.72; }
 .sm-v3 .sm-hex.sm-current { fill: #557f7b; fill-opacity: 0.26; }
 .sm-v3 .sm-hex.sm-fort { fill: #a68a62; fill-opacity: 0.2; }
@@ -190,9 +190,13 @@
    too small for lettering under 9 px — the zone is named by its tint, pattern and icon, and in the card on a tap. */
 .sm-v3.sm-picking .v3c-label { display: none; }
 @media (max-width: 640px) {
-  .sm-v3 .v3c-label,
   .sm-v3 .v3c-sounding,
   .sm-v3 .v3c-scale-text { display: none; }
+  /* The zone names stay on a phone (art director, wave 3): set larger in chart units so they read at about 6 px;
+     a name with no clear place is left out (labelPlaces) — the card names the zone on a tap. */
+  .sm-v3 .v3c-label-text,
+  .sm-v3 .v3c-label-halo { font-size: 14px; font-style: normal; letter-spacing: 0; }
+  .sm-v3 .v3c-label-halo { stroke-width: 5px; }
 }
 
 /* The patterns of the zone kinds */

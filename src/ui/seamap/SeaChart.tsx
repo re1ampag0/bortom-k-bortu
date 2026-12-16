@@ -1,7 +1,7 @@
 // Window «Поле и мир»: the drawing of a sea map with its ships (docs/rules-2/sea-map.md) — one component for the demo
 // «?seaMap» and for the table of a real game (ui/game/SeaMapSheet.tsx). It only draws and reports taps: what may be done
 // is decided by the caller from the real state (the engine), the picture follows the state it is given. Own SVG only.
-import { memo, useId, useMemo } from 'react';
+import { memo, useId, useMemo, useSyncExternalStore } from 'react';
 import type { CellType, SeaMap, SeaMech, SeaRules } from '../../engine/seaMap';
 import type { GameState, ShipState } from '../../engine/state';
 import type { Side } from '../../engine/types';
@@ -24,6 +24,17 @@ function useChartV3(): boolean {
 }
 import { V3Chest, V3Strip, V3ZoneIcon, V3_MARGIN, V3_STRIP, V3Defs, V3Label, V3Land, V3Rhumbs, V3Ship, V3Sheet, roseInStrip, V3Soundings, V3ZoneMarks, coastLoops, labelPlaces, rosePlace } from './chartV3';
 import './chart.css';
+
+const PHONE = '(max-width: 640px)';
+const onPhone = (on: () => void) => {
+  const q = matchMedia(PHONE);
+  q.addEventListener('change', on);
+  return () => q.removeEventListener('change', on);
+};
+/** True on a phone-wide window (the width at which chart-v3.css sets the zone names larger). */
+function usePhone(): boolean {
+  return useSyncExternalStore(onPhone, () => matchMedia(PHONE).matches, () => false);
+}
 import './chart-v3.css';
 
 export interface SeaChartProps {
@@ -97,7 +108,9 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
   const loops = useMemo(() => (v3 ? coastLoops(map) : []), [map, v3]);
   // The new look puts the rose in the strip under the map, off the playing area; the old look has none.
   const rose = useMemo(() => (v3 ? { at: roseInStrip(h), r: V3_STRIP / 2 - 5 } : rosePlace(map, w, h)), [map, w, h, v3]);
-  const labelAt = useMemo(() => (v3 ? labelPlaces(map) : []), [map, v3]);
+  // On a phone the names are set larger (chart-v3.css), so they are placed for that size.
+  const lk = usePhone() ? 1.65 : 1;
+  const labelAt = useMemo(() => (v3 ? labelPlaces(map, lk) : []), [map, v3, lk]);
   const Icon = v3 ? V3ZoneIcon : ZoneIcon;
   const ChestIcon = v3 ? V3Chest : Chest;
   const M = V3_MARGIN;
@@ -166,7 +179,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
       )}
       {v3 && <V3Rhumbs id={uid} w={w} h={h} at={rose.at} />}
       {v3 && <V3Soundings map={map} labels={labelAt} rose={rose} />}
-      {v3 && <V3ZoneMarks id={uid} map={map} labels={labelAt} />}
+      {v3 && <V3ZoneMarks id={uid} map={map} labels={labelAt} lk={lk} />}
       {v3 && <V3Land id={uid} loops={loops} />}
       {!v3 && (map.land ?? []).map(([x, y]) => (
         <g key={`l${x},${y}`} pointerEvents="none">
@@ -181,11 +194,13 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
       {!v3 && st.coasts.map(([a, b, c, d], i) => (
         <line key={`c${i}`} x1={a} y1={b} x2={c} y2={d} className="sm-coast" />
       ))}
-      {v3 && zone !== null && (st.outline[zone] ?? []).map(([a, b, c, d], i) => <line key={`s${i}`} x1={a} y1={b} x2={c} y2={d} className="v3c-sel-edge" />)}
-      {can &&
-        [...can].flatMap((z) =>
-          (st.outline[z] ?? []).map(([a, b, c, d], i) => <line key={`o${z}-${i}`} x1={a} y1={b} x2={c} y2={d} className="sm-can-edge" />),
-        )}
+      <g mask={v3 ? `url(#${uid}-sea)` : undefined}>
+        {v3 && zone !== null && (st.outline[zone] ?? []).map(([a, b, c, d], i) => <line key={`s${i}`} x1={a} y1={b} x2={c} y2={d} className="v3c-sel-edge" />)}
+        {can &&
+          [...can].flatMap((z) =>
+            (st.outline[z] ?? []).map(([a, b, c, d], i) => <line key={`o${z}-${i}`} x1={a} y1={b} x2={c} y2={d} className="sm-can-edge" />),
+          )}
+      </g>
       {map.cells.map((c, z) => {
         if (c.type === 'island') return null;
         const [cx, cy] = st.centres[z];
