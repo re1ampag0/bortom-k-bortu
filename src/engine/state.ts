@@ -4,6 +4,7 @@ import type { Rng } from './rng';
 import type { FieldRules } from './field';
 import type { TeamRules, TeamTurn } from './team';
 import type { PerekosRules } from './perekos';
+import type { HoleRules } from './holes';
 import type { SurvivalRules } from './survival';
 import type { CardInstance, Fx, GameData, SeaCardInstance, Ship, Side, Track } from './types';
 
@@ -113,6 +114,7 @@ export interface Redesign {
   field?: FieldRules;
   team?: TeamRules; // mehaniki — new team mechanics (docs/rules-2/team-ideas.md), bot games only
   perekos?: PerekosRules; // mehaniki, wave 3 — edits of «Погружение» 14.8 (docs/rules-2/perekos-pravki.md), bot games only
+  holes?: HoleRules; // boty
 }
 /** Runs 3, item A: the Pirates' team Legends of the variants (docs/rules-2/legend-ideas.md). */
 export type L3Pirates = 'barrel' | 'wager' | 'hook' | 'fireship' | 'byShip' | 'ambush' | 'relay' | 'boarding' | 'ransom';

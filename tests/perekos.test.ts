@@ -38,6 +38,22 @@ describe('«Погружение» edits (wave 3)', () => {
     expect(s.pending).toMatchObject({ kind: 'reactions', waiting: ['М'] });
   });
 
+  it('П2а: no +1 after surfacing, still no Reactions; П2б: +1, but Reactions allowed', () => {
+    const surface = (perekos: Redesign['perekos']) => {
+      const s = nextCompanyTurn(act(turnOf('КОМПАНИЯ', { perekos }), { type: 'dive', ship: 'Г' }).state);
+      s.teams['КОМПАНИЯ'].powder = 8;
+      setHand(s, 'М', ['Тяжёлый борт']);
+      setHand(s, 'Ж', []);
+      return act(s, { type: 'volley', ship: 'Г', target: 'М' }).state;
+    };
+    const a = surface({ surfaceNoBonus: true });
+    expect(a.pending).toBeNull();
+    const plain = surface({});
+    expect(plain.pending).toBeNull();
+    expect(a.ships['М'].tracks.hull).toBe(plain.ships['М'].tracks.hull + 1);
+    expect(surface({ surfaceReact: true }).pending).toMatchObject({ kind: 'reactions', waiting: ['М'] });
+  });
+
   it('П3: diving does not put out the Fires', () => {
     const s = turnOf('КОМПАНИЯ', { perekos: { diveKeepsFires: true } });
     s.ships['Г'].fires = 2;

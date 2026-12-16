@@ -21,6 +21,7 @@ import { SET_0912, charges } from '../src/engine/rules2';
 import { MEH_CONFIGS } from './mehaniki-configs';
 import { labSeeds } from '../src/engine/sim/lab';
 import { BF_CONFIGS } from './battlefield-configs';
+import { hookLock, inReach } from '../src/engine/field';
 import { aliveShips, type L3Company, type L3Pirates, type Redesign } from '../src/engine/state';
 import type { Side } from '../src/engine/types';
 
@@ -107,6 +108,17 @@ export const STRONG = 'ahead';
 export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, seed: number, stats?: AheadStats): Agent {
   // «strong» (also «strong^pass») — the best bot, so other windows need not know its name.
   if (spec === 'strong' || spec.startsWith('strong^')) spec = STRONG + spec.slice(6);
+  // Window «Боты и баланс», a middle level for the site: «mix<P>:<bot>» — each turn and each answer is played by <bot>
+  // with the chance P %, else by the base bot (mix50:strong).
+  const mix = /^mix(\d+):(.+)$/.exec(spec);
+  if (mix) {
+    const p = Number(mix[1]) / 100;
+    const strong = makeAgent(mix[2], off, side, seed, stats);
+    const weak = baseAgent(off[side], seed);
+    const rng = createRng(seed ^ 0x51ed27);
+    const pick = () => (rng.next() < p ? strong : weak);
+    return { name: spec, turn: (s, d, answer) => pick().turn(s, d, answer), answer: (s, d) => pick().answer(s, d) };
+  }
   // Window «Боты и баланс»: «<bot>^pass+sell» — «Наперёд» that never tries these kinds of actions (the search for holes).
   const [bare, banned] = spec.split('^');
   if (banned !== undefined) {
@@ -132,7 +144,7 @@ function aheadBanned(spec: string, off: Record<Side, BotOff>, side: Side, seed: 
   // A file may hold one set for both sides or one per side.
   const w = (file[side] ?? file) as { weights?: number[]; scale?: number; horizon?: number };
   // The file's numbers, then the command line's (what is given on the command line wins).
-  const cli = { ...(arg('budget', '') ? { budget } : {}), ...(arg('horizon', '') ? { horizon } : {}), ...(arg('answers', '') ? { answers } : {}) };
+  const cli = { ...(arg('budget', '') ? { budget } : {}), ...(arg('horizon', '') ? { horizon } : {}), ...(arg('answers', '') ? { answers } : {}), ...(arg('cands', '') ? { maxCandidates: Number(arg('cands', '')) } : {}), ...(arg('skiprefused', '') === '1' ? { skipRefused: true } : {}), ...(arg('margin', '') ? { baseMargin: Number(arg('margin', '')) } : {}) };
   return aheadAgent({ ...AHEAD_DEFAULT, ...w, ...cli, off, stats, ...(ban.length ? { ban } : {}) }, seed, ban.length ? `${spec}^${ban.join('+')}` : spec);
 }
 
@@ -155,6 +167,11 @@ export interface MatchOut {
   /** Window «Боты и баланс»: the turns played, and those of a team with one ship afloat (as «одиночных ходов» of survival.md). */
   turns?: number;
   loneTurns?: number;
+  /** The field: ship-turns, and those ending with no enemy in reach (as team:bf:shipTurns / team:bf:noTarget of sim.ts). */
+  shipTurns?: number;
+  noTarget?: number;
+  /** Games where the first ship to sink was a Pirate one. */
+  pirateSunkFirst?: number;
   legendBy: Record<string, number>;
   legendRound: Record<string, number>;
   stats: Record<string, AheadStats>;
@@ -177,12 +194,23 @@ export function runPart(cfgName: string, pSpec: string, cSpec: string, games: nu
     const r = playAgents(data, start, agents, (before, after) => {
       const side = before.active;
       if (aliveShips(before, side).length === 1) lone = true;
+      if (before.redesign?.field && !after.winner) {
+        const own = Object.values(after.ships).filter((x) => x.side === side && !x.sunk && !x.submerged && x.tracks.guns > 0);
+        const foes = Object.values(after.ships).filter((x) => x.side !== side && !x.sunk && !x.submerged);
+        for (const x of own) {
+          out.shipTurns = (out.shipTurns ?? 0) + 1;
+          if (!foes.some((e) => inReach(after, x, e) && hookLock(after, x, e))) out.noTarget = (out.noTarget ?? 0) + 1;
+        }
+      }
       if (`${before.round}:${side}` !== turnKey && !before.winner) {
         turnKey = `${before.round}:${side}`;
         out.turns = (out.turns ?? 0) + 1;
         if (aliveShips(before, side).length === 1) out.loneTurns = (out.loneTurns ?? 0) + 1;
       }
-      if (!sinkRound && Object.values(after.ships).some((x) => x.sunk)) sinkRound = before.round;
+      if (!sinkRound && Object.values(after.ships).some((x) => x.sunk)) {
+        sinkRound = before.round;
+        if (Object.values(after.ships).some((x) => x.sunk && x.side === 'ПИРАТЫ')) out.pirateSunkFirst = (out.pirateSunkFirst ?? 0) + 1;
+      }
       // The team Legend: its charges go down only when it is played.
       if (charges(after, side) < charges(before, side)) {
         out.legendBy[side] = (out.legendBy[side] ?? 0) + 1;
@@ -227,6 +255,9 @@ export function merge(parts: MatchOut[]): MatchOut {
     a.lone += b.lone;
     a.turns = (a.turns ?? 0) + (b.turns ?? 0);
     a.loneTurns = (a.loneTurns ?? 0) + (b.loneTurns ?? 0);
+    a.pirateSunkFirst = (a.pirateSunkFirst ?? 0) + (b.pirateSunkFirst ?? 0);
+    a.shipTurns = (a.shipTurns ?? 0) + (b.shipTurns ?? 0);
+    a.noTarget = (a.noTarget ?? 0) + (b.noTarget ?? 0);
     for (const side of Object.keys(b.legendBy)) {
       a.legendBy[side] = (a.legendBy[side] ?? 0) + b.legendBy[side];
       a.legendRound[side] = (a.legendRound[side] ?? 0) + b.legendRound[side];
@@ -238,7 +269,7 @@ export function merge(parts: MatchOut[]): MatchOut {
 
 export function line(o: MatchOut): string {
   const p = o.pirateWins / o.games;
-  return `${o.config}: Пираты ${o.pirates} — Компания ${o.company}, ${o.games} партий: Пираты ${f(p * 100)} % ±${f(ci(p, o.games))}, раундов ${f(o.rounds / o.games)}, первое потопление в ${f(o.firstSink / Math.max(1, o.firstSinkGames))} раунде, ходов одним кораблём ${f((100 * (o.loneTurns ?? 0)) / Math.max(1, o.turns ?? 0))} %, ${f(o.seconds, 0)} с`;
+  return `${o.config}: Пираты ${o.pirates} — Компания ${o.company}, ${o.games} партий: Пираты ${f(p * 100)} % ±${f(ci(p, o.games))}, раундов ${f(o.rounds / o.games)}, первое потопление в ${f(o.firstSink / Math.max(1, o.firstSinkGames))} раунде, ходов одним кораблём ${f((100 * (o.loneTurns ?? 0)) / Math.max(1, o.turns ?? 0))} %, первым тонет пират в ${f((100 * (o.pirateSunkFirst ?? 0)) / Math.max(1, o.firstSinkGames), 0)} %,${o.shipTurns ? ` без цели ${f((100 * (o.noTarget ?? 0)) / o.shipTurns)} % ходов корабля,` : ''} ${f(o.seconds, 0)} с`;
 }
 
 /** Runs this script in `jobs` processes with --part i/jobs and the same other arguments; returns their outputs. */
@@ -321,7 +352,7 @@ async function tournament(): Promise<void> {
   const cells: [string, string][] = [];
   for (const p of bots) for (const c of bots) if (!only || only.split(';').includes(`${p}|${c}`)) cells.push([p, c]);
   const todo = cells.filter(([p, c]) => arg('fresh', '0') === '1' || !fs.existsSync(`${dir}/${key(p, c)}.json`));
-  const extra = ['horizon', 'budget', 'l3', 'answers'].flatMap((k) => (arg(k, '') ? [`--${k}`, arg(k, '')] : []));
+  const extra = ['horizon', 'budget', 'l3', 'answers', 'cands', 'skiprefused', 'margin'].flatMap((k) => (arg(k, '') ? [`--${k}`, arg(k, '')] : []));
   const tasks = todo.flatMap(([p, c]) => Array.from({ length: parts }, (_, i) => ({ p, c, args: ['--mode', 'match', '--config', cfgName, '--pirates', p, '--company', c, '--games', games, '--seed', seed, '--part', `${i}/${parts}`, ...extra] })));
   const started = Date.now();
   console.log(`турнир ${cfgName}: ${todo.length} пар по ${games} партий, ${tasks.length} частей`);

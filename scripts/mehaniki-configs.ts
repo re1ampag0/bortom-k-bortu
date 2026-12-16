@@ -45,6 +45,8 @@ export const MEH_CONFIGS: Record<string, MehConfig> = {
   mhP1: { name: 'П1: Погружение стоит 1 Порох', off: [], redesign: { perekos: { diveCost: 1 } } },
   mhP1b: { name: 'П1′: Погружение стоит 2 Пороха', off: [], redesign: { perekos: { diveCost: 2 } } },
   mhP2: { name: 'П2: первый Залп после Всплытия — обычный', off: [], redesign: { perekos: { surfaceFlat: true } } },
+  mhP2a: { name: 'П2а: после Всплытия без +1 (Реакций по-прежнему нет)', off: [], redesign: { perekos: { surfaceNoBonus: true } } },
+  mhP2b: { name: 'П2б: после Всплытия +1, но на него можно ответить Реакцией', off: [], redesign: { perekos: { surfaceReact: true } } },
   mhP3: { name: 'П3: под водой Пожары не гаснут', off: [], redesign: { perekos: { diveKeepsFires: true } } },
   mhP12: { name: 'П1 + П2', off: [], redesign: { perekos: { diveCost: 1, surfaceFlat: true } } },
   mhNoDive: { name: 'Замер: основная игра, боты не ныряют', off: ['dive'], redesign: {} },

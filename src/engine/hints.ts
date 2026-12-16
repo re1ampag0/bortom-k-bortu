@@ -29,7 +29,7 @@ import {
 import type { GameData, Side, Track } from './types';
 import { HIDDEN } from './view';
 import { volleyDamage, volleyTerms } from './volley';
-import { perekos } from './perekos';
+import { perekos, surfaceNoReact } from './perekos';
 
 export type Tried = { ok: true; state: GameState; events: GameEvent[] } | { ok: false; reason: string };
 
@@ -261,7 +261,7 @@ export function previewVolley(s: GameState, data: GameData, order: VolleyOrder):
     track: declared.track,
     terms,
     diagonal: declared.diagonal,
-    noReact: !!fx.no_react || (shooter.surfaced && !perekos(s)?.surfaceFlat),
+    noReact: !!fx.no_react || (shooter.surfaced && (!perekos(s) || surfaceNoReact(s))),
     change: damageResult(s.ships[declared.target], declared.track, damage),
   };
 }
