@@ -21,7 +21,7 @@ import { dropPlates, hitMark, scar, seaScars } from './scars';
 import { SMOKE_LIFE, T } from './timing';
 import type { ClipPlayer, FxScene } from './FxLayer';
 import { curCard } from './misc';
-import { boatPart, boatPt, hitPoint, onBoats, portPoint, PART_OF } from './boatPoints';
+import { boatPart, boatPt, hitPoint, onBoats, overBoat, portPoint, PART_OF } from './boatPoints';
 import { boatImpact, boatPill, boatFire, boatRecoil, boatShake, anyBoats } from './boatFx';
 import {
   boardW, boardH, A, at, particleHTML, ballFly, boom, bubbles, burst, bx, capFirst, cardHTML, fallBoard, flashBoard, fuseSparks, fxSvg, gunFire, hitBlast, missSplash, smokeJet, type Pt, cardOrigin, curve, dirOf, facingY, FLAME_SVG, flash, fly, flyCard, fxPoint, gapBox, hint, holdEl, isTop,
@@ -546,7 +546,14 @@ PLAY.shot = async (c, ctx) => {
     let p0;
     if (b.kind === 'under') { p0 = { x: s.cx + s.w * 0.32, y: sy + down * 22 }; bubbles(ctx, p0.x - 10, p0.y + 6, 20, t0 - 260, 8, 18); splash(ctx, p0.x, p0.y, t0 - 40); }
     else if (b.kind === 'keg') { const kids = holdEl(ctx, sideOf(ctx, c.shooter)).querySelectorAll('[data-fx-keg]'); const kb = bx(ctx, kids[Math.max(0, ctx.display.powder[sideOf(ctx, c.shooter)] + kegI++)] || kids[0]); p0 = { x: kb.cx, y: kb.cy }; flash(ctx, p0.x, p0.y, t0, 0.8); }
-    else if (b.kind === 'joint') { const ally = ships(ctx).find((x) => sideOf(ctx, x) === sideOf(ctx, c.shooter) && x !== c.shooter)!; const ab = bx(ctx, plank(ctx, ally)); p0 = { x: ab.cx, y: facingY(ctx, ally) }; flash(ctx, p0.x, p0.y, t0, 1.2); puff(ctx, p0.x, p0.y + down * 4, t0 + 20); if (b.label) tag(ctx, p0.x, p0.y + down * 18, b.label, t0, 'plus', 1500); }
+    else if (b.kind === 'joint') {
+      // amendment №1: on the water the ally's ball leaves a port of the ally's ship, the label stands over that ship
+      const ally = ships(ctx).find((x) => sideOf(ctx, x) === sideOf(ctx, c.shooter) && x !== c.shooter)!;
+      const ab = bx(ctx, plank(ctx, ally)), ap = BOATS ? portPoint(ctx, ally, 0, 1, aimAt) : null, ob = ap ? overBoat(ctx, ally) : null;
+      p0 = ap ?? { x: ab.cx, y: facingY(ctx, ally) };
+      flash(ctx, p0.x, p0.y, t0, 1.2); puff(ctx, p0.x, p0.y + down * 4, t0 + 20);
+      if (b.label) tag(ctx, ob ? ob.x : p0.x, ob ? ob.y : p0.y + down * 18, b.label, t0, 'plus', 1500);
+    }
     else {
       const g = mi++;
       // rig, г: a «Залп с планшета» — the shot leaves a gun of the Guns track of the plank (an icon or an open port; the live guns
@@ -606,7 +613,7 @@ PLAY.shot = async (c, ctx) => {
       else if (!markEl) at(ctx, th, () => hitMark(ctx, c.target, p1.x, p1.y));
       if (b.kind === 'chain') burst(impactCtx, 'shred', p1.x, p1.y, th, 8, 14, 32, 650);
       else if (b.kind === 'grape') burst(impactCtx, 'dust', p1.x, p1.y, th, 5, 6, 20, 700);
-      if (b.label && !labelled.has(b.label) && b.kind !== 'joint') { labelled.add(b.label); tag(ctx, p1.x, facingY(ctx, c.target) - 14 * down, b.label, th - 120, 'plus', 1500); }
+      if (b.label && !labelled.has(b.label) && b.kind !== 'joint') { labelled.add(b.label); const ob = BOATS ? overBoat(ctx, c.target) : null; tag(ctx, ob ? ob.x : p1.x, ob ? ob.y - 22 * labelled.size + 22 : facingY(ctx, c.target) - 14 * down, b.label, th - 120, 'plus', 1500); }
       if (firstHit) { firstHit = false; if (BOATS) boatShake(ctx, c.target, th, 3); else { at(ctx, th, () => tPl.classList.add('hitframe')); shake(ctx, tPl, th, 3); } }
     } else if (b.out === 'overkill' || b.out === 'moon') {
       const p1 = b.out === 'moon' ? fxPoint(ctx, c.target, 'crew', 0) : { x: tb.x + tb.w * (0.3 + 0.4 * Math.random()), y: tb.cy };

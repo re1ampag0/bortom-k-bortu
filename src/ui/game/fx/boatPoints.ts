@@ -109,3 +109,10 @@ export function boatTop(ctx: FxCtx, code: string): Pt | null {
   if (!s || !h) return null;
   return { x: h.cx, y: Math.max(8, s.y + s.h * 0.25) };
 }
+
+/** The spot for a label of a ship on the water: over its sails (a `.tag` is centred on its left/top). null — no ship shown. */
+export function overBoat(ctx: FxCtx, code: string): Pt | null {
+  const s = boatPart(ctx, code, 'sails'), h = boatPart(ctx, code, 'hull');
+  if (!s || !h) return null;
+  return { x: h.cx, y: Math.max(14, s.y - 10) };
+}
