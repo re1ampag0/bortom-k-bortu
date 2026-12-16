@@ -26,8 +26,8 @@ export interface NoviceOptions {
   off?: BotOff;
 }
 
-/** The slip of the site's «Новичок» (window «Боты и баланс», the ladder in docs/rules-2/smart-bots-2.md). */
-export const NOVICE_SLIP = 0.5;
+/** The slip of the site's «Новичок»: the site's bot beats it ~74 % (main game, 1000 × 2 sides; docs/rules-2/smart-bots-2.md, «Лестница»). */
+export const NOVICE_SLIP = 0.3;
 
 /**
  * The novice's action instead of the site's bot's `base` in `state`: `base` itself, or with the chance `slip` a random
