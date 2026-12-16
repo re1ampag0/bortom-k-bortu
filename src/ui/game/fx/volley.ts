@@ -560,7 +560,8 @@ PLAY.shot = async (c, ctx) => {
       // the fuse spits sparks, then the gun goes off; after the third gun the shots are lighter (the budget of the layer)
       fuseSparks(ctx, svg, p0.x, p0.y, -down, t0, Math.min(100,FUSE * 0.62));
       const full = g < 3;
-      gunFire(ctx, svg, full ? smoke : null, p0.x, p0.y + (cell||port?0:down*4), Math.atan2(aimAt.y - p0.y, aimAt.x - p0.x), gunScale, t0, { grains: full ? 9 : 3, puffs: full ? 11 : 4, wads: full ? 4 : 0, life: SMOKE_LIFE, flash: T.volley.flash });
+      // on the ships the smoke stays light and leaves no trace on the sea: it would lie over the shooter's numbers at its waterline
+      gunFire(ctx, svg, full && !BOATS ? smoke : null, p0.x, p0.y + (cell||port?0:down*4), Math.atan2(aimAt.y - p0.y, aimAt.x - p0.x), gunScale, t0, { grains: full ? 9 : 3, puffs: BOATS ? (full ? 4 : 2) : full ? 11 : 4, wads: full ? 4 : 0, life: SMOKE_LIFE, flash: T.volley.flash });
       // A11 (c): a short breath of powder smoke over the planks (in the top layer), gone within T.volley.smokeOver ≤ 800 ms; the long
       // smoke of the Volley lies under the planks (the trace of the sea)
       if (full && g < 2) smokeJet(ctx, svg, p0.x, p0.y + down * 4, Math.atan2(aimAt.y - p0.y, aimAt.x - p0.x), gunScale * 0.8, 5, T.volley.smokeOver, t0);
@@ -575,7 +576,7 @@ PLAY.shot = async (c, ctx) => {
     const ball = () => (ballEl ??= projectile(ctx, b.kind, b.big));
     const flyBall = (pts: Pt[], d: number, delay: number, opt: Parameters<typeof fly>[5] = {}) => {
       // drawn when its shot comes, as in the Armada: ballFly fills backwards, a delayed ball would wait at the muzzle, seen
-      if (b.kind === 'core') at(ctx, delay, () => ballFly(ctx, svg, pts[0], pts[pts.length - 1], d, 0, 18));
+      if (b.kind === 'core') at(ctx, delay, () => ballFly(ctx, svg, pts[0], pts[pts.length - 1], d, 0, 18, BOATS));
       else fly(ctx, ball(), pts, d, delay, opt);
     };
     const spin = b.kind === 'chain' ? 720 : 0;
@@ -632,7 +633,9 @@ PLAY.shot = async (c, ctx) => {
         at(ctx, t0 + d, () => ballFly(ctx, svg, end, hop, T.volley.skip, 0, 16));
         missSplash(ctx, svg, hop.x, hop.y, 0.45 * gunScale, t0 + d + T.volley.skip, T.volley.splash * 0.7);
       }
-      if (VS && VS.dust) { burst(ctx, 'dust', end.x, end.y, t0 + d * 0.6, 8, 6, 22, 700); } else if (b.out === 'past') splash(ctx, end.x, end.y, t0 + d); else missSplash(ctx, svg, end.x, end.y, 0.85 * gunScale, t0 + d, T.volley.splash);
+      if (VS && VS.dust) { burst(ctx, 'dust', end.x, end.y, t0 + d * 0.6, 8, 6, 22, 700); } else if (b.out === 'past') splash(ctx, end.x, end.y, t0 + d); else missSplash(ctx, svg, end.x, end.y, (BOATS ? 1.35 : 0.85) * gunScale, t0 + d, T.volley.splash);
+      // on the ships a miss is a big column of water in the open sea, and the word says it
+      if (BOATS && !b.label && b.out === 'water') tag(ctx, end.x, end.y - 34, 'Мимо', t0 + d + 60, 'mod', 1100);
       if (b.label) besidePlate(ctx, tag(ctx, end.x + (end.x > boardW(ctx) / 2 ? -10 : 10), end.y - 26 * down, b.label, t0 + d + 40, 'mod', 1700));
     } else if (b.out === 'bounce') {
       const edge = { x: tb.x + tb.w * (0.25 + 0.18 * (i % 3)), y: facingY(ctx, c.target) - down * 6 };
