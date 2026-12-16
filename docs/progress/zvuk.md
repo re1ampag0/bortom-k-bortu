@@ -626,3 +626,9 @@ origin/claude/festive-cerf-bw7uut origin/integration/2026-12 && echo влит` �
   щелчка латуни — капля, это тембр.
 - После правок: `npm run sound:measure` → 84 файла, 0 не прошли; `tests/sound.test.ts` 33/33; typecheck — 0 ошибок;
   `npm run build` ✓; e2e `e2e/sound.spec.ts` 4/4 (на 74bce140).
+
+### Итог четвёртой волны (17.12 ~01:00 МСК)
+
+- PR https://github.com/re1ampag0/bortom-k-bortu/pull/135 → `integration/2026-12`; сигнал `zvuk--looks.md`; статус — «свободен».
+- Пункты 1–6 — проверено; 7 — проверено, кроме критика (не прошёл за 3 раунда, см. выше); 0 — ждёт отзыва автора.
+- Дальше: входящие на доске — раз в ~90 мин, не больше 3 раз; отзыв автора по звукам — первым.
