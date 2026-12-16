@@ -4,7 +4,7 @@
 // remembered between actions, because the declaration and the shot often come with different actions.
 // The engine's planFx (src/engine/state.ts) is a different thing: the effect of a card played from a Plan.
 import type { Card, Fx, Side, Track } from '../../../engine/types';
-import type { Action, GameEvent, ReactionWindow, SwapReason, Term, TermSrc } from '../../../engine/state';
+import type { Action, GameEvent, ReactionWindow, SeaMoveReason, SwapReason, Term, TermSrc } from '../../../engine/state';
 
 /**
  * Where an addend of a Volley's damage comes from: the engine's Term.src, or a guess by the text `what` for terms
@@ -300,7 +300,68 @@ export interface FallbackClip extends ClipBase {
   key?: string;
 }
 
+/** Wave 2: a hit of a reef, a fort or a team Legend (the damage event, kept in its clip). */
+export interface FxHit {
+  ship: string;
+  track: Track;
+  amount: number;
+  toHull: number;
+}
+/** Wave 2, the sea map: ships go from zone to zone (own move, current, the Sword, Jack); a reef, wreckage on the way. */
+export interface SeaMoveClip extends ClipBase {
+  kind: 'seaMove';
+  side: Side;
+  moves: { ship: string; from: number; to: number; reason: SeaMoveReason }[];
+  hits: FxHit[];
+  /** Powder from wreckage: −1 while the event «loot» waits for its Powder. */
+  loot: number;
+  cost: number;
+}
+/** Wave 2, the sea map: a fort fires at the start of a round. */
+export interface FortClip extends ClipBase {
+  kind: 'fort';
+  hits: FxHit[];
+}
+/** Wave 2, the sea map: a ship raises its team's flag over a fort (the ship from the action «seaFort»). */
+export interface FlagClip extends ClipBase {
+  kind: 'flag';
+  side: Side | null;
+  ship: string | null;
+}
+/** Wave 2, «Последний бой»: Hull 0 — the ship burns but fights on. */
+export interface BurningClip extends ClipBase {
+  kind: 'burning';
+  ship: string;
+}
+/** Wave 2, «Последний бой»: a tow, a ship guarded, a prize, a flag struck. */
+export interface StandClip extends ClipBase {
+  kind: 'stand';
+  what: 'towed' | 'guarded' | 'prize' | 'struck';
+  ship: string | null;
+  other: string | null;
+  side: Side | null;
+  cost: number;
+}
+/** Wave 2, the team Legend: its play (legend3) and what it does (legend3fx), one clip. */
+export interface TeamLegendClip extends ClipBase {
+  kind: 'teamLegend';
+  side: Side;
+  ship: string | null;
+  legend: string | null;
+  full: boolean;
+  target: string | null;
+  cards: number;
+  fx: { what: string; n: number }[];
+  hits: FxHit[];
+}
+
 export type FxClip =
+  | SeaMoveClip
+  | FortClip
+  | FlagClip
+  | BurningClip
+  | StandClip
+  | TeamLegendClip
   | AnnounceClip
   | WindowClip
   | ReactionClip
@@ -338,6 +399,31 @@ export type FxClip =
   | FallbackClip;
 
 export type FxKind = FxClip['kind'];
+
+/**
+ * Window «Анимации», wave 2: the cue name of a clip — the moment an effect starts, for the sound (window «Звук»).
+ * The kind of the clip, for some kinds a variant after a colon. The same code — cueName of planfx.js (the reference).
+ */
+export function cueName(c: FxClip): string {
+  switch (c.kind) {
+    case 'sea': return `sea:${c.key || 'card'}`;
+    case 'swap': return `swap:${c.reason}`;
+    case 'ability': return `ability:${c.what}`;
+    case 'status': return `status:${c.flag}`;
+    case 'end': return `end:${c.reason}`;
+    case 'powder': return c.n >= 0 ? 'powder:gain' : 'powder:spend';
+    case 'souls': return c.n >= 0 ? 'souls:gain' : 'souls:spend';
+    case 'impact': return c.cause === 'fire' ? 'impact:fire' : 'impact';
+    case 'reaction': return c.r ? `reaction:${c.r}` : 'reaction';
+    case 'cancel': return c.r ? `cancel:${c.r}` : 'cancel';
+    case 'legend': return `legend:${c.card}`;
+    case 'seaMove': return `seaMove:${c.moves[0].reason}`;
+    case 'stand': return `stand:${c.what}`;
+    case 'teamLegend': return `teamLegend:${c.legend || c.fx[0]?.what || ''}`;
+    case 'fallback': return `fallback:${c.type ?? ''}`;
+    default: return c.kind;
+  }
+}
 
 /** The clips of one action; `quiet` — indices of events that show nothing by themselves. */
 export type FxPlan = FxClip[] & { quiet: number[] };
@@ -490,6 +576,7 @@ export const ABSORB: Partial<Record<FxKind, GameEvent['type'][]>> = {
   repair: ['soulsUsed'],
   turnEnd: ['turnEnded'],
   counter: ['damage', 'fireAdded', 'soulsGained'],
+  teamLegend: ['sunk', 'fireAdded'],
 };
 
 /** Events that show nothing by themselves (they belong to neighbouring clips). */
@@ -650,6 +737,8 @@ export function createPlanner(opts: PlannerOptions) {
           }
           const lc = last();
           if (lc && lc.kind === 'heart' && e.ship === lc.ship && e.track === 'crew') { lc.crew += e.amount + e.toHull; lc.ev.push(i); return; }
+          // wave 2: a reef on the way (seaMove), a fort's shot (fort), a team Legend (teamLegend) — their damage in their clip
+          if (lc && ((lc.kind === 'seaMove' && e.track === 'hull' && lc.moves.some((m) => m.ship === e.ship)) || lc.kind === 'fort' || lc.kind === 'teamLegend')) { lc.hits.push({ ship: e.ship, track: e.track, amount: e.amount, toHull: e.toHull }); lc.ev.push(i); return; }
           if (absorb(e, i, ['card', 'legend', 'sea', 'turn'])) return;
           push({ kind: 'impact', ship: e.ship, track: e.track, amount: e.amount, toHull: e.toHull, cause: st.card || null }, i);
           return;
@@ -717,6 +806,10 @@ export function createPlanner(opts: PlannerOptions) {
           return;
         }
         case 'seaEffect': {
+          // wave 2, the sea map: a fort fires, a flag over a fort (the ship — from the action), wreckage on the way
+          if (e.key === 'fort') { push({ kind: 'fort', hits: [] }, i); return; }
+          if (e.key === 'fortTaken') { const f = action && action.type === 'seaFort' ? action : null; push({ kind: 'flag', side: f ? f.side : null, ship: f ? f.ship : null }, i); return; }
+          { const lc = last(); if (e.key === 'loot' && lc && lc.kind === 'seaMove') { lc.loot = -1; lc.ev.push(i); return; } }
           if (absorb(e, i, ['sea', 'turn'])) return;
           push({ kind: 'fallback', type: e.type, key: e.key }, i);
           return;
@@ -775,6 +868,7 @@ export function createPlanner(opts: PlannerOptions) {
           return;
         }
         case 'powderGained': {
+          { const lc = last(); if (e.reason === 'sea' && lc && lc.kind === 'seaMove' && lc.loot === -1) { lc.loot = e.amount; lc.ev.push(i); return; } }
           if (absorb(e, i, ['turn', 'sea', 'card', 'sell'])) return;
           push({ kind: 'powder', side: e.side, n: e.amount, burned: e.burned, reason: e.reason }, i);
           return;
@@ -810,6 +904,37 @@ export function createPlanner(opts: PlannerOptions) {
           return;
         }
         case 'limitRaised': if (absorb(e, i, ['card', 'ability'])) return; push({ kind: 'status', ship: e.ship, flag: 'limit', n: e.n }, i); return;
+        // wave 2, the sea map: a ship goes from zone to zone (its move, a current, the Sword, Jack)
+        case 'seaMoved': {
+          const c = last();
+          if (c && c.kind === 'seaMove' && !c.hits.length && !c.loot) { c.moves.push({ ship: e.ship, from: e.from, to: e.to, reason: e.reason }); c.ev.push(i); return; }
+          const cr = e.reason === 'move' ? take('regroup') : null;
+          const clip = push({ kind: 'seaMove', side: e.side, moves: [{ ship: e.ship, from: e.from, to: e.to, reason: e.reason }], hits: [], loot: 0, cost: cr ? cr.amount : 0 }, i);
+          if (cr) clip.ev.push(cr.i);
+          return;
+        }
+        // wave 2, «Последний бой»: Hull 0 — the ship burns but fights; a tow, a guard, a prize, a flag struck
+        case 'burning': push({ kind: 'burning', ship: e.ship }, i); return;
+        case 'towed': case 'guarded': case 'prize': case 'struck': {
+          const cr = e.type === 'guarded' ? take('reaction') : null;
+          const x = e as { ship?: string; by?: string; target?: string; side?: Side };
+          const clip = push({ kind: 'stand', what: e.type, ship: x.ship || null, other: x.by || x.target || null, side: x.side || null, cost: cr ? cr.amount : 0 }, i);
+          if (cr) clip.ev.push(cr.i);
+          return;
+        }
+        // wave 2, the team Legend: its play (legend3) and what it does (legend3fx) — one clip
+        case 'legend3fx': {
+          const c = last();
+          if (c && c.kind === 'teamLegend') { c.fx.push({ what: e.what, n: e.n }); c.ev.push(i); return; }
+          push({ kind: 'teamLegend', side: e.side, ship: null, legend: null, full: false, target: null, cards: 0, fx: [{ what: e.what, n: e.n }], hits: [] }, i);
+          return;
+        }
+        case 'legend3': {
+          const c = last();
+          if (c && c.kind === 'teamLegend' && c.legend === null) { c.ship = e.ship; c.legend = e.kind; c.full = e.full; c.target = e.target; c.cards = e.cards; c.ev.push(i); return; }
+          push({ kind: 'teamLegend', side: e.side, ship: e.ship, legend: e.kind, full: e.full, target: e.target, cards: e.cards, fx: [], hits: [] }, i);
+          return;
+        }
         case 'gameOver': push({ kind: 'end', winner: e.winner, reason: e.reason }, i); return;
         case 'conceded': push({ kind: 'end', winner: null, reason: 'concede', side: e.side }, i); return;
         default:

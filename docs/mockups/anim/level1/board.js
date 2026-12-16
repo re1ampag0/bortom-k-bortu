@@ -75,7 +75,7 @@ function teamRow(side) {
 function render() {
   const top = other(bottomSide()), bot = bottomSide();
   // как в игре (Game.tsx): живые корабли — на своём месте, затонувший — на свободном
-  const row = (side) => { const cols = [null, null], ships = Object.keys(D.ships).filter((c) => sideOf(c) === side); for (const c of ships) if (!D.ships[c].sunk) cols[D.ships[c].pos] = c; for (const c of ships) if (D.ships[c].sunk) { const p = D.ships[c].pos; cols[cols[p] ? 1 - p : p] = c; } return cols.filter(Boolean); };
+  const row = (side) => { const cols = [null, null], ships = Object.keys(D.ships).filter((c) => sideOf(c) === side); if (D.map) return ships; /* морская карта: pos — зона, планшеты в порядке данных (seaTable.ts) */ for (const c of ships) if (!D.ships[c].sunk) cols[D.ships[c].pos] = c; for (const c of ships) if (D.ships[c].sunk) { const p = D.ships[c].pos; cols[cols[p] ? 1 - p : p] = c; } return cols.filter(Boolean); };
   const seat = D.handSeat;
   const hand = D.ships[seat] ? D.ships[seat].hand : [];
   const tabs = D.viewer.map((c) => `<span class="tab ${c === seat ? 'on' : ''}">${G.ships[c].short}${D.ships[c].sunk ? ' (капитан)' : ''}</span>`).join('');
