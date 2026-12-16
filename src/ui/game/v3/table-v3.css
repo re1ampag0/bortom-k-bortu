@@ -813,33 +813,39 @@ html[data-look='v3'] .game .hand-cards > button.hcard.has-card-art > .polish-car
     4px 8px 12px rgba(0, 0, 0, 0.45) !important;
 }
 
-/* ——— a laptop: the empty discard is a baize cloth on the oak with the still life on it, lit by the lamp from the top left;
+/* ——— the empty discard is a baize cloth on the oak (a phone too: round 5 read bare planks around the still life as
+   «пусто больше половины листа») with the still life on it, lit by the lamp from the top left;
    the keg of the Volley sheet without Charges is larger (art director, round 4: «~60 % листа — пустое дерево») ——— */
+html[data-look='v3'] .sheet[data-testid='discard'] .discard-empty {
+  width: min(620px, 100%);
+  margin: 4px auto 2px;
+  padding: 10px 14px 12px;
+  border-radius: 6px;
+  background:
+    radial-gradient(ellipse 70% 90% at 15% 0%, rgba(255, 226, 160, 0.22), rgba(255, 226, 160, 0) 70%),
+    radial-gradient(ellipse 100% 120% at 100% 100%, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0) 60%),
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.05) 0 1px, rgba(0, 0, 0, 0) 1px 3px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.03) 0 1px, rgba(255, 255, 255, 0) 1px 3px),
+    linear-gradient(160deg, #2f5a3e, #1f4029 60%, #15301e);
+  box-shadow:
+    inset 0 0 0 4px rgba(10, 20, 12, 0.35),
+    inset 0 0 0 5px rgba(201, 154, 68, 0.55),
+    inset 0 0 14px rgba(0, 0, 0, 0.45),
+    3px 6px 12px rgba(0, 0, 0, 0.45);
+}
+html[data-look='v3'] .sheet[data-testid='discard'] .discard-empty p {
+  color: #e9dcc0;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
 @media (min-width: 701px) {
   html[data-look='v3'] .sheet[data-testid='discard'] .discard-empty {
     width: min(620px, 80%);
     margin: 8px auto 4px;
     padding: 14px 24px 16px;
-    border-radius: 6px;
-    background:
-      radial-gradient(ellipse 70% 90% at 15% 0%, rgba(255, 226, 160, 0.22), rgba(255, 226, 160, 0) 70%),
-      radial-gradient(ellipse 100% 120% at 100% 100%, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0) 60%),
-      repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.05) 0 1px, rgba(0, 0, 0, 0) 1px 3px),
-      repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.03) 0 1px, rgba(255, 255, 255, 0) 1px 3px),
-      linear-gradient(160deg, #2f5a3e, #1f4029 60%, #15301e);
-    box-shadow:
-      inset 0 0 0 4px rgba(10, 20, 12, 0.35),
-      inset 0 0 0 5px rgba(201, 154, 68, 0.55),
-      inset 0 0 14px rgba(0, 0, 0, 0.45),
-      3px 6px 12px rgba(0, 0, 0, 0.45);
   }
   html[data-look='v3'] .sheet[data-testid='discard'] .discard-empty .v3-still {
     width: 420px;
     max-width: 100%;
-  }
-  html[data-look='v3'] .sheet[data-testid='discard'] .discard-empty p {
-    color: #e9dcc0;
-    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
   }
   html[data-look='v3'] .charge-sheet.cs-none .cs-empty .v3-still {
     width: 150px;
