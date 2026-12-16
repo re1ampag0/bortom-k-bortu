@@ -164,6 +164,7 @@ function analyze({ boxSelectors, minPx, pictures, overlapOk }) {
         if (contains(a.R, b.R) || contains(b.R, a.R)) continue; // layered drawing
         findings.push({ kind: 'overlap', px: Math.round(Math.min(I.w, I.h)), what: `${name(a.el)} × ${name(b.el)}`, box: sel + ' ' + name(box), rects: [a.R, b.R] });
       } else {
+        if (!a.isText && !b.isText) continue; // a button holding a picture (its own cells, its icon) — not text on a picture
         const t = a.isText ? a : b, ic = a.isText ? b : a;
         if (ic.bigBg || contains(ic.R, t.R)) { notes.push({ kind: 'text-on-picture', what: `${name(t.el)} на ${name(ic.el)}`, box: sel }); continue; }
         findings.push({ kind: 'overlap', px: Math.round(Math.min(I.w, I.h)), what: `${name(t.el)} × ${name(ic.el)}`, box: sel + ' ' + name(box), rects: [a.R, b.R] });
