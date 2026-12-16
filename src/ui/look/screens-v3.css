@@ -808,10 +808,10 @@ html[data-look='v3'] #stage .menu-placement :is(.menu-own-slot.menu-own-slot.men
 }
 /* under the waterline: the hull's dark reflection and a line of foam (y of the waterline per layout) */
 html[data-look='v3'] #stage .menu-placement .menu-own-slot {
-  --wl: 106px;
+  --wl: 100px;
 }
 html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-placement .menu-own-slot {
-  --wl: 96px;
+  --wl: 86px;
 }
 html[data-look='v3'] #stage .menu-placement .menu-own-slot::before {
   content: '';
@@ -876,7 +876,7 @@ html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-net.room .seat 
 html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-net.room .seat .seat-btns > .btn {
   white-space: nowrap;
   min-width: 0 !important;
-  padding-inline: 10px !important;
+  padding-inline: 8px !important;
 }
 /* «Смотрят: …» lay on the last ship's picture on a computer: it goes to the right of the heading */
 html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-net.room > p.muted:not(.menu-room-start-note) {
@@ -951,7 +951,7 @@ html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-net:not(.room):
   background:
     url('../../../docs/mockups/menus/assets/icons/ic_lantern.svg') 0 4px / 92px 92px no-repeat,
     url('../../../docs/mockups/menus/assets/icons/ic_logbook.svg') 104px 16px / 84px 84px no-repeat,
-    url('../../../docs/mockups/menus/assets/icons/ic_bell.svg') 208px 8px / 88px 88px no-repeat;
+    url('../../../docs/mockups/menus/assets/icons/ic_chart.svg') 206px 10px / 84px 84px no-repeat;
   filter: drop-shadow(5px 7px 3px rgba(5, 2, 0, 0.55));
   pointer-events: none;
 }
@@ -982,4 +982,299 @@ html[data-look='v3'] #stage .menu-prep-content .menu-side-tile .menu-picked.menu
 }
 html[data-look='v3'] #stage .menu-prep-content .menu-side-tile .menu-picked .menu-desktop {
   display: inline !important;
+}
+
+/* art director r4: the name halves of «Пираты» and «Компания» were flat plates — stained oak with grain, a lamp
+   glow from the upper left and a brass seam against the engraving */
+html[data-look='v3'] #stage .menu-prep-content .menu-side-tile .menu-side-copy.menu-side-copy.menu-side-copy {
+  background:
+    radial-gradient(120% 90% at 18% 10%, rgba(255, 214, 150, 0.16), rgba(255, 214, 150, 0) 60%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35)),
+    var(--v3-tex-grain) 0 0 / 300px 300px,
+    linear-gradient(#4a1a12, #24100b);
+  background-blend-mode: normal, normal, soft-light, normal;
+  box-shadow: inset 2px 0 0 #b08a3e, inset 3px 0 0 #3a2410;
+}
+html[data-look='v3'] #stage .menu-prep-content .menu-side-tile[data-testid='pick-company'] .menu-side-copy.menu-side-copy.menu-side-copy {
+  background:
+    radial-gradient(120% 90% at 18% 10%, rgba(255, 214, 150, 0.14), rgba(255, 214, 150, 0) 60%),
+    linear-gradient(180deg, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.35)),
+    var(--v3-tex-grain) 0 0 / 300px 300px,
+    linear-gradient(#1d3a36, #0d1c1a);
+  background-blend-mode: normal, normal, soft-light, normal;
+}
+
+/* rules after art director r4: the memo cards were parchment on parchment in white double frames — now boxes
+   printed on the page itself (brown ink rule and hairline, no white), each with an engraved stamp in the corner, so
+   the short ones are not empty halves; the menu no longer shows above the book; the close ring is oak, not the
+   brightest thing on the screen */
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-content .menu-memo > * {
+  position: relative;
+  background: linear-gradient(180deg, rgba(120, 80, 30, 0.07), rgba(120, 80, 30, 0)) !important;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(92, 58, 18, 0.78),
+    inset 0 0 0 4px transparent,
+    inset 0 0 0 4.75px rgba(92, 58, 18, 0.4);
+}
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-content .menu-memo > * > h3 {
+  padding-bottom: 3px;
+  border-bottom: 1px solid rgba(92, 58, 18, 0.45);
+}
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-content .menu-memo > :is(:nth-child(1), :nth-child(2), :nth-child(3), :nth-child(4), :nth-child(5), :nth-child(6), :nth-child(7))::after {
+  content: '';
+  position: absolute;
+  right: 10px;
+  top: 6px;
+  width: 30px;
+  height: 30px;
+  pointer-events: none;
+  background: center / contain no-repeat;
+  filter: sepia(1) saturate(0.6) brightness(0.55) contrast(1.2);
+  opacity: 0.32;
+  mix-blend-mode: multiply;
+}
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-content .menu-memo > :nth-child(1)::after { background-image: url('../../../docs/mockups/menus/assets/icons/ic_hourglass.svg'); }
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-content .menu-memo > :nth-child(2)::after { background-image: url('../../../docs/mockups/menus/assets/icons/ic_wheel.svg'); }
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-content .menu-memo > :nth-child(3)::after { background-image: url('../../../docs/mockups/menus/assets/icons/ic_cannon.svg'); }
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-content .menu-memo > :nth-child(4)::after { background-image: url('../../../docs/mockups/menus/assets/icons/ic_cutlasses.svg'); }
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-content .menu-memo > :nth-child(5)::after { background-image: url('../../../docs/mockups/menus/assets/icons/ic_coin.svg'); }
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-content .menu-memo > :nth-child(6)::after { background-image: url('../../../docs/mockups/menus/assets/icons/ic_bomb.svg'); }
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-content .menu-memo > :nth-child(7)::after { background-image: url('../../../docs/mockups/menus/assets/icons/ic_bell.svg'); }
+/* on a computer the short cards get a bigger stamp — the empty lower half becomes the picture's place */
+html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-rules-window .menu-rules-content .menu-memo > :is(:nth-child(6), :nth-child(7))::after {
+  top: auto;
+  width: 74px;
+  height: 74px;
+  right: 50%;
+  transform: translateX(50%);
+  bottom: 10px;
+}
+html[data-look='v3'] #stage .menu-window-backdrop:has(.menu-rules-window) {
+  background:
+    var(--v3-tex-grain) 0 0 / 300px 300px,
+    #120904;
+  background-blend-mode: soft-light, normal;
+}
+html[data-look='v3'] #stage .menu-rules-window .menu-window-close.menu-window-close {
+  color: var(--v3-brass-light);
+  background:
+    radial-gradient(circle at 35% 30%, rgba(255, 220, 160, 0.18), rgba(0, 0, 0, 0) 60%),
+    var(--v3-wood-700);
+  box-shadow: 0 0 0 2px #b08a3e, 0 0 0 3px #3a220e, 2px 3px 0 3px rgba(0, 0, 0, 0.35);
+}
+
+/* catalog after art director r4: the ship's panel has the ship itself (the same engraving as at placement, on the
+   evening sea) and its scales as the game's tokens; on a computer the text column is no wider than ≈820 px and reads
+   from the left, next to the picture */
+html[data-look='v3'] #stage .polish-catalog .v3-ship-panel {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr);
+  gap: 0;
+  max-width: 1080px;
+  margin: 0 auto 18px;
+  border-radius: 6px;
+  background:
+    var(--v3-tex-grain) 0 0 / 300px 300px,
+    var(--v3-wood-700);
+  box-shadow: 0 0 0 2px #3a220e, 0 0 0 4px #b08a3e, 0 0 0 5px #3a220e, 4px 7px 0 5px rgba(5, 2, 0, 0.32);
+  overflow: hidden;
+}
+html[data-look='v3'] #stage .polish-catalog .v3-ship-picture {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  min-height: 210px;
+  padding: 12px 10px 14px;
+  background:
+    radial-gradient(70% 22% at 50% 62%, rgba(255, 240, 200, 0.28), rgba(255, 240, 200, 0) 70%),
+    repeating-linear-gradient(176deg, rgba(255, 255, 255, 0) 0 9px, rgba(220, 235, 245, 0.1) 9px 10px),
+    linear-gradient(180deg, #2b3e57 0%, #6d6a72 38%, #c98b5a 52%, #23455c 56%, #12283a 100%);
+  box-shadow: inset -2px 0 0 #b08a3e, inset -3px 0 0 #3a220e;
+}
+html[data-look='v3'] #stage .polish-catalog .v3-ship-picture .menu-boat {
+  position: relative;
+  left: auto;
+  top: auto;
+  width: 200px;
+  height: 146px;
+  margin: 0 0 -8px;
+  opacity: 1;
+  filter: drop-shadow(0 6px 3px rgba(0, 10, 20, 0.45));
+}
+html[data-look='v3'] #stage .polish-catalog .v3-ship-picture .menu-scales {
+  position: relative;
+  left: auto;
+  top: auto;
+  right: auto;
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+html[data-look='v3'] #stage .polish-catalog .v3-ship-picture .menu-scales > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 30px;
+  padding: 2px 8px 2px 4px;
+  border: 0;
+  border-radius: 15px;
+  color: #3a220e;
+  background: var(--v3-brass-plate);
+  box-shadow: 0 0 0 1px #5c3a12, 1px 2px 0 rgba(0, 0, 0, 0.45);
+}
+html[data-look='v3'] #stage .polish-catalog .v3-ship-picture .menu-scales img {
+  width: 22px;
+  height: 22px;
+}
+html[data-look='v3'] #stage .polish-catalog .v3-ship-picture .menu-scales b {
+  font: 700 17px/1 var(--v3-font-sc);
+}
+html[data-look='v3'] #stage .polish-catalog .v3-ship-panel .ship {
+  margin: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+html[data-look='v3'] #stage .polish-catalog .v3-ship-panel .ship-stats {
+  display: none !important;
+}
+html[data-look='v3'] #stage .polish-catalog .v3-ship-panel .ship-body {
+  max-width: 820px;
+  text-align: left;
+}
+html[data-look='v3'] #stage .polish-catalog .v3-ship-panel .ship-body :is(p, details, summary) {
+  text-align: left;
+}
+/* the version line under the title sits on a parchment label, not on bare wood */
+html[data-look='v3'] #stage .polish-catalog > .summary {
+  width: fit-content;
+  max-width: calc(100% - 24px);
+  margin-inline: auto;
+  padding: 4px 14px;
+  color: var(--v3-text-on-light) !important;
+  text-shadow: none !important;
+  background: var(--v3-tex-parch) 0 0 / var(--v3-tex-parch-size), var(--v3-parch);
+  box-shadow: 0 0 0 1px var(--v3-line-on-light), 2px 3px 0 rgba(0, 0, 0, 0.35);
+}
+html[data-look='v3'] #stage .polish-catalog > .summary b {
+  color: var(--v3-title-on-light);
+}
+/* prep on a computer after art director r4: the main button was small in the corner while the captain's things in
+   the middle pulled the eye — the things are smaller, quieter and lie next to the button, the button is larger */
+html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-prep-content::after {
+  left: auto;
+  right: 392px;
+  bottom: 14px;
+  width: 210px;
+  height: 64px;
+  transform: none;
+  opacity: 0.78;
+  background:
+    url('../../../docs/mockups/menus/assets/icons/ic_spyglass.svg') 0 12px / 64px 64px no-repeat,
+    url('../../../docs/mockups/menus/assets/icons/ic_compass.svg') 78px 4px / 54px 54px no-repeat,
+    url('../../../docs/mockups/menus/assets/icons/ic_hourglass.svg') 150px 6px / 50px 50px no-repeat;
+}
+html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-prep-content .menu-prep-bottom > .menu-primary {
+  min-width: 340px;
+  min-height: 66px;
+  font-size: 25px;
+}
+/* catalog on a phone: picture above the description (the catalog page does not carry the menu layout mark) */
+@media (max-width: 760px) {
+  html[data-look='v3'] #stage .polish-catalog .v3-ship-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  html[data-look='v3'] #stage .polish-catalog .v3-ship-picture {
+    min-height: 0;
+    padding-top: 4px;
+    box-shadow: inset 0 -2px 0 #b08a3e, inset 0 -3px 0 #3a220e;
+  }
+  html[data-look='v3'] #stage .polish-catalog .v3-ship-picture .menu-boat {
+    width: 170px;
+    height: 124px;
+  }
+}
+
+/* room after art director r4: the disabled «Поднять паруса» was grey on bordeaux and dimmer than «Жребий» — now it
+   stays a readable bordeaux plaque with cream letters, only struck through by fine hatching and with a dim frame;
+   «Смотрят» is no smaller than 13 px; «На борт» and «Нанять» stand 6 px apart; the ship thumbnails show the whole
+   ship */
+html[data-look='v3'] #stage .menu-net.room :is(.menu-primary, .btn.primary):disabled {
+  opacity: 1 !important;
+  filter: none !important;
+  color: #f3dfc0 !important;
+  text-shadow: 0 1px 0 rgba(40, 6, 4, 0.8) !important;
+  background:
+    repeating-linear-gradient(135deg, rgba(0, 0, 0, 0) 0 7px, rgba(20, 4, 2, 0.22) 7px 9px),
+    linear-gradient(180deg, #7a2a22, #4e1712) !important;
+  box-shadow:
+    0 0 0 2px #3a220e,
+    0 0 0 4px #8a6a32,
+    0 0 0 5px #3a220e,
+    3px 5px 0 4px rgba(5, 2, 0, 0.3) !important;
+}
+html[data-look='v3'] #stage .menu-net.room :is(.menu-primary, .btn.primary):disabled * {
+  color: inherit !important;
+  opacity: 1 !important;
+}
+html[data-look='v3'] #stage .menu-net.room :is(.menu-primary, .btn.primary):disabled :is(.menu-icon, img, svg) {
+  opacity: 0.75 !important;
+}
+html[data-look='v3'] #stage .menu-net.room > p.muted:not(.menu-room-start-note) {
+  font-size: 13px !important;
+  line-height: 1.3 !important;
+}
+html[data-look='v3'] #stage .menu-net.room .seat > .seat-btns {
+  display: flex !important;
+  gap: 6px !important;
+}
+html[data-look='v3'] #stage .menu-net.room .seat > .seat-btns > * {
+  margin: 0 !important;
+}
+html[data-look='v3'] #stage .menu-net.room .seat > .menu-dock {
+  overflow: hidden;
+}
+html[data-look='v3'] #stage .menu-net.room .seat > .menu-dock .menu-scene {
+  width: 100% !important;
+  height: 100% !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* placement after art director r4: the foam and the reflection were too faint to see — a brighter broken foam line
+   over the hull's waterline, a darker shimmering reflection under it; the subtitle on a phone sits on a dark oak
+   plate; the name plaque on the right slot keeps clear of the scale tokens; the coin stands off the verdict text */
+html[data-look='v3'] #stage .menu-placement .menu-own-slot::before {
+  z-index: 2;
+  top: calc(var(--wl) - 4px);
+  height: 34px;
+  background:
+    radial-gradient(ellipse 44% 7% at 50% 6%, rgba(250, 252, 252, 0.9), rgba(250, 252, 252, 0.35) 55%, transparent 100%),
+    radial-gradient(ellipse 50% 16% at 50% 10%, rgba(220, 238, 244, 0.4), transparent 100%),
+    radial-gradient(ellipse 40% 55% at 50% 38%, rgba(2, 8, 12, 0.7), transparent 100%),
+    repeating-linear-gradient(180deg, transparent 0 4px, rgba(230, 200, 150, 0.22) 4px 5px, transparent 5px 7px);
+}
+html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-placement .menu-subtitle:not(.menu-placement-verdict) {
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: rgba(20, 10, 4, 0.62);
+  box-shadow: 0 0 0 1px rgba(176, 138, 62, 0.55), 2px 3px 0 rgba(0, 0, 0, 0.3);
+}
+html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-placement .menu-own-slot:nth-child(2) .menu-slot-name {
+  margin-right: 44px;
+  max-width: calc(100% - 120px);
+}
+html[data-look='v3'] #stage .menu-placement .menu-placement-verdict :is(img, svg, .menu-coin, .menu-icon) {
+  margin-right: 6px;
+}
+/* lobby after art director r4: the server note hid the bunting on a computer — it hangs under the flags; the bell was
+   painted twice (in «Создать комнату» and on the desk) — on the desk lies a sea chart instead */
+html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-net:not(.room) .net-line {
+  top: 40px !important;
 }
