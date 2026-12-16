@@ -460,3 +460,10 @@
 .fx-signals .tag.sig { z-index: 5; }
 .fx-signals .tag.sig.own { color: #24503b; border-color: #2f6b4f; }
 .fx-signals .tag.sig.enemy { color: #7a221d; border-color: #8e2a24; }
+
+/* wave 4, amendment №1: with the ships on the water the plate of the Volley is no window over them — the top strip of the
+   table says the same line («Индевор» → «Месть»: 3 по Корпусу); the plate stays in the layer for the logic of the clip */
+.plate.on-boats { display: none !important; }
+/* the number of the damage over a ship */
+.pill.boat { white-space: nowrap; font-size: 15px; z-index: 4; }
+.fx-sailor, .fx-tear, .fx-barrel { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 3; will-change: transform, opacity; }
