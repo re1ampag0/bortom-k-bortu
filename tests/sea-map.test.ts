@@ -8,7 +8,8 @@ import { applyAction, createGame } from '../src/engine/engine';
 import { inReach } from '../src/engine/field';
 import { canEnter, fireReach, loadMap, reachBetween, stormZone, type SeaMech, type SeaRules } from '../src/engine/seaMap';
 import { HEX_GAME_RULES, seaGameRedesign, seaMapOf, seaMoves, seaReach, seaRoundStart, seaRulesOf, seaSwordRefusal } from '../src/engine/seaPlay';
-import { randomSeaMap } from '../src/engine/seaRandom';
+import { randomHexMap, randomSeaMap } from '../src/engine/seaRandom';
+import { seaMapFile } from '../src/engine/seaMaps';
 import { createRng } from '../src/engine/rng';
 import { labSeeds } from '../src/engine/sim/lab';
 import { playGame } from '../src/engine/sim/sim';
@@ -368,6 +369,26 @@ describe('sea map: random maps', () => {
       // Left/right pairs share one type.
       const type = (id: string) => m.cells.find((c) => c.id === id)!.type;
       for (const [a, b] of ['bc', 'eh', 'fg', 'jk']) expect(type(a)).toBe(type(b));
+    }
+  });
+
+  it('on cells: a seed gives the same map; all water is one sea; turned by 180° the sea is the same for both teams', () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const file = randomHexMap(createRng(seed), seed);
+      expect(randomHexMap(createRng(seed), seed)).toEqual(file);
+      expect(seaMapFile(`hexrandom-${seed}`)).toEqual(file);
+      const m = loadMap(file);
+      const water = m.cells.map((c, i) => (c.type === 'island' ? -1 : i)).filter((i) => i >= 0);
+      for (const i of water) for (const j of water) expect(Number.isFinite(m.dist[i][j])).toBe(true);
+      for (const p of m.starts.ПИРАТЫ) for (const c of m.starts.КОМПАНИЯ) expect(m.dist[p][c]).toBeGreaterThanOrEqual(3);
+      const turned = (i: number) => m.cells.findIndex((d) => d.x === file.w - 1 - m.cells[i].x && d.y === file.h - 1 - m.cells[i].y);
+      m.cells.forEach((c, i) => {
+        const t = m.cells[turned(i)];
+        expect(t.type).toBe(c.type);
+        expect(t.loot).toBe(c.loot);
+        expect(t.to === null ? null : turned(t.to)).toBe(c.to);
+      });
+      expect(m.starts.КОМПАНИЯ.map(turned).sort()).toEqual([...m.starts.ПИРАТЫ].sort());
     }
   });
 });

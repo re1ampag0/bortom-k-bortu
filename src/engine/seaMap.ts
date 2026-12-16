@@ -176,7 +176,7 @@ const HEX_EVEN = [[1, 0], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1]];
 const SQ = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const SQ_DIAG = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
 
-function neighbourDeltas(file: SeaMapFile, y: number): number[][] {
+export function neighbourDeltas(file: SeaMapFile, y: number): number[][] {
   if (file.grid === 'hex') return y % 2 === 1 ? HEX_ODD : HEX_EVEN;
   return file.diagonal ? [...SQ, ...SQ_DIAG] : SQ;
 }
