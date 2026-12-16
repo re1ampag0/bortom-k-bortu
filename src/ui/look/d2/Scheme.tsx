@@ -26,7 +26,11 @@ export const Scheme = memo(function Scheme({ s, data, top, bottom, marks, onToke
   const sunkAtStart = useRef<Set<string> | null>(null);
   if (!sunkAtStart.current) sunkAtStart.current = new Set(Object.values(s.ships).filter((x) => x.sunk).map((x) => x.code));
   const row = (side: Side) => teamColumns(s, Object.values(s.ships).filter((x) => x.side === side));
-  const fog = !!s.sea?.current && seaCardByCode(data, s.sea.current)?.key === 'fog';
+  const wx = s.sea?.current ? seaCardByCode(data, s.sea.current)?.key ?? '' : '';
+  const fog = wx === 'fog';
+  // the weather printed on the sheet itself: storm (rain, a grey-green wash, the ships pitch), the Ninth wave (they heave),
+  // the moonlit night (a dark wash, the moon road, lanterns at the sterns) — d2.css, by the class
+  const wxLayer = wx === 'storm' || wx === 'wave' || wx === 'moon';
   const token = (code: string, col: number, up: boolean) => {
     const ship = s.ships[code], d = shipData(data, code), kind = KIND[code];
     const target = marks.target?.includes(code), off = marks.aim && !target && marks.shooter !== code;
@@ -61,7 +65,7 @@ export const Scheme = memo(function Scheme({ s, data, top, bottom, marks, onToke
   };
   const topRow = row(top), botRow = row(bottom);
   return (
-    <section className={`d2-scheme${fog ? ' fog' : ''}`} data-testid="d2-scheme" data-art-overlap-ok aria-label="Схема боя">
+    <section className={`d2-scheme${fog ? ' fog' : ''}${wx ? ` wx-${wx}` : ''}`} data-testid="d2-scheme" data-art-overlap-ok aria-label="Схема боя">
       <svg className="d2-arrows" viewBox="0 0 400 260" preserveAspectRatio="none" aria-hidden>
         <defs>
           <marker id="d2-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -85,6 +89,7 @@ export const Scheme = memo(function Scheme({ s, data, top, bottom, marks, onToke
       <span className="d2-tag t-left" aria-hidden>напротив</span>
       <span className="d2-tag t-right" aria-hidden>напротив</span>
       <span className="d2-tag t-mid" aria-hidden>{fog ? 'Туман: только напротив' : 'по диагонали −1'}</span>
+      {wxLayer && <span className="d2-wx" aria-hidden><i /></span>}
       {topRow.map((x, i) => token(x.code, topRow.length === 1 ? x.pos : i, true))}
       {botRow.map((x, i) => token(x.code, botRow.length === 1 ? x.pos : i, false))}
       {fog && <span className="d2-fog" aria-hidden />}
