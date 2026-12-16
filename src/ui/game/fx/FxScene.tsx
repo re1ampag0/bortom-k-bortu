@@ -8,6 +8,8 @@
 // is a part of the clip «turn», A4). The route of the real game does not change.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import scenesSrc from '../../../../docs/mockups/anim/level1/scenes.js?raw';
+import scenesWave2Src from '../../../../docs/mockups/anim/level1/scenes-wave2.js?raw';
+import { seaGameRedesign } from '../../../engine/seaPlay';
 import { createGame } from '../../../engine/setup';
 import type { Action, GameEvent, GameState } from '../../../engine/state';
 import type { GameData, Side, Track } from '../../../engine/types';
@@ -28,6 +30,9 @@ import { clearScars, scar, setScarTestRate, type ScarLife } from './scars';
 import { loadTrace } from './trace';
 import { withDisplay } from './queue';
 import { teamColumns } from '../seaTable';
+import { LiveSea } from './menuSea/LiveSea';
+import { playSignals, type SignalShown } from './signalFx';
+import { ScreenTurn, TURN_MS } from './screens/ScreenTurn';
 
 interface SceneShip {
   pos: number;
@@ -43,6 +48,10 @@ interface SceneShip {
 interface SceneStart extends Display {
   handSeat?: string;
   ships: Record<string, SceneShip>;
+  /** Wave 2 (scenes-wave2.js): the sea map's id, the forts and wreckage on it, the ships in «Последний бой». */
+  map?: string;
+  seaCells?: GameState['seaCells'];
+  burning?: string[];
 }
 export interface RefScene {
   id: string;
@@ -50,12 +59,15 @@ export interface RefScene {
   viewer: string[];
   start?: SceneStart;
   actions: { a: Action; ev: GameEvent[] }[];
+  /** A scene of the interface (wave 3: «signal» — the signals to the ally, fx/signalFx.ts). */
+  ui?: { what: string; list?: SignalShown[] };
 }
 
-/** The scenes of the reference: scenes.js sets window.SCENES. */
-export function refScenes(src: string = scenesSrc): RefScene[] {
+/** The scenes of the reference: scenes.js sets window.SCENES, scenes-wave2.js adds to it (wave 2). */
+export function refScenes(src: string = scenesSrc, more: string = scenesWave2Src): RefScene[] {
   const w: { SCENES?: RefScene[] } = {};
   new Function('window', src)(w);
+  if (more) new Function('window', more)(w);
   return w.SCENES ?? [];
 }
 
@@ -100,7 +112,10 @@ function handsAfter(st: SceneStart, e: GameEvent) {
 
 /** A GameState for the table from a start of the reference: the displayed fields and the hands, the rest from a new game. */
 function stateOf(data: GameData, st: SceneStart): GameState {
-  const s = structuredClone(createGame(data, { seed: 1 }).state);
+  const s = structuredClone(createGame(data, { seed: 1, ...(st.map ? { redesign: seaGameRedesign(st.map) } : {}) } as never).state);
+  if (st.map && st.seaCells) s.seaCells = structuredClone(st.seaCells);
+  // «&manoeuvre=1»: the regroup of the set 09.12 is called «Манёвр» (frames of the clip under this word)
+  if (new URLSearchParams(location.search).get('manoeuvre') === '1') s.redesign = { ...s.redesign, maneuver: 'free' };
   s.round = st.round;
   s.active = st.active;
   s.pending = null;
@@ -110,6 +125,7 @@ function stateOf(data: GameData, st: SceneStart): GameState {
     const ship = s.ships[code];
     Object.assign(ship, { pos: x.pos, tracks: { ...x.tracks }, fires: x.fires, sunk: x.sunk, submerged: x.submerged, souls: x.souls, legend: x.legend });
     ship.hand = Array.isArray(x.hand) ? [...x.hand] : Array(x.hand).fill(HIDDEN);
+    if (st.burning?.includes(code)) ship.burning = true;
   }
   return s;
 }
@@ -140,7 +156,36 @@ function urlSpeed(): Speed {
   return v === 'slow' || v === 'fast' ? v : 'normal';
 }
 
+/** `?fxScene=menu-sea[&ship=revenge]`: «Живое море в меню» alone, full screen (wave 2, item 5; frames and fps). */
+function MenuSeaPreview() {
+  const ship = new URLSearchParams(location.search).get('ship');
+  useEffect(() => { const t = setTimeout(() => { document.body.dataset.fxDone = '1'; }, 6000); return () => clearTimeout(t); }, []);
+  return <div style={{ position: 'fixed', inset: 0 }} data-fx-scene="menu-sea"><LiveSea ship={ship === 'revenge' || ship === 'endeavour' || ship === 'dutch' ? ship : 'pearl'} /></div>;
+}
+
+/**
+ * `?fxScene=screen-turn&kind=page|scroll`: the transition between two screens (wave 3, reserve; fx/screens/ScreenTurn.tsx):
+ * the menu with the live sea, then at 0,5 s another screen — a page of the log («page») or the table («scroll»).
+ */
+function ScreenTurnPreview() {
+  const kind = new URLSearchParams(location.search).get('kind') === 'scroll' ? 'scroll' : 'page';
+  const [k, setK] = useState('menu');
+  useEffect(() => {
+    const t1 = setTimeout(() => { setK('next'); document.body.dataset.fxStart = '1'; }, 500);
+    const t2 = setTimeout(() => { document.body.dataset.fxDone = '1'; }, 500 + TURN_MS[kind] + 300);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [kind]);
+  const next = kind === 'scroll'
+    ? <div style={{ position: 'fixed', inset: 0, background: 'radial-gradient(120% 90% at 50% 40%, #2f5a72, #12283a)', display: 'grid', placeItems: 'center', color: '#f3e7c8', font: '700 28px Alegreya, Georgia, serif' }}>Стол партии</div>
+    : <div style={{ position: 'fixed', inset: 0, background: '#3a2716', display: 'grid', placeItems: 'center', color: '#f3e7c8', font: '700 28px Alegreya, Georgia, serif' }}>Правила</div>;
+  return <div data-fx-scene="screen-turn" style={{ position: "fixed", inset: 0 }}>{k === 'menu' ? <div style={{ position: 'fixed', inset: 0 }}><LiveSea ship="pearl" /></div> : next}<ScreenTurn turnKey={k} kind={kind} /></div>;
+}
+
 export default function FxScene({ id, data }: { id: string; data: GameData }) {
+  return id === 'menu-sea' ? <MenuSeaPreview /> : id === 'screen-turn' ? <ScreenTurnPreview /> : <FxSceneTable id={id} data={data} />;
+}
+
+function FxSceneTable({ id, data }: { id: string; data: GameData }) {
   const scenes = useMemo(() => refScenes(), []);
   const found = scenes.find((x) => x.id === id) ?? null;
   // «&diag=1» (checks of A11): the Volley of the scene is weakened by «Диагональ −1», so one ball falls short into the water
@@ -269,9 +314,18 @@ function SceneTable({
     };
     return () => setScarTestRate(1);
   }, []);
+  // Wave 3: a scene of the signals to the ally (no events — outside the queue of clips), as PLAY.ui_signal of the reference.
+  const signals = scene.ui?.what === 'signal' ? scene.ui.list ?? [] : null;
+  useEffect(() => {
+    if (!started || !signals) return;
+    const side = (code: string) => data.ships.find((s) => s.code === code)!.side;
+    const nick = (code: string) => data.ships.find((s) => s.code === code)!.nick;
+    void playSignals(signals, side, viewer, nick).then(() => { document.body.dataset.fxDone = '1'; });
+  }, [started]); // eslint-disable-line react-hooks/exhaustive-deps
   // The show ended: it was busy and is not any more (or there is no show: reduced motion).
   const seen = useRef(false);
   useEffect(() => {
+    if (signals) return;
     if (fx.busy) seen.current = true;
     else if (started && (seen.current || !enabled)) document.body.dataset.fxDone = '1';
   }, [started, fx.busy, enabled]);

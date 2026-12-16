@@ -24,7 +24,7 @@ import { curCard } from './misc';
 import {
   boardW, boardH, A, at, particleHTML, ballFly, boom, bubbles, burst, bx, capFirst, cardHTML, fallBoard, flashBoard, fuseSparks, fxSvg, gunFire, hitBlast, missSplash, smokeJet, type Pt, cardOrigin, curve, dirOf, facingY, FLAME_SVG, flash, fly, flyCard, fxPoint, gapBox, hint, holdEl, isTop,
   mk, moveTo, overlayAt, payKegs, pillAt, plank, projectile, puff, setTrack, shake, shownTrack, sideOf, soulsFly, splash,
-  tag, trackEl, wait, whirlpool, type FlyCard, type FxCtx,
+  tag, trackEl, visible as isShown, wait, whirlpool, type FlyCard, type FxCtx,
 } from './primitives';
 import {
   KIND_BY_TRACK, termSrc, type AnnounceClip, type CancelClip, type CounterClip, type FxCards, type HeartClip,
@@ -85,8 +85,19 @@ function seaBox(ctx: FxCtx): { x: number; r: number } {
   const b = bx(ctx, el), edge = boardW(ctx) < 701 ? 8 : 12;
   return { x: b.x + edge, r: b.r - edge };
 }
-function placePlate(ctx: FxCtx, _shooter: string): PlateBox {
-  const g=gapBox(ctx),sea=seaBox(ctx);return {x:sea.x,y:g.cy,w:Math.min(236,sea.r-sea.x)};
+function placePlate(ctx: FxCtx, shooter: string): PlateBox {
+  const g = gapBox(ctx), sea = seaBox(ctx), w = Math.min(236, sea.r - sea.x);
+  // step 3 of wave 2: on the new table (?look=v3) the ships stand on the water by their planks ([data-fx-boat]); the plate
+  // takes the place that covers the shooter's and the target's boats least, then the others; the middle first
+  const boats = [...ctx.board.querySelectorAll<HTMLElement>('[data-fx-boat]')].filter((el) => isShown(el) && !el.classList.contains('wreck'));
+  if (!boats.length) return { x: sea.x, y: g.cy, w };
+  const key = new Set([shooter, VS?.target, VS?.declared].filter(Boolean));
+  const boxes = boats.map((el) => ({ b: bx(ctx, el), key: key.has(el.dataset.fxBoat || '') }));
+  const H = 110, over = (x: number, b: { x: number; y: number; r: number; b: number }) => Math.max(0, Math.min(x + w, b.r) - Math.max(x, b.x)) * Math.max(0, Math.min(g.cy + H / 2, b.b) - Math.max(g.cy - H / 2, b.y));
+  const xs = [(sea.x + sea.r - w) / 2, sea.x, sea.r - w];
+  const cost = (x: number) => boxes.reduce((n, o) => n + over(x, o.b) * (o.key ? 10 : 1), 0);
+  const x = xs.reduce((best, x) => (cost(x) < cost(best) - 1 ? x : best), xs[0]);
+  return { x, y: g.cy, w };
 }
 
 function cardSlot(ctx: FxCtx, p: PlateBox, idx: number) {
@@ -124,6 +135,11 @@ function makePlate(ctx: FxCtx, box: PlateBox): HTMLElement {
   return el;
 }
 /** Only a live Volley can be restored; dismissed/expired traces never come back. */
+/** The Volley now on (for the team Legend of wave 2: a blow from the deep hits its shooter; the plate steps aside). */
+export function currentVolley(): { shooter: string; plate: HTMLElement | null } | null {
+  return VS ? { shooter: VS.shooter, plate: VS.plate && VS.plate.isConnected ? VS.plate : null } : null;
+}
+
 export function setDamagePlateVisibility(ctx: FxCtx, visible: boolean): void {
   if (!visible) {
     ctx.board.querySelectorAll('.plate,.plate-peek').forEach(el => el.remove());

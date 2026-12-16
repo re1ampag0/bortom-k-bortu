@@ -223,3 +223,19 @@
   (433 кБ); fuzz 500 — 0 сбоев; check-size 97 МБ.
 - Остановился 15.12 21:30 UTC по третьей волне (старт 01:00 UTC): полный локальный e2e круга 7 остановлен на 83/210 —
   0 падений; запушил, полный e2e проверит CI #120. Задание третьей волны — `docs/progress/integraciya-wave3.md`.
+
+## Третья волна (16.12) — задание: `docs/progress/integraciya-wave3.md`
+- 04:00 МСК старт. CI #120 на `bcdb402e` (круг 7) — зелёный (build, e2e Chromium + Safari). Ревизор перепроверил #120
+  на `bcdb402e`: «можно, блокирующих 0». Пробное слияние трёх веток вида — без конфликтов, typecheck ✓.
+- **Анимации** `feat/look-v3-fx@ba67ac9d` (`animacii--gotovo`, PR #127; голова = `dc1118f` + журнал): без конфликтов.
+  У двух тестов R-16 (`tests/revizor-fx-sea.test.ts`) снял `.fails`: до — 2 «падения» `fails`, после — 4/4.
+  Проверки: typecheck ✓; тесты 96/994 ✓; sim 46,5 % ✓; build ✓; build:server ✓; check-size 97 МБ;
+  **e2e Chromium полностью — 254 passed, 6 skipped (36,8 мин).** Запушено `b16aa96a`.
+- **Звук** `feat/sound@fb5eeaf1` (`zvuk--gotovo`, PR #125): без конфликтов. Ветка несла старую копию fx — проверил, что
+  слияние не тронуло `src/ui/game/fx/` (diff с первым родителем пуст); пришли `src/ui/sound/`, две строки в `Game.tsx`
+  (`useGameSound`), три скрипта в `package.json` (`sound:build/measure/listen`). Звук по умолчанию выключен.
+  Проверки: тесты 97/1021 ✓; sim 46,5 % ✓; builds ✓; check-size 97 МБ; e2e sound, table, phone, fx-turn,
+  settings-damage, net — 69 passed.
+- **Исправления Фичей** `feat/online-features-3@81701cf2` (`fichi--revizor-fixes`): R-01 (затухание края полосы шагов),
+  R-13 («Сигнал» над рукой), R-03/R-04, R-10. Без конфликтов. Тесты 97/1023 ✓; sim 46,5 % ✓; builds ✓; e2e signals,
+  turn-steps, ship-notes, table, phone, online, net — 54 passed.
