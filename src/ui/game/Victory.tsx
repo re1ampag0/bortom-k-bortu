@@ -3,7 +3,7 @@
 // captain with the medal; the contribution of each ship with its title; the buttons pinned to the foot of the sheet.
 // The buttons and what they do are the old ones (data-testid end-screen, rematch). Game.tsx loads it as a chunk of its
 // own (the big ships of the panorama are not in the main bundle).
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { MatchSetup } from '../../engine/match';
 import { shipData, type Action, type GameState } from '../../engine/state';
 import type { GameData } from '../../engine/types';
@@ -99,11 +99,29 @@ export function Victory({
   const ribbon = w === 'НИЧЬЯ' ? 'Ничья' : w ? `Победа ${SIDE_LABEL[w].gen}` : '';
   const line = victoryLine(data, s, stats, playMs);
   const medal = useMemo(() => medalSvg(phone ? 54 : 52), [phone]);
+  // Revizor R-12: on a phone the paper scrolls and «Командная игра» hid below its edge with no sign of more —
+  // while there is more below, the edge fades and a «ниже» hint shows.
+  const paper = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = paper.current;
+    if (!el) return;
+    const check = () => setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 8);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    el.addEventListener('scroll', check, { passive: true });
+    return () => {
+      ro.disconnect();
+      el.removeEventListener('scroll', check);
+    };
+  }, []);
 
   return (
     <div className="victory-backdrop" style={victoryVars}>
       <section className="victory" data-testid="end-screen" aria-label={ribbon}>
-        <div className="v-scroll">
+        <div className="v-scroll" ref={paper} data-more={more || undefined}>
           <div className="v-over">Конец партии · Раунд {roman(s.round)}</div>
           <h1 className="v-ribbon" data-testid="victory-ribbon">
             {ribbon}
@@ -205,6 +223,11 @@ export function Victory({
             )}
           </div>
         </div>
+        {more && (
+          <button type="button" className="v-more" data-testid="victory-more" onClick={() => paper.current?.scrollBy({ top: paper.current.clientHeight * 0.7, behavior: 'smooth' })}>
+            Листайте ниже ▾
+          </button>
+        )}
         <div className="v-btns">
           <div className="v-btn-row">
             {onRematch && (

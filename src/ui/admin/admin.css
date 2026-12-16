@@ -10,6 +10,11 @@
   --a-field: #0b1620;
   --a-good: #6fcf8a;
   --a-bad: #ff8a73;
+  --a-top: #0e1b26f2;
+  --a-btn: linear-gradient(#223443, #0e1820);
+  --a-btn-edge: #715018;
+  --a-btn-text: #e0bd62;
+  --a-off: 0.5;
   height: var(--app-h, 100dvh);
   overflow: auto;
   overscroll-behavior: contain;
@@ -35,7 +40,7 @@
 }
 .admin button:disabled {
   cursor: default;
-  opacity: 0.5;
+  opacity: var(--a-off);
 }
 .admin :focus-visible {
   outline: 2px solid #fff1b0;
@@ -51,7 +56,7 @@
   align-items: center;
   gap: 8px 20px;
   padding: 8px 24px;
-  background: #0e1b26f2;
+  background: var(--a-top);
   border-bottom: 1px solid #c9a04866;
 }
 .admin-top h1 {
@@ -79,10 +84,10 @@
 .admin-subtabs button {
   width: 140px;
   min-height: 44px;
-  border: 2px solid #715018;
+  border: 2px solid var(--a-btn-edge);
   border-radius: 9px;
-  background: linear-gradient(#223443, #0e1820);
-  color: #e0bd62;
+  background: var(--a-btn);
+  color: var(--a-btn-text);
   font: 700 16px 'Alegreya SC', serif;
   white-space: nowrap;
 }
@@ -385,11 +390,11 @@
 /* buttons of the admin page: the game's gold button, smaller */
 .admin-btn {
   min-height: 40px;
-  border: 2px solid #715018;
+  border: 2px solid var(--a-btn-edge);
   border-radius: 9px;
   padding: 4px 14px;
-  background: linear-gradient(#223443, #0e1820);
-  color: #e0bd62;
+  background: var(--a-btn);
+  color: var(--a-btn-text);
   font: 700 15px 'Alegreya SC', serif !important;
   white-space: nowrap;
 }
@@ -586,7 +591,7 @@
   border: 2px solid var(--a-line);
   border-radius: 14px;
   padding: 18px 22px;
-  background: linear-gradient(#20303d, #111c26);
+  background: var(--a-panel);
   animation: admin-rise 0.22s ease-out;
 }
 .admin-sheet h2 {
