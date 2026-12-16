@@ -1,6 +1,6 @@
 # Статус: Свод рисунка
 
-Обновлено: 16.12 · третья волна — СТОП · **свободен** · ветка art/library@41a0d95e
+Обновлено: 16.12 · третья волна — СТОП · **свободен** · ветка art/library@3f3c6dd6 (integration@75908766 влита)
 
 ## Мои файлы
 `docs/art/**` (MAP.md, RULES.md, REVIEWER.md, HISTORY.md), `scripts/art-*.mjs` (art-check, art-count, art-catalog, art-check.targets.json), `src/ui/art/library/**`; журнал `docs/progress/svod.md`.
