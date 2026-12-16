@@ -11,7 +11,9 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import raw from '../data/game-data.json';
-import { AHEAD_DEFAULT, aheadAgent, baseAgent, chooserAgent, newStats, playAgents, type Agent, type AheadStats } from '../src/engine/ai/ahead';
+import { AHEAD_DEFAULT, aheadAgent, baseAgent, baseNext, chooserAgent, newStats, playAgents, settleWith, type Agent, type AheadStats } from '../src/engine/ai/ahead';
+import { strongMove } from '../src/engine/ai/strongMove';
+import { applyAction } from '../src/engine/engine';
 import type { BotOff } from '../src/engine/ai/bot';
 import { BASE_WEIGHTS, WEIGHT_NAMES, monteCarloChooser, weightedChooser } from '../src/engine/ai/smart';
 import { loadGameData } from '../src/engine/data';
@@ -108,12 +110,6 @@ export const STRONG = 'ahead';
 export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, seed: number, stats?: AheadStats): Agent {
   // «strong» (also «strong^pass») — the best bot, so other windows need not know its name.
   if (spec === 'strong' || spec.startsWith('strong^')) spec = STRONG + spec.slice(6);
-  // Window «Боты и баланс»: «<bot>^pass+sell» — «Наперёд» that never tries these kinds of actions (the search for holes).
-  const [bare, banned] = spec.split('^');
-  if (banned !== undefined) {
-    if (!bare.startsWith('ahead')) throw new Error(`Запрет приёмов — только у «Наперёд»: ${spec}`);
-    return aheadBanned(bare, off, side, seed, banned.split('+'), stats);
-  }
   // Window «Боты и баланс», a middle level for the site: «mix<P>:<bot>» — each turn and each answer is played by <bot>
   // with the chance P %, else by the base bot (mix50:strong).
   const mix = /^mix(\d+):(.+)$/.exec(spec);
@@ -124,6 +120,18 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
     const rng = createRng(seed ^ 0x51ed27);
     const pick = () => (rng.next() < p ? strong : weak);
     return { name: spec, turn: (s, d, answer) => pick().turn(s, d, answer), answer: (s, d) => pick().answer(s, d) };
+  }
+  // Window «Боты и баланс», the site's «Сильный» (src/net/strongBot.ts of «Фичи онлайн»): «site<K>» — the first K actions
+  // of each own turn by strongMove (the turn's time limit lets ~2–3 strong decisions on a slow phone), the rest of the
+  // turn by the base bot step by step (baseNext); each answer by strongMove. No time limit here: K stands for it.
+  // «site<K>h<H>c<C>» — the same with strongMove's horizon H and candidates C (the faster settings: h1c6 ≈ 2× faster).
+  const site = /^site(\d+)(?:h(\d+))?(?:c(\d+))?$/.exec(spec);
+  if (site) return siteAgent(Number(site[1]), off[side], seed, site[2] ? Number(site[2]) : undefined, site[3] ? Number(site[3]) : undefined);
+  // Window «Боты и баланс»: «<bot>^pass+sell» — «Наперёд» that never tries these kinds of actions (the search for holes).
+  const [bare, banned] = spec.split('^');
+  if (banned !== undefined) {
+    if (!bare.startsWith('ahead')) throw new Error(`Запрет приёмов — только у «Наперёд»: ${spec}`);
+    return aheadBanned(bare, off, side, seed, banned.split('+'), stats);
   }
   if (spec === 'base') return baseAgent(off[side], seed);
   // «Ложный флаг» 3 (window «Механики»): «Перебор» decides the flag by rollouts; without a flag nothing changes.
@@ -136,6 +144,31 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
   throw new Error(`Нет бота ${spec}`);
 }
 
+function siteAgent(k: number, off: BotOff, seed: number, horizon?: number, maxCandidates?: number): Agent {
+  const opts = { msPerMove: 600000, seed, ...(horizon ? { horizon } : {}), ...(maxCandidates ? { maxCandidates } : {}) };
+  return {
+    name: `site${k}${horizon ? `h${horizon}` : ''}${maxCandidates ? `c${maxCandidates}` : ''}`,
+    turn(state, data, answer) {
+      let s = settleWith(state, data, answer);
+      const turnOf = `${s.round}:${s.active}`;
+      for (let step = 0; step < 80 && !s.winner && `${s.round}:${s.active}` === turnOf; step++) {
+        const a = step < k ? strongMove(s, data, { ...opts, off }) : baseNext(s, data, off);
+        let next: typeof s | null = null;
+        try {
+          next = applyAction(s, a ?? { type: 'endTurn', side: s.active }, data).state;
+        } catch {
+          next = applyAction(s, { type: 'endTurn', side: s.active }, data).state;
+        }
+        s = settleWith(next, data, answer);
+      }
+      return s;
+    },
+    answer(s, data) {
+      return strongMove(s, data, { ...opts, off })!;
+    },
+  };
+}
+
 function aheadBanned(spec: string, off: Record<Side, BotOff>, side: Side, seed: number, ban: string[], stats?: AheadStats): Agent {
   const budget = Number(arg('budget', String(AHEAD_DEFAULT.budget)));
   const horizon = Number(arg('horizon', String(AHEAD_DEFAULT.horizon)));
@@ -144,7 +177,7 @@ function aheadBanned(spec: string, off: Record<Side, BotOff>, side: Side, seed: 
   // A file may hold one set for both sides or one per side.
   const w = (file[side] ?? file) as { weights?: number[]; scale?: number; horizon?: number };
   // The file's numbers, then the command line's (what is given on the command line wins).
-  const cli = { ...(arg('budget', '') ? { budget } : {}), ...(arg('horizon', '') ? { horizon } : {}), ...(arg('answers', '') ? { answers } : {}) };
+  const cli = { ...(arg('budget', '') ? { budget } : {}), ...(arg('horizon', '') ? { horizon } : {}), ...(arg('answers', '') ? { answers } : {}), ...(arg('cands', '') ? { maxCandidates: Number(arg('cands', '')) } : {}), ...(arg('skiprefused', '') === '1' ? { skipRefused: true } : {}), ...(arg('margin', '') ? { baseMargin: Number(arg('margin', '')) } : {}) };
   return aheadAgent({ ...AHEAD_DEFAULT, ...w, ...cli, off, stats, ...(ban.length ? { ban } : {}) }, seed, ban.length ? `${spec}^${ban.join('+')}` : spec);
 }
 
@@ -352,7 +385,7 @@ async function tournament(): Promise<void> {
   const cells: [string, string][] = [];
   for (const p of bots) for (const c of bots) if (!only || only.split(';').includes(`${p}|${c}`)) cells.push([p, c]);
   const todo = cells.filter(([p, c]) => arg('fresh', '0') === '1' || !fs.existsSync(`${dir}/${key(p, c)}.json`));
-  const extra = ['horizon', 'budget', 'l3', 'answers'].flatMap((k) => (arg(k, '') ? [`--${k}`, arg(k, '')] : []));
+  const extra = ['horizon', 'budget', 'l3', 'answers', 'cands', 'skiprefused', 'margin'].flatMap((k) => (arg(k, '') ? [`--${k}`, arg(k, '')] : []));
   const tasks = todo.flatMap(([p, c]) => Array.from({ length: parts }, (_, i) => ({ p, c, args: ['--mode', 'match', '--config', cfgName, '--pirates', p, '--company', c, '--games', games, '--seed', seed, '--part', `${i}/${parts}`, ...extra] })));
   const started = Date.now();
   console.log(`турнир ${cfgName}: ${todo.length} пар по ${games} партий, ${tasks.length} частей`);

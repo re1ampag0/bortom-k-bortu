@@ -517,6 +517,10 @@ export interface AheadOptions {
    * 'treasury', 'legend', 'bfHook', …: kindOf of the action). Empty by default — the bot as it is.
    */
   ban?: string[];
+  /** Window «Боты и баланс», the critic's checks (off by default): skip a guess where the candidate is refused instead of
+   *  scoring it −1; the margin the base bot's choice must be beaten by (1e-6 — only ties). */
+  skipRefused?: boolean;
+  baseMargin?: number;
   /** Statistics for the report. */
   stats?: AheadStats;
 }
@@ -563,13 +567,15 @@ export function choose(state: GameState, data: GameData, side: Side, cands: Cand
       for (let k = 0; k < per; k++) {
         const w = world(n[i]);
         const after = apply(clone(w.s), cands[i].action, data);
+        // Refused in this guess (its legality hangs on hidden cards): −1 by default; with `skipRefused` the guess is skipped.
+        if (!after && o.skipRefused) continue;
         const v = after ? value(rolloutFrom(after, data, w.seed, o.off, o.horizon), data, side, o.weights, o.scale) : -1;
         sum[i] += v;
         n[i]++;
         if (o.stats) o.stats.rollouts++;
       }
     }
-    const mean = (i: number) => sum[i] / n[i] + (i === 0 ? 1e-6 : 0);
+    const mean = (i: number) => (n[i] ? sum[i] / n[i] : -2) + (i === 0 ? (o.baseMargin ?? 1e-6) : 0);
     alive.sort((a, b) => mean(b) - mean(a));
     if (deadline !== undefined && Date.now() > deadline) return alive[0];
     alive = alive.slice(0, Math.ceil(alive.length / 2));
