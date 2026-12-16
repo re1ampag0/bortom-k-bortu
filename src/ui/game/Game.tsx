@@ -3,7 +3,7 @@ import {useSeaLabelRoom} from './afterPolishLayout';
 import {stageK} from '../stage';
 // The table on one screen: who sits at the device, what they see (viewFor), what is expected from them, and the
 // bots moving one action at a time. The engine answers every question about the rules (hints.ts).
-import { cloneElement, isValidElement, lazy, memo, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { cloneElement, isValidElement, lazy, memo, startTransition, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import {
   abilityButtons,
   cardNeeds,
@@ -548,15 +548,19 @@ export function Game({
     if (mode.k !== 'pick' || targets.length === 0 || !board) return;
     const f = frameOf(board);
     if (!f) return;
-    const marks = markTargets(f, targets, false);
+    // the marks a frame later: the lifted card is painted first, the boxes of the planks are read after it
+    let marks: ReturnType<typeof markTargets> | null = null;
+    const raf = requestAnimationFrame(() => (marks = markTargets(f, targets, false)));
     const move = (e: PointerEvent) => {
+      if (!marks) return;
       const pt = pointIn(f, e.clientX, e.clientY);
       hotAt(marks, pt.x, pt.y);
     };
     board.addEventListener('pointermove', move);
     return () => {
+      cancelAnimationFrame(raf);
       board.removeEventListener('pointermove', move);
-      clearMarks(marks);
+      if (marks) clearMarks(marks);
     };
   }, [mode]);
   // «Коснуться»: Esc or a press beside the card and its targets puts the picked card back
@@ -1410,8 +1414,11 @@ export function Game({
       picked={mode.k === 'pick' && mode.seat === seat ? mode.card : null}
       pickAction={mode.k === 'pick' && pickedNow ? (pickedNow.kind === 'target' || pickedNow.kind === 'charge' ? { label: pickedNow.kind === 'charge' ? 'Коснитесь цели Залпа' : 'Коснитесь цели', onPlay: null } : { label: 'Сыграть', onPlay: () => throwFromHand(mode.seat, mode.card, null) }) : null}
       onPick={(holder, code) => {
-        if (code) setMode({ k: 'pick', seat: holder, card: code });
-        else setMode((m) => (m.k === 'pick' ? { k: 'idle' } : m));
+        // a phone: the card is lifted in the hand at once; the table (the targets, the status) follows as a transition
+        startTransition(() => {
+          if (code) setMode({ k: 'pick', seat: holder, card: code });
+          else setMode((m) => (m.k === 'pick' ? { k: 'idle' } : m));
+        });
       }}
       // V2: on a phone the first tap lifts a card, but the two choices above take it at once (the user's call)
       direct={(holder: string, code: string) =>
