@@ -1,10 +1,9 @@
-// Icons v3 of the drawing library (window «Свод рисунка», wave 3): the tracks of the table and the zones of the sea map,
-// painted in the manner of the ships v3 and the track cells: 24×24 grid, light from the upper left, three line weights
-// (outline 1.2, strokes .7, hairlines .35), read at 16–24 px. Written by scripts/art-icons-v3.mjs — rebuild, do not edit.
-// Nothing here is used by the game until a window that owns a screen imports it.
-// NOT ACCEPTED: the art director (blind, one call for the set, 16.12) did not accept the set — a cartoon fill with a gradient
-// under a thick outline, no engraved hatching or hairlines, three weights not kept, some icons unreadable at 16 px. Do not
-// use it; the current icons stay. The verdict and the fixes it asks for — docs/progress/svod.md, wave 3.
+// Icons v3 of the drawing library (window «Свод рисунка», wave 3, second pass): the tracks of the table and the zones of
+// the sea map, engraved in the manner of the library's engraved icons: flat tones, hatching in the shade, cream highlights,
+// one outline; 24×24 grid, light from the upper left, three line weights (outline 1.0, strokes .55, hairlines and hatching
+// .28), read at 16–24 px. Written by scripts/art-icons-v3.mjs — rebuild, do not edit.
+// Nothing here is used by the game until a window that owns a screen imports it, and only once ICONS_V3_ACCEPTED is true
+// (the art director's verdict — docs/progress/svod.md, wave 3).
 export const ICONS_V3_ACCEPTED = false;
 
 export type IconV3 = 'hull' | 'sails' | 'guns' | 'crew' | 'powder' | 'sea' | 'island' | 'reef' | 'shoal' | 'current' | 'fog' | 'fort' | 'wreck';
