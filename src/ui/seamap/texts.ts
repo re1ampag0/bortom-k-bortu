@@ -1,5 +1,5 @@
 // Window «Поле и мир»: the player texts of the sea map demo (docs/rules-2/sea-map-concepts/2-zones.md).
-import { fireReach, reachBetween, seaNumbers, type CellType, type SeaMap, type SeaRules } from '../../engine/seaMap';
+import { fireReach, reachBetween, seaNumbers, type CellType, type SeaMap, type SeaMech, type SeaRules } from '../../engine/seaMap';
 import type { GameData } from '../../engine/types';
 import type { GameState, ShipState } from '../../engine/state';
 
@@ -109,4 +109,35 @@ export function cellWords(text: string, hex: boolean): string {
   if (!hex) return text;
   const w: Record<string, string> = { а: 'клетка', у: 'клетку', ы: 'клетки', е: 'клетке', ой: 'клеткой' };
   return text.replace(/зон(ой|а|у|ы|е)(?![а-яё])/g, (_, end: string) => w[end]);
+}
+
+/** New mechanics of wave 3 (behind flags, off by default; docs/rules-2/sea-map.md, «Новые механики»): name and rule line. */
+export const MECH_NAME: Record<SeaMech, string> = {
+  wind: 'Ветер раунда',
+  shelter: 'Бухта-укрытие',
+  whirlpool: 'Водоворот',
+  treasure: 'Сокровище на мели',
+  storm: 'Буря',
+  lighthouse: 'Маяк',
+  tide: 'Прилив',
+  convoy: 'Конвой',
+};
+
+export const MECH_RULE: Record<SeaMech, string> = {
+  wind: 'Ход под парусами — на 1 зону дальше, если эта зона лежит по ветру: в нечётный раунд ветер дует на восток, в чётный — на запад. На вёслах ветер не помогает.',
+  shelter: 'Залп в упор по кораблю в бухте-укрытии бьёт с −1, как с дистанции.',
+  whirlpool: 'В конце хода своей команды корабль рядом с водоворотом затягивает в него, а корабль в водовороте теряет 1 Парус.',
+  treasure: 'Сундук на мели: кто первым зайдёт сюда своим ходом, берёт 3 Пороха (на мель — только с Парусами 2 и больше).',
+  storm: 'Буря идёт по кругу, по зоне за раунд; в начале раунда каждый корабль в её зоне теряет 1 Корпус.',
+  lighthouse: 'Корабль в зоне маяка или рядом с ней бьёт в туман и из тумана, как по чистой воде.',
+  tide: 'В чётные раунды прилив: на мель заходит любой корабль, даже с Парусами 1.',
+  convoy: 'Корабль, который начинает ход в одной зоне со своим, идёт на 1 зону дальше.',
+};
+
+/** What a mechanic does in this round (the side card): wind, tide and storm change from round to round. */
+export function mechNow(m: SeaMech, round: number, stormAt: string | null): string | null {
+  if (m === 'wind') return `Раунд ${round}: ветер на ${round % 2 ? 'восток' : 'запад'}.`;
+  if (m === 'tide') return round % 2 ? `Раунд ${round}: отлив — мели как обычно.` : `Раунд ${round}: прилив — мели открыты всем.`;
+  if (m === 'storm') return stormAt ? `Раунд ${round}: буря в зоне «${stormAt}».` : null;
+  return null;
 }

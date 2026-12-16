@@ -2,11 +2,12 @@
 // «?seaMap» and for the table of a real game (ui/game/SeaMapSheet.tsx). It only draws and reports taps: what may be done
 // is decided by the caller from the real state (the engine), the picture follows the state it is given. Own SVG only.
 import { memo, useId, useMemo } from 'react';
-import type { CellType, SeaMap } from '../../engine/seaMap';
+import type { CellType, SeaMap, SeaMech, SeaRules } from '../../engine/seaMap';
 import type { GameState, ShipState } from '../../engine/state';
 import type { Side } from '../../engine/types';
 import { hexCorners, hexPoints, mapSize, neighbour, slot, zoneCentre, R } from './geometry';
-import { ZONE_NAME } from './texts';
+import { MECH_NAME, MECH_RULE, ZONE_NAME } from './texts';
+import { MechMarks, MechSwatch } from './MechMarks';
 import { useLookV3 } from '../look/look';
 
 /**
@@ -45,6 +46,9 @@ export interface SeaChartProps {
   onZone?: (zone: number) => void;
   onShip?: (code: string) => void;
   className?: string;
+  /** The rules of the game and its round: the marks of the new mechanics that are on (wave 3, behind flags). */
+  rules?: SeaRules;
+  round?: number;
 }
 
 type Seg = [number, number, number, number];
@@ -208,6 +212,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
           </g>
         );
       })}
+      {p.rules?.mech?.length ? <MechMarks map={map} rules={p.rules} round={p.round ?? 1} centres={st.centres} w={w} /> : null}
       {ships
         .filter((x) => !x.sunk && marked?.has(x.code))
         .map((x) => {
@@ -281,13 +286,13 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
 });
 
 /** The legend: the special zones of this map, each with its icon (the plain sea has none). */
-export function SeaLegend({ map }: { map: SeaMap }) {
+export function SeaLegend({ map, mech = [] }: { map: SeaMap; mech?: readonly SeaMech[] }) {
   const v3 = useChartV3();
   const Icon = v3 ? V3ZoneIcon : ZoneIcon;
   const ChestIcon = v3 ? V3Chest : Chest;
   const types = [...new Set(map.cells.map((c) => c.type))].filter((t) => t !== 'sea' && t !== 'island') as CellType[];
   const loot = map.cells.some((c) => c.loot);
-  if (types.length === 0 && !loot) return null;
+  if (types.length === 0 && !loot && !mech.length) return null;
   return (
     <ul className="sm-legend" aria-label="Обозначения">
       {types.map((t) => (
@@ -306,6 +311,12 @@ export function SeaLegend({ map }: { map: SeaMap }) {
           Обломки (2 Пороха)
         </li>
       )}
+      {mech.map((m) => (
+        <li key={m} className="sm-legend-mech" title={MECH_RULE[m]}>
+          <MechSwatch m={m} />
+          {MECH_NAME[m]}
+        </li>
+      ))}
     </ul>
   );
 }

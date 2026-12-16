@@ -241,3 +241,9 @@
   /* A phone: the card of the tapped zone or ship comes first under the map. */
   [data-look='v3'] .seamap-side .sm-why { order: -1; }
 }
+
+/* Wave 3: the rule lines of the new mechanics that are on (a try behind ?mech=…) */
+.sm-mech { margin-top: 6px; padding-top: 6px; border-top: 1px dashed currentColor; font-size: 0.86rem; line-height: 1.35; }
+.sm-mech p { margin: 0 0 4px; }
+.sm-mech-now { font-weight: 600; }
+.sm-legend-mech svg { width: 22px; height: 22px; }
