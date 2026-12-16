@@ -1,0 +1,179 @@
+/* d2 «Морская карта» — the secret placement is the printed Battle Scheme being filled in: the same chart sheet as the table,
+   the scheme card with its ink rules, the enemy's nests empty «в тумане», the own nests with the ships of the print set. */
+html[data-look='d2'] .menus-surface.menu-prep {
+  background:
+    radial-gradient(120% 90% at 30% 18%, rgb(255 243 214 / 0.55), transparent 55%),
+    radial-gradient(140% 110% at 50% 45%, transparent 55%, rgb(29 42 58 / 0.42) 100%),
+    url('../../art/d2/chart-pc.webp') center / cover no-repeat,
+    #efe3c4 !important;
+}
+html[data-look='d2'] .menus-surface.menu-prep > picture.menu-chart,
+html[data-look='d2'] .menus-surface.menu-prep > .menu-chart-animation,
+html[data-look='d2'] .menu-placement-board.menu-placement-board.menu-placement-board > .menu-scene {
+  display: none !important;
+}
+html[data-look='d2'] main.menu-placement {
+  color: #1f2f45;
+}
+html[data-look='d2'] main.menu-placement .menu-kicker {
+  font-family: 'Alegreya SC', serif !important;
+  color: #b5321f !important;
+  text-shadow: none !important;
+}
+html[data-look='d2'] main.menu-placement .menu-title,
+html[data-look='d2'] main.menu-placement .menu-title span {
+  font-family: 'Alegreya SC', serif !important;
+  color: #1f2f45 !important;
+  -webkit-text-fill-color: #1f2f45 !important;
+  background: none !important;
+  text-shadow: 1px 1px 0 rgb(255 255 255 / 0.6) !important;
+  filter: none !important;
+}
+html[data-look='d2'] main.menu-placement .menu-subtitle {
+  color: #3b4d66 !important;
+  font-family: 'Alegreya', serif !important;
+  font-style: italic;
+  text-shadow: 0 0 6px rgb(255 248 230 / 0.9) !important;
+}
+html[data-look='d2'] .menu-placement-verdict.menu-placement-verdict.menu-placement-verdict {
+  background: linear-gradient(180deg, #fffaf0, #efe3c4) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgb(31 47 69 / 0.55), inset 0 0 0 3px rgb(250 244 226 / 0.9), inset 0 0 0 3.6px rgb(31 47 69 / 0.3), 2px 3px 6px rgb(43 66 98 / 0.3) !important;
+  color: #1f2f45 !important;
+  text-shadow: none !important;
+}
+/* the scheme card: parchment, a double ink rule and a cinnabar hairline, a pale sea wash in the middle */
+html[data-look='d2'] .menu-placement-board.menu-placement-board.menu-placement-board {
+  background:
+    radial-gradient(70% 60% at 50% 55%, rgb(111 156 192 / 0.16), transparent 75%),
+    linear-gradient(180deg, rgb(255 252 242 / 0.94), rgb(240 229 202 / 0.94)) !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  box-shadow:
+    inset 0 0 0 1.4px #1f2f45, inset 0 0 0 5px rgb(250 244 226 / 0.95), inset 0 0 0 5.8px #1f2f45,
+    inset 0 0 0 8px rgb(250 244 226 / 0.9), inset 0 0 0 8.6px rgb(181 50 31 / 0.6),
+    5px 8px 18px rgb(43 66 98 / 0.35), 0 1px 3px rgb(43 66 98 / 0.3) !important;
+  overflow: visible !important;
+}
+html[data-look='d2'] .menu-placement-board.menu-placement-board.menu-placement-board::before,
+html[data-look='d2'] .menu-placement-board.menu-placement-board.menu-placement-board::after { display: none !important; }
+/* the arrows: «напротив» in cinnabar, the diagonals in dashed ink — as on the printed scheme */
+html[data-look='d2'] .menu-placement-lines path:nth-child(1) { stroke: rgb(255 250 236 / 0.9); stroke-width: 6px; }
+html[data-look='d2'] .menu-placement-lines path:nth-child(2) { stroke: #b5321f; stroke-dasharray: none; stroke-width: 2.4px; }
+html[data-look='d2'] .menu-placement-lines path:nth-child(3) { stroke: #3b4d66; stroke-width: 1.6px; stroke-dasharray: 7 6; }
+html[data-look='d2'] .menu-opposite.menu-opposite.menu-opposite,
+html[data-look='d2'] .menu-diagonal.menu-diagonal.menu-diagonal {
+  font-family: 'Alegreya SC', serif !important;
+  color: #1f2f45 !important;
+  background: rgb(255 251 240 / 0.96) !important;
+  border: 0 !important;
+  border-radius: 3px !important;
+  box-shadow: inset 0 0 0 1px rgb(31 47 69 / 0.55), 1px 2px 3px rgb(43 66 98 / 0.25) !important;
+  text-shadow: none !important;
+  padding: 2px 8px !important;
+}
+html[data-look='d2'] .menu-opposite.menu-opposite.menu-opposite { color: #b5321f !important; }
+/* the enemy's nests: empty, drawn in dashed ink, a fog wash — nothing of the ships is known */
+html[data-look='d2'] .menu-enemy-slot.menu-enemy-slot.menu-enemy-slot {
+  background:
+    radial-gradient(ellipse 70% 60% at 50% 50%, rgb(255 255 255 / 0.55), rgb(220 226 230 / 0.35) 70%, transparent 100%) !important;
+  border: 1.5px dashed rgb(31 47 69 / 0.55) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  color: #3b4d66 !important;
+}
+html[data-look='d2'] .menu-enemy-slot.menu-enemy-slot.menu-enemy-slot strong { color: #1f2f45 !important; font-family: 'Alegreya SC', serif !important; text-shadow: none !important; }
+html[data-look='d2'] .menu-enemy-slot.menu-enemy-slot.menu-enemy-slot span { color: #3b4d66 !important; text-shadow: none !important; }
+html[data-look='d2'] .menu-enemy-slot.menu-enemy-slot.menu-enemy-slot .menu-fog { opacity: 0.25 !important; filter: grayscale(1) brightness(1.6); }
+html[data-look='d2'] .menu-enemy-slot.menu-enemy-slot.menu-enemy-slot .menu-boat { opacity: 0.22 !important; filter: blur(0.6px) !important; }
+/* the own nests: a printed socket with the sea wash, the ship of the print set on its stand */
+html[data-look='d2'] .menu-own-slot.menu-own-slot.menu-own-slot {
+  background:
+    radial-gradient(ellipse 80% 38% at 50% 74%, rgb(111 156 192 / 0.4), rgb(111 156 192 / 0.08) 70%, transparent 82%),
+    linear-gradient(180deg, rgb(255 252 242 / 0.9), rgb(246 236 212 / 0.9)) !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  box-shadow: inset 0 0 0 1.4px #1f2f45, inset 0 0 0 4px rgb(250 244 226 / 0.9), inset 0 0 0 4.7px rgb(31 47 69 / 0.4), 3px 5px 10px rgb(43 66 98 / 0.3) !important;
+}
+html[data-look='d2'] .menu-own-slot.menu-own-slot.menu-own-slot::before,
+html[data-look='d2'] .menu-own-slot.menu-own-slot.menu-own-slot::after { display: none !important; }
+html[data-look='d2'] .menu-slot-heading {
+  font-family: 'Alegreya SC', serif !important;
+  color: #b5321f !important;
+  text-shadow: none !important;
+}
+html[data-look='d2'] .menu-boat.d2-slot-ship {
+  display: grid;
+  place-items: end center;
+}
+html[data-look='d2'] .menu-boat.d2-slot-ship img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  filter: drop-shadow(3px 5px 3px rgb(43 66 98 / 0.4));
+}
+html[data-look='d2'] .menu-slot-name.menu-slot-name.menu-slot-name {
+  border: 0 !important;
+  border-radius: 3px !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.25), inset 0 -1px 0 rgb(0 0 0 / 0.25), 2px 3px 5px rgb(43 66 98 / 0.35) !important;
+}
+/* the name: a paper label with a double ink rule, as the name labels of the Scheme */
+html[data-look='d2'] .menu-slot-name.menu-slot-name.menu-slot-name {
+  background: linear-gradient(180deg, #fffaf0, #efe3c4) !important;
+  box-shadow: inset 0 0 0 1px rgb(31 47 69 / 0.6), inset 0 0 0 3px rgb(250 244 226 / 0.9), inset 0 0 0 3.6px rgb(31 47 69 / 0.3), 2px 3px 5px rgb(43 66 98 / 0.3) !important;
+  backdrop-filter: none !important;
+}
+html[data-look='d2'] .menu-slot-name.menu-slot-name.menu-slot-name h2 { font-family: 'Alegreya SC', serif !important; color: #1f2f45 !important; -webkit-text-fill-color: #1f2f45 !important; text-shadow: none !important; }
+html[data-look='d2'] .menu-slot-name.menu-slot-name.menu-slot-name small { color: #3b4d66 !important; -webkit-text-fill-color: #3b4d66 !important; text-shadow: none !important; }
+html[data-look='d2'] .menu-scales span {
+  background: rgb(255 251 240 / 0.95) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgb(31 47 69 / 0.45) !important;
+  color: #1f2f45 !important;
+}
+html[data-look='d2'] .menu-scales b { color: #1f2f45 !important; text-shadow: none !important; }
+/* the swap: a brass instrument */
+html[data-look='d2'] .menu-placement-center .menu-medal.dark {
+  background: radial-gradient(circle at 36% 30%, #fff1c0 0 7%, #e3c272 20%, #c9a048 50%, #6b4e1c 100%) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 2px rgb(60 40 10 / 0.6), inset 0 0 0 6px rgb(255 241 192 / 0.25), 3px 5px 8px rgb(43 66 98 / 0.45) !important;
+}
+html[data-look='d2'] .menu-placement-center .menu-medal::before,
+html[data-look='d2'] .menu-placement-center .menu-medal::after { display: none !important; }
+/* the actions: «Готово» is the cinnabar seal plaque, «Переставить» a brass plaque, «Назад» an ink link */
+html[data-look='d2'] .menu-placement-actions .menu-primary {
+  background: radial-gradient(ellipse 120% 160% at 42% 28%, #d34a30 0%, #b5321f 45%, #6e1a10 100%) !important;
+  color: #fff4e6 !important;
+  -webkit-text-fill-color: #fff4e6 !important;
+  font-family: 'Alegreya SC', serif !important;
+  border: 0 !important;
+  border-radius: 12px 16px 14px 11px / 16px 12px 15px 14px !important;
+  box-shadow: inset -2px -3px 5px rgb(60 10 4 / 0.55), inset 2px 2px 4px rgb(255 190 160 / 0.4), 3px 5px 9px rgb(43 66 98 / 0.45) !important;
+  text-shadow: 0 1px 0 rgb(80 10 4 / 0.8) !important;
+}
+html[data-look='d2'] .menu-placement-actions .menu-primary::before,
+html[data-look='d2'] .menu-placement-actions .menu-primary::after { display: none !important; }
+html[data-look='d2'] .menu-placement-actions .menu-link:not(.menu-desktop) {
+  background: linear-gradient(180deg, #e9cf86, #c9a048 55%, #a17a2c) !important;
+  color: #2b1d08 !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgb(60 40 10 / 0.6), inset 0 1px 0 rgb(255 241 192 / 0.8), 2px 4px 7px rgb(43 66 98 / 0.4) !important;
+  text-shadow: 0 1px 0 rgb(255 241 192 / 0.6) !important;
+  font-family: 'Alegreya SC', serif !important;
+}
+html[data-look='d2'] .menu-placement-actions .menu-link.menu-desktop,
+html[data-look='d2'] .menu-placement-back {
+  color: #1f2f45 !important;
+  text-shadow: 0 0 6px rgb(255 248 230 / 0.9) !important;
+}
+@media (max-width: 759px) {
+  html[data-look='d2'] .menus-surface.menu-prep {
+    background:
+      radial-gradient(120% 90% at 30% 18%, rgb(255 243 214 / 0.55), transparent 55%),
+      radial-gradient(140% 110% at 50% 45%, transparent 55%, rgb(29 42 58 / 0.42) 100%),
+      url('../../art/d2/chart-phone.webp') center / cover no-repeat,
+      #efe3c4 !important;
+  }
+}
+html[data-look='d2'] .menu-boat.d2-slot-ship { overflow: hidden; border-radius: 10px; }
