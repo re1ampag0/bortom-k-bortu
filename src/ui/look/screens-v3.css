@@ -577,3 +577,156 @@ html[data-look='v3'] #stage .menus-surface[data-menu-pin] .menu-net.room .menu-r
   z-index: -1;
   pointer-events: none;
 }
+
+/* ═════ Rules — the captain's book: an oak cover bound in brass, chapters on the spine, pages of parchment ═════ */
+html[data-look='v3'] #stage .menu-window-backdrop {
+  background: rgba(14, 7, 3, 0.8);
+}
+html[data-look='v3'] #stage .menu-rules-window.menu-rules-window {
+  color: var(--v3-text-on-light);
+  border: 0;
+  background:
+    var(--v3-tex-grain) 0 0 / 300px 300px,
+    var(--v3-wood-700);
+  box-shadow: 0 0 0 3px #3a220e, 0 0 0 6px #b08a3e, 0 0 0 7px #3a220e, 0 18px 50px rgba(0, 0, 0, 0.6);
+}
+html[data-look='v3'] #stage .menu-rules-window.menu-rules-window > header {
+  border-bottom: 3px solid #b08a3e;
+  background:
+    linear-gradient(180deg, rgba(255, 220, 160, 0.14), rgba(0, 0, 0, 0.25)),
+    var(--v3-tex-grain) 0 0 / 300px 300px,
+    var(--v3-wood-600);
+}
+html[data-look='v3'] #stage .menu-rules-window > header h1 {
+  color: var(--v3-title-on-dark);
+  font-family: var(--v3-font-sc);
+  text-shadow: var(--v3-text-shadow-title);
+}
+html[data-look='v3'] #stage .menu-rules-window > header .menu-link {
+  color: var(--v3-title-on-dark);
+}
+html[data-look='v3'] #stage .menu-rules-window > header :is(.menu-rules-search, .menu-rules-search-toggle) {
+  color: var(--v3-text-on-light);
+  border: 0;
+  background: var(--v3-parch-hi);
+  box-shadow: inset 1px 2px 3px rgba(60, 36, 12, 0.35), 0 0 0 2px #b08a3e;
+}
+html[data-look='v3'] #stage .menu-rules-window > header .menu-rules-search input {
+  color: var(--v3-text-on-light);
+  background: transparent;
+}
+html[data-look='v3'] #stage .menu-rules-window > header .menu-rules-search input::placeholder {
+  color: var(--v3-text-soft-on-light);
+}
+html[data-look='v3'] #stage .menu-rules-window .menu-window-close {
+  color: #3a220e;
+  border: 0;
+  background: var(--v3-brass-ring);
+  box-shadow: 0 0 0 2px #5c3a12, 2px 3px 0 rgba(0, 0, 0, 0.35);
+}
+/* the spine: chapter list in brass letters, the open chapter on a brass plate */
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-layout > nav {
+  border-color: #b08a3e;
+  background: rgba(20, 10, 4, 0.35);
+}
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-layout > nav > button {
+  color: var(--v3-text-on-dark);
+  text-shadow: var(--v3-text-shadow);
+}
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-layout > nav > button .menu-chapter-number {
+  color: var(--v3-brass-light);
+}
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-layout > nav > button.on {
+  color: #3a220e;
+  text-shadow: 0 1px 0 rgba(255, 243, 200, 0.6);
+  border-color: #7a5418;
+  background: var(--v3-brass-plate);
+  box-shadow: 1px 2px 0 rgba(0, 0, 0, 0.4);
+}
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-layout > nav > button.on .menu-chapter-number {
+  color: #5c3a12;
+}
+/* the page */
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-content {
+  background:
+    var(--v3-burn-edge),
+    var(--v3-tex-parch) 0 0 / var(--v3-tex-parch-size),
+    var(--v3-parch);
+  box-shadow: inset 8px 0 14px -8px rgba(60, 36, 12, 0.55);
+}
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-content :is(h2, h3, .menu-memo-title) {
+  color: var(--v3-title-on-light);
+  text-shadow: none;
+}
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-content :is(p, li, td, th, span:not(.menu-step)) {
+  color: var(--v3-text-on-light);
+}
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-content :is(.polish-rules-version, small) {
+  color: var(--v3-text-soft-on-light);
+}
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-content .menu-link {
+  color: var(--v3-link-on-light);
+}
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-content .menu-boatswain {
+  color: var(--v3-text-on-light);
+  border-color: var(--v3-line-on-light);
+  background: rgba(176, 138, 62, 0.12);
+}
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-content .menu-memo > * {
+  box-shadow: 0 0 0 1px var(--v3-line-on-light), 2px 3px 0 rgba(60, 36, 12, 0.25);
+}
+
+/* ═════ Cards and ships — the catalog laid out on the captain's desk ═════ */
+html[data-look='v3'] #stage .polish-catalog {
+  color: var(--v3-text-on-dark);
+  background:
+    var(--v3-lamp-light),
+    repeating-linear-gradient(180deg, transparent 0 77px, rgba(20, 10, 4, 0.75) 77px 79px, rgba(255, 214, 150, 0.12) 79px 80px),
+    var(--v3-tex-grain) 0 0 / 300px 300px,
+    var(--v3-wood-700) !important;
+  background-attachment: fixed, local, local, local !important;
+}
+html[data-look='v3'] #stage .polish-catalog :is(h1, h2) {
+  color: var(--v3-title-on-dark);
+  font-family: var(--v3-font-sc);
+  text-shadow: var(--v3-text-shadow-title);
+}
+html[data-look='v3'] #stage .polish-catalog :is(.summary, h2 .count) {
+  color: var(--v3-text-on-dark);
+  text-shadow: var(--v3-text-shadow);
+}
+html[data-look='v3'] #stage .polish-catalog h2 .count {
+  color: var(--v3-text-soft-on-dark);
+}
+html[data-look='v3'] #stage .polish-catalog > .back {
+  color: var(--v3-title-on-dark);
+  text-shadow: var(--v3-text-shadow);
+  border: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 220, 160, 0.14), rgba(0, 0, 0, 0.22)),
+    var(--v3-wood-500);
+  box-shadow: 0 0 0 1px #3a220e, 0 0 0 3px #b08a3e, 0 0 0 4px #3a220e, 3px 4px 0 3px rgba(5, 2, 0, 0.35);
+}
+/* the contents: the ships' own colours stay (they are the ships' marks), in a brass rim like the room plaques */
+html[data-look='v3'] #stage .polish-catalog .toc a {
+  border: 0;
+  text-shadow: var(--v3-text-shadow);
+  box-shadow: 0 0 0 1px #3a220e, 0 0 0 3px #b08a3e, 0 0 0 4px #3a220e, 3px 4px 0 3px rgba(5, 2, 0, 0.35);
+}
+html[data-look='v3'] #stage .polish-catalog .toc a[href='#sea'] {
+  color: var(--v3-title-on-dark);
+  background:
+    linear-gradient(180deg, rgba(255, 220, 160, 0.14), rgba(0, 0, 0, 0.22)),
+    var(--v3-wood-500);
+}
+html[data-look='v3'] #stage .polish-catalog .ship {
+  box-shadow: 0 0 0 1px var(--v3-line-on-light), 6px 9px 0 rgba(5, 2, 0, 0.38), 10px 16px 30px rgba(5, 2, 0, 0.35);
+}
+html[data-look='v3'] #stage .polish-catalog .toc {
+  border: 0 !important;
+  background:
+    linear-gradient(180deg, rgba(255, 214, 150, 0.12) 0 1px, transparent 2px calc(100% - 3px), rgba(0, 0, 0, 0.5) calc(100% - 3px)),
+    var(--v3-tex-grain) 0 0 / 300px 300px,
+    var(--v3-wood-800) !important;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.35) !important;
+}
