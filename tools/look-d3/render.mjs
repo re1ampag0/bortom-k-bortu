@@ -1,0 +1,83 @@
+// Renders the still pictures of the look d3 «Живое море» to webp in src/ui/look-d3/art/ (and a PNG copy for checks).
+//   node tools/look-d3/render.mjs [--only name,name] [--png report/animacii/d3/art]
+// Chromium draws the SVG of tools/look-d3/scene.cjs at the target size; Pillow (python3) writes the webp.
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+const S = require('./scene.cjs');
+
+const args = process.argv.slice(2);
+const opt = (n, d) => { const i = args.indexOf(n); return i < 0 ? d : args[i + 1]; };
+const only = opt('--only', '').split(',').filter(Boolean);
+const pngDir = path.resolve(opt('--png', 'report/animacii/d3/art'));
+const outDir = path.resolve('src/ui/look-d3/art');
+fs.mkdirSync(pngDir, { recursive: true });
+fs.mkdirSync(outDir, { recursive: true });
+
+const SHIPS = { pearl: 'Ж', revenge: 'М', endeavour: 'И', dutch: 'Г' };
+// a ship sprite box: 300 × 270 units, the waterline at 178; the hull ~150 units long (scale 1.45); the ship is centred
+// by its own extent (bowsprit to ensign), so every kind sits in the middle of its box
+const SHIP_BOX = { w: 300, h: 270, wl: 178 };
+const SHIP_SCALE = 1.45;
+const shipX = (kind, flip) => { const b = S.K.shipBox(kind, { x: 150, y: SHIP_BOX.wl, scale: SHIP_SCALE, flip }); return 150 - ((b.x0 + b.x1) / 2 - 150); };
+// the damaged sails: the kit's own conditions of cloth, one step worse than the ship's own (the Pearl's are torn already)
+const WORSE = { whole: 'torn', torn: 'rags', fringe: 'rags', strips: 'strips', mended: 'torn' };
+
+/** name → { w, h (units), px (output width), svg(), q (webp quality), alpha } */
+const JOBS = {
+  'sea-phone': () => ({ w: 215, h: 466, px: 860, q: 78, svg: () => S.backdrop({ w: 215, h: 466, hz: 78, kind: 'dusk' }).svg }),
+  'sea-wide': () => ({ w: 683, h: 384, px: 1366, q: 78, svg: () => S.backdrop({ w: 683, h: 384, hz: 92, kind: 'dusk' }).svg }),
+  'storm-phone': () => ({ w: 215, h: 466, px: 860, q: 78, svg: () => S.backdrop({ w: 215, h: 466, hz: 78, kind: 'storm' }).svg }),
+  'storm-wide': () => ({ w: 683, h: 384, px: 1366, q: 78, svg: () => S.backdrop({ w: 683, h: 384, hz: 92, kind: 'storm' }).svg }),
+};
+const GEO = {};
+for (const kind of Object.keys(SHIPS)) {
+  for (const flip of [false, true]) {
+    const x = shipX(kind, flip);
+    for (const torn of [false, true]) {
+      JOBS[`ship-${kind}${flip ? '-r' : ''}${torn ? '-torn' : ''}`] = () => ({
+        ...SHIP_BOX, px: 600, q: 80, alpha: true,
+        svg: () => {
+          const sp = S.K.SHIP_SPECS[kind], cond = sp.cond;
+          if (torn) sp.cond = WORSE[cond] || 'torn';
+          try { return S.shipPic({ kind, ...SHIP_BOX, x, flip, scale: SHIP_SCALE, sails: torn ? 'reefed' : 'full' }); } finally { sp.cond = cond; }
+        },
+      });
+    }
+    // the points of the effects on this ship, as shares of the box (fx/boatPoints.ts reads them)
+    const g = S.K.shipGeom(kind, { x, y: SHIP_BOX.wl, scale: SHIP_SCALE, flip }), b = S.K.shipBox(kind, { x, y: SHIP_BOX.wl, scale: SHIP_SCALE, flip });
+    const W = SHIP_BOX.w, H = SHIP_BOX.h, r = (v) => Math.round(v * 1000) / 1000;
+    const hullH = g.Bh * g.s, half = g.hb * g.s, top = Math.min(...g.masts.map((m) => m.top[1]));
+    GEO[`${kind}${flip ? '-r' : ''}`] = {
+      bow: r((x + (flip ? 1 : -1) * half) / W), stern: r((x + (flip ? -1 : 1) * half) / W),
+      hull: [r((x - half) / W), r((SHIP_BOX.wl - hullH) / H), r((x + half) / W), r(SHIP_BOX.wl / H)],
+      ports: r((SHIP_BOX.wl - hullH * .5) / H), deck: r((SHIP_BOX.wl - hullH) / H), waterline: r(SHIP_BOX.wl / H),
+      sails: [r(Math.min(...g.masts.map((m) => m.top[0])) / W - .04), r((top + (SHIP_BOX.wl - hullH - top) * .15) / H), r(Math.max(...g.masts.map((m) => m.top[0])) / W + .04), r((SHIP_BOX.wl - hullH - (SHIP_BOX.wl - hullH - top) * .12) / H)],
+      masts: g.masts.map((m) => r(m.top[0] / W)), top: r(b.top / H), x0: r(b.x0 / W), x1: r(b.x1 / W),
+    };
+  }
+}
+
+const browser = await chromium.launch({ executablePath: fs.existsSync('/opt/pw-browsers/chromium') ? '/opt/pw-browsers/chromium' : undefined });
+for (const [name, make] of Object.entries(JOBS)) {
+  if (only.length && !only.includes(name)) continue;
+  const j = make();
+  const H = Math.round((j.px * j.h) / j.w);
+  const page = await browser.newPage({ viewport: { width: j.px, height: H }, deviceScaleFactor: 1 });
+  const t0 = Date.now();
+  await page.setContent(`<body style="margin:0;background:transparent"><svg xmlns="http://www.w3.org/2000/svg" width="${j.px}" height="${H}" viewBox="0 0 ${j.w} ${j.h}">${j.svg()}</svg>`);
+  const png = path.join(pngDir, `${name}.png`);
+  await page.screenshot({ path: png, omitBackground: !!j.alpha });
+  await page.close();
+  const webp = path.join(outDir, `${name}.webp`);
+  execFileSync('python3', ['-I', '-c', `import sys\nfrom PIL import Image\nim=Image.open(sys.argv[1])\nim.save(sys.argv[2],'WEBP',quality=int(sys.argv[3]),method=6)`, png, webp, String(j.q)]);
+  console.log(`${name}: ${j.px}x${H}, ${(fs.statSync(webp).size / 1024).toFixed(0)} KB webp, ${Date.now() - t0} ms`);
+}
+await browser.close();
+if (!only.length || only.some((n) => n.startsWith('ship'))) {
+  fs.writeFileSync(path.join(outDir, 'ships.json'), JSON.stringify({ box: SHIP_BOX, ships: GEO }, null, 1) + '\n');
+  console.log('ships.json written');
+}
