@@ -11,6 +11,7 @@
 - Круг 3 (до волны): #122, фичи-2, передача Удобства целиком; e2e Chromium 210/210; CI #120 зелёный на 237a93b9.
 
 ## Делаю
+- **CI #120 зелёный на 75908766** (build, e2e Chromium + Safari, до 03:46 UTC), mergeable: clean.
 - **05:58 МСК, integration@75908766:** влиты Анимации (PR #127; e2e Chromium полностью 254 passed), Звук (PR #125), исправления Фичей R-01/R-13/R-03/R-04/R-10 (online-features-3@81701cf2). Тесты 97/1023, sim 46,5, builds ✓. Сигнал `integraciya--osnova` — новый sha для Ревизора.
 - **Жду «готово»:** Вид: экраны (feat/look-v3-screens), Вид: стол (feat/look-v3-table — «заканчиваю, полный e2e идёт»), Поле и мир 2 (feat/sea-map-2). Кадры old|v3 — после вливания веток вида (сейчас в integration новый вид = только токены и цвета эффектов).
 - **05:15 МСК — влиты Анимации** `feat/look-v3-fx@ba67ac9d` (PR #127, сигнал `animacii--gotovo`, голова = dc1118f + журнал); `.fails` у двух тестов R-16 снят (до — 2 «падения» `fails`, после — 4/4). Проверки: typecheck ✓ · тесты 96/994 ✓ · sim 46,5 ✓ · build ✓ · build:server ✓ · check-size 97 МБ. Идёт полный e2e Chromium; затем push и sha в `integraciya--osnova`.
