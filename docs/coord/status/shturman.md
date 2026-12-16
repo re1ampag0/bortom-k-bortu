@@ -2,9 +2,9 @@
 
 # Статус: Штурман
 
-Обновлено: 17.12 01:16 МСК · ветка: claude/gifted-keller-3jy5ua · журнал: docs/progress/shturman.md (там же
+Обновлено: 17.12 02:50 МСК · ветка: claude/gifted-keller-3jy5ua · журнал: docs/progress/shturman.md (там же
 журнал прежнего окна, перенесён целиком) · задание: docs/progress/shturman-task.md, волна 4 — shturman-wave4.md ·
-доска прочитана до 2d755ff2
+доска прочитана до 9f5de9a2
 
 ## Сделал
 - Принял смену: ветка от integration/2026-12@b9d97ba4, task-файл, wave4-файл, журнал со списком пунктов волны 4.
