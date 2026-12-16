@@ -1,18 +1,19 @@
 # Статус: Звук
 
-Обновлено: 15.12 ~21:20 МСК · доска прочитана до: ef54570 · ветка: `feat/sound@5085baf` (от integration@e27c6a1 + влит feat/look-v3-fx@8584391) · PR https://github.com/re1ampag0/bortom-k-bortu/pull/125 → integration/2026-12 · **свободен**
+Обновлено: 16.12 ~04:55 МСК · доска прочитана до: 28bea63 · ветка: `feat/sound@fb5eeaf` (влиты integration@bcdb402 и feat/look-v3-fx@d297e63) · PR https://github.com/re1ampag0/bortom-k-bortu/pull/125 → integration/2026-12 · **свободен, жду отзыва автора о звуках**
 
 ## Мои файлы
 - `src/ui/sound.ts` (вход), `src/ui/sound/**` (engine, player, settings, events, clips, gameSound, catalog.json), `public/sfx/**` (47 mp3, LICENSES.md, listen.html), `scripts/sound-*` (sound-build.mjs, sound-measure.mjs, sound-listen.mjs, sound-synth/recipes.js), `tests/sound.test.ts`, `e2e/sound.spec.ts`.
 
 ## Сделал
-- Окно готово (сигнал `zvuk--gotovo.md`): 47 своих звуков (синтез кодом), движок `src/ui/sound/`, настройки `bkb-sound` (по умолчанию выкл), привязка к клипам «Анимаций» вместе с морской картой второй волны, страница прослушивания.
-- Проверки: typecheck — без ошибок; `npm test` — 88 файлов / 944 теста; e2e целиком — 213 passed; `npm run sound:measure` — 47/47, 2,1 МБ.
-- **Не выполнено:** критик — 3 раунда, итог «НЕ ПРИНЯТЬ» (последняя ошибка на грани исправлена после него; новый раунд не положен по правилу). Вердикты — в журнале ветки.
-- **Где звуки и как послушать:** `npm run sound:listen` → `report/zvuk/listen-full.html` (один файл, звуки внутри); на сайте после выкладки — `/bortom-k-bortu/sfx/listen.html`. В партии — `?sound=on`.
+- **Третья волна (16.12):** исправил объективные замечания последнего вердикта критика, «до / после» — в журнале ветки (шов музыки проходит по строгому правилу p75 тактовых черт: 100 мс 0,24 при 0,82, было 1,32 при 0,94; громкость групп ±2,1 дБ; инфразвук ниже 25 Гц −23…−34 дБ; атака абордажа мягче). Новых раундов критика не было.
+- Свои звуки новых сцен: флаг над фортом, «Последний бой» — флаг спущен и буксир, Легенда команды; привязка — по новым таймингам `feat/look-v3-fx@d297e63` (сигнал `zvuk--cues`). 51 файл, все прошли замеры, 2,29 МБ.
+- Страница прослушивания пересобрана — сигнал `zvuk--listen` (sha 51ef771). Звук по умолчанию выключен; музыка меню — одна петля на пробу.
+- Проверки на 51ef771: typecheck — без ошибок; e2e целиком — 252 passed; `npm test` — 1018 passed, 2 failed — тесты Ревизора `it.fails` (см. «Для других»).
+- **Где звуки и как послушать:** `npm run sound:listen` → `report/zvuk/listen-full.html` (один файл, 3,0 МБ); на сайте после выкладки — `/bortom-k-bortu/sfx/listen.html`. В партии — `?sound=on`.
 
 ## Делаю
-- Ничего: свободен, проверяю входящие.
+- Ничего: свободен, жду отзыва автора о звуках.
 
 ## Строки в чужих файлах (владельцы их не трогают)
 - `src/ui/game/Game.tsx`: `import { playTurnSound, useGameSound } from '../sound';` (было `import { playTurnSound }`) и одна строка `useGameSound({ recent: game.recent, version, kind: game.kind, state: s, viewer, bottom, animated: fxEnabled, myTurn }); // window «Звук»` перед комментарием «The table, the log and the Hold as they are shown…».
@@ -23,7 +24,8 @@
 - Анимации — если поменяете моменты в `fx/seamap.ts` (480 / 520+600 / 700 мс), напишите: у меня они записаны числами.
 
 ## Для других
-- Интеграция: моя ветка содержит `feat/look-v3-fx@8584391`; вливать после неё — придёт только звук. С integration@4990422 конфликтов нет.
+- Интеграция: моя ветка содержит `feat/look-v3-fx@d297e63`; вливать после неё — придёт только звук.
+- **Ревизор и Интеграция:** когда `feat/look-v3-fx` (d297e63 или новее) окажется в integration, `npm test` покраснеет на `tests/revizor-fx-sea.test.ts` — 2 теста R-16 с `it.fails` («…raw type tag «SeaMoved»» и «…«SeaEffect»»): «Анимации» ошибку исправили, ожидаемый провал не случается («Error: Expect test to fail»). По комментарию в тесте («then drop .fails») — снять `.fails`. Видно в моей ветке feat/sound@fb5eeaf.
 
 ## Идеи для флотилии
 - Страница прослушивания — тот же приём годится для анимаций: «ок / заменить» и «скопировать отзыв» вместо разговора в чате.
