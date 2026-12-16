@@ -29,6 +29,55 @@ function fromFile(f: SeaMapFile): Draft {
   return { name: f.name, rows, zones, starts: { ПИРАТЫ: f.starts.ПИРАТЫ.map(String), КОМПАНИЯ: f.starts.КОМПАНИЯ.map(String) } };
 }
 
+const TRANSLIT: Record<string, string> = Object.fromEntries(
+  'а-a б-b в-v г-g д-d е-e ё-e ж-zh з-z и-i й-y к-k л-l м-m н-n о-o п-p р-r с-s т-t у-u ф-f х-h ц-ts ч-ch ш-sh щ-sch ъ- ы-y ь- э-e ю-yu я-ya'
+    .split(' ')
+    .map((pair) => pair.split('-') as [string, string]),
+);
+
+/** A file name a browser keeps on every system: «Моя проба» → «moya-proba» (the Russian name stays inside the map). */
+export function fileSlug(name: string): string {
+  return [...name.toLowerCase()]
+    .map((ch) => TRANSLIT[ch] ?? ch)
+    .join('')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+}
+
+/** Saves the map as «<name in Latin letters>.json» on this device (the same file as «Показать файл карты»). */
+function saveFile(file: SeaMapFile): void {
+  const id = 'my-map';
+  const blob = new Blob([JSON.stringify({ ...file, id }, null, 2) + '\n'], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${fileSlug(file.name) || id}.json`;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+/** Reads a saved map back: the file, or a plain message on what is wrong with it. */
+async function readFile(f: File): Promise<SeaMapFile | string> {
+  if (f.size > 200_000) return 'Файл слишком большой для карты.';
+  let file: SeaMapFile;
+  try {
+    file = JSON.parse(await f.text()) as SeaMapFile;
+  } catch {
+    return 'Это не файл карты: не читается как JSON.';
+  }
+  if (!file || file.grid !== 'zones' || !Array.isArray(file.cells) || !Array.isArray(file.zones) || !file.starts)
+    return 'Редактор открывает только карты из зон (файл «Сохранить в файл» или data/maps/*.json, кроме «Клеток»).';
+  if (file.cells.length > H || file.cells.some((r) => typeof r !== 'string' || r.length > W)) return `Карта больше листа редактора (${W}×${H}).`;
+  try {
+    loadMap(file, { partial: true });
+  } catch (err) {
+    return `Файл карты с ошибкой: ${err instanceof Error ? err.message : String(err)}`;
+  }
+  return { ...file, starts: { ПИРАТЫ: file.starts.ПИРАТЫ ?? [], КОМПАНИЯ: file.starts.КОМПАНИЯ ?? [] } };
+}
+
 function toFile(d: Draft, version: number): SeaMapFile {
   const used = LETTERS.filter((c) => d.rows.some((r) => r.includes(c)));
   return {
@@ -53,7 +102,7 @@ function check(file: SeaMapFile): { map: SeaMap | null; problems: string[] } {
   const problems: string[] = [];
   let map: SeaMap | null = null;
   try {
-    map = loadMap(file);
+    map = loadMap(file, { partial: true });
   } catch (err) {
     return { map: null, problems: [err instanceof Error ? err.message : String(err)] };
   }
@@ -69,6 +118,7 @@ const num = (n: number) => n.toFixed(2).replace('.', ',');
 
 export function MapEditor({ onPlay, onClose }: { onPlay: (file: SeaMapFile) => void; onClose: () => void }) {
   const [draft, setDraft] = useState<Draft>(() => fromFile(SEA_MAPS.archipelago));
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [brush, setBrush] = useState('a');
   const [zone, setZone] = useState('a');
   const [version, setVersion] = useState(1);
@@ -271,10 +321,26 @@ export function MapEditor({ onPlay, onClose }: { onPlay: (file: SeaMapFile) => v
             <button type="button" className="seamap-btn" onClick={() => setJson(JSON.stringify({ ...file, id: 'my-map' }, null, 2))}>
               Показать файл карты
             </button>
+            <button type="button" className="seamap-btn" onClick={() => saveFile(file)}>
+              Сохранить в файл
+            </button>
+            <label className="seamap-btn sm-ed-load">
+              Открыть файл
+              <input
+                type="file"
+                accept=".json,application/json"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) void readFile(f).then((r) => (typeof r === 'string' ? setLoadError(r) : (setLoadError(null), change(() => fromFile(r)))));
+                }}
+              />
+            </label>
             <button type="button" className="seamap-btn" onClick={onClose}>
               Закрыть редактор
             </button>
           </div>
+          {loadError && <p className="sm-ed-error" role="alert">{loadError}</p>}
           {json && <textarea className="sm-ed-json" readOnly value={json} rows={8} aria-label="Файл карты (JSON для data/maps/)" />}
         </div>
       </div>
