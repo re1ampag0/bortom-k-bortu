@@ -1185,3 +1185,67 @@ html[data-look='d2'] .fire-btn.disabled .oak-pan { filter: saturate(0.35) bright
   to { transform: scale(1) rotate(-6deg); opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .d2-seal { animation: none; transform: rotate(-6deg); } }
+
+/* ═══ the windows over the table (a card, a ship, the rules of a thing): a sheet of the atlas — parchment, a double ink
+   rule and a cinnabar hairline; the actions are a cinnabar seal plaque and brass plaques ═══ */
+html[data-look='d2'] .game .sheet.sheet {
+  background:
+    radial-gradient(120% 80% at 30% 0%, rgb(255 253 246 / 0.9), transparent 60%),
+    linear-gradient(180deg, #f8f0dc, #ecdfbf) !important;
+  border: 0 !important;
+  border-radius: 8px !important;
+  color: var(--d2-ink) !important;
+  box-shadow:
+    inset 0 0 0 1.4px #1f2f45, inset 0 0 0 5px rgb(250 244 226 / 0.95), inset 0 0 0 5.8px #1f2f45,
+    inset 0 0 0 8px rgb(250 244 226 / 0.9), inset 0 0 0 8.6px rgb(181 50 31 / 0.6),
+    0 18px 40px rgb(20 30 45 / 0.5), 0 4px 10px rgb(20 30 45 / 0.35) !important;
+}
+html[data-look='d2'] .game .sheet.sheet::before,
+html[data-look='d2'] .game .sheet.sheet::after { display: none !important; }
+html[data-look='d2'] .game .sheet .sheet-head {
+  background: none !important;
+  border-bottom: 1px solid rgb(31 47 69 / 0.45) !important;
+  box-shadow: 0 3px 0 -2px rgb(31 47 69 / 0.3) !important;
+  color: var(--d2-ink) !important;
+}
+html[data-look='d2'] .game .sheet .sheet-head b {
+  font-family: var(--d2-sc) !important;
+  color: var(--d2-ink) !important;
+  -webkit-text-fill-color: var(--d2-ink) !important;
+  background: none !important;
+  text-shadow: 1px 1px 0 rgb(255 255 255 / 0.6) !important;
+}
+html[data-look='d2'] .game .sheet .sheet-body,
+html[data-look='d2'] .game .sheet .sheet-foot { background: none !important; color: var(--d2-ink) !important; }
+html[data-look='d2'] .game .sheet .why {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  font-family: 'Alegreya', serif !important;
+  font-style: italic;
+  color: #2d5a3a !important;
+  text-shadow: none !important;
+}
+html[data-look='d2'] .game .sheet .why:not(.ok) { color: var(--d2-cinnabar-dk) !important; }
+html[data-look='d2'] .game .sheet .panel-actions .btn {
+  background: linear-gradient(180deg, #e9cf86, var(--d2-brass) 55%, #a17a2c) !important;
+  color: #2b1d08 !important;
+  font-family: var(--d2-sc) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgb(60 40 10 / 0.6), inset 0 1px 0 rgb(255 241 192 / 0.8), 2px 4px 7px rgb(43 66 98 / 0.35) !important;
+  text-shadow: 0 1px 0 rgb(255 241 192 / 0.6) !important;
+}
+html[data-look='d2'] .game .sheet .panel-actions .btn.primary {
+  background: radial-gradient(ellipse 120% 160% at 42% 28%, #d34a30 0%, var(--d2-cinnabar) 45%, var(--d2-cinnabar-dk) 100%) !important;
+  color: #fff4e6 !important;
+  border-radius: 12px 16px 14px 11px / 16px 12px 15px 14px !important;
+  box-shadow: inset -2px -3px 5px rgb(60 10 4 / 0.55), inset 2px 2px 4px rgb(255 190 160 / 0.4), 3px 5px 9px rgb(43 66 98 / 0.45) !important;
+  text-shadow: 0 1px 0 rgb(80 10 4 / 0.8) !important;
+}
+html[data-look='d2'] .game .sheet .panel-actions .btn:disabled { filter: saturate(0.3); opacity: 0.7; }
+html[data-look='d2'] .game .sheet .sheet-head .btn.close {
+  background: radial-gradient(circle at 36% 30%, var(--d2-brass-hi) 0 6%, #e3c272 18%, var(--d2-brass) 45%, var(--d2-brass-dk) 100%) !important;
+  color: #2b1d08 !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1.5px rgb(60 40 10 / 0.6), 2px 3px 5px rgb(43 66 98 / 0.4) !important;
+}
