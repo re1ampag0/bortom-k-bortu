@@ -15,23 +15,23 @@ async function ringCentre(page: Page): Promise<{ x: number; y: number }> {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-/** The ring is around the element and the bubble does not cover it. */
-async function expectPointsAt(page: Page, target: Locator) {
-  const ring = (await page.getByTestId('coach-ring').boundingBox())!;
-  const t = (await target.boundingBox())!;
-  expect(ring.x).toBeLessThanOrEqual(t.x + 1);
-  expect(ring.y).toBeLessThanOrEqual(t.y + 1);
-  expect(ring.x + ring.width).toBeGreaterThanOrEqual(t.x + t.width - 1);
-  expect(ring.y + ring.height).toBeGreaterThanOrEqual(t.y + t.height - 1);
-  const b = (await page.getByTestId('coach-bubble').boundingBox())!;
+/** What is wrong with the hint at the target now ('' — the ring is around it, the bubble beside it, inside the screen). */
+async function pointsAt(page: Page, target: Locator): Promise<string> {
+  const ring = await page.getByTestId('coach-ring').boundingBox();
+  const t = await target.boundingBox();
+  const b = await page.getByTestId('coach-bubble').boundingBox();
+  if (!ring || !t || !b) return 'no ring, target or bubble';
+  if (ring.x > t.x + 1 || ring.y > t.y + 1 || ring.x + ring.width < t.x + t.width - 1 || ring.y + ring.height < t.y + t.height - 1) return `ring ${JSON.stringify(ring)} not around ${JSON.stringify(t)}`;
   const overlap = Math.max(0, Math.min(b.x + b.width, t.x + t.width) - Math.max(b.x, t.x)) * Math.max(0, Math.min(b.y + b.height, t.y + t.height) - Math.max(b.y, t.y));
-  expect(overlap).toBe(0);
-  // Inside the screen.
+  if (overlap > 0) return `bubble ${JSON.stringify(b)} covers the target`;
   const vp = page.viewportSize()!;
-  expect(b.x).toBeGreaterThanOrEqual(0);
-  expect(b.y).toBeGreaterThanOrEqual(0);
-  expect(b.x + b.width).toBeLessThanOrEqual(vp.width);
-  expect(b.y + b.height).toBeLessThanOrEqual(vp.height);
+  if (b.x < 0 || b.y < 0 || b.x + b.width > vp.width || b.y + b.height > vp.height) return `bubble ${JSON.stringify(b)} out of the screen`;
+  return '';
+}
+
+/** The ring settles around the element (it glides from the last place), the bubble does not cover it. */
+async function expectPointsAt(page: Page, target: Locator) {
+  await expect.poll(() => pointsAt(page, target), { timeout: 5000 }).toBe('');
 }
 
 const visibleOne = (page: Page, testid: string) => page.locator(`[data-testid="${testid}"]:visible`).first();
@@ -55,6 +55,10 @@ async function playToEnd(page: Page) {
     if (await tryClick(page.getByTestId('coach-ack'))) continue;
     if (await tryClick(page.getByTestId('skip-reaction'))) continue;
     if (await tryClick(page.getByTestId('no-plans'))) continue;
+    if (await page.getByTestId('choice-panel').isVisible().catch(() => false)) {
+      if (!(await tryClick(page.locator('[data-testid="choice-panel"] .oak-btn[aria-disabled="false"]')))) await tryClick(page.locator('[data-testid="choice-panel"] .choice-cards > *:not(.picked)'));
+      continue;
+    }
     if (await tryClick(page.locator('[data-testid="fire"][aria-disabled="false"]'))) {
       await page.waitForTimeout(500);
       continue;
@@ -83,10 +87,11 @@ test.describe('tutorial', () => {
   test.use({ viewport: { width: 430, height: 932 } });
 
   test('the first game: every hint at its place, gone when done, then the game to the end @tutorial', async ({ page }) => {
-    test.setTimeout(420_000);
+    test.setTimeout(600_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
-    await page.goto('?tutorial=1&seed=3');
+    // «Быстро» (⚙ «Скорость показа ходов»): the same hints, the bots' turns shown quicker.
+    await page.goto('?tutorial=1&seed=3&speed=fast');
     await page.evaluate(() => localStorage.removeItem('bortom-k-bortu.tutorial'));
     await expect(page.getByTestId('game')).toBeVisible();
 
@@ -139,6 +144,11 @@ test.describe('tutorial', () => {
 
     // 7. The enemy's turn; then the second turn: «Карты», and «Дальше — сам» ends the lesson.
     for (let i = 0; i < 200 && (await stepOf(page)) !== 'cards'; i++) {
+      if (await page.getByTestId('choice-panel').isVisible().catch(() => false)) {
+        const done = page.locator('[data-testid="choice-panel"] .oak-btn[aria-disabled="false"]');
+        if (await done.count()) await done.first().click({ force: true });
+        else await page.locator('[data-testid="choice-panel"] .choice-cards > *').first().click({ force: true });
+      }
       if (await page.getByTestId('skip-reaction').isVisible().catch(() => false)) {
         if ((await stepOf(page)) === 'reaction') await page.screenshot({ path: `${SHOTS}/7-reaction.png` });
         await page.getByTestId('skip-reaction').click({ force: true }).catch(() => undefined);
@@ -153,7 +163,10 @@ test.describe('tutorial', () => {
     await expect(coach(page)).toHaveCount(0);
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bortom-k-bortu.tutorial') ?? '{}').table)).toBe('done');
 
-    // 8. The game to its end: the results screen.
+    // 8. The game to its end: the results screen. The lesson is over, so the bots' turns are shown «Мгновенно» (⚙).
+    await page.getByTestId('settings-btn').click();
+    await page.getByRole('button', { name: 'Мгновенно' }).click();
+    await page.locator('[data-testid="settings"] .close').click();
     await playToEnd(page);
     await expect(page.getByTestId('victory-title')).toBeVisible({ timeout: 60_000 });
     await page.screenshot({ path: `${SHOTS}/9-victory.png` });

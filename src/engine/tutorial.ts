@@ -26,18 +26,20 @@ export interface CoachFacts {
   alarm: boolean;
   /** The Plans of «Жемчужина» are asked at the end of the turn (the sheet «Закрома»). */
   plans: boolean;
-  /** Another sheet or decision is open (a card being played, «Не забыли?», a choice): the coach keeps silent. */
+  /** A choice of cards is asked of the player (an enemy card or an own one: «выберите карту»). */
+  choice: boolean;
+  /** Another sheet is open (a card being played, «Не забыли?», a card's details): the coach keeps silent. */
   sheet: boolean;
 }
 
-export const NO_FACTS: CoachFacts = { aiming: false, targetChosen: false, seaSheet: false, seaChart: false, alarm: false, plans: false, sheet: false };
+export const NO_FACTS: CoachFacts = { aiming: false, targetChosen: false, seaSheet: false, seaChart: false, alarm: false, plans: false, choice: false, sheet: false };
 
 /**
  * Where the bubble points: the coach finds the element of the page by it.
  * ship / volley / seaMove — of a ship (`ship` is its code); enemies — the enemy ships (on the table or on the open chart);
  * hold — the Powder of the player's team; sea — the sea card of the round; end — «Ход окончен»; fire — «Огонь!»;
  * hand — the cards in hand; alarm — the Reaction window; zones / reef / current / fort — zones of the open sea map;
- * plans — the buttons of the sheet «Закрома».
+ * plans — the buttons of the sheet «Закрома»; choice — the sheet of a choice of cards.
  */
 export type AnchorKind =
   | 'ship'
@@ -54,7 +56,8 @@ export type AnchorKind =
   | 'reef'
   | 'current'
   | 'fort'
-  | 'plans';
+  | 'plans'
+  | 'choice';
 
 export interface Anchor {
   kind: AnchorKind;
@@ -144,6 +147,14 @@ const plansStep: StepDef = {
   }),
 };
 
+/** A card asks the player to choose (the enemy's «Игра в кости лжеца», an own card «сбросьте карту»): the first time. */
+const choiceStep: StepDef = {
+  id: 'choice',
+  show: (c) => c.f.choice,
+  done: (c) => seen(c, 'choice') && !c.f.choice,
+  step: () => ({ anchor: { kind: 'choice' }, title: 'Твой выбор', text: 'Карта просит выбрать. Что выбрать — в строке на листе; потом «Готово».' }),
+};
+
 /** The enemy fires: the first Reaction window. */
 const reactionStep: StepDef = {
   id: 'reaction',
@@ -218,6 +229,7 @@ const TABLE: StepDef[] = [
   ...volleySteps,
   endStep,
   plansStep,
+  choiceStep,
   reactionStep,
   {
     id: 'cards',
@@ -228,7 +240,7 @@ const TABLE: StepDef[] = [
   {
     id: 'free',
     show: (c) => c.myTurn && c.mem.turnsEnded > 0 && !c.f.aiming,
-    step: () => ({ anchor: { kind: 'end' }, title: 'Дальше — сам', text: 'Каждый ход: Залпы, карты, «Ход окончен». Утопи корабль врага!', ack: 'В бой', last: true }),
+    step: () => ({ anchor: { kind: 'end' }, title: 'Дальше — сам', text: 'Каждый ход: Залпы, карты, «Ход окончен». Утопи оба корабля врага!', ack: 'В бой', last: true }),
   },
 ];
 
@@ -269,11 +281,12 @@ const SEA: StepDef[] = [
   ...volleySteps.map((x) => (x.id === 'volley' ? { ...x, show: (c: Ctx) => x.show(c) && hasMoved(c.s) } : x)),
   endStep,
   plansStep,
+  choiceStep,
   reactionStep,
   {
     id: 'free',
     show: (c) => c.myTurn && c.mem.turnsEnded > 0 && !c.f.aiming && !c.f.seaChart,
-    step: () => ({ anchor: { kind: 'end' }, title: 'Дальше — сам', text: 'Ход: сначала по зонам, потом Залпы. Утопи корабль врага!', ack: 'В бой', last: true }),
+    step: () => ({ anchor: { kind: 'end' }, title: 'Дальше — сам', text: 'Ход: сначала по зонам, потом Залпы. Утопи оба корабля врага!', ack: 'В бой', last: true }),
   },
 ];
 
@@ -325,7 +338,8 @@ export function coachUpdate(lesson: Lesson, s: GameState, data: GameData, side: 
 export function coachStep(lesson: Lesson, s: GameState, data: GameData, side: Side, f: CoachFacts, mem: CoachMemory): CoachStep | null {
   if (s.winner || coachOver(lesson, mem) || f.sheet) return null;
   const c = ctxOf(s, data, side, f, mem);
-  const def = LESSONS[lesson].find((x) => !was(c, x.id) && x.show(c));
+  // While a choice is asked, only its hint may speak: the rest of the table waits.
+  const def = LESSONS[lesson].find((x) => !was(c, x.id) && x.show(c) && (!f.choice || x.id === 'choice'));
   return def ? { id: def.id, ...def.step(c) } : null;
 }
 

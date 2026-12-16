@@ -103,6 +103,9 @@ describe('the coach of the first game', () => {
     s = actDecline(s, { type: 'endTurn', side: P });
     // The enemy's turn: nothing to say unless a Reaction window is shown.
     expect(c.at(s)).toBeNull();
+    // A choice asked by an enemy card: its hint alone, once.
+    expect(c.at(s, { choice: true })?.id).toBe('choice');
+    expect(c.at(s)).toBeNull();
     expect(c.at(s, { alarm: true })?.id).toBe('reaction');
     expect(c.at(s)).toBeNull();
     expect(c.mem.done).toContain('reaction');
@@ -143,7 +146,7 @@ describe('the coach of the first game', () => {
 
   it('a whole game against the bots: the coach never throws and says nothing once the game is won', () => {
     const c = coach('table');
-    let s = newGame({ sea: true, variant: 'quick', legends: false });
+    let s = newGame({ sea: true, variant: 'first', legends: false });
     const mem = newBotMemory(3);
     for (let guard = 0; guard < 400 && !s.winner; guard++) {
       const step = c.at(s);

@@ -21,17 +21,18 @@ export function lessonHref(lesson: Lesson): string {
 export const SEA_LESSON_MAP = 'fort-strait';
 
 /**
- * The game of a lesson: the player is the Pirates (they move first), the bots are the Company; «Быстрый бой» (RULES.md
- * 20.2: the game ends when the first ship sinks) — a first game of ~15 minutes with every step of a turn; the sea deck
- * on (the hint «Карта моря раунда»), the Legends off (one thing less for the first time); hints on. The ships stand
- * «Жемчужина» left, «Месть» right, so the hints name them in the order the player sees.
+ * The game of a lesson: the player is the Pirates (they move first), the bots are the Company; «Первая партия»
+ * (RULES.md 20.1: the Company starts with less Powder) with the sea deck on (the hint «Карта моря раунда») and the
+ * Legends off (one thing less for the first time); hints on. Not «Быстрый бой»: with it a quarter of the bot games end
+ * in round 1 (300 games: median 2 rounds), «Первая партия» — median 5 rounds, none in round 1 (journal, 17.12).
+ * The ships stand «Жемчужина» left, «Месть» right, so the hints name them in the order the player sees.
  */
 export function lessonSetup(lesson: Lesson, search: string = typeof location === 'undefined' ? '' : location.search): MatchSetup {
   const seedText = new URLSearchParams(search).get('seed') ?? urlSeedText();
   return {
     game: {
       seed: seedFrom(seedText),
-      variant: 'quick',
+      variant: 'first',
       sea: true,
       legends: false,
       positions: { ПИРАТЫ: ['Ж', 'М'] },
