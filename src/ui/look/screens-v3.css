@@ -917,3 +917,14 @@ html[data-look='v3'] #stage .menu-rules-window .menu-rules-content .menu-memo > 
     inset 0 0 0 7px rgba(110, 70, 30, 0.35),
     3px 5px 0 rgba(60, 36, 12, 0.3);
 }
+/* catalog after art director r3: the ship's description is a sheet of parchment, not a flat cream plate */
+html[data-look='v3'] #stage .polish-catalog .ship {
+  background:
+    var(--v3-burn-edge),
+    var(--v3-tex-parch) 0 0 / var(--v3-tex-parch-size),
+    var(--v3-parch) !important;
+}
+html[data-look='v3'] #stage .polish-catalog .ship .ship-stats li {
+  background: rgba(255, 250, 235, 0.75);
+  box-shadow: 0 0 0 1px var(--v3-line-on-light), 1px 2px 0 rgba(60, 36, 12, 0.25);
+}
