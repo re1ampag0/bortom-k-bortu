@@ -132,8 +132,8 @@ function tableSea(u, L, { w, h, hz, kind, seed, glitter }) {
  * The foreground under the hand: one big swell rolling across the bottom — its dark back towards the viewer, its crest lit
  * from the sun's side (left) and laced with foam, a second lower crest behind it. Dark and calm where the cards lie.
  */
-function foreWave(u, L, { w, h, kind }) {
-  const P = L.pal, y0 = h * .8, amp = h * .035;
+function foreWave(u, L, { w, h, kind, y = .8 }) {
+  const P = L.pal, y0 = h * y, amp = h * .035;
   const lit = K.mix ? K.mix(P.sea[0], L.keyColor, .35) : '#9fc0b0';
   const g1 = `fw1${u}`, g2 = `fw2${u}`;
   const crest = (y, a, ph) => {
@@ -149,6 +149,27 @@ function foreWave(u, L, { w, h, kind }) {
   s += `<path d="${crest(y0, amp, .4)}" fill="none" stroke="url(#${g2})" stroke-width="${(h * .004).toFixed(2)}"/>`;
   for (let k = 0; k < 4; k++) s += K.foam(u + 'fw' + k, { x: w * (.12 + k * .26), y: y0 - amp * Math.sin((.12 + k * .26) * 5.2 + .4) - amp * .5 * Math.sin((.12 + k * .26) * 13 + .8), w: w * (.16 + (k % 2) * .06), h: h * .006, seed: 11 + k, L });
   if (kind === 'storm') s += `<rect x="0" y="0" width="${w}" height="${h}" fill="#0a141a" opacity=".12"/>`;
+  return s;
+}
+
+/**
+ * The sea of the menu: the sunset over a calm sea and the game's four ships on it at their depths — two far at the
+ * horizon, one in the middle distance, the biggest near the viewer at the bottom; each with its wake and reflection in
+ * the light of the low sun. `ships` — [kind, x share, y share (its waterline), scale, flip, detail].
+ */
+function menuScene({ w, h, hz, seed = 3, ships = [] }) {
+  const u = `mn${w}${hz}`;
+  const { L } = d3Light('dusk', wideCam(w, hz));
+  let s = K.sky(u, L, { horizon: hz, w, stars: false, seed });
+  s += K.sunMoon(u, L, { r: Math.max(5, w * .03) });
+  s += K.cloudBank(u, L, { y: hz - 3, h: hz * .12, x0: -10, x1: w + 10, n: Math.round(w / 34), seed: seed + 1, far: .85 });
+  s += K.cloud(u, L, { x: w * .72, y: hz * .5, w: w * .52, h: hz * .3, seed: seed + 2, far: .35 });
+  s += K.cloud(u, L, { x: w * .2, y: hz * .3, w: w * .38, h: hz * .2, seed: seed + 5, far: .5 });
+  s += K.water(u, L, { horizon: hz, bottom: h, w, swell: .75, seed: seed + 3 });
+  for (const [kind, xs, ys, scale, flip, detail] of ships) {
+    s += K.ship(`${u}${kind}`, L, { kind, x: w * xs, y: h * ys, scale, flip, detail, sails: 'full', roll: detail === 'far' ? 4 : 9, wake: true, reflect: true, lights: true, seed: seed + kind.length });
+  }
+  s += foreWave(u, L, { w, h, kind: 'dusk', y: .93 });
   return s;
 }
 
@@ -195,4 +216,4 @@ function cloudShade({ w, h, seed }) {
   return s + '</g>';
 }
 
-module.exports = { D3, d3Light, backdrop, shipPic, glints, swellTile, cloudShade, K };
+module.exports = { D3, d3Light, backdrop, menuScene, shipPic, glints, swellTile, cloudShade, K };

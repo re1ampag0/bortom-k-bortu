@@ -1,4 +1,6 @@
 import {lazy,Suspense,useEffect,useLayoutEffect,useRef,useState,type ReactNode,type RefObject} from 'react';
+import { d3Now } from '../look-d3/d3';
+import { D3Sea } from '../look-d3/D3Sea';
 import type {GameData} from '../../engine/types';
 import './menus.css';
 import './menus-fix2.css';
@@ -46,7 +48,7 @@ export function MenuSurface({children,kind='prep',className=''}:{children:ReactN
   const scroller=document.getElementById('root'),scrolled=()=>{if(document.body.hasAttribute('data-menu-user-scroll')&&(scroller?.scrollTop??0)>0)root.setAttribute('data-menu-pin','');};
   scroller?.addEventListener('scroll',scrolled,{passive:true});root.addEventListener('touchstart',touch,{passive:true});root.addEventListener('wheel',wheel,{passive:false});return()=>{scroller?.removeEventListener('scroll',scrolled);root.removeEventListener('touchstart',touch);root.removeEventListener('wheel',wheel);};
  },[layout.mode,layout.sceneH,layout.tablet,className]);
- return <MenuOverlayContext.Provider value={overlay}><><div ref={ref} data-menu-layout={layout.mode} data-menu-tablet={layout.tablet?'':undefined} data-menu-narrow={layout.sceneW<360?'':undefined} className={`menus-surface menu-${kind==='net'?'net-background':kind} ${className}${layout.mode==='phone'?' menu-phone':''}`}><ChartPicture kind={kind}/><MenuScene name={`Chart_${kind}`} className="menu-chart-animation"/>{children}</div><div className="menu-overlays" ref={setOverlay}/></></MenuOverlayContext.Provider>;
+ return <MenuOverlayContext.Provider value={overlay}><><div ref={ref} data-menu-layout={layout.mode} data-menu-tablet={layout.tablet?'':undefined} data-menu-narrow={layout.sceneW<360?'':undefined} className={`menus-surface menu-${kind==='net'?'net-background':kind} ${className}${layout.mode==='phone'?' menu-phone':''}`}>{d3Now()&&<D3Sea menu/>}<ChartPicture kind={kind}/><MenuScene name={`Chart_${kind}`} className="menu-chart-animation"/>{children}</div><div className="menu-overlays" ref={setOverlay}/></></MenuOverlayContext.Provider>;
 }
 export function Boat({name,muted=false}:{name:string;muted?:boolean}){return <div className={`menu-boat${muted?' muted':''}`} aria-hidden="true"><MenuScene name={'Boat_'+name}/></div>;}
 export function Dock({name}:{name:string}){return <div className="menu-dock"><MenuScene name={'Dock_'+name}/></div>;}

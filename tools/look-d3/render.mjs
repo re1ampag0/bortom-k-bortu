@@ -41,8 +41,12 @@ const JOBS = {
   'swell-tile': () => ({ w: 400, h: 300, px: 800, q: 75, alpha: true, svg: () => S.swellTile({ w: 400, h: 300, seed: 51 }) }),
   'cloud-shade': () => ({ w: 400, h: 300, px: 600, q: 70, alpha: true, svg: () => S.cloudShade({ w: 400, h: 300, seed: 61 }) }),
   // the menu: the sky of the sunset and the sea under it
-  'menu-phone': () => ({ w: 215, h: 466, px: 860, q: 80, svg: () => S.backdrop({ w: 215, h: 466, hz: 150, kind: 'dusk' }).svg }),
-  'menu-wide': () => ({ w: 683, h: 384, px: 1366, q: 80, svg: () => S.backdrop({ w: 683, h: 384, hz: 150, kind: 'dusk' }).svg }),
+  // the phone: the title in the sky (0–155 px of 932), the plaques of the menu 290–700 px — the far ships stand between,
+  // just under the horizon; the near ship's sails rise behind the glass plaques, its hull under them
+  'menu-phone': () => ({ w: 215, h: 466, px: 860, q: 80, svg: () => S.menuScene({ w: 215, h: 466, hz: 118, ships: [
+    ['dutch', .86, .275, .17, true, 'far'], ['endeavour', .2, .27, .15, false, 'far'], ['revenge', .66, .4, .32, true, 'far'], ['pearl', .34, .86, .72, false, 'near']] }) }),
+  'menu-wide': () => ({ w: 683, h: 384, px: 1366, q: 80, svg: () => S.menuScene({ w: 683, h: 384, hz: 150, ships: [
+    ['endeavour', .58, .425, .17, true, 'far'], ['dutch', .93, .45, .22, true, 'far'], ['revenge', .8, .505, .3, true, 'far'], ['pearl', .13, .515, .36, false, 'near']] }) }),
 };
 const GEO = {};
 for (const kind of Object.keys(SHIPS)) {
