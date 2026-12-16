@@ -1,0 +1,26 @@
+/* «Ещё настройки» of the game setup (Revizor R-15): the panel used to open below the fixed screen, out of reach.
+   It now opens over the setup, right above its own link, and scrolls inside when it is taller than the room. */
+.menu-prep-content .menu-prep-bottom > .menu-advanced.menu-advanced {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 6px);
+  margin: 0;
+  max-height: min(440px, calc(100dvh - 220px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #0b1c28f2;
+  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.55);
+}
+/* laptop: the footer sits at 580px of the 660px stage, under the options — the panel covers them, not the sides */
+body[data-menu-layout='scene'] .menu-prep-content .menu-prep-bottom > .menu-advanced.menu-advanced {
+  left: 0;
+  right: auto;
+  width: 520px;
+  max-height: 420px;
+}
