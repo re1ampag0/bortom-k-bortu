@@ -5,24 +5,33 @@ import type { Side } from '../engine/types';
 import { LocalGame } from '../net/local';
 import { showSeedOf } from '../engine/showMatch';
 // The CSS of the lazy screens stays in the main CSS, at the place their modules had before they became lazy: the order of
-// the rules (who wins a tie) is the same as before, and the table does not repaint when its chunk arrives.
-import './game/signals.css';
+// the rules (who wins a tie) is the same as before, and the table does not repaint when its chunk arrives. The list is the
+// order Rollup gives the CSS of App's tree without React.lazy; a new CSS file under the table, the lobby, the placement or
+// the catalog goes here too, else it lands in a lazy chunk after index.css.
+import './look/tokens.css';
+import './look/screens-v3.css';
+import './look/helper-v3.css';
 import './menus/menus.css';
 import './menus/menus-fix2.css';
 import './menus/menus-fix3.css';
 import './menus/layout.css';
-import './look/tokens.css';
+import './game/signals.css';
 import './game/v3/table-v3.css';
 import './game/ship-window/ship-window.css';
 import './game/scene-window/fonts.css';
 import './game/scene-window/scene.css';
 import './game/weather-window/weather-window.css';
+import './settings/settings-v3.css';
 import './game/play-sheet.css';
 import './game/decision-sheet.css';
 import './game/fx/fx.css';
 import './game/turn-steps.css';
 import './game/perf/perf.css';
 import './seamap/chart.css';
+import './seamap/chart-v3.css';
+import './start/prep-more.css';
+import './game/fx/menuSea/liveSea.css';
+import './start/start-v3.css';
 import { dataFor, loaded } from './data';
 import { normalizeCode } from '../net/protocol';
 import { seedFrom, urlSeaMap, urlSeedText } from './seed';

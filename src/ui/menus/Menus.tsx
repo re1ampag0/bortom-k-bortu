@@ -6,6 +6,7 @@ import './menus-fix3.css';
 import './layout.css';
 import {activateMenu,useMenuLayout,MenuOverlayContext} from './layout';
 import {menuImagePool} from './assets';
+import {isLookV3} from '../look/look';
 import {initMenuMotion,menuMotionAllowed,subscribeMenuMotion} from './motion';
 const Scene=lazy(()=>import('./MenuScene').then(m=>({default:m.MenuScene})));
 const icons=import.meta.glob('../../../docs/mockups/menus/assets/icons/*.svg',{eager:true,query:'?url',import:'default'}) as Record<string,string>;
@@ -15,7 +16,9 @@ export function MenuScene({name,className=''}:{name:string;className?:string}){r
 export function useMenuMotion<T extends HTMLElement>(ref:RefObject<T|null>){
  useEffect(()=>{const el=ref.current;if(!el)return;initMenuMotion();const reduced=matchMedia('(prefers-reduced-motion:reduce)');let visible=true;const update=()=>{const run=!document.hidden&&visible&&!reduced.matches&&menuMotionAllowed();el.style.setProperty('--menu-play',run?'running':'paused');el.toggleAttribute('data-menu-still',!run);};const io=new IntersectionObserver(([e])=>{visible=e.isIntersecting;update();});io.observe(el);document.addEventListener('visibilitychange',update);reduced.addEventListener('change',update);const unsubscribe=subscribeMenuMotion(update);update();return()=>{unsubscribe();io.disconnect();document.removeEventListener('visibilitychange',update);reduced.removeEventListener('change',update);};},[]);
 }
-function ChartPicture({kind}:{kind:string}){
+// The new look lays its own desk under every screen: the navy chart is hidden there, so it is not even downloaded (81 KB on a phone).
+function ChartPicture({kind}:{kind:string}){return isLookV3()?null:<ChartImage kind={kind}/>;}
+function ChartImage({kind}:{kind:string}){
  const layout=useMenuLayout(),phone=layout.mode==='phone',[ready,setReady]=useState('');
  const path=phone?`./art/chart-${kind==='main'?'phone-main':'phone'}.webp`:`./art/chart-${kind}.webp`,url=charts[path]??charts['./art/chart-prep.webp'];
 

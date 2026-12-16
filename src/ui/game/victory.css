@@ -605,3 +605,25 @@
   justify-content: center;
   gap: 12px;
 }
+
+/* Revizor R-12: more below the edge of the paper — the edge fades and a small hint shows (Victory.tsx `more`) */
+.v-scroll[data-more] {
+  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 46px), transparent);
+  mask-image: linear-gradient(180deg, #000 calc(100% - 46px), transparent);
+}
+.v-more {
+  align-self: center;
+  margin: -30px 0 4px;
+  position: relative;
+  z-index: 1;
+  min-height: 30px;
+  padding: 3px 14px;
+  border: 1px solid #8a7550;
+  border-radius: 15px;
+  font: 600 13px var(--font-num, sans-serif);
+  letter-spacing: 0.04em;
+  color: #5a4426;
+  background: #fbf3df;
+  box-shadow: 0 2px 4px rgba(60, 40, 10, 0.3);
+  cursor: pointer;
+}

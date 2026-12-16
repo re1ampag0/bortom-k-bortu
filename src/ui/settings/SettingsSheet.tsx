@@ -7,7 +7,9 @@ import { clearFxErrors, loadFxErrors, loadSettings, storeSettings, type TableVie
 import { clearTrace, loadTrace } from '../game/fx/trace';
 import { Sheet } from '../game/Overlays';
 import { SPEEDS } from '../game/text';
-import { lookFromUrl } from '../look/look';
+import { lookFromUrl, useLookV3 } from '../look/look';
+import { SettingsV3 } from './SettingsV3';
+import { COMFORT_FIELDS, useComfort } from './comfort';
 
 /** «Версия: 1a2b3c4 · сборка 17.10, 23:40» — at once visible whether the site or the server is updated. */
 function appVersion(): string {
@@ -31,28 +33,7 @@ function Switch3<T extends string>({ label, id, value, onChange, options }: { la
   );
 }
 
-export function SettingsSheet({
-  speed,
-  setSpeed,
-  effects,
-  setEffects,
-  sound,
-  setSound,
-  fastEnd,
-  setFastEnd,
-  openHands,
-  setOpenHands,
-  hints,
-  setHints,
-  canConcede = null,
-  onConcede,
-  newLabel = 'Новая партия',
-  onNew,
-  onDownloadLog,
-  onDownloadGame = null,
-  onView,
-  onClose,
-}: {
+export interface SettingsSheetProps {
   /** null — not shown (a network game: the server moves the bots). */
   speed: Speed | null;
   setSpeed: (s: Speed) => void;
@@ -79,7 +60,35 @@ export function SettingsSheet({
   /** The table shows the new «Вид стола» at once (the choice is kept with the settings here). */
   onView?: (v: TableView) => void;
   onClose: () => void;
-}) {
+}
+
+/** ⚙ «Настройки»: the new sheet in the new look (SettingsV3.tsx), the current one otherwise. */
+export function SettingsSheet(props: SettingsSheetProps) {
+  return useLookV3() ? <SettingsV3 {...props} /> : <SettingsClassic {...props} />;
+}
+
+function SettingsClassic({
+  speed,
+  setSpeed,
+  effects,
+  setEffects,
+  sound,
+  setSound,
+  fastEnd,
+  setFastEnd,
+  openHands,
+  setOpenHands,
+  hints,
+  setHints,
+  canConcede = null,
+  onConcede,
+  newLabel = 'Новая партия',
+  onNew,
+  onDownloadLog,
+  onDownloadGame = null,
+  onView,
+  onClose,
+}: SettingsSheetProps) {
   useEffect(()=>holdMenuMotion(),[]);
   const [view, setViewState] = useState(() => loadSettings().view);
   const setView = (v: TableView) => {
@@ -90,6 +99,7 @@ export function SettingsSheet({
   // The errors of the animation layer on this device: a player sends a screenshot of them (the show skips a broken clip).
   const [fxErrors, setFxErrors] = useState(loadFxErrors);
   const [fxTrace, setFxTrace] = useState(loadTrace);
+  const [comfort, setComfort] = useComfort();
   // A finger on the table skips the show only when asked for (a mouse click always does); kept with the settings.
   const [tapSkip, setTapSkipState] = useState(() => loadSettings().tapSkip);
   const setTapSkip = (v: boolean) => {
@@ -146,6 +156,8 @@ export function SettingsSheet({
       {openHands!==null&&<SettingToggle label="Открытые руки" note="Все руки видны, без заставок" value={openHands} onChange={setOpenHands}/>}
       {hints!==null?<SettingToggle label="Подсказки" note="урон на целях, «4 → 2» на Реакциях" value={hints} onChange={setHints}/>:<p className="muted">Подсказки в этой комнате выключены.</p>}
       <SettingToggle label="Новый вид (проба)" note={lookByUrl ? `Сейчас вид задан адресом (?look=${lookByUrl})` : 'Каюта капитана: новое оформление экранов'} value={lookV3} onChange={setLookV3} testid="look-v3"/>
+      <h3 className="menu-settings-section"><Icon name="lantern"/>Помощь в партии</h3>
+      {COMFORT_FIELDS.map((f)=><SettingToggle key={f.key} label={f.name} note={f.line} value={comfort[f.key]} onChange={(v)=>setComfort(f.key,v)} testid={`comfort-${f.key}`}/>)}
       </section><section className="view-switches" data-testid="table-view" aria-label="Вид стола">
         <h3 className="menu-settings-section"><Icon name="compass"/>Вид стола</h3>
         <Switch3 label="Залп на планшете" id="guns" value={view.guns} onChange={(guns) => setView({ ...view, guns })} options={[['icons', 'Значки'], ['ports', 'Порты']]} />
