@@ -34,7 +34,7 @@ import type { CardInstance, Fx, GameData, Op, Side, Track } from '../types';
 import { volleyDamage, volleyTerms } from '../volley';
 import { boardable, hookLock, inReach, isHook, isRange, partner, rangeOf } from '../field';
 import { fieldMoves, fieldSword, hookSwordMove } from './fieldBot';
-import { diveCost, heartCost, heartCrew, heartNoCharge, surfaceBonus, treasuryCost } from '../perekos';
+import { diveCost, heartCost, heartCrew, heartNoCharge, soulsCrewOnly, surfaceBonus, treasuryCost } from '../perekos';
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 const TRACK_W: Record<Track, number> = { hull: 1.0, guns: 1.3, crew: 0.9, sails: 0.5 };
@@ -650,8 +650,9 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     const keep = dutch.legend && dutch.tracks.hull > 4 ? 3 : 0;
     for (;;) {
       const d = bot.ship(dutch.code);
-      if (d.sunk || !(d.souls > keep && (bot.missing(d, 'hull') >= 1 || bot.missing(d, 'crew') >= 1))) break;
-      const crew = d.tracks.crew === 1 || (bot.missing(d, 'crew') > 0 && bot.missing(d, 'hull') <= 1);
+      const crewOnly = soulsCrewOnly(bot.s);
+      if (d.sunk || !(d.souls > keep && ((!crewOnly && bot.missing(d, 'hull') >= 1) || bot.missing(d, 'crew') >= 1))) break;
+      const crew = crewOnly || d.tracks.crew === 1 || (bot.missing(d, 'crew') > 0 && bot.missing(d, 'hull') <= 1);
       if (!(yield* act({ type: 'souls', ship: d.code, track: crew ? 'crew' : 'hull' }))) break;
     }
   }

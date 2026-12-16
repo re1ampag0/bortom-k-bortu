@@ -183,6 +183,19 @@ describe('the second lever (wave 4)', () => {
     expect(() => kraken({ legendExtra: { Г: 1 } }, 3)).toThrow('Не хватает Душ');
   });
 
+  it('Р9: Souls restore only the Crew', () => {
+    const s = turnOf('КОМПАНИЯ', { perekos: { soulsCrewOnly: true } });
+    s.ships['Г'].souls = 2;
+    s.ships['Г'].tracks.hull -= 2;
+    s.ships['Г'].tracks.crew -= 1;
+    expect(() => act(s, { type: 'souls', ship: 'Г', track: 'hull' })).toThrow('только Команду');
+    expect(act(s, { type: 'souls', ship: 'Г', track: 'crew' }).state.ships['Г'].souls).toBe(1);
+    const plain = turnOf('КОМПАНИЯ');
+    plain.ships['Г'].souls = 1;
+    plain.ships['Г'].tracks.hull -= 2;
+    expect(act(plain, { type: 'souls', ship: 'Г', track: 'hull' }).state.ships['Г'].tracks.hull).toBe(plain.ships['Г'].tracks.hull + 1);
+  });
+
   it('Р3: «Казна Компании» costs `treasuryCost` Powder (2 by the rules)', () => {
     expect(act(turnOf('КОМПАНИЯ'), { type: 'treasury', ship: 'И' }).state.teams['КОМПАНИЯ'].powder).toBe(6);
     expect(act(turnOf('КОМПАНИЯ', { perekos: { treasuryCost: 3 } }), { type: 'treasury', ship: 'И' }).state.teams['КОМПАНИЯ'].powder).toBe(5);

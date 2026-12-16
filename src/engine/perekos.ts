@@ -31,6 +31,8 @@ export interface PerekosRules {
   sellBelow?: number;
   /** Р7 «Легенды позже»: a Legend-Order (15) may be played only from this round on. */
   legendFrom?: number;
+  /** Р9 «Души — только Команда»: Souls restore only the Crew of the Dutchman, not the Hull (14.7). */
+  soulsCrewOnly?: boolean;
   /** Р8 «Легенды дороже»: extra cost of a ship's Legend, by ship code (Powder or, for a Legend paid in Souls, Souls). */
   legendExtra?: Partial<Record<string, number>>;
 }
@@ -99,4 +101,9 @@ export function legendTooEarly(s: GameState): string | null {
 /** Extra cost of the ship's Legend under Р8: Souls for a Legend paid in Souls, else Powder. */
 export function legendExtra(s: GameState, ship: string): number {
   return perekos(s)?.legendExtra?.[ship] ?? 0;
+}
+
+/** Souls restore only the Crew (Р9). */
+export function soulsCrewOnly(s: GameState): boolean {
+  return !!perekos(s)?.soulsCrewOnly;
 }

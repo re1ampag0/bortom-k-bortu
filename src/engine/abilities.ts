@@ -23,7 +23,7 @@ import { l3SwapRefusal } from './legend3';
 import { isSea, seaSwordMove, seaSwordRefusal } from './seaPlay';
 import { hookSword, isGrid, isHook, isRange, rangeMove, swordMove, swordRefusal } from './field';
 import type { Track } from './types';
-import { diveCost, perekos, treasuryCost } from './perekos';
+import { diveCost, perekos, soulsCrewOnly, treasuryCost } from './perekos';
 
 /** The ship of the active team that has the ability and is afloat; the action is made in its own turn. */
 function abilityShip(ctx: Ctx, code: string, ability: string): ShipState {
@@ -165,6 +165,7 @@ export function treasury(ctx: Ctx, code: string): void {
 export function useSoul(ctx: Ctx, code: string, track: Track): void {
   const ship = abilityShip(ctx, code, ABILITY.eternalService);
   if (track !== 'hull' && track !== 'crew') throw new RuleError('Души восстанавливают только Корпус или Команду');
+  if (track === 'hull' && soulsCrewOnly(ctx.s)) throw new RuleError('Души восстанавливают только Команду');
   if (ship.souls < 1) throw new RuleError('Нет Душ');
   if (restore(ctx, code, track, 1) === 0) throw new RuleError('Шкала уже на стартовом значении');
   getShip(ctx.s, code).souls--;

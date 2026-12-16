@@ -72,6 +72,7 @@ export const MEH_CONFIGS: Record<string, MehConfig> = {
   mhL1x: { name: 'Р7′ + П2б: Легенду-Приказ — не раньше 3-го раунда', off: [], redesign: { perekos: { surfaceReact: true, legendFrom: 3 } } },
   mhL2: { name: 'Р8 + П2б: «Армада Компании» стоит 3 Пороха', off: [], redesign: { perekos: { surfaceReact: true, legendExtra: { И: 1 } } } },
   mhL3: { name: 'Р8′ + П2б: «Кракен» стоит 4 Души', off: [], redesign: { perekos: { surfaceReact: true, legendExtra: { Г: 1 } } } },
+  mhSo: { name: 'Р9 + П2б: Души восстанавливают только Команду «Голландца», не Корпус', off: [], redesign: { perekos: { surfaceReact: true, soulsCrewOnly: true } } },
   mhR1only: { name: 'Р1 без П2б (замер)', off: [], redesign: { perekos: { secondStart: 2 } } },
   mhR2only: { name: 'Р2 без П2б (замер)', off: [], redesign: { perekos: { heartCost: 2 } } },
   // ---- Task 5: the recommended set of the window.
