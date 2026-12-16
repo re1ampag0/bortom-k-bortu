@@ -631,10 +631,10 @@ html[data-look='d3'] .plank .track::before {
   background: center / contain no-repeat var(--d3-ic) !important;
 }
 html[data-look='d3'] .plank .track::after { display: none !important; }
-html[data-look='d3'] .plank .track.t-hull { --d3-ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M1%207h14l-2.2%205.2c-.3.5-.8.8-1.4.8H4.6c-.6%200-1.1-.3-1.4-.8z%22%20fill%3D%22%23e9cf8a%22/%3E%3Cpath%20d%3D%22M3%209.4h10M3.8%2011.2h8.4%22%20stroke%3D%22%230b2a33%22%20stroke-width%3D%22.9%22/%3E%3Cpath%20d%3D%22M8%207V2%22%20stroke%3D%22%23e9cf8a%22%20stroke-width%3D%221.2%22/%3E%3C/svg%3E"); }
-html[data-look='d3'] .plank .track.t-sails { --d3-ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M7.4%201v13%22%20stroke%3D%22%23e9cf8a%22%20stroke-width%3D%221.1%22/%3E%3Cpath%20d%3D%22M8.2%202.2c3.6%201.6%205.4%204.6%205.4%208.4H8.2z%22%20fill%3D%22%23e9cf8a%22/%3E%3Cpath%20d%3D%22M6.6%203.6c-2.6%201.4-4%203.8-4%207H6.6z%22%20fill%3D%22%23e9cf8a%22%20opacity%3D%22.8%22/%3E%3Cpath%20d%3D%22M1.5%2012.6h13l-1.2%201.8H2.7z%22%20fill%3D%22%23e9cf8a%22/%3E%3C/svg%3E"); }
-html[data-look='d3'] .plank .track.t-guns { --d3-ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M2%206.2l10.6-1.6c.6-.1%201.1.4%201.1%201v1.9c0%20.6-.5%201-1.1%201L2%207.8c-.6-.1-.9-.4-.9-.8s.3-.7.9-.8z%22%20fill%3D%22%23e9cf8a%22/%3E%3Ccircle%20cx%3D%225.6%22%20cy%3D%2210.6%22%20r%3D%222.4%22%20fill%3D%22none%22%20stroke%3D%22%23e9cf8a%22%20stroke-width%3D%221.4%22/%3E%3Ccircle%20cx%3D%225.6%22%20cy%3D%2210.6%22%20r%3D%22.8%22%20fill%3D%22%23e9cf8a%22/%3E%3C/svg%3E"); }
-html[data-look='d3'] .plank .track.t-crew { --d3-ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Ccircle%20cx%3D%228%22%20cy%3D%224.2%22%20r%3D%222.6%22%20fill%3D%22%23e9cf8a%22/%3E%3Cpath%20d%3D%22M3%2015c0-3.6%202.2-6%205-6s5%202.4%205%206z%22%20fill%3D%22%23e9cf8a%22/%3E%3Cpath%20d%3D%22M5%203.2h6%22%20stroke%3D%22%238a2420%22%20stroke-width%3D%221.2%22/%3E%3C/svg%3E"); }
+html[data-look='d3'] .plank .track.t-hull, html[data-look='d3'] .d3-stat.t-hull { --d3-ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M1%207h14l-2.2%205.2c-.3.5-.8.8-1.4.8H4.6c-.6%200-1.1-.3-1.4-.8z%22%20fill%3D%22%23e9cf8a%22/%3E%3Cpath%20d%3D%22M3%209.4h10M3.8%2011.2h8.4%22%20stroke%3D%22%230b2a33%22%20stroke-width%3D%22.9%22/%3E%3Cpath%20d%3D%22M8%207V2%22%20stroke%3D%22%23e9cf8a%22%20stroke-width%3D%221.2%22/%3E%3C/svg%3E"); }
+html[data-look='d3'] .plank .track.t-sails, html[data-look='d3'] .d3-stat.t-sails { --d3-ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M7.4%201v13%22%20stroke%3D%22%23e9cf8a%22%20stroke-width%3D%221.1%22/%3E%3Cpath%20d%3D%22M8.2%202.2c3.6%201.6%205.4%204.6%205.4%208.4H8.2z%22%20fill%3D%22%23e9cf8a%22/%3E%3Cpath%20d%3D%22M6.6%203.6c-2.6%201.4-4%203.8-4%207H6.6z%22%20fill%3D%22%23e9cf8a%22%20opacity%3D%22.8%22/%3E%3Cpath%20d%3D%22M1.5%2012.6h13l-1.2%201.8H2.7z%22%20fill%3D%22%23e9cf8a%22/%3E%3C/svg%3E"); }
+html[data-look='d3'] .plank .track.t-guns, html[data-look='d3'] .d3-stat.t-guns { --d3-ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Cpath%20d%3D%22M2%206.2l10.6-1.6c.6-.1%201.1.4%201.1%201v1.9c0%20.6-.5%201-1.1%201L2%207.8c-.6-.1-.9-.4-.9-.8s.3-.7.9-.8z%22%20fill%3D%22%23e9cf8a%22/%3E%3Ccircle%20cx%3D%225.6%22%20cy%3D%2210.6%22%20r%3D%222.4%22%20fill%3D%22none%22%20stroke%3D%22%23e9cf8a%22%20stroke-width%3D%221.4%22/%3E%3Ccircle%20cx%3D%225.6%22%20cy%3D%2210.6%22%20r%3D%22.8%22%20fill%3D%22%23e9cf8a%22/%3E%3C/svg%3E"); }
+html[data-look='d3'] .plank .track.t-crew, html[data-look='d3'] .d3-stat.t-crew { --d3-ic: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2016%2016%22%3E%3Ccircle%20cx%3D%228%22%20cy%3D%224.2%22%20r%3D%222.6%22%20fill%3D%22%23e9cf8a%22/%3E%3Cpath%20d%3D%22M3%2015c0-3.6%202.2-6%205-6s5%202.4%205%206z%22%20fill%3D%22%23e9cf8a%22/%3E%3Cpath%20d%3D%22M5%203.2h6%22%20stroke%3D%22%238a2420%22%20stroke-width%3D%221.2%22/%3E%3C/svg%3E"); }
 
 /* ——— the menu: the sunset sea with the four ships full screen (D3Sea menu, in MenuSurface); the title in the sky, the
    plaques and the medals glass and brass over the water; the chart and the scene of the menu step aside ——— */
@@ -847,4 +847,59 @@ html[data-look='d3'] body:not(.on-game) #root, html[data-look='d3'] body:not(.on
   html[data-look='d3'] .game[data-game-downscaled] .sea-table > .middle .table-banner { top: -104px !important; }
 }
 /* round the scaled table: the same sea, not a black band */
-html[data-look='d3'] body.on-game { background: linear-gradient(180deg, #8c9d9a 0, #2c5a62 30%, #0b2432 100%) !important; }
+html[data-look='d3']:has(body.on-game) { background: #1d4048 linear-gradient(180deg, #8c9d9a 0, #2c5a62 30%, #0b2432 100%) fixed !important; }
+html[data-look='d3'] body.on-game { background: none !important; }
+
+/* ——— round 2, the sheet of a ship: the four numbers big over the printed board; on a phone the sheet stands tall and the
+   board is shown at a readable size, panned sideways with the finger (the blind round 1: «small numbers, the top 55 % empty») ——— */
+.d3-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 2px 0 10px; }
+.d3-stat {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto auto;
+  column-gap: 6px;
+  align-items: center;
+  padding: 8px 8px 7px;
+  border-radius: 12px;
+  background: var(--d3-glass);
+  border: 1px solid rgba(201, 160, 72, 0.55);
+  box-shadow: inset 0 1px 0 rgba(243, 217, 142, 0.22);
+  color: var(--d3-ink);
+}
+.d3-stat-ic { grid-row: 1; width: 22px; height: 22px; background: center / contain no-repeat var(--d3-ic); }
+.d3-stat > b { grid-row: 1; font: 700 24px/1 var(--d3-font-sc); color: var(--d3-gold); white-space: nowrap; }
+.d3-stat > b small { font-size: 14px; color: var(--d3-ink-dim); font-weight: 600; }
+.d3-stat-name { grid-column: 1 / -1; margin-top: 3px; font: 600 12px/1.1 var(--d3-font-sc); color: var(--d3-ink-dim); letter-spacing: 0.03em; }
+.d3-stat-bar { grid-column: 1 / -1; height: 4px; margin-top: 5px; border-radius: 2px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+.d3-stat-bar > i { display: block; height: 100%; background: linear-gradient(90deg, #c9a048, #f3d98e); border-radius: 2px; }
+.d3-stat.low > b { color: var(--d3-red); }
+.d3-stat.low .d3-stat-bar > i { background: var(--d3-red); }
+.d3-board-pan { width: 100%; min-width: 0; max-width: 100%; box-sizing: border-box; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; padding-bottom: 4px; }
+@media (max-width: 700px) {
+  html[data-look='d3'] .sheet.d3-ship-sheet { max-height: 92dvh !important; height: 92dvh; display: flex; flex-direction: column; width: 100vw !important; max-width: 100vw !important; box-sizing: border-box; overflow: hidden; }
+  html[data-look='d3'] .sheet.d3-ship-sheet .sheet-body > * { min-width: 0; max-width: 100%; }
+  html[data-look='d3'] .sheet.d3-ship-sheet .sheet-body { flex: 1 1 auto; overflow-y: auto; overflow-x: hidden; min-width: 0; }
+  html[data-look='d3'] .sheet.d3-ship-sheet .d3-stats { grid-template-columns: repeat(2, 1fr); }
+  html[data-look='d3'] .sheet.d3-ship-sheet .d3-stat > b { font-size: 30px; }
+  html[data-look='d3'] .sheet.d3-ship-sheet .d3-board-pan > .pb { width: 760px; max-width: none; }
+  html[data-look='d3'] .sheet.d3-ship-sheet .d3-board-pan::after { content: 'Планшет: ведите пальцем вбок'; display: block; margin-top: 4px; font: 600 11px/1 var(--d3-font-sc); color: var(--d3-ink-dim); text-align: center; position: sticky; left: 0; width: calc(100vw - 32px); }
+}
+@media (min-width: 701px) {
+  html[data-look='d3'] .sheet.d3-ship-sheet .d3-board-pan { overflow: visible; }
+  html[data-look='d3'] .sheet.d3-ship-sheet .d3-board-pan > .pb { width: min(100%, calc((100dvh - 250px) * 297 / 210)); margin: 0 auto; }
+}
+
+/* round 2, the placement: its words lie on glass, not on the bright sky of the sunset */
+html[data-look='d3'] .menu-subtitle:has(+ .menu-placement-verdict),
+html[data-look='d3'] header:has(> .menu-placement-verdict) > .menu-subtitle,
+html[data-look='d3'] header:has(> .menu-kicker) > .menu-subtitle {
+  background: var(--d3-glass);
+  border: 1px solid rgba(201, 160, 72, 0.45);
+  border-radius: 12px;
+  padding: 6px 10px;
+  color: var(--d3-ink) !important;
+  text-shadow: none !important;
+  backdrop-filter: blur(4px);
+}
+html[data-look='d3'] header:has(> .menu-kicker) > .menu-kicker,
+html[data-look='d3'] header:has(> .menu-kicker) > .menu-title { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85), 0 0 12px rgba(3, 14, 20, 0.6) !important; }
