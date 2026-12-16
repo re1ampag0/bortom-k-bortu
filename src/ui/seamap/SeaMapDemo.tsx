@@ -11,7 +11,6 @@ import { movePreview, shipMoveLines } from '../../engine/movePreview';
 import { RuleError, seaCardByCode, type Action, type GameState, type ShipState } from '../../engine/state';
 import type { GameData, Side } from '../../engine/types';
 import { seaRedesign } from '../../../scripts/pole-mir-configs';
-import { isLookV3 } from '../look/look';
 import { GOOD_RANDOM, registerSeaMap, seaMapFile } from '../../engine/seaMaps';
 import { loaded } from '../data';
 import { MapEditor } from './MapEditor';
@@ -260,13 +259,9 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
     }
     return null;
   })();
-  // New look, a phone: the card of the tapped zone or ship comes into view under the map (the reviewer found it below
-  // the screen).
+  // New look, a phone: the card of the tapped zone or ship stands right under the map (CSS order), its start on the
+  // screen; the page does not scroll by itself on a tap — the art director (call 2) saw the chart run away.
   const whyRef = useRef<HTMLElement>(null);
-  const infoKey = info ? `${info.title}|${info.lines[0] ?? ''}` : '';
-  useEffect(() => {
-    if (infoKey && isLookV3() && window.innerWidth < 860) whyRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  }, [infoKey]);
 
   return (
     <main className="seamap">

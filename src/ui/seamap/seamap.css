@@ -251,3 +251,12 @@
 .sm-mech p { margin: 0 0 4px; }
 .sm-mech-now { font-weight: 600; }
 .sm-legend-mech svg { width: 22px; height: 22px; }
+
+/* A phone: the tabs of maps and of sides in one row each that scrolls sideways, so the chart and the card of a tapped
+   ship start higher on the screen (wave 3: on 375×548 the head took 230 px of 548). */
+@media (max-width: 640px) {
+  .seamap-head { gap: 6px; }
+  .seamap-tabs { flex: 1 1 100%; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .seamap-tabs::-webkit-scrollbar { display: none; }
+  .seamap-tab { flex: none; white-space: nowrap; }
+}
