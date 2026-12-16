@@ -2,6 +2,7 @@
 // what is done already, and what the team may have forgotten before «Ход окончен». Pure answers to the interface, like
 // hints.ts: every «may it be done» comes from a dry run of applyAction, so the rules (and the flags of Redesign) live
 // in one place. Works on a player's view (viewFor): only public numbers and the team's own hands are read.
+import { burnReminder } from './comfort';
 import { legendOptions, playOptions, tryAction, unfiredShips } from './hints';
 import { ABILITY, aliveShips, cardByCode as cardOf, firstSide, hasAbility, seaCardByCode, seatShip, seatsOf, shipData, type GameState } from './state';
 import type { GameData, Side } from './types';
@@ -194,7 +195,7 @@ export function turnSteps(s: GameState, data: GameData, side: Side): TurnStep[] 
   return steps;
 }
 
-export type ReminderKey = 'volley' | 'cards' | 'fire' | 'legend' | 'regroup';
+export type ReminderKey = 'volley' | 'cards' | 'fire' | 'legend' | 'regroup' | 'burn';
 
 export interface Reminder {
   key: ReminderKey;
@@ -208,9 +209,11 @@ export interface Reminder {
  * «Не забыли?» before «Ход окончен»: what the team on turn may still do. Read on the team's own view: the hands of
  * the team are seen there; a hidden hand (allies' hands off) is skipped, so nothing hidden is guessed.
  */
-export function forgotten(s: GameState, data: GameData, side: Side): Reminder[] {
+export function forgotten(s: GameState, data: GameData, side: Side, comfort: { burn?: boolean } = {}): Reminder[] {
   if (s.active !== side || s.winner || s.pending) return [];
   const out: Reminder[] = [];
+  // № 29 «Сгорит Порох» (src/engine/comfort.ts); the switch is the player's (src/net/comfort.ts), on by default.
+  const burn = (comfort.burn ?? true) ? burnReminder(s, data, side) : null;
 
   for (const code of unfiredShips(s, data, side)) {
     out.push({ key: 'volley', level: 'warn', text: `Залп не дан: ${nick(data, code)}`, ships: [code] });
@@ -236,6 +239,8 @@ export function forgotten(s: GameState, data: GameData, side: Side): Reminder[] 
       ships: [ship.code],
     });
   }
+
+  if (burn) out.push(burn);
 
   for (const ship of aliveShips(s, side)) {
     if (!ship.legend || legendOptions(s, data, ship.code).actions.length === 0) continue;

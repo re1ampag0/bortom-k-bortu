@@ -381,6 +381,7 @@ export function turnCandidates(state: GameState, data: GameData, off: BotOff): C
     }
   }
   for (const l of legendPlans(s, data, side)) add(l.label, l.action);
+  fieldCandidates(s, data, side, al, enemies, add);
 
   // The end of the turn, with the Plans of the Black Pearl: as the base bot, none, or one card.
   const pearl = al.find((x) => hasAbility(data, x, ABILITY.madPlan));
@@ -395,6 +396,35 @@ export function turnCandidates(state: GameState, data: GameData, off: BotOff): C
     }
   } else add('конец хода', { type: 'endTurn', side });
   return out;
+}
+
+/**
+ * Window «Боты и баланс»: the moves of the field (field.ts) — every Manoeuvre and the Pearl's own step on the three
+ * columns (Д), every cell of «Дистанция» (В), the hook at every enemy and cutting the ropes («Сцепка», Е2), and the
+ * Sword at every enemy and cell. Refused ones are dropped by the search, as all candidates.
+ */
+function fieldCandidates(s: GameState, data: GameData, side: Side, al: ShipState[], enemies: ShipState[], add: (label: string, a: Action) => void): void {
+  const f = s.redesign?.field;
+  if (!f || f.kind === 'open') return;
+  const cells = [0, 1, 2];
+  if (f.kind === 'range' && al[0]) for (const to of cells) add(`дистанция → ${to}`, { type: 'bfMove', side, ship: al[0].code, to });
+  for (const x of al) {
+    if (f.kind === 'grid3') {
+      for (const to of cells) {
+        if (to === x.pos) continue;
+        add(`манёвр ${x.code} → ${to}`, { type: 'bfMove', side, ship: x.code, to });
+        if (f.pearl === 'extra') add(`шаг Жемчужины ${x.code} → ${to}`, { type: 'bfMove', side, ship: x.code, to, pearl: true });
+      }
+    }
+    if (f.kind === 'hook') {
+      add(`рубить концы ${x.code}`, { type: 'bfHook', side, ship: x.code });
+      for (const e of enemies) add(`крюк ${x.code} → ${e.code}`, { type: 'bfHook', side, ship: x.code, target: e.code });
+    }
+    if (!hasAbility(data, x, ABILITY.sword)) continue;
+    if (f.kind === 'grid3') for (const e of enemies) for (const to of cells) add(`Меч ${x.code}: ${e.code} → ${to}`, { type: 'sword', ship: x.code, target: e.code, to });
+    if (f.kind === 'hook') for (const e of enemies) add(`Меч ${x.code}: ${e.code}`, { type: 'sword', ship: x.code, target: e.code });
+    if (f.kind === 'range') for (const to of cells) add(`Меч ${x.code}: дистанция → ${to}`, { type: 'sword', ship: x.code, to });
+  }
 }
 
 /** The Plans the base bot makes at the end of its turn (bot.ts makePlans). */
@@ -482,6 +512,11 @@ export interface AheadOptions {
   off: Record<Side, BotOff>;
   /** Optional cap on the thinking time of one turn, ms (makes games depend on the machine's speed; off in tournaments). */
   msPerTurn?: number;
+  /**
+   * Window «Боты и баланс», the search for holes: kinds of actions the bot does not try in its own turn ('pass', 'sell',
+   * 'treasury', 'legend', 'bfHook', …: kindOf of the action). Empty by default — the bot as it is.
+   */
+  ban?: string[];
   /** Statistics for the report. */
   stats?: AheadStats;
 }
@@ -518,10 +553,13 @@ export function choose(state: GameState, data: GameData, side: Side, cands: Cand
   const n = new Array(cands.length).fill(0);
   let alive = cands.map((_, i) => i);
   const rounds = Math.max(1, Math.ceil(Math.log2(cands.length)));
+  // Window «Боты и баланс»: past the deadline stop at once, the best mean among the tried (the base choice is tried first).
+  const late = () => deadline !== undefined && Date.now() > deadline;
   for (let r = 0; r < rounds && alive.length > 1; r++) {
     // At least 2 worlds a candidate a round: one world decides too much by luck (the critic's review).
     const per = Math.max(2, Math.floor(o.budget / (alive.length * rounds)));
     for (const i of alive) {
+      if (late()) return alive.filter((x) => n[x] > 0).sort((a, b) => sum[b] / n[b] - sum[a] / n[a])[0] ?? alive[0];
       for (let k = 0; k < per; k++) {
         const w = world(n[i]);
         const after = apply(clone(w.s), cands[i].action, data);
@@ -540,7 +578,7 @@ export function choose(state: GameState, data: GameData, side: Side, cands: Cand
 }
 
 /** Keeps the base choice and a random sample of the other candidates; drops duplicates and refused actions. */
-function prune(state: GameState, data: GameData, cands: Cand[], max: number, rng: Rng): Cand[] {
+export function prune(state: GameState, data: GameData, cands: Cand[], max: number, rng: Rng): Cand[] {
   const out: Cand[] = [];
   for (const c of cands) {
     if (out.some((x) => same(x.action, c.action))) continue;
@@ -575,7 +613,7 @@ export function turnDecision(s: GameState, data: GameData, o: AheadOptions, rng:
   // The candidates come from a guess, not the real state: the base bot reads the enemy hands for some targets.
   const guess = determinizeFor(s, side, rng, data);
   const base = baseNext(guess, data, o.off[side]);
-  const all = [...(base ? [{ label: 'база', action: base }] : []), ...turnCandidates(guess, data, o.off[side])];
+  const all = [...(base ? [{ label: 'база', action: base }] : []), ...turnCandidates(guess, data, o.off[side])].filter((c) => !o.ban?.includes(kindOf(c.action)));
   // Checked on the guess, not the real state: what is allowed must not tell anything hidden.
   const cands = prune(guess, data, all, o.maxCandidates, rng);
   if (cands.length === 0) return null;

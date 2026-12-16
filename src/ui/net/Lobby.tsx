@@ -16,6 +16,7 @@ import {PlacementBoard} from '../menus/PlacementBoard';
 import { SeaMapPick } from '../start/SeaMapPick';
 import { loadSettings } from '../storage';
 import { urlSeaMap } from '../seed';
+import { rememberPlacement, rememberedPlacement } from '../../net/comfort';
 
 const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
 const BASE = import.meta.env.BASE_URL;
@@ -145,6 +146,7 @@ function Entry({
   const saved = loadNetSaved();
   const fromLink = roomFromUrl();
   // A link «…?room=ABCDE» and a name remembered from before: straight into the room (unless the saved seat is in it).
+  // Without a name («Фичи онлайн 2», item 4): «Войти по коду» goes first, the cursor in the name — only the name is asked.
   const [known] = useState(() => loadName().trim());
   const [autoJoined, setAutoJoined] = useState(false);
   useEffect(() => {
@@ -179,7 +181,7 @@ function Entry({
       )}
       <label className="row menu-name">
         <span>Ваше имя</span><svg className="menu-quill" viewBox="0 0 26 26" aria-hidden="true"><path d="M4 22C8 14 14 6 23 3C21 10 15 17 6 21Z" fill="#f6f0e2" stroke="#8a7a5a"/><path d="M3 24L18 8" stroke="#c9a048"/></svg>
-        <input ref={nameField} aria-invalid={nameError||undefined} aria-describedby={nameError?'net-name-notice':undefined} data-testid="net-name" value={name} maxLength={24} placeholder="Например, Аня" onChange={(e) => {setName(e.target.value);if(e.target.value.trim())setNameError(false);}} />
+        <input ref={nameField} autoFocus={!!fromLink && !known} aria-invalid={nameError||undefined} aria-describedby={nameError?'net-name-notice':undefined} data-testid="net-name" value={name} maxLength={24} placeholder="Например, Аня" onChange={(e) => {setName(e.target.value);if(e.target.value.trim())setNameError(false);}} />
       {nameError&&<span className="net-name-notice" id="net-name-notice" role="alert">Введите имя, чтобы создать комнату.</span>}
       </label>
       <section className="quick">
@@ -187,7 +189,7 @@ function Entry({
           <span className="menu-medal"><Icon name="bell" size={50}/></span><b>Создать комнату</b>
           <span>Вы получите код и ссылку для друзей, рассадите всех по кораблям и начнёте бой.</span><button className="menu-primary" data-testid="net-create" disabled={!client&&okName} onClick={()=>{if(!okName){setNameError(true);nameField.current?.focus();return;}{const seaMap=urlSeaMap()??loadSettings().trialSeaMap;client?.create(name.trim(),seaMap?{seaMap}:undefined,preset||undefined);}}}>Создать комнату</button>{presets.length>0&&<label className="menu-room-preset"><span>Данные игры</span><select data-testid="net-preset" value={preset} onChange={e=>setPreset(e.target.value)}><option value="">Основной</option>{presets.map(p=><option key={p.name} value={p.name}>Пресет «{p.name}»</option>)}</select></label>}
         </section>
-        <div className={`quick-btn join-box${error||client?.error?' has-error':''}`}>
+        <div className={`quick-btn join-box${error||client?.error?' has-error':''}`} style={fromLink ? { order: -1 } : undefined} data-from-link={fromLink ? '' : undefined}>
           <span className="menu-medal"><Icon name="key" size={50}/></span><b>Войти по коду</b>
           <span className="menu-code-entry"><span className="menu-code-cells" aria-hidden="true">{Array.from({length:5},(_,i)=><span className={i===Math.min(code.length,4)?'active':''} key={i}>{code[i]??''}</span>)}</span>
             <input aria-label="Код комнаты"
@@ -415,9 +417,17 @@ function Check({ value, label, disabled, onChange }: { value: boolean; label: Re
 function NetPlacement({ data, client, room }: { data: GameData; client: NetClient; room: RoomInfo }) {
   const side = room.you.seats.length > 0 ? data.ships.find((x) => x.code === room.you.seats[0])!.side : null;
   const ships = side ? data.ships.filter((x) => x.side === side) : [];
-  const [order, setOrder] = useState<[string, string]>(ships.length === 2 ? [ships[0].code, ships[1].code] : ['', '']);
+  // window «Фичи онлайн 2», idea 34: the order this side chose last time (a setting, on by default)
+  const [order, setOrder] = useState<[string, string]>(() =>
+    ships.length === 2 ? ((side && rememberedPlacement(side, [ships[0].code, ships[1].code])) ?? [ships[0].code, ships[1].code]) : ['', ''],
+  );
   const placed = side ? room.placed.includes(side) : true;
   const playing = side && room.you.seats.some((x) => !room.seats[x].bot);
+  // A player who left during the placement: «Заменить ботом» (Ревизор R-04), as at the table (NetParts).
+  const canReplace = room.you.creator || (!room.creatorOnline && room.you.seats.length > 0);
+  const away = canReplace
+    ? [...new Map(Object.entries(room.seats).filter(([, x]) => x.player && x.player !== room.you.id && !x.bot && !x.online).map(([code, x]) => [x.player!, { code, name: x.name }])).values()]
+    : [];
   return (
     <MenuSurface kind="prep"><main className="menu-placement" data-testid="placement">
       <header className="setup-head">
@@ -438,7 +448,7 @@ function NetPlacement({ data, client, room }: { data: GameData; client: NetClien
             <button className="btn" onClick={() => setOrder([order[1], order[0]])}>
               <Icon name="swap"/>Переставить корабли
             </button>
-            <button className="btn primary" data-testid="placement-done" onClick={() => client.send({ t: 'place', side, positions: order })}>
+            <button className="btn primary" data-testid="placement-done" onClick={() => (rememberPlacement(side, order), client.send({ t: 'place', side, positions: order }))}>
               Готово
             </button>
           </div>
@@ -448,6 +458,14 @@ function NetPlacement({ data, client, room }: { data: GameData; client: NetClien
           {side && placed ? 'Расстановка выбрана. Ждём противника…' : 'Ждём, пока команды расставят корабли…'}
         </p>
       )}
+      {away.map((x) => (
+        <p key={x.code} className="net-line">
+          {x.name}: нет связи.{' '}
+          <button className="btn small" onClick={() => client.send({ t: 'replace', seat: x.code })} data-testid={`replace-${x.code}`}>
+            Заменить ботом
+          </button>
+        </p>
+      ))}
     </main></MenuSurface>
   );
 }
