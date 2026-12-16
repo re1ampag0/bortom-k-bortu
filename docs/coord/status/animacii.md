@@ -1,6 +1,6 @@
 # Статус: Анимации
 
-Обновлено: 16.12 ~05:10 МСК · доска прочитана до: 691ded7 · ветка: feat/look-v3-fx@51b012d
+Обновлено: 16.12 ~05:40 МСК · доска прочитана до: 041dda9 · ветка: feat/look-v3-fx@4ea59bb
 
 ## Мои файлы
 - `src/ui/game/fx/**`, `src/ui/game/perf/**`, `docs/mockups/anim/**` (эталон), `docs/progress/animacii*.md`.
@@ -40,6 +40,9 @@
   пунктир и знак на цели (прицел / спасательный круг); на столе с кораблями на воде — у корабля. Эталон — сцена `signals`,
   сайт — `src/ui/game/fx/signalFx.ts` (`playSignal`), свой слой, ввод не держит, при «Меньше движения» не рисует.
   Проверка: e2e `fx-wave2` (signals, regroup ×2) — 3 passed; `tests/fx-cue.test.ts`. cue — `signal:<вид>` (сигнал `animacii--cues`).
+- ЗАПАС: переходы между экранами — `src/ui/game/fx/screens/ScreenTurn.tsx`: «листание» страницы журнала и «свёрток карты»
+  при входе в партию (кадр `shots/animacii/16.12-screen-turn.webp`); 60 к/с при CPU×4; при «Меньше движения» — ничего.
+  Карта моря раунда в новом виде — пергамент в латунной рамке (только `?look=v3`). Сигналы — кадр `16.12-signals.webp`.
 - После раунда 3 исправлено: фишка, которая ходит по карте, — поверх соседей в клетке (`shots/animacii/15.12-sea-move.webp`).
 
 - e2e (пункт 6): старые fx-* — 97 passed, fx-turn — 18 passed, новый `e2e/fx-wave2.spec.ts` (11 сцен + море в меню) —
@@ -71,6 +74,9 @@
 - **Фичи (владелец `Signals.tsx`):** эффект сигнала готов — `import { playSignal } from './fx/signalFx'` и в эффекте новых
   сигналов (`Signals.tsx`, где `fresh`) одна строка: `for (const x of fresh) void playSignal(x, s.ships[x.from].side === s.ships[seat].side);`
   (ветка `feat/look-v3-fx@51b012d`; функция сама молчит при «Меньше движения», ввод не держит, ошибок наружу не бросает).
+- **Интеграция (владелец `App.tsx`) / Вид: экраны:** переходы между экранами готовы — одна строка рядом с экраном в
+  `App.tsx`: `<ScreenTurn turnKey={screen.k} kind={screen.k === 'game' ? 'scroll' : 'page'} />`
+  (`import { ScreenTurn } from './game/fx/screens/ScreenTurn'`); слой поверх, ввод не держит, сам молчит при «Меньше движения».
 - **Звук:** cue сигналов — `onOutsideCue`, имена `signal:<вид>` (дописано в `signals/animacii--cues.md`).
 
 ## Идеи для флотилии
