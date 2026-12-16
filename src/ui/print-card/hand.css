@@ -27,3 +27,10 @@ html[data-only-main] .game .hand .hcard.has-print:not(.lift-open) .pc .tx{displa
 .card-full.pc-detail .pc>.pc-in{box-shadow:0 2px 4px rgba(10,6,2,.45),0 10px 26px rgba(10,6,2,.4)}
 .card.pc-catalog{background:none!important;border:0!important;padding:0!important;box-shadow:none!important;height:auto!important;min-height:0!important;overflow:visible!important;color:inherit}
 .card.pc-catalog .pc>.pc-in{box-shadow:0 2px 4px rgba(10,6,2,.35),0 8px 18px rgba(10,6,2,.3)}
+/* the face fits its box, whatever box a sheet gives it (the fan, the sheets of choice, Планы, «Тревога!»): it never reaches
+   out of it over the hand's head or a sheet above (it caught their presses) */
+.hand-cards>button.hcard.has-print:not(.back):not(.lift-place)>.polish-card-paper,
+.hcard.has-print:not(.lift-open)>.polish-card-paper.polish-card-paper{top:0!important;container-type:size}
+.hcard.has-print:not(.lift-open) .pc-host{width:min(100%,calc(100cqh * 63 / 88))}
+/* the sheets of choice give their cards no position of their own: the face (absolute) took the whole sheet as its box */
+.choice-cards>.hcard.has-print,.as-card>.hcard.has-print,.ps-card>.hcard.has-print{position:relative}

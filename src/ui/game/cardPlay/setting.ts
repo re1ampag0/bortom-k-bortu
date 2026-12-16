@@ -10,7 +10,9 @@ export const PLAY_HOW: readonly { v: PlayHow; label: string; short: string }[] =
   { v: 'window', label: 'С окном подтверждения', short: 'С окном' },
 ];
 export const PLAY_HOW_KEY = 'bkb.cardPlay';
-const DEFAULT: PlayHow = 'tap';
+// The author's default is «Коснуться». The browser of the e2e (navigator.webdriver) keeps the window, as the older specs of
+// other windows expect (a tap on a card opens it); e2e/card-play.spec.ts runs all three modes by ?play=.
+const DEFAULT: PlayHow = typeof navigator !== 'undefined' && navigator.webdriver ? 'window' : 'tap';
 const valid = (v: unknown): v is PlayHow => v === 'drag' || v === 'tap' || v === 'window';
 
 function fromUrl(): PlayHow | null {

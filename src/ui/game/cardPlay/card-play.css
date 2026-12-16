@@ -44,10 +44,12 @@
 /* «Коснуться и выбрать цель»: the picked card stands up out of the fan; its small «Сыграть» */
 .hand-cards>.hcard.cp-picked{z-index:6}
 .hand-cards>.hcard.cp-picked>.polish-card-paper{transform:translateY(-22px) scale(1.08);transition:transform .16s cubic-bezier(.3,1.4,.5,1)}
-.cp-play{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);z-index:7;white-space:nowrap;
+/* on the card itself, over its picture (above the card it would lie under the planks of the table) */
+.cp-play{pointer-events:auto;position:absolute;left:50%;top:22%;transform:translateX(-50%);z-index:7;white-space:nowrap;
   font:700 14px/1 'Alegreya SC',Georgia,serif;letter-spacing:.04em;padding:8px 14px;min-height:34px;border-radius:999px;
   color:#2a1806;background:linear-gradient(#ffe39a,#e2b04e);border:1.5px solid #7a5418;cursor:pointer}
-.cp-play.hint{background:rgba(24,16,8,.86);color:#ffe7a8;border-color:#b8893a;cursor:default}
+.cp-play.hint{background:rgba(24,16,8,.86);color:#ffe7a8;border-color:#b8893a;cursor:default;pointer-events:none}
+.hand-cards>.hcard.has-print.chosen,.hand-cards>.hcard.has-print.cp-picked{outline:none!important;box-shadow:none!important;background:none!important}
 .cp-play:focus-visible{outline:3px solid #fff;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){
   .hand-cards>.hcard.cp-picked>.polish-card-paper{transition:none}
