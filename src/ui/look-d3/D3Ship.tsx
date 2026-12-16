@@ -4,7 +4,7 @@
 // «Под водой», the wreck when sunk. The numbers stay at the waterline (the tracks of the plank, restyled by d3.css).
 //
 // The points of the effects (CONTRACTS, wave 4, «точки кораблей»): the box of the ship [data-fx-boat=<code>] with
-// [data-fx-bow=left|right] and inside it [data-fx-pt=hull|ports|deck|sails|waterline|bow|stern] — boxes (hull, sails) and
+// [data-fx-bow=left|right] and inside it [data-fx-part=hull|ports|deck|sails|waterline|bow|stern] — boxes (hull, sails) and
 // lines (ports, deck, waterline) in the places of this drawing (tools/look-d3 writes them to art/ships.json). The layer of
 // the effects reads them (fx/boatPoints.ts): the guns fire from the ports, the balls hit the hull, the sails, the deck.
 import { memo, useMemo, type CSSProperties } from 'react';
@@ -74,13 +74,13 @@ export const D3Ship = memo(function D3Ship({ code, far, sunk, submerged, fires, 
       </span>
       {!sunk && (
         <span className="d3-pts">
-          <i data-fx-pt="hull" style={{ left: pct(g.hull[0]), top: pct(g.hull[1] - 0.03), width: pct(g.hull[2] - g.hull[0]), height: pct(g.hull[3] - g.hull[1] + 0.03) }} />
-          <i data-fx-pt="ports" style={{ left: pct(g.hull[0] + 0.04), top: pct(g.ports - 0.01), width: pct(g.hull[2] - g.hull[0] - 0.08), height: 0 }} />
-          <i data-fx-pt="deck" style={{ left: pct(g.hull[0] + 0.03), top: pct(g.deck - 0.015), width: pct(g.hull[2] - g.hull[0] - 0.06), height: 0 }} />
-          <i data-fx-pt="waterline" style={{ left: pct(g.hull[0]), top: pct(g.waterline), width: pct(g.hull[2] - g.hull[0]), height: 0 }} />
-          <i data-fx-pt="sails" style={{ left: pct(g.sails[0]), top: pct(g.sails[1]), width: pct(g.sails[2] - g.sails[0]), height: pct(g.sails[3] - g.sails[1]) }} />
-          <i data-fx-pt="bow" style={{ left: pct(g.bow), top: pct(g.ports) }} />
-          <i data-fx-pt="stern" style={{ left: pct(g.stern), top: pct(g.deck) }} />
+          <i data-fx-part="hull" style={{ left: pct(g.hull[0]), top: pct(g.hull[1] - 0.03), width: pct(g.hull[2] - g.hull[0]), height: pct(g.hull[3] - g.hull[1] + 0.03) }} />
+          <i data-fx-part="ports" style={{ left: pct(g.hull[0] + 0.04), top: pct(g.ports - 0.01), width: pct(g.hull[2] - g.hull[0] - 0.08), height: 0 }} />
+          <i data-fx-part="deck" style={{ left: pct(g.hull[0] + 0.03), top: pct(g.deck - 0.015), width: pct(g.hull[2] - g.hull[0] - 0.06), height: 0 }} />
+          <i data-fx-part="waterline" style={{ left: pct(g.hull[0]), top: pct(g.waterline), width: pct(g.hull[2] - g.hull[0]), height: 0 }} />
+          <i data-fx-part="sails" style={{ left: pct(g.sails[0]), top: pct(g.sails[1]), width: pct(g.sails[2] - g.sails[0]), height: pct(g.sails[3] - g.sails[1]) }} />
+          <i data-fx-part="bow" style={{ left: pct(g.bow), top: pct(g.ports) }} />
+          <i data-fx-part="stern" style={{ left: pct(g.stern), top: pct(g.deck) }} />
         </span>
       )}
     </span>

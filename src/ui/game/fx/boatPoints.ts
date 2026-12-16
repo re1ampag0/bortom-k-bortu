@@ -5,13 +5,16 @@
 // itself. Without ships on the water (the current look) every effect stays as it was.
 //
 // THE CONTRACT OF THE POINTS (CONTRACTS, wave 4): a ship on the water is an element [data-fx-boat="<code>"] — the box of
-// its picture — with [data-fx-bow="left|right"], and inside it the places of the picture, [data-fx-pt=…]:
+// its picture — with [data-fx-bow="left|right"], and inside it the places of the picture, [data-fx-part=…] (the names
+// of CONTRACTS §8.3):
 //   hull       — a box: the hull from the deck down to the waterline;
-//   ports      — a line (height 0): the row of the gun ports of the side we see;
+//   ports      — a line (height 0): the row of the gun ports of the side we see; a ship drawn with both sides may give
+//                two, each with [data-fx-side="left|right"] — the guns fire from the one nearer the target;
 //   deck       — a line: the deck, where the crew stands and a fire burns;
 //   sails      — a box: the sails between the masts;
 //   waterline  — a line: where the hull meets the water (foam, bubbles, the sinking);
-//   bow, stern — points.
+//   bow, stern — points (optional).
+// A plank's portrait of the ship may carry [data-fx-portrait="<code>"] (d2): the effects do not need it.
 // A ship that gives no places (v3 «Лоция», drawn before the contract) gets them from the shares of its picture box (the
 // A5/v3 ship 132 × 96, the waterline at 71). Every direction gives the same places on its ships, so this one module makes
 // the battle on all of them.
@@ -48,7 +51,7 @@ export function onBoats(ctx: FxCtx, ...codes: string[]): boolean {
 export function boatPart(ctx: FxCtx, code: string, part: BoatPart): Box | null {
   const el = boatEl(ctx, code);
   if (!el) return null;
-  const pt = el.querySelector(`[data-fx-pt="${part}"]`);
+  const pt = el.querySelector(`[data-fx-part="${part}"]`);
   if (pt) {
     const b = bx(ctx, pt);
     return b;
@@ -87,7 +90,9 @@ export function hitPoint(ctx: FxCtx, code: string, t: Track, i: number): Pt | nu
  * or the stern that looks at it), every gun at its own port.
  */
 export function portPoint(ctx: FxCtx, code: string, g: number, n: number, toward: Pt): Pt | null {
-  const b = boatPart(ctx, code, 'ports');
+  const el = boatEl(ctx, code), sides = el ? [...el.querySelectorAll('[data-fx-part="ports"][data-fx-side]')] : [];
+  const near = sides.length > 1 ? sides.map((s) => bx(ctx, s)).sort((p, q) => Math.hypot(p.cx - toward.x, p.cy - toward.y) - Math.hypot(q.cx - toward.x, q.cy - toward.y))[0] : null;
+  const b = near ?? boatPart(ctx, code, 'ports');
   if (!b) return null;
   const step = n > 1 ? 1 / (n - 1) : 0;
   const k0 = 0.12 + 0.76 * Math.min(1, g * step);
