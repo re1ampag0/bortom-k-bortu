@@ -5,10 +5,14 @@
 // viewBox 0 0 120 78, the bow to the left, the waterline at y ≈ 71 (as bigships.json). Nothing here is used by the game
 // until a window that owns a screen imports it.
 
-export type ShipV3 = 'pearl' | 'revenge' | 'endeavour' | 'dutch';
-const FILES = import.meta.glob<string>('./*.svg', { eager: true, query: '?url', import: 'default' });
-/** The URL of a v3 ship picture. */
+// The art director (blind, 3 rounds, 16.12) accepted «Месть» and «Голландец». «Жемчужина» and «Индевор» did not pass —
+// at 64 px their silhouettes are the same — so for them the current ships stay (bigships.json); their v3 files are kept here
+// only as the record of the try and are not exported (journal docs/progress/svod.md, wave 3).
+export type ShipV3 = 'revenge' | 'dutch';
+export const SHIPS_V3_ACCEPTED: readonly ShipV3[] = ['revenge', 'dutch'];
+const FILES = import.meta.glob<string>(['./revenge.svg', './dutch.svg'], { eager: true, query: '?url', import: 'default' });
+/** The URL of an accepted v3 ship picture. */
 export const shipV3 = (kind: ShipV3): string => FILES[`./${kind}.svg`];
-/** The inline SVG text (for drawing inside another SVG, as bigShip does). */
-const RAW = import.meta.glob<string>('./*.svg', { eager: true, query: '?raw', import: 'default' });
+/** The inline SVG text (for drawing inside another SVG, as bigShip does: the origin is the frame's corner, not the waterline). */
+const RAW = import.meta.glob<string>(['./revenge.svg', './dutch.svg'], { eager: true, query: '?raw', import: 'default' });
 export const shipV3Svg = (kind: ShipV3): string => RAW[`./${kind}.svg`];
