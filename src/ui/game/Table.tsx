@@ -27,7 +27,11 @@ import { TRACK_RULE } from './memo';
 import { Boat } from './v3/Boat';
 import './v3/table-v3.css';
 import { lookV3Now } from './v3/lookV3';
+import { isLookD2 } from '../look/look';
+import { PrintBoard } from '../print-board/PrintBoard';
 
+/** d2 «Морская карта» (?look=d2): the planks carry the printed board. */
+const D2 = isLookD2();
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 const TRACK_LABEL: Record<Track, string> = { hull: 'Корпус', sails: 'Паруса', guns: 'Пушки', crew: 'Команда' };
 /** The icons of a track (A5, art/cells2.json): a cell that is there and a lost one. */
@@ -680,6 +684,8 @@ function PlankView({
           </button>
         )}
       </header>
+      {/* d2 «Морская карта» on a laptop: the printed board of «Вид: стол» with live tokens is the plank's face */}
+      {D2 && !phone && <PrintBoard s={s} data={data} code={ship.code} className="d2-pb" />}
       {!phone && statusRow}
       <div className={`plank-body${d.souls !== undefined ? ' with-souls' : ''}`}>
         <div className="tracks" key={fxGen}>

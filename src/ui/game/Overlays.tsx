@@ -1,7 +1,8 @@
 import { PrintCard, printCardsOn } from '../print-card/PrintCard';
 import { PrintBoard } from '../print-board/PrintBoard';
+import { isLookD2 } from '../look/look';
 /** `?board=print`: the window of a ship shows its printed board (wave 4; the directions place it themselves). */
-const printBoardInUrl = () => typeof location !== 'undefined' && new URLSearchParams(location.search).get('board') === 'print';
+const printBoardInUrl = () => typeof location !== 'undefined' && (new URLSearchParams(location.search).get('board') === 'print' || isLookD2());
 import {logText} from './logText';
 import {ShipPending} from './ship-window/ShipPending';
 import {CardArt} from '../CardArt';

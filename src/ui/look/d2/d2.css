@@ -46,8 +46,7 @@ html[data-look='d2'] .game {
 /* the wood of the old table: the backdrop (cannon, lantern, deck), the framed water, the planks of the sea-table */
 html[data-look='d2'] .table-backdrop,
 html[data-look='d2'] .sea-water,
-html[data-look='d2'] .game > .backdrop,
-html[data-look='d2'] .game > [class*='backdrop'] {
+html[data-look='d2'] .game > .backdrop {
   display: none !important;
 }
 html[data-look='d2'] .board,
@@ -992,3 +991,83 @@ html[data-look='d2'] .game .plank.sunk::after {
 .d2-nest.was-sunk .d2-token.wreck .d2-wreck { animation: none; opacity: 1; }
 .d2-nest.was-sunk .d2-bubbles { display: none; }
 html[data-look='d2'] .game .plank.sunk { animation-fill-mode: both; }
+
+/* ═══ the laptop: the printed board of «Вид: стол» (PrintBoard) is the face of the plank — the head ribbon stays for the
+   tags and the Legend, the buttons stay below; the plank's own tracks and portrait give way to the print ═══ */
+@media (min-width: 760px) {
+  html[data-look='d2'] .game .plank:has(> .d2-pb) {
+    grid-template-areas: 'head' 'pb' 'stat' 'btns' !important;
+    grid-template-rows: auto minmax(0, 1fr) auto auto !important;
+    background: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  html[data-look='d2'] .game .plank:has(> .d2-pb)::before,
+  html[data-look='d2'] .game .plank:has(> .d2-pb)::after { display: none !important; }
+  /* the board keeps 297 : 210 and fits its cell: the row's height decides, the column's width caps it */
+  html[data-look='d2'] .game .plank > .d2-pb {
+    grid-area: pb;
+    width: auto !important;
+    height: 100%;
+    max-width: 100%;
+    max-height: 100%;
+    justify-self: center;
+    align-self: start;
+  }
+  html[data-look='d2'] .game .plank:has(> .d2-pb) .plank-head .captain.wide { display: none !important; }
+  html[data-look='d2'] .game .plank:has(> .d2-pb) > .plank-body,
+  html[data-look='d2'] .game .plank:has(> .d2-pb) > .plank-scars { display: none !important; }
+  html[data-look='d2'] .game .plank:has(> .d2-pb) > .plank-statuses { grid-area: stat; margin: 2px 0 0 !important; }
+  html[data-look='d2'] .game .plank:has(> .d2-pb) > .plank-buttons-wrap { grid-area: btns; align-self: start; margin-top: 4px !important; }
+  html[data-look='d2'] .game .plank:has(> .d2-pb) > .plank-head { grid-area: head; margin-bottom: 3px !important; }
+}
+@media (min-width: 760px) {
+  /* the lower row carries the buttons of the own ships: it is taller by them, so the four printed boards come out equal */
+  html[data-look='d2'] .game .sea-table:has(.d2-pb) {
+    grid-template-rows: minmax(0, 225fr) minmax(0, 273fr);
+    grid-template-columns: minmax(250px, 280px) minmax(360px, 1fr) minmax(250px, 280px);
+  }
+  html[data-look='d2'] .game .plank:has(> .d2-pb) > .plank-head { min-height: 0 !important; height: 30px !important; }
+}
+@media (min-width: 760px) {
+  /* the head ribbon over a printed board: the board already has the ship's picture and its captain — the ribbon keeps the
+     name, the tags, the hand and the Legend medal, and stays inside its column */
+  html[data-look='d2'] .game .plank:has(> .d2-pb) > .plank-head {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  html[data-look='d2'] .game .plank:has(> .d2-pb) > .plank-head .ship-art { display: none !important; }
+  html[data-look='d2'] .game .plank:has(> .d2-pb) > .plank-head .plank-name { font-size: 15px !important; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  html[data-look='d2'] .game .plank:has(> .d2-pb) .plank-buttons {
+    flex-wrap: nowrap !important;
+    gap: 6px !important;
+    justify-content: center;
+  }
+  html[data-look='d2'] .game .plank:has(> .d2-pb) .plank-buttons > * {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    font-size: 13px !important;
+    padding-inline: 8px !important;
+  }
+}
+@media (min-width: 760px) {
+  /* «Капитан … на борту»: the green dot in the ribbon (its words are in the title), as on a tight table */
+  html[data-look='d2'] .game .plank:has(> .d2-pb) > .plank-head > .polish-captain-tab {
+    position: static !important;
+    transform: none !important;
+    flex: none;
+    align-self: center;
+    order: -1;
+    width: 16px;
+    height: 16px;
+    padding: 0 !important;
+    margin-right: 4px;
+    border-radius: 50% !important;
+    overflow: hidden;
+    font-size: 0 !important;
+    display: grid !important;
+    place-items: center;
+  }
+  html[data-look='d2'] .game .plank:has(> .d2-pb) > .plank-head > .polish-captain-tab::before { width: 6px; height: 6px; margin: 0; }
+}
