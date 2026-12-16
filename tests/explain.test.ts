@@ -2,7 +2,7 @@
 // Every note names a point of RULES.md that exists; the notes read only public fields (the same on every view).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { findTerms, shipNotes, TERM_LIST } from '../src/engine/explain';
+import { findTerms, shipNotes, termList } from '../src/engine/explain';
 import { playGame } from '../src/engine/sim/sim';
 import { viewFor } from '../src/engine/view';
 import { data, newGame } from './helpers';
@@ -57,7 +57,7 @@ describe('ship notes', () => {
     Object.assign(s.ships.И, { fires: 1, blockaded: true, parley: true, voodoo: 'М', submerged: true, surfaced: true });
     s.turn.marks.И = 1;
     s.turn.noReact.push('И');
-    const rules = [...['Ж', 'М', 'И', 'Г'].flatMap((c) => shipNotes(s, data, c)), ...TERM_LIST].map((n) => n.rule);
+    const rules = [...['Ж', 'М', 'И', 'Г'].flatMap((c) => shipNotes(s, data, c)), ...termList(data)].map((n) => n.rule);
     for (const rule of rules) expect(missingPoints(rule), rule).toEqual([]);
   });
 
@@ -77,7 +77,7 @@ describe('ship notes', () => {
 });
 
 describe('terms in a text', () => {
-  const terms = (text: string) => findTerms(text).map((t) => [text.slice(t.start, t.start + t.length), t.info.term]);
+  const terms = (text: string) => findTerms(text, data).map((t) => [text.slice(t.start, t.start + t.length), t.info.term]);
 
   it('finds the terms in any case ending, not inside other words', () => {
     expect(terms('«Месть»: Залп по «Голландцу». 3 Пушки + 1 Ядра = 3 по Корпусу. Корпус 5 → 2')).toEqual([
@@ -108,5 +108,32 @@ describe('terms in a text', () => {
       ['совместный залп', 'Совместный залп'],
       ['карта моря', 'Карта моря'],
     ]);
+  });
+});
+
+// Ревизор R-10 (docs/review/2026-12.md): the numbers of «Что это?» were written in the code; they come from the data now.
+describe('the numbers of «Что это?» come from data/game-data.json (R-10)', () => {
+  const other = structuredClone(data);
+  Object.assign(other.econ, { cap: 9, income: 4, first_income: 1 });
+  Object.assign(other.rules, { regroupCost: 2, jointBonus: 3, plansMax: 4 });
+  other.ships.find((x) => x.code === 'Г')!.souls = 6;
+  const text = (term: string) => termList(other).find((t) => t.term === term)!.text;
+
+  it('the terms: the Hold, the Powder, the Volley, the Regroup, the Plans, the Souls, the joint Volley', () => {
+    expect(text('Трюм')).toContain('кладёт в Трюм 4 Пороха (в самый первый ход игры Пираты — 1). Больше 9 сгорает');
+    expect(text('Порох')).toContain('(не больше 9)');
+    expect(text('Порох')).toContain('Перестроение (2)');
+    expect(text('Залп')).toContain('+3 совместный');
+    expect(text('Перестроение')).toContain('за 2 Порох');
+    expect(text('Планы')).toContain('(не больше 4)');
+    expect(text('Души')).toContain('(до 6)');
+    expect(text('Совместный залп')).toContain('+3 урона');
+  });
+
+  it('the Souls of the Dutchman on its plank: «из» its maximum', () => {
+    const s = newGame();
+    s.ships.Г.souls = 2;
+    expect(shipNotes(s, other, 'Г').find((n) => n.key === 'souls')!.title).toBe('Души 2 из 6');
+    expect(shipNotes(s, data, 'Г').find((n) => n.key === 'souls')!.title).toBe('Души 2 из 5');
   });
 });
