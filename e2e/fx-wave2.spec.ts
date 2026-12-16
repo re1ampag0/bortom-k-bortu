@@ -108,6 +108,30 @@ test.describe('wave 2 through ?fxScene', () => {
     await still.close();
   });
 
+  // wave 3, reserve: the transitions between the screens (fx/screens/ScreenTurn.tsx)
+  for (const kind of ['page', 'scroll'] as const) {
+    test(`screen turn «${kind}»: plays over the new screen, never takes a press, gone after; none with «Меньше движения»`, async ({ browser }) => {
+      const page = await browser.newPage({ viewport: { width: 430, height: 932 } });
+      const errors: string[] = [];
+      page.on('pageerror', (e) => errors.push(e.message));
+      await page.goto(`?fxScene=screen-turn&kind=${kind}&look=v3`);
+      await expect(page.getByTestId('screen-turn')).toBeVisible();
+      expect(await page.evaluate(() => getComputedStyle(document.querySelector('.sturn')!).pointerEvents)).toBe('none');
+      await page.screenshot({ path: `${SHOTS}/screen-turn-${kind}-430x932.png` });
+      await page.waitForFunction(() => document.body.dataset.fxDone === '1', null, { timeout: 10_000 });
+      await expect(page.getByTestId('screen-turn')).toHaveCount(0);
+      expect(errors).toEqual([]);
+      const still = await browser.newPage({ viewport: { width: 430, height: 932 } });
+      await still.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.documentElement.setAttribute('data-v3-motion', 'less')));
+      await still.goto(`?fxScene=screen-turn&kind=${kind}`);
+      await still.waitForFunction(() => document.body.dataset.fxStart === '1');
+      await still.waitForTimeout(150);
+      await expect(still.getByTestId('screen-turn')).toHaveCount(0);
+      await page.close();
+      await still.close();
+    });
+  }
+
   test('the live sea of the menu: it moves, never takes a press, stands still with «Меньше движения»', async ({ browser }) => {
     const page = await browser.newPage({ viewport: { width: 430, height: 932 } });
     const errors: string[] = [];

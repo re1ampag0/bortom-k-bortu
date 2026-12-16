@@ -32,6 +32,7 @@ import { withDisplay } from './queue';
 import { teamColumns } from '../seaTable';
 import { LiveSea } from './menuSea/LiveSea';
 import { playSignals, type SignalShown } from './signalFx';
+import { ScreenTurn, TURN_MS } from './screens/ScreenTurn';
 
 interface SceneShip {
   pos: number;
@@ -162,8 +163,26 @@ function MenuSeaPreview() {
   return <div style={{ position: 'fixed', inset: 0 }} data-fx-scene="menu-sea"><LiveSea ship={ship === 'revenge' || ship === 'endeavour' || ship === 'dutch' ? ship : 'pearl'} /></div>;
 }
 
+/**
+ * `?fxScene=screen-turn&kind=page|scroll`: the transition between two screens (wave 3, reserve; fx/screens/ScreenTurn.tsx):
+ * the menu with the live sea, then at 0,5 s another screen — a page of the log («page») or the table («scroll»).
+ */
+function ScreenTurnPreview() {
+  const kind = new URLSearchParams(location.search).get('kind') === 'scroll' ? 'scroll' : 'page';
+  const [k, setK] = useState('menu');
+  useEffect(() => {
+    const t1 = setTimeout(() => { setK('next'); document.body.dataset.fxStart = '1'; }, 500);
+    const t2 = setTimeout(() => { document.body.dataset.fxDone = '1'; }, 500 + TURN_MS[kind] + 300);
+    return () => { clearTimeout(t1); clearTimeout(t2); };
+  }, [kind]);
+  const next = kind === 'scroll'
+    ? <div style={{ position: 'fixed', inset: 0, background: 'radial-gradient(120% 90% at 50% 40%, #2f5a72, #12283a)', display: 'grid', placeItems: 'center', color: '#f3e7c8', font: '700 28px Alegreya, Georgia, serif' }}>Стол партии</div>
+    : <div style={{ position: 'fixed', inset: 0, background: '#3a2716', display: 'grid', placeItems: 'center', color: '#f3e7c8', font: '700 28px Alegreya, Georgia, serif' }}>Правила</div>;
+  return <div data-fx-scene="screen-turn" style={{ position: "fixed", inset: 0 }}>{k === 'menu' ? <div style={{ position: 'fixed', inset: 0 }}><LiveSea ship="pearl" /></div> : next}<ScreenTurn turnKey={k} kind={kind} /></div>;
+}
+
 export default function FxScene({ id, data }: { id: string; data: GameData }) {
-  return id === 'menu-sea' ? <MenuSeaPreview /> : <FxSceneTable id={id} data={data} />;
+  return id === 'menu-sea' ? <MenuSeaPreview /> : id === 'screen-turn' ? <ScreenTurnPreview /> : <FxSceneTable id={id} data={data} />;
 }
 
 function FxSceneTable({ id, data }: { id: string; data: GameData }) {
