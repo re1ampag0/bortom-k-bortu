@@ -145,6 +145,17 @@ describe('the second lever (wave 4)', () => {
     expect(crew({ heartCrew: 2 })).toBe(1);
   });
 
+  it('Р5: a card is sold only while the Hold has fewer than `sellBelow` Powder; without the flag at any Powder', () => {
+    const s = turnOf('КОМПАНИЯ', { perekos: { sellBelow: 4 } });
+    const card = s.ships['И'].hand[0];
+    expect(() => act(s, { type: 'sell', seat: 'И', card })).toThrow('меньше 4 Пороха');
+    s.teams['КОМПАНИЯ'].powder = 3;
+    expect(act(s, { type: 'sell', seat: 'И', card }).state.teams['КОМПАНИЯ'].powder).toBe(4);
+    const plain = turnOf('КОМПАНИЯ');
+    plain.teams['КОМПАНИЯ'].powder = 7;
+    expect(act(plain, { type: 'sell', seat: 'И', card: plain.ships['И'].hand[0] }).state.teams['КОМПАНИЯ'].powder).toBe(8);
+  });
+
   it('Р3: «Казна Компании» costs `treasuryCost` Powder (2 by the rules)', () => {
     expect(act(turnOf('КОМПАНИЯ'), { type: 'treasury', ship: 'И' }).state.teams['КОМПАНИЯ'].powder).toBe(6);
     expect(act(turnOf('КОМПАНИЯ', { perekos: { treasuryCost: 3 } }), { type: 'treasury', ship: 'И' }).state.teams['КОМПАНИЯ'].powder).toBe(5);
