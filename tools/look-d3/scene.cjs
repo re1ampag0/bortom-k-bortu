@@ -170,16 +170,50 @@ function foreWave(u, L, { w, h, kind, y = .8 }) {
 function menuScene({ w, h, hz, seed = 3, ships = [] }) {
   const u = `mn${w}${hz}`;
   const { L } = d3Light('dusk', wideCam(w, hz));
-  let s = K.sky(u, L, { horizon: hz, w, stars: false, seed });
-  s += K.sunMoon(u, L, { r: Math.max(5, w * .03) });
-  s += K.cloudBank(u, L, { y: hz - 3, h: hz * .12, x0: -10, x1: w + 10, n: Math.round(w / 34), seed: seed + 1, far: .85 });
-  s += K.cloud(u, L, { x: w * .72, y: hz * .5, w: w * .52, h: hz * .3, seed: seed + 2, far: .35 });
-  s += K.cloud(u, L, { x: w * .2, y: hz * .3, w: w * .38, h: hz * .2, seed: seed + 5, far: .5 });
+  let s = skyOf(u, L, { w, hz, kind: 'dusk', seed, island: false });
   s += K.water(u, L, { horizon: hz, bottom: h, w, swell: .75, seed: seed + 3 });
   for (const [kind, xs, ys, scale, flip, detail] of ships) {
     s += K.ship(`${u}${kind}`, L, { kind, x: w * xs, y: h * ys, scale, flip, detail, sails: 'full', roll: detail === 'far' ? 4 : 9, wake: true, reflect: true, lights: true, seed: seed + kind.length });
   }
   s += foreWave(u, L, { w, h, kind: 'dusk', y: .93 });
+  return s;
+}
+
+/** The sky of d3 over the horizon hz: the sun, clouds at different heights and sizes (wisps high, one heaped cloud, a
+ *  broken bank at the horizon; for «storm» the overcast and rain curtains), and a far island on the right. */
+function skyOf(u, L, { w, hz, kind = 'dusk', seed = 3, island = true }) {
+  const R = K.rng(seed * 31 + 7), P = L.pal, storm = kind === 'storm', fog = kind === 'fog';
+  let s = K.sky(u, L, { horizon: hz, w, stars: false, seed });
+  if (!storm) s += K.sunMoon(u, L, { r: Math.max(4, w * (fog ? .034 : .026)) });
+  // high wisps: thin, far, lit from below by the low sun; and one heaped cloud in the middle height, its own size
+  for (let i = 0; i < (storm ? 0 : 2); i++) {
+    const x = w * (.3 + i * .45 + (R() - .5) * .12), y = hz * (.16 + R() * .2);
+    s += K.cloud(`${u}hi${i}`, L, { x, y, w: w * (.16 + R() * .14), h: hz * (.05 + R() * .03), seed: seed + 20 + i, far: .7 });
+  }
+  if (!storm) s += K.cloud(`${u}mid`, L, { x: w * .62, y: hz * .62, w: Math.min(w * .34, hz * .9), h: hz * .22, seed: seed + 27, far: .4 });
+  if (storm) { // the low overcast: masses overlapping across the whole sky, darker at the top, a pale gap at the horizon
+    for (let i = 0; i < 7; i++) s += K.cloud(`${u}ov${i}`, L, { x: w * (i / 6) + (R() - .5) * w * .1, y: hz * (.3 + R() * .35), w: w * (.36 + R() * .2), h: hz * (.32 + R() * .18), seed: seed + 40 + i, far: .25 });
+    for (let i = 0; i < 5; i++) s += K.cloud(`${u}lo${i}`, L, { x: w * (.1 + i * .2 + (R() - .5) * .08), y: hz * (.72 + R() * .14), w: w * (.22 + R() * .14), h: hz * (.18 + R() * .1), seed: seed + 60 + i, far: .45 });
+    // rain curtains: slanted streaks from the cloud bottoms down to the sea, two of them, thinning to the horizon
+    const rg = `rn${u}`;
+    s += `<defs><linearGradient id="${rg}" x1="0" y1="${(hz * .55).toFixed(1)}" x2="0" y2="${(hz + 4).toFixed(1)}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9aa8a6" stop-opacity=".0"/><stop offset=".35" stop-color="#9aa8a6" stop-opacity=".55"/><stop offset="1" stop-color="#9aa8a6" stop-opacity=".25"/></linearGradient></defs>`;
+    for (const [cx, cw] of [[w * .22, w * .2], [w * .74, w * .26]]) {
+      let r = '';
+      for (let k = 0; k < Math.round(cw * 1.4); k++) { const x = cx + (R() - .5) * cw, y0 = hz * (.55 + R() * .2), len = hz * (.25 + R() * .3); r += `<path d="M${x.toFixed(1)} ${y0.toFixed(1)} l${(-len * .18).toFixed(1)} ${len.toFixed(1)}" stroke="url(#${rg})" stroke-width="${(.25 + R() * .35).toFixed(2)}" opacity="${(.4 + R() * .5).toFixed(2)}"/>`; }
+      s += `<g>${r}</g>`;
+    }
+  }
+  // a broken bank of clouds at the horizon: clumps of different size with gaps, never one band
+  const nb = Math.round(w / 85) + 3;
+  for (let i = 0; i < nb; i++) {
+    if (R() < .4) continue;
+    const ch = hz * (.06 + R() * .1) * (storm ? 1.4 : 1), cw = Math.min(w * (.07 + R() * .14), ch * (3 + R() * 3)), x = w * ((i + R() * .8) / nb), y = hz - 1 - R() * hz * .05;
+    s += K.cloud(`${u}bk${i}`, L, { x, y, w: cw, h: ch, seed: seed + 80 + i, far: .85 });
+  }
+  if (island) { // a far island on the right: two low hills in the haze, a pale foot at the water
+  const ix = w * .84, iw = w * .2, ih = hz * .07, ic = K.mix(K.mix(P.sky[3], P.sea[0], .45), '#20343a', fog ? .1 : storm ? .45 : .35);
+  s += `<path d="M${(ix - iw / 2).toFixed(1)} ${hz} C${(ix - iw * .3).toFixed(1)} ${(hz - ih * .6).toFixed(1)} ${(ix - iw * .2).toFixed(1)} ${(hz - ih).toFixed(1)} ${(ix - iw * .05).toFixed(1)} ${(hz - ih * .95).toFixed(1)} C${(ix + iw * .08).toFixed(1)} ${(hz - ih * .9).toFixed(1)} ${(ix + iw * .1).toFixed(1)} ${(hz - ih * .55).toFixed(1)} ${(ix + iw * .2).toFixed(1)} ${(hz - ih * .6).toFixed(1)} C${(ix + iw * .32).toFixed(1)} ${(hz - ih * .62).toFixed(1)} ${(ix + iw * .4).toFixed(1)} ${(hz - ih * .2).toFixed(1)} ${(ix + iw / 2).toFixed(1)} ${hz} Z" fill="${ic}" opacity="${fog ? .35 : .85}"/>`;
+  }
   return s;
 }
 
@@ -194,36 +228,7 @@ function tableScene({ w, h, hz, kind = 'dusk', seed = 3 }) {
   const u = `tb${kind}${w}`;
   const { L } = d3Light(kind, wideCam(w, hz), TABLE_SUN);
   const R = K.rng(seed * 31 + 7), P = L.pal, storm = kind === 'storm', fog = kind === 'fog';
-  let s = K.sky(u, L, { horizon: hz, w, stars: false, seed });
-  if (!storm) s += K.sunMoon(u, L, { r: Math.max(4, w * (fog ? .034 : .026)) });
-  // high wisps: thin, far, lit from below by the low sun; and one heaped cloud in the middle height, its own size
-  for (let i = 0; i < (storm ? 0 : 2); i++) {
-    const x = w * (.3 + i * .45 + (R() - .5) * .12), y = hz * (.16 + R() * .2);
-    s += K.cloud(`${u}hi${i}`, L, { x, y, w: w * (.16 + R() * .14), h: hz * (.05 + R() * .03), seed: seed + 20 + i, far: .7 });
-  }
-  if (!storm) s += K.cloud(`${u}mid`, L, { x: w * .62, y: hz * .62, w: Math.min(w * .34, hz * 1.1), h: hz * .26, seed: seed + 27, far: .4 });
-  if (storm) { // the low overcast: masses overlapping across the whole sky, darker at the top, a pale gap at the horizon
-    for (let i = 0; i < 7; i++) s += K.cloud(`${u}ov${i}`, L, { x: w * (i / 6) + (R() - .5) * w * .1, y: hz * (.3 + R() * .35), w: w * (.36 + R() * .2), h: hz * (.32 + R() * .18), seed: seed + 40 + i, far: .25 });
-    for (let i = 0; i < 5; i++) s += K.cloud(`${u}lo${i}`, L, { x: w * (.1 + i * .2 + (R() - .5) * .08), y: hz * (.72 + R() * .14), w: w * (.22 + R() * .14), h: hz * (.18 + R() * .1), seed: seed + 60 + i, far: .45 });
-    // rain curtains: slanted streaks from the cloud bottoms down to the sea, two of them, thinning to the horizon
-    const rg = `rn${u}`;
-    s += `<defs><linearGradient id="${rg}" x1="0" y1="${(hz * .55).toFixed(1)}" x2="0" y2="${(hz + 4).toFixed(1)}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9aa8a6" stop-opacity=".0"/><stop offset=".35" stop-color="#9aa8a6" stop-opacity=".55"/><stop offset="1" stop-color="#9aa8a6" stop-opacity=".25"/></linearGradient></defs>`;
-    for (const [cx, cw] of [[w * .22, w * .2], [w * .74, w * .26]]) {
-      let r = '';
-      for (let k = 0; k < Math.round(cw * 1.4); k++) { const x = cx + (R() - .5) * cw, y0 = hz * (.55 + R() * .2), len = hz * (.25 + R() * .3); r += `<path d="M${x.toFixed(1)} ${y0.toFixed(1)} l${(-len * .18).toFixed(1)} ${len.toFixed(1)}" stroke="url(#${rg})" stroke-width="${(.25 + R() * .35).toFixed(2)}" opacity="${(.4 + R() * .5).toFixed(2)}"/>`; }
-      s += `<g>${r}</g>`;
-    }
-  }
-  // a broken bank of clouds at the horizon: clumps of different size with gaps, never one band
-  const nb = Math.round(w / 60) + 2;
-  for (let i = 0; i < nb; i++) {
-    if (R() < .3) continue;
-    const ch = hz * (.06 + R() * .1) * (storm ? 1.4 : 1), cw = Math.min(w * (.07 + R() * .14), ch * (3 + R() * 3)), x = w * ((i + R() * .8) / nb), y = hz - 1 - R() * hz * .05;
-    s += K.cloud(`${u}bk${i}`, L, { x, y, w: cw, h: ch, seed: seed + 80 + i, far: .85 });
-  }
-  // a far island on the right: two low hills in the haze, a pale foot at the water
-  const ix = w * .84, iw = w * .2, ih = hz * .07, ic = K.mix(K.mix(P.sky[3], P.sea[0], .45), '#20343a', fog ? .1 : storm ? .45 : .35);
-  s += `<path d="M${(ix - iw / 2).toFixed(1)} ${hz} C${(ix - iw * .3).toFixed(1)} ${(hz - ih * .6).toFixed(1)} ${(ix - iw * .2).toFixed(1)} ${(hz - ih).toFixed(1)} ${(ix - iw * .05).toFixed(1)} ${(hz - ih * .95).toFixed(1)} C${(ix + iw * .08).toFixed(1)} ${(hz - ih * .9).toFixed(1)} ${(ix + iw * .1).toFixed(1)} ${(hz - ih * .55).toFixed(1)} ${(ix + iw * .2).toFixed(1)} ${(hz - ih * .6).toFixed(1)} C${(ix + iw * .32).toFixed(1)} ${(hz - ih * .62).toFixed(1)} ${(ix + iw * .4).toFixed(1)} ${(hz - ih * .2).toFixed(1)} ${(ix + iw / 2).toFixed(1)} ${hz} Z" fill="${ic}" opacity="${fog ? .35 : .85}"/>`;
+  let s = skyOf(u, L, { w, hz, kind, seed });
   s += K.water(u, L, { horizon: hz, bottom: h, w, swell: storm ? 1 : fog ? .45 : .7, seed: seed + 3 });
   if (fog) { // banks of mist lying on the water: soft, wider and thicker towards the viewer, one over the horizon
     const fg = `fg${u}`, fb = `fb${u}`;
