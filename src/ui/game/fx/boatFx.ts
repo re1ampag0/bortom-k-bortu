@@ -8,7 +8,7 @@
 // (docs/mockups/anim/RULES.md); the small SVG of a sailor and of a tear are drawn once and reused.
 import type { Track } from '../../../engine/types';
 import { boatEl, boatPart, boatPt, boatTop } from './boatPoints';
-import { A, at, burst, flameEl, mk, pill, puff, splash, sparksSvg, splintersSvg, tag, type FxCtx, type Pt } from './primitives';
+import { A, at, burst, bx, flameEl, mk, pill, puff, splash, sparksSvg, splintersSvg, tag, type FxCtx, type Pt } from './primitives';
 
 /** The table has ships on the water now (v3, d1, d3): the plate becomes a caption, the cards go to the ships. */
 export function anyBoats(ctx: FxCtx): boolean {
@@ -100,4 +100,30 @@ export function boatShake(ctx: FxCtx, code: string, delay: number, amp = 3): voi
   if (!el) return;
   A(ctx, el, [{ translate: '0 0' }, { translate: `${amp}px 1px`, offset: 0.2 }, { translate: `${-amp}px 0`, offset: 0.45 }, { translate: `${amp * 0.5}px 0`, offset: 0.7 }, { translate: '0 0' }], 320, delay, 'ease-out', 'none');
   void at;
+}
+
+/**
+ * The ship goes under at its own waterline: the picture inside the ship's box lists bow first and sinks, the part under
+ * the waterline is cut off (a mask on the box, which stays put). Returns the undo, called when the table shows the wreck.
+ */
+export function boatSinkUnder(ctx: FxCtx, code: string, delay: number, d: number): () => void {
+  const el = boatEl(ctx, code), wl = boatPart(ctx, code, 'waterline');
+  const inner = el?.querySelector<HTMLElement>('.d3-bob') ?? el?.querySelector<HTMLElement>('img');
+  if (!el || !wl || !inner) return () => {};
+  const bb = bx(ctx, el), share = Math.min(0.98, Math.max(0.3, (wl.y - bb.y) / Math.max(1, bb.h)));
+  const pct = (share * 100).toFixed(1);
+  const bowRight = el.dataset.fxBow === 'right' || el.classList.contains('far'), dir = bowRight ? 1 : -1;
+  at(ctx, delay, () => {
+    const mask = `linear-gradient(to bottom, #000 0, #000 calc(${pct}% + 1px), transparent calc(${pct}% + 6px))`;
+    el.style.setProperty('mask-image', mask);
+    el.style.setProperty('-webkit-mask-image', mask);
+    inner.style.transformOrigin = `50% ${pct}%`;
+  });
+  const anim = A(ctx, inner, [
+    { transform: 'translateY(0) rotate(0deg)' },
+    { transform: `translateY(2%) rotate(${dir * 5}deg)`, offset: 0.22 },
+    { transform: `translateY(${(100 - +pct) * 0.6 + 14}%) rotate(${dir * 11}deg)`, offset: 0.58 },
+    { transform: `translateY(${+pct + 4}%) rotate(${dir * 17}deg)` },
+  ], d, delay, 'cubic-bezier(.42,0,.78,1)', 'forwards');
+  return () => { anim?.cancel(); el.style.removeProperty('mask-image'); el.style.removeProperty('-webkit-mask-image'); inner.style.transformOrigin = ''; };
 }
