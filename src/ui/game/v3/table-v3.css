@@ -180,16 +180,23 @@ html[data-look='v3'] .game .top-hold .hold-n,
 html[data-look='v3'] .game .hand-head .hand-label {
   padding: 1px 6px 0;
   margin-left: -6px;
-  border-radius: 2px;
+  /* a label of old paper, not a flat cream plate (art director, round 4): uneven corners, a browned edge, two stains and
+     the light from the top left */
+  border-radius: 3px 6px 2px 5px / 5px 2px 6px 3px;
   /* !important: the old phone rules clear the background of these labels with !important (phone-fix.css) */
   color: var(--v3-text-on-light) !important;
   background:
-    linear-gradient(180deg, rgba(255, 250, 232, 0.5), rgba(255, 250, 232, 0) 60%),
+    radial-gradient(circle at 14% 72%, rgba(120, 78, 30, 0.2) 0 2.5px, rgba(120, 78, 30, 0) 4px),
+    radial-gradient(ellipse 9px 5px at 86% 30%, rgba(120, 78, 30, 0.16), rgba(120, 78, 30, 0) 100%),
+    radial-gradient(ellipse 120% 160% at 50% 50%, rgba(120, 70, 20, 0) 58%, rgba(120, 70, 20, 0.38) 100%),
+    linear-gradient(160deg, rgba(255, 250, 232, 0.55), rgba(255, 250, 232, 0) 55%),
     var(--v3-tex-parch) 0 0 / 256px 256px,
     var(--v3-parch-mid) !important;
   box-shadow:
-    inset 0 0 0 1px rgba(110, 74, 34, 0.55),
-    1px 2px 0 rgba(10, 5, 2, 0.45) !important;
+    inset 0 0 0 1px rgba(110, 74, 34, 0.5),
+    inset 0 0 3px rgba(90, 50, 15, 0.45),
+    1px 2px 0 rgba(10, 5, 2, 0.45),
+    2px 3px 5px rgba(0, 0, 0, 0.3) !important;
   text-shadow: none !important;
   position: relative;
   z-index: 1;
@@ -338,8 +345,13 @@ html[data-look='v3'] .game .chip.sea {
   }
   /* round 3: the names still went 3 px under the bar — the picture gives 10 px (the Hold row keeps its 34 px for the
      two lines of «Перестроение / бесплатно»); the picture fills the width of the card (no grey fields at the sides) */
+  /* round 4: the line under the name of a card stays over the bar too — the row of cards 4 px higher, the picture 2 px
+     lower */
+  html[data-look='v3'] .game[data-game-scale] .hand-cards {
+    padding-top: 2px;
+  }
   html[data-look='v3'] .game .hand-cards .hcard .card-art {
-    height: 28px;
+    height: 26px;
     flex: none;
   }
   html[data-look='v3'] .game .hand-cards .hcard .card-art img {
@@ -658,6 +670,27 @@ html[data-look='v3'] .game .plans-sheet.play-sheet {
   html[data-look='v3'] .game > .board[data-vt-plans] ~ .bottom-bar .end-turn {
     visibility: hidden;
   }
+  /* two whole cards before the chest, the rest behind the fade (round 4: a cut card read as «covered by Закрома») */
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .choice-cards > .hcard {
+    width: 92px;
+    flex-basis: 92px;
+    height: 104px;
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .choice-cards > .hcard .card-art {
+    height: 48px;
+    flex: none;
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .choice-cards > .hcard .card-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+/* a laptop: the same — the Plans sheet has «Закончить ход», the «Ход окончен» of the side column hides (round 4) */
+@media (min-width: 701px) {
+  html[data-look='v3'] .game > .board[data-vt-plans] ~ .log-col .end-turn {
+    visibility: hidden;
+  }
 }
 
 /* ——— the oak windows (confirm, a card, a discard): one lamp at the top left — its light on the planks, the far corner
@@ -715,5 +748,90 @@ html[data-look='v3'] .charge-sheet.cs-none .cs-empty .v3-still {
     bottom: 4px;
     z-index: 4;
     margin-left: 0;
+  }
+}
+
+/* ——— the cards of the hand lie on the table: a shadow to the bottom right from the lamp at the top left (art director,
+   round 4: «карты руки без тени, ряд плоский»; the old look clears every shadow of a card with a picture) ——— */
+html[data-look='v3'] .game .hand-cards > button.hcard.has-card-art > .polish-card-paper {
+  box-shadow:
+    1px 2px 0 rgba(30, 15, 5, 0.35),
+    4px 8px 12px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* ——— a laptop: the empty discard is a baize cloth on the oak with the still life on it, lit by the lamp from the top left;
+   the keg of the Volley sheet without Charges is larger (art director, round 4: «~60 % листа — пустое дерево») ——— */
+@media (min-width: 701px) {
+  html[data-look='v3'] .sheet[data-testid='discard'] .discard-empty {
+    width: min(620px, 80%);
+    margin: 8px auto 4px;
+    padding: 14px 24px 16px;
+    border-radius: 6px;
+    background:
+      radial-gradient(ellipse 70% 90% at 15% 0%, rgba(255, 226, 160, 0.22), rgba(255, 226, 160, 0) 70%),
+      radial-gradient(ellipse 100% 120% at 100% 100%, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0) 60%),
+      repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.05) 0 1px, rgba(0, 0, 0, 0) 1px 3px),
+      repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.03) 0 1px, rgba(255, 255, 255, 0) 1px 3px),
+      linear-gradient(160deg, #2f5a3e, #1f4029 60%, #15301e);
+    box-shadow:
+      inset 0 0 0 4px rgba(10, 20, 12, 0.35),
+      inset 0 0 0 5px rgba(201, 154, 68, 0.55),
+      inset 0 0 14px rgba(0, 0, 0, 0.45),
+      3px 6px 12px rgba(0, 0, 0, 0.45);
+  }
+  html[data-look='v3'] .sheet[data-testid='discard'] .discard-empty .v3-still {
+    width: 420px;
+    max-width: 100%;
+  }
+  html[data-look='v3'] .sheet[data-testid='discard'] .discard-empty p {
+    color: #e9dcc0;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  }
+  html[data-look='v3'] .charge-sheet.cs-none .cs-empty .v3-still {
+    width: 150px;
+  }
+}
+
+/* ——— a laptop: the window of a card — the picture large on the left, the words on the right, the paper of the card with
+   the token parchment, the light from the top left and a browned edge (art director, round 4: «большая плоская кремовая
+   плашка с маленькой картинкой») ——— */
+@media (min-width: 701px) {
+  html[data-look='v3'] .sheet[data-testid='card-detail'] .card-full {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    column-gap: 20px;
+    row-gap: 6px;
+    align-items: start;
+    align-content: start;
+    text-align: left;
+    background:
+      radial-gradient(ellipse 70% 80% at 12% 0%, rgba(255, 250, 232, 0.6), rgba(255, 250, 232, 0) 70%),
+      radial-gradient(ellipse 120% 140% at 50% 50%, rgba(120, 70, 20, 0) 62%, rgba(120, 70, 20, 0.3) 100%),
+      var(--v3-tex-parch) 0 0 / 256px 256px,
+      var(--v3-parch, #efe2c6) !important;
+  }
+  html[data-look='v3'] .sheet[data-testid='card-detail'] .card-full > * {
+    grid-column: 2;
+  }
+  html[data-look='v3'] .sheet[data-testid='card-detail'] .card-full > .card-full-head {
+    grid-column: 1 / -1;
+  }
+  html[data-look='v3'] .sheet[data-testid='card-detail'] .card-full > .card-art {
+    grid-column: 1;
+    grid-row: 2 / span 5;
+    width: 280px;
+    height: auto;
+    aspect-ratio: 5 / 3;
+    align-self: start;
+    box-shadow: 3px 5px 10px rgba(0, 0, 0, 0.4);
+  }
+  html[data-look='v3'] .sheet[data-testid='card-detail'] .card-full > .card-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  html[data-look='v3'] .sheet[data-testid='card-detail'] .card-full > :is(.card-name, .card-big) {
+    justify-self: start;
+    text-align: left;
   }
 }
