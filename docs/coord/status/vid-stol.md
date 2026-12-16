@@ -1,6 +1,6 @@
 # Статус: Вид: стол
 
-Обновлено: 16.12 ~06:30 МСК · доска прочитана до: 7bacd5b9 · ветка: feat/look-v3-table@6d7cf2cc (влит integration@b16aa96a) · **третья волна: заканчиваю — полный e2e идёт**
+Обновлено: 16.12 ~07:20 МСК · ветка: feat/look-v3-table@ae2c844c · PR #130 → integration/2026-12 · **сигнал `vid-stol--gotovo` дан; свободен (жду вливания feat/sea-map-2 для `tappable`)**
 
 ## Мои файлы
 - `src/ui/game/**` кроме `fx/`, `perf/`, `Victory.tsx`, `victory.css`; `Overlays.tsx` — после сигнала vid-ekrany--look (есть).
@@ -48,7 +48,7 @@
   нынешний 49/49, новый 49/49. art-check «Лоция» и «ночь» — 0 находок на 375/430/1366.
 
 ## Делаю (третья волна)
-- Полный e2e на @6d7cf2cc (идёт), затем сигнал `vid-stol--gotovo` и PR в integration/2026-12.
+- Свободен. Все пункты и ЗАПАС сделаны; полный e2e 254 passed / 0 failed, новый вид 53 passed. Проверяю входящие.
 
 ## Нужно от других
 - **Поле:** `tappable` у `SeaChart` передам в `SeaMapSheet.tsx`, как только `feat/sea-map-2` войдёт в integration — сейчас
