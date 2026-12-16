@@ -30,7 +30,7 @@ async function playToEnd(page: Page) {
       if ((await fire.getAttribute('aria-disabled')) !== 'true') await fire.click();
       else await page.getByTestId('cancel-volley').click();
     } else if (await enabled(page, 'end-turn')) {
-      const volley = page.locator('.plank-buttons [data-testid^="volley-"]:not([aria-disabled="true"]):visible');
+      const volley = page.locator('.plank-buttons [data-testid^="volley-"]:not([data-testid$="-tag"]):not([aria-disabled="true"]):visible');
       const plate = page.locator('[data-testid^="plate-"]');
       if ((await volley.count()) > 0) {
         await volley.first().click();
