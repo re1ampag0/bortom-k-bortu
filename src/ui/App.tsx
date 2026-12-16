@@ -4,8 +4,11 @@ import type { MatchRecord, MatchSetup } from '../engine/match';
 import type { Side } from '../engine/types';
 import { LocalGame } from '../net/local';
 import { showSeedOf } from '../engine/showMatch';
+import { Catalog } from './Catalog';
 import { dataFor, loaded } from './data';
-import { normalizeCode } from '../net/protocol';
+import { Game } from './game/Game';
+import { Placement } from './game/Placement';
+import { NetScreen, roomFromUrl } from './net/Lobby';
 import { seedFrom, urlSeaMap, urlSeedText } from './seed';
 import { Prep, type StartRequest } from './start/Prep';
 import { Start, type Mode } from './start/Start';
@@ -29,25 +32,6 @@ const TableHelper = lazy(() => import('./helper/TableHelper'));
 const helperInUrl = () => new URLSearchParams(location.search).has('helper');
 /** Window «Фичи онлайн 2»: «Матч ботов» for a show with the captions of the key moments — «?show», «?show=224». */
 const ShowMatch = lazy(() => import('./helper/ShowMatch'));
-/**
- * The table, the placement, the network screen and the card collection: their own chunks, so the first screen (the menu)
- * loads only what it shows. A screen comes from the cache on the next visit.
- */
-const Game = lazy(() => import('./game/Game').then((m) => ({ default: m.Game })));
-const Placement = lazy(() => import('./game/Placement').then((m) => ({ default: m.Placement })));
-const NetScreen = lazy(() => import('./net/Lobby').then((m) => ({ default: m.NetScreen })));
-const Catalog = lazy(() => import('./Catalog').then((m) => ({ default: m.Catalog })));
-/** After the menu has loaded, fetch the table and the lobby in the background: the first «Начать» opens without a wait. */
-if (typeof window !== 'undefined') {
-  const warm = () => {
-    void import('./game/Game');
-    void import('./net/Lobby');
-  };
-  if (document.readyState === 'complete') setTimeout(warm, 800);
-  else window.addEventListener('load', () => setTimeout(warm, 800), { once: true });
-}
-/** The room code from «?room=ABCDE» (the same as roomFromUrl in net/Lobby.tsx, here so the menu does not load the lobby). */
-const roomFromUrl = () => normalizeCode(new URLSearchParams(location.search).get('room') ?? '');
 
 type Screen =
   | { k: 'setup' }
@@ -107,9 +91,6 @@ export function App() {
   // A broken preset in the file throws here: «Загрузить партию» shows the problem.
   const resume = (record: MatchRecord) => setScreen({ k: 'game', game: LocalGame.fromRecord(dataFor(record.setup, data), record) });
 
-  return <Suspense fallback={null}>{screenView()}</Suspense>;
-
-  function screenView() {
   switch (screen.k) {
     case 'setup':
       return (
@@ -182,6 +163,5 @@ export function App() {
           onRestart={(setup) => start({ setup, note: '' })}
         />
       );
-  }
   }
 }
