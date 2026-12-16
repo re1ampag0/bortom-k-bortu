@@ -10,11 +10,12 @@ import { ZONE_NAME } from './texts';
 import { useLookV3 } from '../look/look';
 
 /**
- * The engraved chart (chartV3.tsx) did not pass the art director (pole-mir.md, П4, call 2 of 2), so the map keeps
- * its current drawing even under ?look=v3. The engraved chart stays reachable for further work: ?look=v3&seaChart=v3.
+ * The engraved chart (chartV3.tsx) is drawn under ?look=v3: wave 3, the author's amendment — the new drawing lies behind
+ * ?look=v3 for the author, the default look keeps the current one. `?seaChart=old` shows the flat drawing under
+ * ?look=v3 too (for a side-by-side check).
  */
 export function seaChartV3(search: string = typeof location === 'undefined' ? '' : location.search): boolean {
-  return new URLSearchParams(search).get('seaChart') === 'v3';
+  return new URLSearchParams(search).get('seaChart') !== 'old';
 }
 
 function useChartV3(): boolean {
@@ -81,7 +82,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
   const { map, ships, cells, selected = null, can, zone = null, marked, reach, big = false } = p;
   const st = useMemo(() => staticLayer(map), [map]);
   const { w, h } = st;
-  // The engraved chart of the print kit (chartV3.tsx), only with ?look=v3&seaChart=v3 (see seaChartV3).
+  // The engraved chart of the print kit (chartV3.tsx), under ?look=v3 (see seaChartV3).
   const v3 = useChartV3();
   const uid = 'smv3' + useId().replace(/[^a-zA-Z0-9]/g, '');
   const loops = useMemo(() => (v3 ? coastLoops(map) : []), [map, v3]);
@@ -156,7 +157,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
       )}
       {v3 && <V3Rhumbs id={uid} w={w} h={h} at={rose.at} />}
       {v3 && <V3Soundings map={map} labels={labelAt} rose={rose} />}
-      {v3 && <V3ZoneMarks map={map} />}
+      {v3 && <V3ZoneMarks id={uid} map={map} labels={labelAt} />}
       {v3 && <V3Land id={uid} loops={loops} />}
       {!v3 && (map.land ?? []).map(([x, y]) => (
         <g key={`l${x},${y}`} pointerEvents="none">
@@ -197,7 +198,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
         return (
           <g key={`z${z}`} pointerEvents="none">
             <Icon type={c.type} x={cx} y={cy - 22} to={c.to === null ? null : st.centres[c.to]} from={[cx, cy]} owner={cells?.fort[z]} />
-            {cells?.loot.includes(z) && <ChestIcon x={cx + 16} y={cy - 22} />}
+            {cells?.loot.includes(z) && <ChestIcon x={cx + (v3 ? 26 : 16)} y={cy - 22} />}
             {c.label && v3 && labelAt[z] && <V3Label x={labelAt[z]![0]} y={labelAt[z]![1]} text={c.label} />}
             {c.label && !v3 && (
               <text x={cx} y={cy + 32} className="sm-label">

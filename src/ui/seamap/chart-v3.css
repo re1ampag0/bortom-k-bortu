@@ -23,15 +23,17 @@
 .sm-v3 .v3c-neat-in { fill: none; stroke: var(--c3-ink); stroke-width: 1.1; }
 .sm-v3 .v3c-checks rect { fill: var(--c3-ink); opacity: 0.85; }
 
-/* The water: the zones are washes over the parchment, kinds by tint; borders dotted like old boundary lines */
-.sm-v3 .sm-hex { fill: #9fb6ad; fill-opacity: 0.16; }
-.sm-v3 .sm-hex.sm-reef { fill: #8c4f3c; fill-opacity: 0.3; }
-.sm-v3 .sm-hex.sm-shoal { fill: #d9b05c; fill-opacity: 0.48; }
-.sm-v3 .sm-hex.sm-fog { fill: #fbf7ec; fill-opacity: 0.78; }
-.sm-v3 .sm-hex.sm-current { fill: #4f8a84; fill-opacity: 0.32; }
-.sm-v3 .sm-hex.sm-fort { fill: #8f6a3c; fill-opacity: 0.3; }
-.sm-v3 .sm-hex.sm-wind { fill: #6f9fb4; fill-opacity: 0.3; }
-.sm-v3 .sm-hex.sm-bay { fill: #3f746c; fill-opacity: 0.36; }
+/* The water: the zones are faint washes of one sepia-and-sea family over the parchment, told apart by value and by the
+   engraving over them (art director, call 2: one monochrome sheet, not coloured patches). Deep water is the darkest,
+   shoals lighter than the open sea, fog nearly white. */
+.sm-v3 .sm-hex { fill: #6f8c86; fill-opacity: 0.17; }
+.sm-v3 .sm-hex.sm-reef { fill: #4e4438; fill-opacity: 0.2; }
+.sm-v3 .sm-hex.sm-shoal { fill: #f3e5bd; fill-opacity: 0.62; }
+.sm-v3 .sm-hex.sm-fog { fill: #fbf8f0; fill-opacity: 0.72; }
+.sm-v3 .sm-hex.sm-current { fill: #557f7b; fill-opacity: 0.26; }
+.sm-v3 .sm-hex.sm-fort { fill: #a68a62; fill-opacity: 0.2; }
+.sm-v3 .sm-hex.sm-wind { fill: #8aa9b2; fill-opacity: 0.26; }
+.sm-v3 .sm-hex.sm-bay { fill: #557a73; fill-opacity: 0.3; }
 /* Choosing keeps each zone's own tint: the zones in reach get a teal edge, the rest fade a little; a tapped zone gets
    a gold edge. */
 .sm-v3.sm-picking .sm-hex:not(.sm-can), .sm-v3.sm-picking .v3c-pattern:not(.sm-can) { opacity: 0.55; }
@@ -40,42 +42,63 @@
 .sm-v3.sm-grid-hex .sm-border { stroke-dasharray: none; stroke-width: 0.6; opacity: 0.55; }
 .sm-v3 .sm-can-edge { stroke: var(--c3-focus); stroke-width: 2.4; stroke-linecap: round; }
 
-/* Rhumbs and the rose */
+/* Rhumbs and the rose (the print chart's inks: main, second, third) */
 .sm-v3 .v3c-rhumb-main { stroke: var(--c3-ink); stroke-width: 0.45; opacity: 0.32; }
-.sm-v3 .v3c-rhumb-half { stroke: var(--c3-red); stroke-width: 0.35; opacity: 0.28; }
-.sm-v3 .v3c-rhumb-third { stroke: #3d6a44; stroke-width: 0.3; opacity: 0.24; }
-.sm-v3 .v3c-rose-ring { fill: #f4e9cf; fill-opacity: 0.55; stroke: var(--c3-ink); stroke-width: 0.8; }
-.sm-v3 .v3c-rose-ring-in { fill: none; stroke: var(--c3-ink); stroke-width: 0.4; }
-.sm-v3 .v3c-rose-tick { stroke: var(--c3-ink); stroke-width: 0.35; }
-.sm-v3 .v3c-rose-q.v3c-lit, .sm-v3 .v3c-rose-h.v3c-lit { fill: #f3e6c4; stroke: var(--c3-ink); stroke-width: 0.25; }
-.sm-v3 .v3c-rose-q.v3c-dark { fill: #7a5a34; stroke: var(--c3-ink); stroke-width: 0.25; }
-.sm-v3 .v3c-rose-h.v3c-dark { fill: var(--c3-red); stroke: var(--c3-ink); stroke-width: 0.25; }
-.sm-v3 .v3c-rose-i.v3c-lit, .sm-v3 .v3c-rose-c.v3c-lit { fill: #f8efd8; stroke: var(--c3-ink); stroke-width: 0.35; }
-.sm-v3 .v3c-rose-i.v3c-dark, .sm-v3 .v3c-rose-c.v3c-dark { fill: var(--c3-ink); stroke: var(--c3-ink); stroke-width: 0.35; }
-.sm-v3 .v3c-rose-hub { fill: var(--c3-gold); stroke: var(--c3-ink); stroke-width: 0.5; }
-.sm-v3 .v3c-rose-lily { fill: var(--c3-ink); stroke: var(--c3-ink); stroke-width: 0.4; }
+.sm-v3 .v3c-rhumb-half { stroke: #6c5a3a; stroke-width: 0.35; opacity: 0.3; }
+.sm-v3 .v3c-rhumb-third { stroke: #6c5a3a; stroke-width: 0.3; opacity: 0.22; }
+.sm-v3 .v3c-rose-ring { fill: #f4e9cf; fill-opacity: 0.55; stroke: var(--c3-ink); stroke-width: 0.5; }
+.sm-v3 .v3c-rose-ring-in { fill: none; stroke: var(--c3-ink); stroke-width: 0.3; }
+.sm-v3 .v3c-rose-tick { fill: none; stroke: var(--c3-ink); stroke-width: 0.25; }
+.sm-v3 .v3c-rose-q, .sm-v3 .v3c-rose-h, .sm-v3 .v3c-rose-i, .sm-v3 .v3c-rose-c { stroke: var(--c3-ink); stroke-width: 0.22; stroke-linejoin: round; }
+.sm-v3 .v3c-lit { fill: #f6ecd4; }
+.sm-v3 .v3c-rose-q.v3c-dark, .sm-v3 .v3c-rose-h.v3c-dark { fill: #6c5a3a; }
+.sm-v3 .v3c-rose-i.v3c-dark, .sm-v3 .v3c-rose-c.v3c-dark { fill: var(--c3-ink); }
+.sm-v3 .v3c-rose-hub { fill: #f6ecd4; stroke: var(--c3-ink); stroke-width: 0.4; }
+.sm-v3 .v3c-rose-pin { fill: var(--c3-ink); }
+.sm-v3 .v3c-rose-lily { fill: var(--c3-ink); }
+.sm-v3 .v3c-rose-cross { fill: none; stroke: var(--c3-ink); stroke-width: 0.5; }
 
 /* The land */
-.sm-v3 .v3c-wline { fill: none; stroke: var(--c3-ink); stroke-width: 60; }
-.sm-v3 .v3c-wline-0 { opacity: 0.62; }
-.sm-v3 .v3c-wline-1 { opacity: 0.4; }
-.sm-v3 .v3c-wline-2 { opacity: 0.26; }
-.sm-v3 .v3c-wline-3 { opacity: 0.15; }
-.sm-v3 .v3c-shore { fill: none; stroke: #b08a52; stroke-width: 4; opacity: 0.45; }
-.sm-v3 .v3c-coast { fill: none; stroke: var(--c3-ink); stroke-width: 1.5; stroke-linejoin: round; }
-.sm-v3 .v3c-hill-line { fill: #f6ecd4; fill-opacity: 0.92; stroke: var(--c3-ink); stroke-width: 0.7; stroke-linecap: round; }
-.sm-v3 .v3c-hill-hatch { fill: none; stroke: var(--c3-ink); stroke-width: 0.45; stroke-linecap: round; }
-.sm-v3 .v3c-hill-lit { fill: none; stroke: var(--c3-ink); stroke-width: 0.3; stroke-linecap: round; opacity: 0.55; }
-.sm-v3 .v3c-palm-trunk { fill: none; stroke: var(--c3-ink); stroke-width: 0.75; stroke-linecap: round; }
-.sm-v3 .v3c-palm-frond { fill: none; stroke: #3f4a26; stroke-width: 0.6; stroke-linecap: round; }
-.sm-v3 .v3c-hill-foot { fill: none; stroke: var(--c3-ink-soft); stroke-width: 0.35; opacity: 0.7; }
+.sm-v3 .v3c-wlines { fill: var(--c3-ink); opacity: 1; }
+.sm-v3 .v3c-sea-wash { fill: none; stroke: #6f8c86; stroke-linejoin: round; }
+.sm-v3 .v3c-sea-wash-0 { stroke-width: 44; stroke-opacity: 0.06; }
+.sm-v3 .v3c-sea-wash-1 { stroke-width: 22; stroke-opacity: 0.07; }
+.sm-v3 .v3c-land-shadow { fill: #1c130c; opacity: 0.22; }
+.sm-v3 .v3c-shore { fill: none; stroke: #a8834a; stroke-width: 6; stroke-linejoin: round; opacity: 0.5; }
+.sm-v3 .v3c-shore-dots { fill: none; stroke: var(--c3-ink); stroke-width: 4.6; stroke-dasharray: 0.3 1.7; stroke-linecap: round; stroke-linejoin: round; opacity: 0.4; }
+.sm-v3 .v3c-land-shade { fill: var(--c3-ink); opacity: 0.1; }
+.sm-v3 .v3p-lhatch { stroke: var(--c3-ink); stroke-width: 0.45; opacity: 0.6; }
+.sm-v3 .v3c-coast-heavy { fill: none; stroke: var(--c3-ink); stroke-width: 2.4; stroke-linejoin: round; }
+.sm-v3 .v3c-coast { fill: none; stroke: var(--c3-ink); stroke-width: 1.1; stroke-linejoin: round; }
+.sm-v3 .v3c-coast-dots { fill: none; stroke: var(--c3-ink); stroke-width: 1; stroke-linecap: round; opacity: 0.72; }
+.sm-v3 .v3c-islet { fill: var(--c3-ink); }
+.sm-v3 .v3c-islet-ring { fill: none; stroke: var(--c3-ink); stroke-width: 0.35; opacity: 0.6; }
+.sm-v3 .v3c-mnt-body { fill: #f3e7c9; stroke: var(--c3-ink); stroke-width: 0.6; stroke-linejoin: miter; }
+.sm-v3 .v3c-mnt-face { fill: var(--c3-ink); fill-opacity: 0.16; }
+.sm-v3 .v3c-mnt-hatch { fill: none; stroke: var(--c3-ink); stroke-width: 0.34; stroke-linecap: round; }
+.sm-v3 .v3c-mnt-ridge { fill: none; stroke: var(--c3-ink); stroke-width: 0.5; stroke-linecap: round; }
+.sm-v3 .v3c-mnt-lit { fill: none; stroke: var(--c3-ink); stroke-width: 0.3; stroke-linecap: round; opacity: 0.7; }
+.sm-v3 .v3c-hill-foot { fill: none; stroke: var(--c3-ink-soft); stroke-width: 0.35; opacity: 0.6; }
+.sm-v3 .v3c-tree-stem { stroke: var(--c3-ink); stroke-width: 0.3; }
+.sm-v3 .v3c-tree-crown { fill: #f3e7c9; stroke: var(--c3-ink); stroke-width: 0.28; }
+.sm-v3 .v3c-tree-shade { fill: var(--c3-ink); opacity: 0.55; }
 
 /* Marks of the zones */
 .sm-v3 .v3c-sounding { font-family: var(--v3-font-num, 'Old Standard TT', serif); font-size: 6px; font-style: italic; fill: var(--c3-ink-soft); opacity: 0.72; text-anchor: middle; }
 .sm-v3 .v3c-stipple { fill: var(--c3-ink); opacity: 0.6; }
-.sm-v3 .v3c-reef-cross { fill: none; stroke: var(--c3-ink); stroke-width: 0.7; stroke-linecap: round; opacity: 0.75; }
-.sm-v3 .v3c-fog-line { fill: none; stroke: #8a8577; stroke-width: 0.8; stroke-linecap: round; opacity: 0.55; }
-.sm-v3 .v3c-current-feather { fill: none; stroke: #2f5f5a; stroke-width: 0.75; stroke-linecap: round; stroke-linejoin: round; opacity: 0.75; }
+.sm-v3 .v3c-foam { fill: #fffaf0; opacity: 0.85; }
+.sm-v3 .v3c-foam-rim { fill: none; stroke: var(--c3-ink); stroke-width: 0.35; opacity: 0.55; }
+.sm-v3 .v3c-rock { fill: #3a2c1c; stroke: var(--c3-ink); stroke-width: 0.4; stroke-linejoin: round; }
+.sm-v3 .v3c-rock-lit { fill: none; stroke: #f6ecd4; stroke-width: 0.5; stroke-linecap: round; opacity: 0.8; }
+.sm-v3 .v3c-breaker { fill: none; stroke: var(--c3-ink); stroke-width: 0.45; stroke-linecap: round; opacity: 0.7; }
+/* Fog banks: a wide pale stroke, a narrower denser one inside, a grey edge under them */
+.sm-v3 .v3c-fog-bank-0 { fill: none; stroke: #fffdf6; stroke-width: 11; stroke-linecap: round; opacity: 0.3; }
+.sm-v3 .v3c-fog-bank-1 { fill: none; stroke: #fffdf6; stroke-width: 6.5; stroke-linecap: round; opacity: 0.4; }
+.sm-v3 .v3c-fog-bank-2 { fill: none; stroke: #fffdf6; stroke-width: 2.6; stroke-linecap: round; opacity: 0.6; }
+.sm-v3 .v3c-fog-line { fill: none; stroke: #7d7868; stroke-width: 0.6; stroke-linecap: round; opacity: 0.55; }
+.sm-v3 .v3c-stream { fill: none; stroke: #2b4f4b; stroke-width: 0.8; stroke-linecap: round; opacity: 0.8; }
+.sm-v3 .v3c-stream-thin { stroke-width: 0.45; opacity: 0.6; }
+.sm-v3 .v3c-stream-head { fill: #2b4f4b; stroke: #2b4f4b; stroke-width: 0.4; stroke-linejoin: round; opacity: 0.85; }
 
 /* Icons of the zones: the same marks, engraved in ink with a lit fill where they have one */
 .sm-v3 .sm-ico { stroke: var(--c3-ink); stroke-width: 1.7; }
@@ -86,10 +109,11 @@
 .sm-v3 .sm-ico-chest rect,
 .sm-v3 .sm-ico-chest path { fill: #c99a48; stroke: var(--c3-ink); }
 
-/* Lettering on parchment ribbons */
-.sm-v3 .v3c-ribbon { fill: #f8efd8; stroke: var(--c3-ink); stroke-width: 0.6; }
-.sm-v3 .v3c-ribbon-shadow { fill: #1c130c; opacity: 0.18; }
-.sm-v3 .v3c-label-text { font-family: var(--v3-font-head, 'Alegreya', serif); font-style: italic; font-size: 8.4px; fill: var(--c3-ink); text-anchor: middle; }
+/* Lettering: plain period italic on the sea, a parchment halo under it */
+.sm-v3 .v3c-label-text,
+.sm-v3 .v3c-label-halo { font-family: var(--v3-font-head, 'Alegreya', serif); font-style: italic; font-size: 9px; letter-spacing: 0.02em; text-anchor: middle; }
+.sm-v3 .v3c-label-text { fill: var(--c3-ink); }
+.sm-v3 .v3c-label-halo { fill: none; stroke: #f3e7cb; stroke-width: 3.2px; stroke-linejoin: round; opacity: 0.92; }
 
 /* Brass tokens of the ships */
 .sm-v3 .v3c-token-shadow { fill: #1c130c; opacity: 0.35; }
@@ -129,6 +153,15 @@
 .v3i .v3i-flag { stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.6; }
 .v3i .v3i-flag-p { fill: var(--c3-red, #8a2e1c); }
 .v3i .v3i-flag-c { fill: #2d4f7a; }
+.v3i .v3i-flag-none { fill: #f6ecd4; }
+.v3i .v3i-staff { fill: none; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.8; }
+.v3i .v3i-rockbase { fill: #8a7458; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.6; }
+.v3i .v3i-cannon { fill: #2a1c0c; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.3; }
+.v3i .v3i-muzzle { fill: #0f0a06; }
+.v3i .v3i-mast { fill: none; stroke: #5a3a1c; stroke-width: 1.5; }
+.v3i .v3i-rag { fill: #efe2c2; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.5; }
+.v3i .v3i-plank { fill: #a8763a; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.5; }
+.v3i .v3i-barrel { fill: #9a6a32; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.6; }
 .v3i .v3i-chest-front { fill: #b07a3a; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.8; }
 .v3i .v3i-chest-side { fill: #6e4a22; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.8; }
 .v3i .v3i-chest-lid { fill: #c9924a; stroke: var(--c3-ink, #2a1c0c); stroke-width: 0.8; }
@@ -138,7 +171,9 @@
 /* The strip under the map: the title cartouche and the scale */
 .sm-v3 .v3c-cart { fill: #f6ecd4; stroke: var(--c3-ink); stroke-width: 0.9; }
 .sm-v3 .v3c-cart-shadow { fill: #1c130c; opacity: 0.2; }
-.sm-v3 .v3c-cart-rule { fill: none; stroke: var(--c3-ink); stroke-width: 0.4; }
+.sm-v3 .v3c-cart-rule { fill: none; stroke: var(--c3-ink); stroke-width: 0.6; }
+.sm-v3 .v3c-cart-rule-thin { stroke-width: 0.3; }
+.sm-v3 .v3c-cart-leaf { fill: var(--c3-ink); opacity: 0.8; }
 .sm-v3 .v3c-cart-scroll { fill: none; stroke: var(--c3-ink); stroke-width: 0.8; stroke-linecap: round; }
 .sm-v3 .v3c-cart-title { font-family: var(--v3-font-head, 'Alegreya SC', serif); font-variant: small-caps; font-size: 13px; letter-spacing: 0.04em; fill: var(--c3-ink); text-anchor: middle; }
 .sm-v3 .v3c-scale-dark { fill: var(--c3-ink); }
@@ -158,10 +193,10 @@
 
 /* The patterns of the zone kinds */
 .sm-v3 .v3p-dot { fill: var(--c3-ink); opacity: 0.5; }
-.sm-v3 .v3p-cross { fill: none; stroke: #5a2a1c; stroke-width: 0.75; stroke-linecap: round; opacity: 0.7; }
+.sm-v3 .v3p-cross { fill: none; stroke: #4a3020; stroke-width: 0.6; stroke-linecap: round; opacity: 0.4; }
 .sm-v3 .v3p-break { fill: none; stroke: var(--c3-ink); stroke-width: 0.45; opacity: 0.5; }
 .sm-v3 .v3p-haze { fill: none; stroke: #8a8577; stroke-width: 0.9; stroke-linecap: round; opacity: 0.55; }
 
 /* The shore stipple and the ripples of the open water */
-.sm-v3 .v3c-coast-dots circle { fill: var(--c3-ink); opacity: 0.55; }
-.sm-v3 .v3c-ripple { fill: none; stroke: #4f6f6a; stroke-width: 0.5; stroke-linecap: round; opacity: 0.55; }
+.sm-v3 .v3c-ripple { fill: none; stroke: #3f5a56; stroke-width: 0.5; stroke-linecap: round; opacity: 0.6; }
+.sm-v3 .v3c-glint { fill: none; stroke: #fffaf0; stroke-width: 0.9; stroke-linecap: round; opacity: 0.9; }

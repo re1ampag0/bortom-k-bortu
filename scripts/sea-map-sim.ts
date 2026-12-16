@@ -29,6 +29,8 @@ const redesign = seaRedesign(variant, mapId, process.argv.includes('--main') ? {
 const mech = arg('mech', '').split(',').filter(Boolean) as SeaMech[];
 for (const m of mech) if (!SEA_MECHS.includes(m)) throw new Error(`No mechanic ${m}: ${SEA_MECHS.join(', ')}`);
 if (mech.length) redesign.field!.sea!.mech = mech;
+// --treasure N — powder of «Сокровище на мели» (default 3).
+if (process.argv.includes('--treasure')) redesign.field!.sea!.treasure = Number(arg('treasure', '3'));
 const map = mapOf(seaMapFile(mapId));
 const data = labData(loadGameData(raw), []);
 const off = new Set(['trick:regroup']);
