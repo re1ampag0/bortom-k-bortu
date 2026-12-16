@@ -702,11 +702,24 @@ export function V3Soundings({ map, labels, rose }: { map: SeaMap; labels: (P | n
     if (kind === 'current' || kind === 'fog' || kind === 'fort' || kind === 'island') return;
     hs.forEach(([x, y]) => {
       const [cx, cy] = hexCentre(x, y);
-      if (hash(x, y, 11) > 0.5) {
-        // No figure here: a few engraved ripples on the open water instead.
+      const ripple = hash(x, y, 11) > 0.5;
+      if (ripple || kind === 'sea') {
+        // Engraved ripples on the open water: on every cell of the plain sea (its sounding, if any, sits apart), on half
+        // of the others.
         if (kind === 'reef') return;
-        const rx = r1(cx + (hash(x, y, 17) - 0.5) * 12);
-        const ry = r1(cy + (hash(x, y, 18) - 0.5) * 10);
+        if (!ripple) {
+          const sx = r1(cx + (hash(x, y, 13) - 0.5) * 12);
+          const sy = r1(cy + (hash(x, y, 14) - 0.5) * 10);
+          const deepS = 8 + Math.floor(hash(x, y, 12) * 40);
+          if (!clear.some(([a, b]) => Math.hypot(a - sx, b - sy) < 17) && !boxes.some((b) => sx > b[0] && sx < b[2] && sy > b[1] && sy < b[3]) && Math.hypot(rose.at[0] - sx, rose.at[1] - sy) >= rose.r + 8)
+            out.push(
+              <text key={`d${x},${y}`} x={sx} y={r1(sy + 2)} className="v3c-sounding">
+                {deepS}
+              </text>,
+            );
+        }
+        const rx = r1(cx + (ripple ? (hash(x, y, 17) - 0.5) * 12 : hash(x, y, 13) > 0.5 ? -9 : 9));
+        const ry = r1(cy + (ripple ? (hash(x, y, 18) - 0.5) * 10 : hash(x, y, 14) > 0.5 ? -8 : 8));
         if (clear.some(([a, b]) => Math.hypot(a - rx, b - ry) < 19)) return;
         if (boxes.some((b) => rx > b[0] - 6 && rx < b[2] + 6 && ry > b[1] && ry < b[3])) return;
         out.push(
@@ -739,9 +752,9 @@ export function V3Soundings({ map, labels, rose }: { map: SeaMap; labels: (P | n
 }
 
 /** The marks of a zone's kind over its whole area: stippled shoals, reef crosses, fog lines, feathered currents. */
-export function V3ZoneMarks({ id, map, labels = [], lk = 1 }: { id: string; map: SeaMap; labels?: (P | null)[]; lk?: number }) {
+export function V3ZoneMarks({ map, labels = [], lk = 1 }: { id?: string; map: SeaMap; labels?: (P | null)[]; lk?: number }) {
   const out: JSX.Element[] = [];
-  // Fog banks are wide and soft: each zone's banks are cut at its own outline.
+  // Fog banks are wide and soft, drawn per zone over a feathered haze.
   const fog = new Map<number, JSX.Element[]>();
   // The marks keep off the lettering: a mark of half-size (hw, hh) at (x, y) is left out where it would touch a label.
   const boxes = labels.flatMap((l, z) => (l && map.cells[z].label ? [[l[0] - labelWidth(map.cells[z].label!, lk) / 2, l[1] - 9 * lk, l[0] + labelWidth(map.cells[z].label!, lk) / 2, l[1] + 3 * lk]] : []));
@@ -863,10 +876,11 @@ export function V3ZoneMarks({ id, map, labels = [], lk = 1 }: { id: string; map:
     <g pointerEvents="none" data-art-overlap-ok="zone-marks">
       {[...fog].map(([z, els]) => (
         <g key={`fog${z}`}>
-          <clipPath id={`${id}-fog${z}`}>
-            <path d={(map.hexes?.[z] ?? []).map(([x, y]) => pathOf(hexCorners(x, y, R + 0.6) as P[])).join('')} />
-          </clipPath>
-          <g clipPath={`url(#${id}-fog${z})`}>{els}</g>
+          {/* The bank has no hard edge: haze drifts over its border in widening, fainter strokes. */}
+          <path d={(map.hexes?.[z] ?? []).map(([x, y]) => pathOf(hexCorners(x, y, R - 2) as P[])).join('')} className="v3c-fog-feather-0" />
+          <path d={(map.hexes?.[z] ?? []).map(([x, y]) => pathOf(hexCorners(x, y, R - 2) as P[])).join('')} className="v3c-fog-feather-1" />
+          <path d={(map.hexes?.[z] ?? []).map(([x, y]) => pathOf(hexCorners(x, y, R - 2) as P[])).join('')} className="v3c-fog-feather-2" />
+          {els}
         </g>
       ))}
       {out}
@@ -933,18 +947,35 @@ export function rosePlace(map: SeaMap, w: number, h: number): { at: P; r: number
  * of the zone icons (above each centre), the land with its coast and the labels placed before. Returns the centre of
  * each label (null — the zone has no label).
  */
-/** Where each zone's name goes; k > 1 sets the lettering larger (a phone), so its boxes grow and the tries reach further. */
-export function labelPlaces(map: SeaMap, k = 1): (P | null)[] {
+/**
+ * Where each zone's name goes; k > 1 sets the lettering larger (a phone), so its boxes grow and the tries reach further;
+ * sk is the ships' scale (SeaChart `big`), their block around the zone centre grows with it.
+ */
+export function labelPlaces(map: SeaMap, k = 1, sk = 1): (P | null)[] {
   type Box = [number, number, number, number];
   const hit = (a: Box, b: Box) => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
   const blocks: Box[] = [];
+  const names: Box[] = [];
+  const hard: Box[] = [];
   const centres = map.cells.map((c, z) => (c.type === 'island' || !(map.hexes?.[z]?.length) ? null : zoneCentre(map, z)));
   // Each zone keeps clear its icon (above the centre) and its ships (around the centre, with the hull seal).
   centres.forEach((c, z) => {
     if (!c) return;
     // The icon (the fort with its flag is taller) and the wreck to the right of it.
-    blocks.push([c[0] - 16, c[1] - (map.cells[z].type === 'fort' ? 46 : 34), c[0] + 16, c[1] - 10], [c[0] - 28, c[1] - 26, c[0] + 28, c[1] + 21]);
+    blocks.push(map.cells[z].type === 'fort' ? [c[0] - 26, c[1] - 56, c[0] + 26, c[1] - 10] : [c[0] - 16, c[1] - 34, c[0] + 16, c[1] - 10]);
+    hard.push([c[0] - 28 * sk, c[1] - 26 * sk, c[0] + 28 * sk, c[1] + 21 * sk]);
     if (map.cells[z].loot) blocks.push([c[0] + 12, c[1] - 32, c[0] + 40, c[1] - 14]);
+    // A current's arrow (V3ZoneIcon) lies along the flow, 16 each way from the icon: its whole length stays clear.
+    const to = map.cells[z].to;
+    if (map.cells[z].type === 'current' && to != null && centres[to]) {
+      const [tx, ty] = centres[to]!;
+      const d = Math.hypot(tx - c[0], ty - c[1]) || 1;
+      for (let t = -17; t <= 17; t += 5.6) {
+        const ax = c[0] + ((tx - c[0]) / d) * t;
+        const ay = c[1] - 22 + ((ty - c[1]) / d) * t;
+        blocks.push([ax - 5, ay - 5, ax + 5, ay + 5]);
+      }
+    }
   });
   for (const [x, y] of landHexes(map)) {
     const [cx, cy] = hexCentre(x, y);
@@ -967,21 +998,26 @@ export function labelPlaces(map: SeaMap, k = 1): (P | null)[] {
     const at = centres[z];
     if (!at || !c.label) return null;
     const lw = labelWidth(c.label, k) + 6;
-    const down = 33 + 6 * (k - 1);
-    const tries: P[] = [[0, down], [0, down + 11], [0, -40], [-24, down], [24, down], [-36, down + 7], [36, down + 7], [0, down + 21], [-30, down + 19], [30, down + 19], [0, -52 - 6 * (k - 1)], [-44, 24], [44, 24], [-60, 0], [60, 0]];
-    let best: { p: P; n: number } | null = null;
+    const down = 21 * sk + 10 * k + 2;
+    const tries: P[] = [[0, down], [0, down + 11], [0, -40], [-24, down], [24, down], [-36, down + 7], [36, down + 7], [0, down + 21], [-30, down + 19], [30, down + 19], [0, -52 - 6 * (k - 1)], [-44, 24], [44, 24], [-60, 0], [60, 0], [-50, -40], [50, -40], [0, 64], [-56, 46], [56, 46], [-lw / 2 - 30 * sk, 4], [lw / 2 + 30 * sk, 4], [-lw / 2 - 30 * sk, 18], [lw / 2 + 30 * sk, 18]];
+    let best: { p: P; n: number; firm: number; soft: number } | null = null;
     for (const [dx, dy] of tries) {
       const x = Math.min(w - lw / 2 - 2, Math.max(lw / 2 + 2, at[0] + dx));
       const y = Math.min(h - 6, Math.max(8 * k, at[1] + dy));
       const box: Box = [x - lw / 2, y - 9 * k, x + lw / 2, y + 4 * k];
-      const n = blocks.filter((b) => hit(b, box)).length + (onLand(box) ? 3 : 0);
-      if (!best || n < best.n) best = { p: [x, y], n };
+      // Two names on one another are worse than a name on a mark: a hit on a placed name counts five.
+      const pad: Box = [box[0] - 3, box[1] - 2, box[2] + 3, box[3] + 2];
+      const firm = hard.filter((b) => hit(b, box)).length + names.filter((b) => hit(b, pad)).length + (onLand(box) ? 1 : 0);
+      const soft = blocks.filter((b) => hit(b, box)).length;
+      const n = soft + 5 * firm;
+      if (!best || n < best.n) best = { p: [x, y], n, firm, soft };
       if (n === 0) break;
     }
-    // Large lettering (a phone) is left out where it finds no clear place: the card names the zone on a tap.
-    if (k > 1 && best!.n > 0) return null;
+    // Large lettering (a phone) is left out where it would lie on a ship, the land or another name, or on more than one
+    // mark: the card names the zone on a tap.
+    if (k > 1 && (best!.firm > 0 || best!.soft > 1)) return null;
     const [x, y] = best!.p;
-    blocks.push([x - lw / 2, y - 9 * k, x + lw / 2, y + 4 * k]);
+    names.push([x - lw / 2, y - 9 * k, x + lw / 2, y + 4 * k]);
     return best!.p;
   });
 }
@@ -1105,7 +1141,8 @@ export function V3ZoneIcon({ type, x, y, to, from, owner }: { type: string; x: n
       const cannons = [side(-1), side(1)];
       const flag = owner === 'ПИРАТЫ' ? 'v3i-flag-p' : owner === 'КОМПАНИЯ' ? 'v3i-flag-c' : 'v3i-flag-none';
       return (
-        <g className="v3i v3i-fort">
+        // 1.3 times the other icons, standing on its rock: the guns read at 1:1 (art director, wave 3, call 2).
+        <g className="v3i v3i-fort" transform={`translate(${f(x)} ${f(y + 11.5)}) scale(1.3) translate(${f(-x)} ${f(-y - 11.5)})`}>
           <path d={`M${f(x - 15)} ${f(y + 11.5)}q3 -2 6 -1.4t6 0.2t6 -0.4t6 0.6t6 1z`} className="v3i-rockbase" />
           <path d={`M${f(x - 13)} ${f(y + 10)}L${f(x - 11)} ${f(y - 0.5)}H${f(x + 11)}L${f(x + 13)} ${f(y + 10)}Z`} className="v3i-wall" />
           <path d={courses.join('')} className="v3i-hair" />
@@ -1193,9 +1230,19 @@ export function V3Ship({ id, side, code, flip }: { id: string; side: 'p' | 'c'; 
             <path d={`M${mx + w * 0.45} ${-H + 0.5}V-2.3M${mx + w * 0.8} ${-H + 0.7}V-2.2`} className="v3s-sail-hatch" />
           </g>
         ))}
-        <path d="M-5 0C-3 1.6 3 1.6 5.2 -0.4L5.6 -1.4H-5.6Z" fill={`url(#${id}-${side === 'p' ? 'pir' : 'com'})`} className="v3s-hull" />
-        <path d="M-4.4 -0.5H4.8" className="v3s-wale" />
+        {/* The jib on the forestay, the backstays to the taffrail with their ratlines. */}
+        <path d="M5.9 -1.9L8.1 -3.4L3.9 -6.9Z" className="v3s-sail" />
+        <path d="M8.4 -3.6L3.6 -7.4M-6 -2.7L-2.6 -8.6M-5.3 -2.7L-2.6 -7.6" className="v3s-rig" />
+        <path d="M-5.85 -3.3L-5.2 -3.1M-5.55 -4.1L-4.75 -3.9M-5.2 -4.9L-4.3 -4.7M-4.85 -5.7L-3.9 -5.5M-4.5 -6.5L-3.5 -6.3" className="v3s-ratline" />
+        {/* The hull: a raised poop at the stern, the wale, a row of gun ports, carving and a lantern on the stern. */}
+        <path d="M-5 0C-3 1.6 3 1.6 5.2 -0.4L5.6 -1.4H-3.4V-2.7H-6.1L-5.6 -1.4Z" fill={`url(#${id}-${side === 'p' ? 'pir' : 'com'})`} className="v3s-hull" />
+        <path d="M-4.4 -0.35H4.8M-5.8 -2.1H-3.4" className="v3s-wale" />
+        <path d={[-3.4, -2.1, -0.8, 0.5, 1.8, 3.1].map((px) => `M${px} -1.15h0.62v0.5h-0.62z`).join('')} className="v3s-port" />
+        <path d="M-5.95 -2.5q0.55 0.45 0.05 1.05M-5.6 -2.55h2" className="v3s-carve" />
+        <path d="M-6 -2.7L-6.35 -3.4" className="v3s-rig" />
+        <circle cx={-6.42} cy={-3.62} r={0.34} className="v3s-lantern" />
         <path d="M0.8 -10L3.2 -10.5L0.8 -11Z" className={side === 'p' ? 'v3s-flag-p' : 'v3s-flag-c'} />
+        <path d="M-2.6 -8.6l1.9 -0.25l-1.9 -0.25zM3.6 -7.4l1.7 -0.22l-1.7 -0.22z" className={side === 'p' ? 'v3s-flag-p' : 'v3s-flag-c'} />
       </g>
       {/* The letter on the main course: upright whichever way the ship sails. */}
       <text className="v3s-letter" x={(flip ? -0.8 : 0.8) * S} y={9 - 5.35 * S}>

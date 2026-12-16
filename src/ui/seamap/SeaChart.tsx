@@ -22,7 +22,7 @@ export function seaChartV3(search: string = typeof location === 'undefined' ? ''
 function useChartV3(): boolean {
   return useLookV3() && seaChartV3();
 }
-import { V3Chest, V3Strip, V3ZoneIcon, V3_MARGIN, V3_STRIP, V3Defs, V3Label, V3Land, V3Rhumbs, V3Ship, V3Sheet, roseInStrip, V3Soundings, V3ZoneMarks, coastLoops, labelPlaces, rosePlace } from './chartV3';
+import { V3Chest, V3Strip, V3ZoneIcon, V3_MARGIN, V3_STRIP, V3Defs, V3Label, V3Land, V3Rhumbs, V3Ship, V3Sheet, roseInStrip, V3Soundings, V3ZoneMarks, coastLoops, labelPlaces, labelWidth, rosePlace } from './chartV3';
 import './chart.css';
 
 const PHONE = '(max-width: 640px)';
@@ -109,8 +109,8 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
   // The new look puts the rose in the strip under the map, off the playing area; the old look has none.
   const rose = useMemo(() => (v3 ? { at: roseInStrip(h), r: V3_STRIP / 2 - 5 } : rosePlace(map, w, h)), [map, w, h, v3]);
   // On a phone the names are set larger (chart-v3.css), so they are placed for that size.
-  const lk = usePhone() ? 1.65 : 1;
-  const labelAt = useMemo(() => (v3 ? labelPlaces(map, lk) : []), [map, v3, lk]);
+  const lk = usePhone() ? 1.3 : 1;
+  const labelAt = useMemo(() => (v3 ? labelPlaces(map, lk, p.big ? 1.4 : 1) : []), [map, v3, lk, p.big]);
   const Icon = v3 ? V3ZoneIcon : ZoneIcon;
   const ChestIcon = v3 ? V3Chest : Chest;
   const M = V3_MARGIN;
@@ -132,6 +132,29 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
     const n = byZone.get(x.pos)?.length ?? 1;
     return n <= 1 ? 0.95 : n === 2 ? 0.62 : 0.5;
   };
+  // A zone's name gives way to what lies on it now: a ship (moved there, or two side by side) or a reach tag. The card
+  // names the zone on a tap (art director, wave 3, call 2: «подписи под кораблями и плашками»).
+  const hiddenLabel = new Set<number>();
+  if (v3) {
+    const lw = (t: string) => labelWidth(t, lk) + 4;
+    const live = ships.filter((x) => !x.sunk);
+    labelAt.forEach((at, z) => {
+      const t = map.cells[z].label;
+      if (!at || !t) return;
+      const box = [at[0] - lw(t) / 2, at[1] - 10 * lk, at[0] + lw(t) / 2, at[1] + 4 * lk];
+      if (
+        live.some((x) => {
+          const [px, py] = placeOf(x);
+          const k = scaleOf(x);
+          // The ship body (±21), the hull seal on the side its stern faces (pirates sail west: seal east).
+          const pir = x.side === 'ПИРАТЫ';
+          const b = [px - (pir ? 21 : 27) * k, py - 21 * k, px + (pir ? 27 : 21) * k, py + (reach?.[x.code] ? 33 : 15) * k];
+          return box[0] < b[2] && b[0] < box[2] && box[1] < b[3] && b[1] < box[3];
+        })
+      )
+        hiddenLabel.add(z);
+    });
+  }
   return (
     <svg
       className={`sm-chart${picking ? ' sm-picking' : ''}${v3 ? ' sm-v3' : ''}${grid ? ' sm-grid-hex' : ''} ${p.className ?? ''}`}
@@ -223,7 +246,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
           <g key={`z${z}`} pointerEvents="none">
             <Icon type={c.type} x={cx} y={cy - 22} to={c.to === null ? null : st.centres[c.to]} from={[cx, cy]} owner={cells?.fort[z]} />
             {cells?.loot.includes(z) && <ChestIcon x={cx + (v3 ? 26 : 16)} y={cy - 22} />}
-            {c.label && v3 && labelAt[z] && <V3Label x={labelAt[z]![0]} y={labelAt[z]![1]} text={c.label} />}
+            {c.label && v3 && labelAt[z] && !hiddenLabel.has(z) && <V3Label x={labelAt[z]![0]} y={labelAt[z]![1]} text={c.label} />}
             {c.label && !v3 && (
               <text x={cx} y={cy + 32} className="sm-label">
                 {c.label}
@@ -317,7 +340,7 @@ export function SeaLegend({ map, mech = [] }: { map: SeaMap; mech?: readonly Sea
     <ul className="sm-legend" aria-label="Обозначения">
       {types.map((t) => (
         <li key={t}>
-          <svg viewBox="-14 -9 28 18" aria-hidden>
+          <svg viewBox={v3 && t === 'fort' ? '-26 -25 52 36' : '-14 -9 28 18'} aria-hidden>
             <Icon type={t} x={0} y={0} to={[12, 0]} from={[0, 0]} />
           </svg>
           {ZONE_NAME[t]}
