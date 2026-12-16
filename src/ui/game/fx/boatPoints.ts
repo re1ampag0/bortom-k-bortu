@@ -9,11 +9,14 @@
 // of CONTRACTS §8.3):
 //   hull       — a box: the hull from the deck down to the waterline;
 //   ports      — a line (height 0): the row of the gun ports of the side we see; a ship drawn with both sides may give
-//                two, each with [data-fx-side="left|right"] — the guns fire from the one nearer the target;
+//                two, each with [data-fx-side] ("left|right", or "top|bottom" on the Chart of d2 — the value is a name
+//                only: the guns fire from the row nearer the target, found by its place);
 //   deck       — a line: the deck, where the crew stands and a fire burns;
 //   sails      — a box: the sails between the masts;
 //   waterline  — a line: where the hull meets the water (foam, bubbles, the sinking);
 //   bow, stern — points (optional).
+// Optional [data-fx-bob] inside the boat: the part that goes under the water at a sinking or a dive (the picture with its
+// holes and fire); without it d3's .d3-bob or the first img.
 // A plank's portrait of the ship may carry [data-fx-portrait="<code>"] (d2): the effects do not need it.
 // A ship that gives no places (v3 «Лоция», drawn before the contract) gets them from the shares of its picture box (the
 // A5/v3 ship 132 × 96, the waterline at 71). Every direction gives the same places on its ships, so this one module makes

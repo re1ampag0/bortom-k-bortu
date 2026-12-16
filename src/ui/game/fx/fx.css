@@ -472,3 +472,4 @@
 html[data-look] .d3-ship.under.fx-rising { -webkit-mask-image: none; mask-image: none; }
 html[data-look] .d3-ship.under.fx-rising .d3-bob { translate: none; opacity: 1; }
 html[data-look] .v3-boat.under.fx-rising > img { translate: none; clip-path: none; opacity: 1; }
+
