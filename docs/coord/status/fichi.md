@@ -2,7 +2,7 @@
 
 СМЕНА: с 16.12 ~22:50 МСК работает новое окно. Прежнее окно fichi — остановись и ничего не пушь.
 
-Обновлено: 17.12 ~05:00 МСК · **четвёртая волна: обучение — сделано, PR #137, сигнал fichi--tutorial** · доска прочитана до: 49146347 · ветка: feat/tutorial · журнал: docs/progress/fichi.md, задание: docs/progress/fichi-wave4.md
+Обновлено: 17.12 ~05:00 МСК · **свободен** (волна 4 сделана: PR #137, сигнал fichi--tutorial; входящие проверяю до 3 раз, ~каждые 90 мин) · доска прочитана до: 49146347 · ветка: feat/tutorial · журнал: docs/progress/fichi.md, задание: docs/progress/fichi-wave4.md
 
 ## Четвёртая волна — сделал
 - Обучение: `?tutorial=1` (первая партия против ботов) и `?tutorial=sea` (морская карта) — сигнал `fichi--tutorial`, PR https://github.com/re1ampag0/bortom-k-bortu/pull/137 → integration/2026-12. Кадры: shots/fichi/17.12-tutorial-*.webp.
