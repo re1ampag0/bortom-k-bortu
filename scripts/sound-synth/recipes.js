@@ -198,6 +198,13 @@
     K.chain(n, K.filt('bandpass', 2600, 1), g, dest);
   }
 
+  /** Two short struck tones (a signal flag hoisted): soft attack, no highs. */
+  function signalTones(K, [f1, f2]) {
+    const bus = K.room(0.6, 0.12, 5000);
+    const lp = K.filt('lowpass', 5000); lp.connect(bus);
+    [[0.012, f1, 0.32], [0.15, f2, 0.28]].forEach(([t, f, v]) => K.modal(t, f, [[1, 1, 0.22], [2.01, 0.25, 0.1], [3.02, 0.08, 0.06]], v, lp, 0.004));
+  }
+
   /** A wooden knock. */
   function knock(K, t, f, vol, dest) {
     K.modal(t, f, [[1, 1, 0.09], [2.4, 0.35, 0.04], [3.9, 0.12, 0.025]], vol * 0.5, dest);
@@ -536,6 +543,9 @@
       K.ramp(wg.gain, [[0.2, 0], [0.6, 0.12], [1.2, 0]]); K.chain(w, K.filt('bandpass', 1600, 0.5), wg, K.out);
     },
     // Wave 3: the scenes of the second wave of «Анимации» (a flag over a fort, «Последний бой», the team Legend)
+    // Wave 3, round 1: a signal to the ally (fx/signalFx.ts, cue «signal:<kind>»): two soft struck tones, up — or down for «нет»
+    'signal-ping': (K) => signalTones(K, [1047, 1397]),
+    'signal-no': (K) => signalTones(K, [988, 740]),
     'sea-flag': (K) => {
       // the halyard: soft pulley ticks quickening, a rope squeak, then the cloth flutters in the wind
       const bus = K.room(0.8, 0.18, 4500);

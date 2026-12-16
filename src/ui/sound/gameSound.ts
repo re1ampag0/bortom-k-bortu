@@ -4,10 +4,10 @@
 // without a tail (src/ui/sound/events.ts). The sea map has no clips yet: its sounds follow the events always.
 // One line in Game.tsx. Without the sound nothing is computed.
 import { useEffect, useRef } from 'react';
-import { onCue } from '../game/fx/cue';
+import { onCue, onOutsideCue } from '../game/fx/cue';
 import { speedFactor } from '../game/text';
 import { loadSettings } from '../storage';
-import { clipCues } from './clips';
+import { clipCues, outsideCueSound } from './clips';
 import { isSea, seaMapOf } from '../../engine/seaPlay';
 import type { GameState } from '../../engine/state';
 import type { Side } from '../../engine/types';
@@ -49,6 +49,15 @@ export function useGameSound(p: { recent: Recent[]; version: number; kind: 'loca
         const sea = isSea(state) ? seaMapOf(state) : null;
         const ctx = { k: speedFactor(loadSettings().speed) || 1, mine: mine(), cell: (zone: number) => sea?.cells[zone]?.type ?? null, sails: (ship: string) => state.ships[ship]?.tracks.sails ?? 1 };
         for (const c of clipCues(cue.clip, ctx)) soundCue(c.id, { delayMs: c.delayMs });
+      }),
+    [],
+  );
+  // the effects outside the queue (the signals to the ally): their own cue, by name only
+  useEffect(
+    () =>
+      onOutsideCue((name) => {
+        const id = getSoundSettings().on ? outsideCueSound(name) : null;
+        if (id) soundCue(id);
       }),
     [],
   );

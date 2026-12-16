@@ -136,3 +136,9 @@ export function clipCues(clip: Readonly<FxClip>, ctx: ClipSoundCtx): CueCall[] {
       return [];
   }
 }
+
+/** The sound of an effect outside the queue of clips (onOutsideCue of «Анимации»): the signals to the ally, «signal:<kind>». */
+export function outsideCueSound(name: string): string | null {
+  if (!name.startsWith('signal:')) return null;
+  return name === 'signal:no' ? 'signal-no' : 'signal-ping';
+}

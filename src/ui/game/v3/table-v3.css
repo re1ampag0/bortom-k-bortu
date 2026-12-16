@@ -1,0 +1,1107 @@
+/* «Вид: стол» — the new table (only in the new look: <html data-look="v3" data-v3-table="a|b">, look.ts, lookV3.ts).
+   The old table is untouched: every rule here starts with html[data-look='v3'].
+   One light for the whole screen: from the top left. Textures: gradients and small own SVG (art/*.svg), no blur, no heavy
+   shadows on a phone (docs/ui/RULES.md 17; docs/mockups/anim/RULES.md 15–17). Nothing here moves except the old crests. */
+
+/* ——— the ships on the water (Boat.tsx) ——— */
+html[data-look='v3'] .sea-table {
+  --vt-mid: 0px;
+  --vt-col: 200px;
+  /* near: the own row, bigger and darker; far: the other row, smaller and hazier (the depth of the scene) */
+  --vt-near-h: min(calc(var(--vt-mid) * 0.52), calc(var(--vt-col) * 0.98 / 1.375), 230px);
+  --vt-far-h: min(calc(var(--vt-mid) * 0.4), calc(var(--vt-col) * 0.8 / 1.375), 170px);
+}
+/* the ship stands out of its plank (the plank clipped its paper before; the head and the paper keep their own corners) */
+html[data-look='v3'] .sea-table .plank {
+  overflow: visible;
+}
+html[data-look='v3'] .v3-boat {
+  position: absolute;
+  left: 50%;
+  z-index: 0;
+  display: block;
+  aspect-ratio: 132 / 96;
+  /* a press on the ship on the water is a press on its plank (the newbie pressed the ship to aim the Volley) */
+  pointer-events: auto;
+  cursor: pointer;
+  translate: -50% 0;
+  /* each ship on its own layer: the smoke and the flashes of a Volley over it do not repaint the big ship picture
+     (fxScene=plain at CPU×4: median 44 fps against 42) */
+  will-change: transform;
+}
+html[data-look='v3'] .v3-boat > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* the far row hangs under its planks, the bow to the right; the near row stands over its planks */
+html[data-look='v3'] .planks.top .v3-boat {
+  top: calc(100% + 2px);
+  height: var(--vt-far-h);
+}
+html[data-look='v3'] .planks.bottom .v3-boat {
+  bottom: calc(100% + 3px);
+  height: var(--vt-near-h);
+}
+/* the captain's tab over a bottom plank: the ship gives it room */
+html[data-look='v3'] .planks.bottom .plank[data-captain-on-board] .v3-boat {
+  bottom: calc(100% + 18px);
+  height: calc(var(--vt-near-h) - 15px);
+}
+html[data-look='v3'] .sea-table[data-vt-room='tight'] .v3-boat {
+  display: none;
+}
+/* under water («Голландец»): only the tops of the masts over the water, a dark shape under it */
+html[data-look='v3'] .v3-boat.under > img {
+  opacity: 0.28;
+  translate: 0 22%;
+  clip-path: inset(0 0 22% 0);
+}
+/* a sunk ship: the wreck on the water */
+html[data-look='v3'] .v3-boat.wreck {
+  opacity: 0.9;
+}
+/* fire on board: still flames along the deck (the live fire is the effects' own) */
+html[data-look='v3'] .v3-boat-fire {
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  top: 46%;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+/* a ship being aimed at or chosen: its water is lit — the plank and the ship are one object */
+html[data-look='v3'] .plank.aim-off .v3-boat {
+  opacity: 0.55;
+}
+
+/* ——— the sea: variant A «Лагуна» — clear water in the light of the day, the light from the top left ——— */
+html[data-look='v3'][data-v3-table='a'] .sea-water {
+  background:
+    radial-gradient(ellipse 70% 55% at 18% 10%, rgba(255, 248, 214, 0.34), rgba(255, 248, 214, 0) 70%),
+    linear-gradient(118deg, rgba(255, 252, 230, 0) 22%, rgba(255, 252, 230, 0.12) 30%, rgba(255, 252, 230, 0) 40%),
+    linear-gradient(180deg, rgba(190, 228, 226, 0.22) 0%, rgba(190, 228, 226, 0) 38%, rgba(4, 30, 40, 0) 58%, rgba(4, 30, 40, 0.38) 100%),
+    url('./art/sea-a.svg') 0 0 / 240px 180px repeat,
+    linear-gradient(160deg, #5fa3ad 0%, #3d8592 40%, #2a6878 75%, #1e5262 100%);
+  box-shadow:
+    inset 0 0 0 1px #3a2606,
+    inset 0 3px 6px rgba(0, 0, 0, 0.45),
+    inset -10px -12px 30px rgba(0, 24, 34, 0.4);
+}
+html[data-look='v3'][data-v3-table='a'] .sea-water::before {
+  /* the drifting crests of the old sea, lighter: the painted water carries the detail now */
+  opacity: 0.22;
+}
+
+/* ——— the sea: variant B «Лоция» — the night chart of the Caribbean (the menu and the printed map): ink, rhumb lines, a gold
+   compass rose in the open sea, a warm lamp light from the top left ——— */
+html[data-look='v3'][data-v3-table='b'] .sea-water {
+  background:
+    radial-gradient(ellipse 65% 60% at 14% 8%, rgba(255, 196, 110, 0.26), rgba(255, 196, 110, 0) 70%),
+    linear-gradient(118deg, rgba(255, 210, 140, 0) 20%, rgba(255, 210, 140, 0.09) 28%, rgba(255, 210, 140, 0) 38%),
+    linear-gradient(180deg, rgba(150, 180, 200, 0.12) 0%, rgba(150, 180, 200, 0) 40%, rgba(0, 6, 12, 0) 60%, rgba(0, 6, 12, 0.4) 100%),
+    url('./art/rose-b.svg') 50% 50% / min(78%, 360px) auto no-repeat,
+    linear-gradient(90deg, rgba(159, 182, 196, 0.07) 1px, rgba(0, 0, 0, 0) 1px) 0 0 / 56px 56px,
+    linear-gradient(0deg, rgba(159, 182, 196, 0.07) 1px, rgba(0, 0, 0, 0) 1px) 0 0 / 56px 56px,
+    url('./art/sea-b.svg') 0 0 / 200px 200px repeat,
+    linear-gradient(165deg, #48697f 0%, #3a596e 45%, #2e4a5d 80%, #223a4b 100%);
+  box-shadow:
+    inset 0 0 0 1px #2a1c06,
+    inset 0 3px 6px rgba(0, 0, 0, 0.55),
+    inset -10px -12px 30px rgba(0, 0, 0, 0.45);
+}
+html[data-look='v3'][data-v3-table='b'] .sea-water::before {
+  opacity: 0.22;
+}
+html[data-look='v3'][data-v3-table='b'] .sea-table {
+  /* the brass frame darkened by the sea air: the same plates and screws, an older patina */
+  background:
+    linear-gradient(180deg, rgba(255, 236, 190, 0.4) 0 1px, rgba(0, 0, 0, 0) 1px calc(100% - 1px), rgba(40, 26, 6, 0.7) calc(100% - 1px)),
+    linear-gradient(135deg, #e6c67c 0%, #a97f30 18%, #7f5c1c 34%, #c9a352 50%, #8f6a26 66%, #5f4412 82%, #b89348 100%);
+}
+
+/* ——— the planks: parchment with its spots and fibres (token texture), lit from the top left: the shadow falls to the
+   bottom right (static elements only — docs/ui/RULES.md 17) ——— */
+html[data-look='v3'] .game .sea-table .plank {
+  background:
+    url('./art/corner-bl.svg') left 1px bottom 1px / var(--vt-corner, 13px) var(--vt-corner, 13px) no-repeat,
+    url('./art/corner-br.svg') right 1px bottom 1px / var(--vt-corner, 13px) var(--vt-corner, 13px) no-repeat,
+    radial-gradient(ellipse 90% 70% at 18% 12%, rgba(255, 250, 232, 0.55), rgba(255, 250, 232, 0) 70%),
+    linear-gradient(135deg, rgba(0, 0, 0, 0) 55%, rgba(110, 74, 34, 0.14) 100%),
+    var(--v3-tex-parch) 0 0 / 256px 256px,
+    var(--v3-parch);
+  box-shadow:
+    1px 1px 0 #c9b48c,
+    2px 3px 0 #a68f66,
+    5px 9px 14px rgba(0, 0, 0, 0.34);
+}
+/* the head: lacquered wood in the colour of the ship (the oak shows through), lit from the top left, a brass edge
+   under it */
+html[data-look='v3'] .game .sea-table .plank-head {
+  background:
+    linear-gradient(170deg, rgba(255, 246, 214, 0.32) 0%, rgba(255, 246, 214, 0.06) 38%, rgba(0, 0, 0, 0) 55%, rgba(0, 0, 0, 0.22) 100%),
+    linear-gradient(color-mix(in srgb, var(--ship) 80%, transparent), color-mix(in srgb, var(--ship) 90%, transparent)),
+    var(--vt-grain),
+    var(--ship);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 200, 0.35),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35),
+    0 1.5px 0 var(--v3-brass-mid, #b8893a);
+}
+/* the buttons of a plank: dark oak with a brass rim and parchment letters — no light «site» buttons (the author, 26.10) */
+html[data-look='v3'] .game .sea-table .plank-buttons .btn.cmd {
+  color: var(--v3-text-on-dark, #f3e6c8);
+  border-color: #2a1a0c;
+  background:
+    linear-gradient(170deg, rgba(255, 230, 180, 0.2), rgba(255, 230, 180, 0) 45%, rgba(0, 0, 0, 0.25) 100%),
+    var(--vt-grain),
+    var(--v3-wood-700, #4a2f1a);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 236, 190, 0.18),
+    inset 0 0 0 2px var(--v3-brass-mid, #b8893a),
+    inset 0 0 0 3px rgba(30, 15, 4, 0.7),
+    1.5px 2px 0 #5c3f1e;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+html[data-look='v3'] .game .sea-table .plank-buttons .btn.cmd .cmd-icon,
+html[data-look='v3'] .game .sea-table .plank-buttons .btn.cmd .cost-keg {
+  /* the dark engraved icons keep their contrast on the oak: a pool of lamp light under each */
+  background: radial-gradient(closest-side, rgba(255, 236, 190, 0.8), rgba(255, 236, 190, 0.35) 60%, rgba(255, 236, 190, 0));
+  border-radius: 50%;
+}
+
+/* ——— the labels lying on the table things (the gun, the balls): a parchment tab under them (признак 5: text over a
+   picture only on a backing) ——— */
+html[data-look='v3'] .game .team-row .hold-label,
+html[data-look='v3'] .game .team-row .hold-n,
+html[data-look='v3'] .game .top-hold .hold-label,
+html[data-look='v3'] .game .top-hold .hold-n,
+html[data-look='v3'] .game .hand-head .hand-label {
+  padding: 1px 6px 0;
+  margin-left: -6px;
+  /* a label of old paper, not a flat cream plate (art director, round 4): uneven corners, a browned edge, two stains and
+     the light from the top left */
+  border-radius: 3px 6px 2px 5px / 5px 2px 6px 3px;
+  /* !important: the old phone rules clear the background of these labels with !important (phone-fix.css) */
+  color: var(--v3-text-on-light) !important;
+  background:
+    radial-gradient(circle at 14% 72%, rgba(120, 78, 30, 0.2) 0 2.5px, rgba(120, 78, 30, 0) 4px),
+    radial-gradient(ellipse 9px 5px at 86% 30%, rgba(120, 78, 30, 0.16), rgba(120, 78, 30, 0) 100%),
+    radial-gradient(ellipse 120% 160% at 50% 50%, rgba(120, 70, 20, 0) 58%, rgba(120, 70, 20, 0.38) 100%),
+    linear-gradient(160deg, rgba(255, 250, 232, 0.55), rgba(255, 250, 232, 0) 55%),
+    var(--v3-tex-parch) 0 0 / 256px 256px,
+    var(--v3-parch-mid) !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(110, 74, 34, 0.5),
+    inset 0 0 3px rgba(90, 50, 15, 0.45),
+    1px 2px 0 rgba(10, 5, 2, 0.45),
+    2px 3px 5px rgba(0, 0, 0, 0.3) !important;
+  text-shadow: none !important;
+  position: relative;
+  z-index: 1;
+}
+
+/* ——— the bottom bar (phone): an oak rail with a brass edge; «Журнал» and «Правила» are brass-rimmed parchment plates
+   (the same family as the round brass tools), not empty squares ——— */
+@media (max-width: 700px) {
+  html[data-look='v3'] .game > .bottom-bar {
+    background:
+      linear-gradient(180deg, rgba(255, 220, 160, 0.12), rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.3) 100%),
+      var(--vt-grain),
+      var(--v3-wood-800, #2e1d10);
+    box-shadow:
+      inset 0 1px 0 var(--v3-brass-light, #e2b75c),
+      inset 0 2px 0 rgba(40, 20, 5, 0.8),
+      0 -4px 10px rgba(0, 0, 0, 0.35);
+  }
+  html[data-look='v3'] .game .bottom-bar .tile-ic {
+    border-radius: 6px;
+    background:
+      radial-gradient(ellipse 80% 70% at 30% 25%, rgba(255, 250, 232, 0.7), rgba(255, 250, 232, 0) 70%),
+      var(--v3-tex-parch) 0 0 / 128px 128px,
+      var(--v3-parch-mid, #e2cfa4);
+    box-shadow:
+      inset 0 0 0 1px rgba(40, 20, 5, 0.6),
+      inset 0 0 0 2.5px var(--v3-brass, #c99a44),
+      inset 0 0 0 3.5px rgba(40, 20, 5, 0.55),
+      1.5px 2px 0 rgba(0, 0, 0, 0.45);
+  }
+  html[data-look='v3'] .game .bottom-bar .btn.tile {
+    font-family: var(--v3-font-sc, var(--font-sc));
+    letter-spacing: 0.04em;
+    color: var(--v3-text-on-dark, #f3e6c8);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
+  }
+}
+
+/* ——— a small phone (the sea has no room for the ships): the brass corners shrink to stay off the icons of the tracks, the
+   captain's tab becomes a dot in the head (as the current table does on a tight sea), the Hold row is tall enough for
+   «Перестроение / бесплатно» (art-check 375×548: it stuck out by 8 px) ——— */
+@media (max-width: 700px) {
+  html[data-look='v3'] .game .sea-table {
+    --vt-corner: 10px;
+  }
+  html[data-look='v3'] .sea-table:not([data-vt-room='open']) .plank-head > .polish-captain-tab {
+    position: static !important;
+    flex: none;
+    align-self: center;
+    transform: none;
+    border-radius: 50%;
+    width: 11px;
+    height: 11px;
+    margin-right: -3px;
+    overflow: hidden;
+    font-size: 0 !important;
+    padding: 0;
+    display: grid;
+    place-items: center;
+  }
+  html[data-look='v3'] .sea-table:not([data-vt-room='open']) .polish-captain-tab::before {
+    width: 5px;
+    height: 5px;
+    margin: 0;
+  }
+}
+@media (max-width: 400px) {
+  html[data-look='v3'] .game[data-game-scale] .board-bottom > .team-row,
+  html[data-look='v3'] .game .board-bottom > .team-row {
+    min-height: 34px;
+  }
+}
+
+/* ——— the top strip: the instruction is a parchment scroll with rolled ends (the rolls lit from the top left), the sea
+   card plaque is parchment in a brass rim; the same on a phone and a laptop ——— */
+html[data-look='v3'] .game .status-text:not(.alarm) {
+  padding-inline: 14px;
+  background:
+    linear-gradient(90deg, #6e4a22 0, #c9a46a 3px, #f3e3bf 5px, #a07c46 8px, rgba(90, 60, 25, 0.35) 9px, rgba(0, 0, 0, 0) 14px),
+    linear-gradient(270deg, #4e3416 0, #a8844c 3px, #e6d3a8 5px, #7a5a2e 8px, rgba(70, 45, 18, 0.4) 9px, rgba(0, 0, 0, 0) 14px),
+    linear-gradient(180deg, rgba(255, 250, 232, 0.55), rgba(255, 250, 232, 0) 55%, rgba(110, 74, 34, 0.14)),
+    var(--v3-tex-parch) 0 0 / 256px 256px,
+    var(--v3-parch, #efe2c6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 rgba(110, 74, 34, 0.35),
+    3px 4px 7px rgba(0, 0, 0, 0.42);
+}
+html[data-look='v3'] .game .chip.sea {
+  background:
+    linear-gradient(170deg, rgba(255, 250, 232, 0.6), rgba(255, 250, 232, 0) 50%, rgba(110, 74, 34, 0.12)),
+    var(--v3-tex-parch) 0 0 / 256px 256px,
+    var(--v3-parch, #efe2c6);
+  box-shadow:
+    inset 0 0 0 1px rgba(40, 20, 5, 0.55),
+    inset 0 0 0 2.5px var(--v3-brass, #c99a44),
+    inset 0 0 0 3.5px rgba(40, 20, 5, 0.4),
+    3px 4px 7px rgba(0, 0, 0, 0.42);
+}
+
+/* The instruction scroll: the old phone rule sets its height by the screen height (20–32 px) but a line-height of 1.2,
+   so the words sat at the top of the scroll. Same clamp for the line: the words stand in the middle. */
+@media (max-width: 700px) {
+  html[data-look='v3'] .game[data-game-scale] .status-text:not(.alarm) {
+    line-height: clamp(20px, calc((var(--app-h, 100dvh) - 640px) * 0.1 + 24px), 32px);
+  }
+}
+
+/* ——— a short phone (375×548): the planks give up a few pixels (frame padding, command buttons) so a lane of sea stays
+   between the rows; the four ships sail in it side by side, each under its own column: the far one on the left of
+   the column, the near one on the right (art director, round 1: «сохранить море с кораблями») ——— */
+@media (max-width: 700px) and (max-height: 640px) {
+  html[data-look='v3'] .game .sea-table {
+    padding: 6px;
+  }
+  /* the 24 px plank head: «Души» of the Голландец stays in the head, off the Hull track (art-check) */
+  html[data-look='v3'] .game[data-game-scale] .plank[data-has-souls] .plank-body > .badges {
+    top: 3px;
+  }
+  html[data-look='v3'] .game .sea-table .plank .btn.cmd {
+    height: 28px;
+    min-height: 0;
+  }
+  html[data-look='v3'] .game .sea-table .middle {
+    min-height: 30px;
+  }
+  /* the names of the hand cards stay over the bottom bar (art director, round 2): the plank heads, the gap over the hand
+     and the picture of a hand card give up the pixels the lane of sea took */
+  html[data-look='v3'] .game .sea-table .plank .plank-head {
+    height: 24px;
+    min-height: 0;
+  }
+  html[data-look='v3'] .game .sea-table .plank .plank-head .star {
+    align-self: center;
+    margin-block: 0;
+    max-height: 22px;
+    translate: 0 0;
+  }
+  html[data-look='v3'] .game .sea-table .plank .plank-head .star .medal-art,
+  html[data-look='v3'] .game .sea-table .plank .plank-head .star .medal-art > svg {
+    width: 18px;
+    height: 18px;
+  }
+  html[data-look='v3'] .game[data-game-scale] .hand-head {
+    margin-top: 0;
+  }
+  /* round 3: the names still went 3 px under the bar — the picture gives 10 px (the Hold row keeps its 34 px for the
+     two lines of «Перестроение / бесплатно»); the picture fills the width of the card (no grey fields at the sides) */
+  /* round 4: the line under the name of a card stays over the bar too — the row of cards 4 px higher, the picture 2 px
+     lower */
+  html[data-look='v3'] .game[data-game-scale] .hand-cards {
+    padding-top: 2px;
+  }
+  html[data-look='v3'] .game .hand-cards .hcard .card-art {
+    height: 26px;
+    flex: none;
+  }
+  html[data-look='v3'] .game .hand-cards .hcard .card-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  /* «Тортуга» and the other choice sheets: tighter rows, so the sheet leaves more of the sea above it */
+  html[data-look='v3'] .game .decision-sheet {
+    gap: 5px;
+    padding-block: 6px;
+  }
+  html[data-look='v3'] .game .decision-sheet .cs-head {
+    padding-block: 2px;
+  }
+  html[data-look='v3'] .game .decision-sheet .ds-stepper {
+    padding-block: 3px;
+  }
+  html[data-look='v3'] .game .decision-sheet .ds-actions {
+    gap: 5px;
+  }
+  html[data-look='v3'] .game .decision-sheet .ds-cancel > .btn {
+    height: 38px;
+    min-height: 0;
+  }
+}
+html[data-look='v3'] .sea-table[data-vt-room='lane'] .v3-boat {
+  height: calc(var(--vt-mid) - 4px);
+}
+html[data-look='v3'] .sea-table[data-vt-room='lane'] .planks.top .v3-boat {
+  left: 30%;
+  top: calc(100% + 4px);
+}
+html[data-look='v3'] .sea-table[data-vt-room='lane'] .planks.bottom .v3-boat,
+html[data-look='v3'] .sea-table[data-vt-room='lane'] .planks.bottom .plank[data-captain-on-board] .v3-boat {
+  left: 70%;
+  bottom: calc(100% + 4px);
+  height: calc(var(--vt-mid) - 4px);
+}
+
+/* ——— the hand on a laptop: the ship tabs and «Колода · Сброс» stand in the left column under «Перестроение» (ui-5 put them
+   out of the .hand-head box on purpose, so they carry data-art-overlap-ok in the new look). The tabs become parchment
+   tags in a brass rim, the chosen one brass; «Колода · Сброс» is engraved text on the oak; the hourglass keeps inside
+   its Hold row (art-check: 4 px past it) ——— */
+@media (min-width: 701px) {
+  html[data-look='v3'] .game .board-bottom .hand-head .tab {
+    border: 1px solid #8a6a32;
+    background:
+      linear-gradient(180deg, rgba(255, 250, 232, 0.6), rgba(255, 250, 232, 0) 60%, rgba(110, 74, 34, 0.16)),
+      var(--v3-tex-parch) 0 0 / 256px 256px,
+      var(--v3-parch, #efe2c6);
+    color: #3a2a14;
+    font-family: var(--v3-font-text);
+    font-weight: 700;
+    box-shadow: inset 0 0 0 1px rgba(255, 240, 200, 0.55), 2px 3px 5px rgba(0, 0, 0, 0.45);
+  }
+  html[data-look='v3'] .game .board-bottom .hand-head .tab.on {
+    border-color: #6e4c1a;
+    background: linear-gradient(180deg, #f6dc94 0, #d9ae55 45%, #b4863a 100%);
+    color: #2a1a08;
+    box-shadow: inset 0 1px 0 rgba(255, 248, 214, 0.8), inset 0 -1px 0 rgba(80, 50, 14, 0.5), 2px 3px 5px rgba(0, 0, 0, 0.5);
+  }
+  html[data-look='v3'] .game .board-bottom .hand-head .deck-info {
+    font-family: var(--v3-font-text);
+    color: #ead9b0;
+    text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.85), 0 1px 0 rgba(255, 230, 170, 0.12);
+  }
+  html[data-look='v3'] .board-bottom > .team-row .hold-glass {
+    /* a gap from the Hold (art director, round 3: «вплотную к Трюму») and still inside the Hold row (art-check) */
+    left: 184px;
+  }
+  html[data-look='v3'] .board-bottom > .team-row .hold-glass > svg {
+    width: 32px;
+    height: auto;
+  }
+}
+/* «Перестроение / бесплатно» on a phone: two lines in the face of the new look are 31 px, the button 28 (art-check 375/430:
+   the name stuck out of its top by 1 px) */
+@media (max-width: 700px) {
+  html[data-look='v3'] .game[data-game-scale] .board-bottom > .team-row .btn.regroup,
+  html[data-look='v3'] .game .team-row .btn.cmd {
+    height: 31px;
+  }
+}
+/* «Перестроение» on a laptop: the same dark oak in a brass rim as the plank buttons (was the light «site» button) */
+@media (min-width: 701px) {
+  html[data-look='v3'] .game .team-row .btn.regroup {
+    color: var(--v3-text-on-dark, #f3e6c8);
+    background:
+      linear-gradient(170deg, rgba(255, 230, 180, 0.2), rgba(255, 230, 180, 0) 45%, rgba(0, 0, 0, 0.25) 100%),
+      var(--vt-grain),
+      var(--v3-wood-700, #4a2f1a);
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 236, 190, 0.18),
+      inset 0 0 0 2px var(--v3-brass-mid, #b8893a),
+      inset 0 0 0 3px rgba(30, 15, 4, 0.7),
+      2px 3px 0 #3a2410,
+      3px 5px 8px rgba(0, 0, 0, 0.4);
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+  }
+  html[data-look='v3'] .game .board-bottom > .team-row .btn.regroup .cost.free {
+    color: #a9d98a;
+  }
+}
+
+/* wood grain without the nail heads of the shared wood texture: under letters (plank heads, buttons) the nails read as
+   specks on the words (art director, round 1: «заклёпки под текстом») */
+html[data-look='v3'] {
+  --vt-grain:
+    repeating-linear-gradient(0.8deg, rgba(0, 0, 0, 0) 0 4px, rgba(20, 8, 0, 0.14) 4px 5px, rgba(0, 0, 0, 0) 5px 11px, rgba(255, 225, 170, 0.07) 11px 12px),
+    repeating-linear-gradient(179.4deg, rgba(0, 0, 0, 0) 0 13px, rgba(20, 8, 0, 0.13) 13px 15px, rgba(0, 0, 0, 0) 15px 29px),
+    repeating-linear-gradient(90deg, rgba(255, 225, 170, 0.03) 0 2px, rgba(0, 0, 0, 0) 2px 47px);
+}
+/* the ⇄ of «Перестроение» on a laptop: the dark engraved mark turns parchment-light on the oak */
+@media (min-width: 701px) {
+  html[data-look='v3'] .game .board-bottom > .team-row .btn.regroup > * > :first-child {
+    filter: invert(1) sepia(0.45) brightness(0.96);
+  }
+}
+
+/* ——— the Charge sheet on a phone with no Charges in the hand: it was a fixed third of the screen with one line in it
+   (art director, round 1: «лист Заряда примерно на 40 % экрана почти пустой»); now it is as tall as its words ——— */
+@media (max-width: 700px) {
+  html[data-look='v3'] .board .board-bottom.charge-open > .charge-sheet.cs-none {
+    height: auto;
+  }
+  html[data-look='v3'] .charge-sheet.cs-none .cs-cards {
+    flex: none;
+    padding-block: 10px 6px;
+  }
+}
+
+/* ——— the log's «Весь журнал» / «Скачать» (the side log, the book): the oak buttons with a brass rim of the planks, not the
+   light «site» buttons (the author, 26.10) ——— */
+html[data-look='v3'] .brs-btn {
+  color: var(--v3-text-on-dark, #f3e6c8);
+  background:
+    linear-gradient(170deg, rgba(255, 230, 180, 0.2), rgba(255, 230, 180, 0) 45%, rgba(0, 0, 0, 0.25) 100%),
+    var(--vt-grain, none),
+    var(--v3-wood-700, #4a2f1a);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 236, 190, 0.18),
+    inset 0 0 0 2px var(--v3-brass-mid, #b8893a),
+    inset 0 0 0 3px rgba(30, 15, 4, 0.7),
+    2px 3px 0 #3a2410,
+    3px 5px 8px rgba(0, 0, 0, 0.35);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+
+/* ——— «Тортуга»: its sheet stays paper (the island's harbour book), but the token parchment with light from the top left
+   and a brass edge, not a flat cream plate; «Не брать» — the oak button with a brass rim ——— */
+html[data-look='v3'] .game [data-testid='tortuga-panel'] {
+  background:
+    radial-gradient(ellipse 90% 70% at 18% 8%, rgba(255, 250, 232, 0.6), rgba(255, 250, 232, 0) 70%),
+    linear-gradient(180deg, rgba(110, 74, 34, 0) 70%, rgba(110, 74, 34, 0.16)),
+    var(--v3-tex-parch) 0 0 / 256px 256px,
+    var(--v3-parch, #efe2c6) !important;
+  border-top: 3px solid var(--v3-brass-mid, #b8893a) !important;
+  box-shadow:
+    inset 0 1px 0 var(--v3-brass-light, #e2b75c),
+    inset 0 2px 0 rgba(60, 38, 10, 0.55),
+    0 -10px 24px rgba(0, 0, 0, 0.5);
+}
+html[data-look='v3'] .game [data-testid='tortuga-panel'] .cs-title {
+  font-family: var(--v3-font-sc);
+  color: #2b4f55 !important;
+}
+html[data-look='v3'] .game [data-testid='tortuga-panel'] .ds-cancel > .btn {
+  color: var(--v3-text-on-dark, #f3e6c8) !important;
+  border: 0 !important;
+  background:
+    linear-gradient(170deg, rgba(255, 230, 180, 0.2), rgba(255, 230, 180, 0) 45%, rgba(0, 0, 0, 0.25) 100%),
+    var(--vt-grain, none),
+    var(--v3-wood-700, #4a2f1a) !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 236, 190, 0.18),
+    inset 0 0 0 2px var(--v3-brass-mid, #b8893a),
+    inset 0 0 0 3px rgba(30, 15, 4, 0.7),
+    2px 3px 0 #3a2410,
+    3px 5px 8px rgba(0, 0, 0, 0.35);
+}
+
+/* ——— the Holds: the tray of the kegs is an oak crate — grain, a brass rim, its floor in shadow, light from the top left
+   (was a flat dark box) ——— */
+html[data-look='v3'] .game .board-bottom > .team-row .powder-dots,
+html[data-look='v3'] .game .top-hold .powder-dots {
+  background:
+    radial-gradient(ellipse 80% 70% at 20% 10%, rgba(255, 214, 150, 0.14), rgba(255, 214, 150, 0) 70%),
+    var(--vt-grain, none),
+    linear-gradient(180deg, #3a2414, #2a190d);
+  box-shadow:
+    inset 0 3px 7px rgba(0, 0, 0, 0.7),
+    inset 0 -1px 0 rgba(255, 220, 160, 0.12),
+    0 0 0 1px #20130a,
+    0 0 0 2px var(--v3-brass-mid, #b8893a),
+    0 0 0 3px rgba(30, 15, 4, 0.75),
+    3px 4px 7px rgba(0, 0, 0, 0.45);
+}
+
+/* ——— «Шаги хода» on the new table: the strip goes down to the middle of the sea (over the compass rose, not over the far
+   ships), the ships give it a band (they are a little smaller while the steps are shown); the chips are parchment tags
+   in a brass rim; the row fades at its edges, so a step past the edge reads as «scroll» (Ревизор R-01) ——— */
+html[data-look='v3'] .sea-table[data-vt-steps] {
+  --vt-near-h: min(calc(var(--vt-mid) * 0.38), calc(var(--vt-col) * 0.98 / 1.375), 200px);
+  --vt-far-h: min(calc(var(--vt-mid) * 0.3), calc(var(--vt-col) * 0.8 / 1.375), 150px);
+}
+html[data-look='v3'] .sea-table[data-vt-room='open'] .turn-steps {
+  top: calc(var(--vt-mid) * 0.3 + 2px);
+}
+/* a narrow sea (375×548: 30 px between the rows of planks): the chips stand in the middle of the band, not 9 px below
+   its top — they went 13 px over the heads of the near planks. The 34 px chip stays (docs/ui/RULES.md §3) */
+html[data-look='v3'] .sea-table:not([data-vt-room='open']) .turn-steps {
+  top: calc(var(--vt-mid) / 2 - 22px);
+}
+/* its line («Не забыли?…») lies on the numbers of the near planks, under their names, not on the names */
+html[data-look='v3'] .sea-table:not([data-vt-room='open']) .turn-steps > .ts-line {
+  margin-top: 22px;
+}
+html[data-look='v3'] .turn-steps .ts-row {
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent);
+  padding-inline: 12px 22px;
+}
+html[data-look='v3'] .ts-chip {
+  border: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 250, 232, 0.55), rgba(255, 250, 232, 0) 60%, rgba(110, 74, 34, 0.16)),
+    var(--v3-tex-parch) 0 0 / 256px 256px,
+    var(--v3-parch, #efe2c6);
+  color: #3a2a14;
+  box-shadow:
+    inset 0 0 0 1px #6e4c1a,
+    inset 0 0 0 2px rgba(226, 183, 92, 0.75),
+    2px 3px 5px rgba(0, 0, 0, 0.45);
+}
+html[data-look='v3'] .ts-chip.ts-done {
+  background:
+    linear-gradient(180deg, rgba(240, 255, 230, 0.4), rgba(240, 255, 230, 0) 60%, rgba(40, 70, 30, 0.14)),
+    var(--v3-tex-parch) 0 0 / 256px 256px,
+    #dfe7c8;
+  color: #34442a;
+}
+html[data-look='v3'] .ts-line {
+  background:
+    var(--v3-tex-parch) 0 0 / 256px 256px,
+    var(--v3-parch, #efe2c6);
+  box-shadow: inset 0 0 0 1px #8a6a32, 2px 3px 6px rgba(0, 0, 0, 0.45);
+}
+html[data-look='v3'] .ts-line.ts-warn {
+  background:
+    linear-gradient(rgba(190, 60, 40, 0.16), rgba(190, 60, 40, 0.16)),
+    var(--v3-tex-parch) 0 0 / 256px 256px,
+    #f0d6c4;
+  box-shadow: inset 0 0 0 1px #8e2a1e, 2px 3px 6px rgba(0, 0, 0, 0.45);
+}
+
+/* ——— the paper windows (confirm, the last turn, a friend left / waits…): the token parchment, lit from the top left, in a
+   brass rim; :where keeps it weaker than the windows that have their own material (the oak discard, settings) ——— */
+html[data-look='v3'] :where(.sheet:not([data-testid='settings'], [data-testid='sea-map'])) {
+  background:
+    radial-gradient(ellipse 80% 60% at 15% 5%, rgba(255, 250, 232, 0.6), rgba(255, 250, 232, 0) 70%),
+    linear-gradient(180deg, rgba(110, 74, 34, 0) 75%, rgba(110, 74, 34, 0.14)),
+    var(--v3-tex-parch) 0 0 / 256px 256px,
+    var(--v3-parch, #efe2c6);
+}
+html[data-look='v3'] :where(.sheet:not([data-testid='settings'], [data-testid='sea-map']) > .sheet-head) {
+  font-family: var(--v3-font-sc);
+}
+
+/* «Ходят Пираты» on the oak button of a narrow phone: the SC face of the new look is wider; the floor of 14 px cut it
+   to «ХОДЯТ ПИРАТ» (art director, round 2) — it may go down to 12 px and a tighter spacing */
+html[data-look='v3'] .oak-btn.oak-long .oak-pan b {
+  font-size: max(12px, min(calc(var(--oak-fs) * 0.84), calc((100cqw - 80px) / 14)));
+  letter-spacing: 0.03em;
+  text-indent: 0.03em;
+}
+
+/* ——— the Charge sheet and the Plans sheet: the lamp light from the top left and the grain of the wood over their
+   flat gradients; the Plans sheet is a sea chest — dark oak in two iron straps — not a black plate (art director,
+   round 2: «листы — пустые плашки»). With no Charges the laptop sheet is a band at the foot of the table, not the
+   whole bottom ——— */
+html[data-look='v3'] .game .charge-sheet.panel {
+  background:
+    radial-gradient(ellipse 60% 90% at 12% 0%, rgba(255, 214, 150, 0.3), rgba(255, 206, 140, 0) 70%),
+    radial-gradient(ellipse 90% 110% at 100% 100%, rgba(0, 0, 0, 0.38), rgba(0, 0, 0, 0) 65%),
+    var(--vt-grain, none),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.35) 0 1.5px, rgba(0, 0, 0, 0) 1.5px 26px),
+    linear-gradient(#5a2a1c, #33140c);
+}
+html[data-look='v3'] .game .plans-sheet.play-sheet {
+  background:
+    /* (no iron bands: they read as a grey post behind the title, art director round 6) */
+    radial-gradient(ellipse 55% 90% at 10% 0%, rgba(255, 206, 140, 0.22), rgba(255, 206, 140, 0) 70%),
+    var(--vt-grain, none),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.45) 0 2px, rgba(0, 0, 0, 0) 2px 30px),
+    linear-gradient(#3b2616, #1e130b);
+}
+@media (min-width: 701px) {
+  /* the band covers the Hold tray, the hourglass and the lantern (round 6: «из-под листа торчат Трюм и фонарь»); the
+     Hold row of the table hides while the sheet is open — its head shows «Трюм N из 8» */
+  html[data-look='v3'] .board .board-bottom.charge-open > .team-row {
+    visibility: hidden;
+  }
+  html[data-look='v3'] .board .board-bottom.charge-open > .charge-sheet.cs-none {
+    top: auto;
+    min-height: 161px;
+    display: grid;
+    place-items: center;
+  }
+}
+/* the Plans sheet of a phone: as tall as the chest and its buttons, not the whole room the card decisions get */
+@media (max-width: 700px) {
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet.play-sheet {
+    height: auto;
+    grid-template-rows: auto auto;
+  }
+  /* the cards scroll in their own column and stop at the chest (art director: «Закрома» lay over a card); the cut edge
+     fades, as on a laptop, so a card cut at the chest reads as «more to the right», not as covered */
+  html[data-look='v3'] .game .plans-sheet .ds-body > .choice-cards {
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-right: 22px;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent);
+  }
+  /* one button to end the turn: while the Plans sheet is open its «Закончить ход» is the one; the dimmed «Ход окончен»
+     of the bar is hidden (art director, round 3: «кнопок конца хода две») */
+  html[data-look='v3'] .game > .board[data-vt-plans] ~ .bottom-bar .end-turn {
+    visibility: hidden;
+  }
+  /* two whole cards before the chest, the rest behind the fade (round 4: a cut card read as «covered by Закрома») */
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .choice-cards > .hcard {
+    width: 92px;
+    flex-basis: 92px;
+    height: 104px;
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .choice-cards > .hcard .card-art {
+    height: 48px;
+    flex: none;
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .choice-cards > .hcard .card-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+/* a short phone (375×548): the sheet gets ~140 px over the bar, too little for the cards and a row of buttons under
+   them — the buttons went under the bar, and with the bar's «Ход окончен» hidden the turn could not end (art director,
+   round 5). The title and the two buttons («Закончить ход» on one line) stand in the left column under the «Планы» chip;
+   two whole cards (no subtitle) and a smaller chest keep the rest — a card cut at the chest read as «the chest covers
+   it» (round 6); the count line goes (the chest shows its slots and «N карт в План») */
+@media (max-width: 700px) and (max-height: 640px) {
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .ps-main {
+    grid-template-columns: 116px minmax(0, 1fr);
+    grid-template-rows: auto auto 1fr;
+    row-gap: 1px;
+    align-items: start;
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .cs-title {
+    display: block;
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 2px;
+    font-size: 11px;
+    line-height: 1.12;
+    letter-spacing: 0;
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .plans-count {
+    display: none;
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .ds-body {
+    grid-row: 1 / 4;
+    grid-template-columns: minmax(0, 1fr) 54px;
+    column-gap: 6px;
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .plans-vault {
+    width: 52px;
+    margin-top: 2px;
+    padding: 3px;
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .plans-vault .vault-title {
+    font-size: 8px;
+    letter-spacing: 0;
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .plans-added {
+    font-size: 10px;
+    line-height: 1.1;
+    text-align: center;
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .ds-body > .choice-cards {
+    padding-left: 0;
+    padding-right: 0;
+    gap: 6px;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 6px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 6px), transparent);
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .choice-cards > .hcard {
+    width: 73px;
+    flex-basis: 73px;
+    height: 100px;
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .choice-cards > .hcard .card-art {
+    height: 40px;
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .choice-cards > .hcard .hcard-big {
+    display: none;
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .ps-end {
+    position: absolute;
+    left: 12px;
+    bottom: 2px;
+    width: 116px;
+    z-index: 2;
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .ps-end .ds-actions {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 3px;
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .ps-end .ds-actions .btn {
+    width: 100%;
+    min-height: 34px;
+    height: 34px;
+    font-size: 14px;
+    padding: 0 4px;
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .ps-end .oak-med {
+    display: none;
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .ps-end .oak-pan {
+    position: absolute;
+    inset: 5px;
+    min-width: 0;
+    padding: 0 2px;
+    display: grid;
+    place-items: center;
+  }
+  html[data-look='v3'] .game .board[data-card-decision] .plans-sheet .ps-end .oak-pan b {
+    font-size: 11px;
+    line-height: 1.05;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    text-align: center;
+  }
+}
+/* a laptop: the same — the Plans sheet has «Закончить ход», the «Ход окончен» of the side column hides (round 4) */
+@media (min-width: 701px) {
+  html[data-look='v3'] .game > .board[data-vt-plans] ~ .log-col .end-turn {
+    visibility: hidden;
+  }
+}
+
+/* ——— the oak windows (confirm, a card, a discard): one lamp at the top left — its light on the planks, the far corner
+   in shade — and the grain over the planks; an empty discard holds a still life (face-down cards, cannonballs) instead
+   of a dashed frame on bare planks (art director, rounds 2 and 3) ——— */
+html[data-look='v3'] .sheet[data-testid='confirm-sheet'],
+html[data-look='v3'] .sheet[data-testid='card-detail'],
+html[data-look='v3'] .sheet[data-testid='discard'] {
+  background:
+    radial-gradient(ellipse 70% 80% at 12% 0%, rgba(255, 214, 150, 0.3), rgba(255, 206, 140, 0) 70%),
+    radial-gradient(ellipse 90% 110% at 100% 100%, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0) 65%),
+    var(--vt-grain, none),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0) 0 21px, rgba(22, 11, 7, 0.22) 22px 24px),
+    linear-gradient(160deg, #6a4a2c, #4a3119 45%, #2e1d10);
+  box-shadow: 0 0 0 1px #2a1a0c, 6px 10px 24px rgba(0, 0, 0, 0.55);
+}
+html[data-look='v3'] .v3-still {
+  display: block;
+  flex: none;
+}
+html[data-look='v3'] .v3-still > svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+html[data-look='v3'] .sheet[data-testid='discard'] .discard-empty .v3-still {
+  width: min(300px, 70vw);
+  margin: 6px auto 10px;
+}
+html[data-look='v3'] .charge-sheet.cs-none .cs-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+}
+html[data-look='v3'] .charge-sheet.cs-none .cs-empty .v3-still {
+  width: 112px;
+}
+/* a long command name on a phone plank («Плыть по карте»): two lines in the button instead of running past it */
+@media (max-width: 700px) {
+  html[data-look='v3'] .game[data-game-scale] .plank-buttons .cmd-name::after {
+    display: block;
+    white-space: normal;
+    line-height: 1.02;
+    text-align: center;
+  }
+}
+
+/* ——— a laptop with one ship in the hand (no tabs): «Рука «…»» stands where the tabs stand — under the Hold, out of the
+   head of the hand — not on the corner of the first card of the fan (art director of Анимации, round 3) ——— */
+@media (min-width: 701px) {
+  html[data-look='v3'] .game .board-bottom .hand-head > .hand-label:not(.phone-hand-label) {
+    position: absolute;
+    left: 6px;
+    bottom: 4px;
+    z-index: 4;
+    margin-left: 0;
+  }
+}
+
+/* ——— the cards of the hand lie on the table: a shadow to the bottom right from the lamp at the top left (art director,
+   round 4: «карты руки без тени, ряд плоский»; the old look clears every shadow of a card with a picture) ——— */
+html[data-look='v3'] .game .hand-cards > button.hcard.has-card-art > .polish-card-paper {
+  box-shadow:
+    1px 2px 0 rgba(30, 15, 5, 0.35),
+    4px 8px 12px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* ——— the empty discard is a baize cloth on the oak (a phone too: round 5 read bare planks around the still life as
+   «пусто больше половины листа») with the still life on it, lit by the lamp from the top left;
+   the keg of the Volley sheet without Charges is larger (art director, round 4: «~60 % листа — пустое дерево») ——— */
+html[data-look='v3'] .sheet[data-testid='discard'] .discard-empty {
+  width: min(620px, 100%);
+  margin: 4px auto 2px;
+  padding: 10px 14px 12px;
+  border-radius: 6px;
+  /* the nap of the cloth (own SVG noise), a worn lighter middle and one old stain (round 6: «сукно почти однотонное») */
+  background:
+    radial-gradient(ellipse 70% 90% at 15% 0%, rgba(255, 226, 160, 0.22), rgba(255, 226, 160, 0) 70%),
+    radial-gradient(ellipse 100% 120% at 100% 100%, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0) 60%),
+    radial-gradient(ellipse 38% 30% at 50% 58%, rgba(150, 190, 140, 0.14), rgba(150, 190, 140, 0) 100%),
+    radial-gradient(circle at 82% 26%, rgba(20, 30, 15, 0.28) 0 7px, rgba(20, 30, 15, 0) 14px),
+    url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20width='160'%20height='160'%3E%3Cfilter%20id='f'%3E%3CfeTurbulence%20type='fractalNoise'%20baseFrequency='.85'%20numOctaves='2'%20seed='7'%20stitchTiles='stitch'/%3E%3CfeColorMatrix%20values='0%200%200%200%20.05%20%200%200%200%200%20.12%20%200%200%200%200%20.06%20%200%200%200%20.55%200'/%3E%3C/filter%3E%3Crect%20width='160'%20height='160'%20filter='url(%23f)'/%3E%3C/svg%3E") 0 0 / 160px 160px,
+    repeating-linear-gradient(45deg, rgba(0, 0, 0, 0.07) 0 1px, rgba(0, 0, 0, 0) 1px 3px),
+    repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.04) 0 1px, rgba(255, 255, 255, 0) 1px 3px),
+    linear-gradient(160deg, #2f5a3e, #1f4029 60%, #15301e);
+  box-shadow:
+    inset 0 0 0 4px rgba(10, 20, 12, 0.35),
+    inset 0 0 0 5px rgba(201, 154, 68, 0.55),
+    inset 0 0 14px rgba(0, 0, 0, 0.45),
+    3px 6px 12px rgba(0, 0, 0, 0.45);
+}
+html[data-look='v3'] .sheet[data-testid='discard'] .discard-empty p {
+  color: #e9dcc0;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.6);
+}
+@media (min-width: 701px) {
+  html[data-look='v3'] .sheet[data-testid='discard'] .discard-empty {
+    width: min(620px, 80%);
+    margin: 8px auto 4px;
+    padding: 14px 24px 16px;
+  }
+  html[data-look='v3'] .sheet[data-testid='discard'] .discard-empty .v3-still {
+    width: 420px;
+    max-width: 100%;
+  }
+  html[data-look='v3'] .charge-sheet.cs-none .cs-empty .v3-still {
+    width: 150px;
+  }
+}
+
+/* ——— a laptop: the window of a card — the picture large on the left, the words on the right, the paper of the card with
+   the token parchment, the light from the top left and a browned edge (art director, round 4: «большая плоская кремовая
+   плашка с маленькой картинкой») ——— */
+@media (min-width: 701px) {
+  html[data-look='v3'] .sheet[data-testid='card-detail'] .card-full {
+    display: grid;
+    /* 240 px of picture: the words get the width and the whole card fits over the footer (round 6: «Цена» cut, no
+       bottom edge) */
+    grid-template-columns: 240px minmax(0, 1fr);
+    column-gap: 20px;
+    row-gap: 4px;
+    align-items: start;
+    align-content: start;
+    text-align: left;
+    background:
+      radial-gradient(ellipse 70% 80% at 12% 0%, rgba(255, 250, 232, 0.6), rgba(255, 250, 232, 0) 70%),
+      radial-gradient(ellipse 120% 140% at 50% 50%, rgba(120, 70, 20, 0) 62%, rgba(120, 70, 20, 0.3) 100%),
+      var(--v3-tex-parch) 0 0 / 256px 256px,
+      var(--v3-parch, #efe2c6) !important;
+  }
+  html[data-look='v3'] .sheet[data-testid='card-detail'] .card-full > * {
+    grid-column: 2;
+  }
+  html[data-look='v3'] .sheet[data-testid='card-detail'] .card-full > .card-full-head {
+    grid-column: 1 / -1;
+  }
+  html[data-look='v3'] .sheet[data-testid='card-detail'] .card-full > .card-art {
+    grid-column: 1;
+    grid-row: 2 / span 5;
+    width: 240px;
+    height: auto;
+    aspect-ratio: 5 / 3;
+    align-self: start;
+    box-shadow: 3px 5px 10px rgba(0, 0, 0, 0.4);
+  }
+  html[data-look='v3'] .sheet[data-testid='card-detail'] .card-full > .card-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  html[data-look='v3'] .sheet[data-testid='card-detail'] .card-full > :not(.card-art):not(.card-full-head) {
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  html[data-look='v3'] .sheet[data-testid='card-detail'] .card-full > :is(.card-name, .card-big) {
+    justify-self: start;
+    text-align: left;
+  }
+}
+
+/* ——— the log book early in a game: below the last entry the ledger goes on with empty ruled lines, the same blue rule
+   as the entries, instead of a bare page (art director, round 5: «в журнале пусто y 530–740»). The lines fill only the
+   room left; a long log scrolls as before ——— */
+html[data-look='v3'] .lbook .log-list {
+  display: flex;
+  flex-direction: column;
+}
+html[data-look='v3'] .lbook .log-list > li {
+  flex: none;
+}
+html[data-look='v3'] .lbook .log-list::after {
+  content: '';
+  flex: 1 0 0;
+  min-height: 0;
+  background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0) 0 33px, rgba(70, 110, 150, 0.3) 33px 34px);
+}
+
+/* ——— a laptop: the fan of the hand. Five cards lie side by side without covering each other's names (art director,
+   round 5: «Ограбление банк|» cut by its neighbour): the strip of «Палуба» stays as it is (28 px from the Hold and from the
+   gun, the hand in its middle: e2e table.spec), but the cards stand without a gap and a card's step may be the whole card
+   (--fan-max-step), so useFanFit overlaps them only by what the strip really lacks.
+   A card under the pointer grows from its foot and rises less: it stops at the frame of the sea, not over it («Бочки»
+   over the frame) ——— */
+@media (min-width: 701px) {
+  html[data-look='v3'] .game.view-hand-deck .hand-cards {
+    --fan-max-step: 1;
+    column-gap: 0;
+  }
+  html[data-look='v3'] .game .hand-cards > button.hcard:not(.back):not(.lift-place):is(:hover, :focus-visible, .chosen) > .polish-card-paper {
+    transform: rotate(calc(-1 * var(--r, 0deg))) translateY(calc(8px - var(--dy, 0px))) scale(1.12);
+  }
+}
+
+/* ——— the ship tabs of a laptop are plates, not pale pills (art director, round 5: «тонкие светлые овальные кнопки»):
+   oak with a brass rim and two rivets, the chosen ship brass. A phone: «Колода · Сброс» on a small oak plate with a brass
+   rim — it lay on the planks and the gun without a backing ——— */
+@media (min-width: 701px) {
+  html[data-look='v3'] .game .board-bottom .hand-head .tab {
+    border-radius: 3px;
+    border: 1px solid #b88a3c;
+    padding-left: 14px;
+    padding-right: 14px;
+    background:
+      radial-gradient(circle at 6px 50%, #e8c574 0 1.4px, #3a240c 1.9px, rgba(0, 0, 0, 0) 2.6px),
+      radial-gradient(circle at calc(100% - 6px) 50%, #e8c574 0 1.4px, #3a240c 1.9px, rgba(0, 0, 0, 0) 2.6px),
+      linear-gradient(160deg, rgba(255, 214, 150, 0.2), rgba(255, 214, 150, 0) 55%),
+      var(--vt-grain, none),
+      linear-gradient(#5e3d1f, #2e1d10);
+    color: #f0ddae;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 230, 170, 0.3),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.5),
+      1px 2px 0 rgba(0, 0, 0, 0.5),
+      2px 4px 6px rgba(0, 0, 0, 0.4);
+  }
+  html[data-look='v3'] .game .board-bottom .hand-head .tab.on {
+    border-color: #6e4c1a;
+    color: #2a1a08;
+    text-shadow: 0 1px 0 rgba(255, 240, 200, 0.5);
+    background:
+      radial-gradient(circle at 6px 50%, #fff2c4 0 1.2px, #7a5418 1.7px, rgba(0, 0, 0, 0) 2.6px),
+      radial-gradient(circle at calc(100% - 6px) 50%, #fff2c4 0 1.2px, #7a5418 1.7px, rgba(0, 0, 0, 0) 2.6px),
+      linear-gradient(160deg, rgba(255, 250, 220, 0.45), rgba(255, 250, 220, 0) 50%),
+      repeating-linear-gradient(90deg, rgba(120, 80, 20, 0.08) 0 1px, rgba(0, 0, 0, 0) 1px 3px),
+      linear-gradient(180deg, #f6dc94 0, #d9ae55 45%, #a87a30 100%);
+  }
+}
+@media (max-width: 700px) {
+  html[data-look='v3'] .game .hand-head .deck-info {
+    padding: 1px 7px 0;
+    border-radius: 3px;
+    border: 1px solid rgba(201, 154, 68, 0.75);
+    /* !important: the old phone rules clear the look of this link (phone-fix.css) */
+    background:
+      linear-gradient(160deg, rgba(255, 214, 150, 0.18), rgba(255, 214, 150, 0) 55%),
+      var(--vt-grain, none),
+      linear-gradient(#4e331a, #2a1a0c) !important;
+    color: #f0ddae !important;
+    text-shadow: 0 1px 0 rgba(0, 0, 0, 0.8) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 230, 170, 0.25),
+      1px 2px 0 rgba(0, 0, 0, 0.45),
+      2px 3px 5px rgba(0, 0, 0, 0.3);
+  }
+}
+
+/* ——— «Индевор»: the gold head is old bronze, so its parchment name reads (Ревизор R-18: 3.24 against the norm 4.5; now
+   ≈ 5 by pixels). Only the head: the boat and the other marks keep the ship's colour ——— */
+html[data-look='v3'] .game .plank[data-ship='И'] .plank-head {
+  --ship: #6e5218;
+}
+
+/* ——— ЗАПАС: «&table=night» — the table of variant B at night (lookV3.ts tableNight, <html data-v3-night>). The deck and the
+   chart sink into a blue dark, the lantern is the light of the room: its warm pool on the planks of the deck and a warm wash
+   on the chart from its side (the bottom right). The planks, the cards and the log keep their own light: they are read. ——— */
+html[data-look='v3'][data-v3-night] .backdrop .deck-bg::after {
+  background:
+    radial-gradient(75% 75% at 50% 40%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.6)),
+    rgba(6, 12, 28, 0.58);
+}
+html[data-look='v3'][data-v3-night] .backdrop .deck-dark {
+  /* a second darkness round the lantern's pool (the first one is the room's, TableThings.tsx DeckLight) */
+  box-shadow: inset 0 0 160px 40px rgba(2, 6, 16, 0.55);
+}
+html[data-look='v3'][data-v3-night] .backdrop .deck-glow {
+  opacity: 0.34;
+}
+html[data-look='v3'][data-v3-night] .sea-water {
+  background:
+    radial-gradient(ellipse 60% 75% at 92% 110%, rgba(255, 176, 86, 0.32), rgba(255, 176, 86, 0) 70%),
+    radial-gradient(ellipse 55% 45% at 22% 0%, rgba(176, 204, 236, 0.14), rgba(176, 204, 236, 0) 70%),
+    linear-gradient(180deg, rgba(0, 4, 10, 0) 35%, rgba(0, 4, 10, 0.5) 100%),
+    url('./art/rose-b.svg') 50% 50% / min(78%, 360px) auto no-repeat,
+    linear-gradient(90deg, rgba(159, 182, 196, 0.06) 1px, rgba(0, 0, 0, 0) 1px) 0 0 / 56px 56px,
+    linear-gradient(0deg, rgba(159, 182, 196, 0.06) 1px, rgba(0, 0, 0, 0) 1px) 0 0 / 56px 56px,
+    url('./art/sea-b.svg') 0 0 / 200px 200px repeat,
+    linear-gradient(165deg, #2a4153 0%, #1e3344 45%, #162837 80%, #0e1c28 100%);
+}
+html[data-look='v3'][data-v3-night] .sea-table {
+  /* the brass of the frame in the dark: only its lower right edge catches the lantern */
+  background:
+    linear-gradient(180deg, rgba(255, 236, 190, 0.18) 0 1px, rgba(0, 0, 0, 0) 1px calc(100% - 1px), rgba(20, 12, 2, 0.8) calc(100% - 1px)),
+    radial-gradient(ellipse 70% 90% at 95% 105%, rgba(255, 190, 100, 0.35), rgba(255, 190, 100, 0) 70%),
+    linear-gradient(135deg, #8f7740 0%, #6a4f1c 18%, #4f3912 34%, #7d6532 50%, #5a4218 66%, #3a2a0b 82%, #73592b 100%);
+}
+@media (max-width: 700px) {
+  /* a phone: the lantern hangs beside the Hold (TableThings.tsx); its pool is the one warm place of the deck */
+  html[data-look='v3'][data-v3-night] .game .phone-deck-warm {
+    background: radial-gradient(150px 150px at calc(var(--lx) - max(0px, calc(var(--lx) - 120px))) calc(var(--ly) - var(--lt)),
+      rgba(255, 196, 110, 0.6), rgba(255, 160, 60, 0.22) 50%, rgba(255, 160, 60, 0) 100%);
+  }
+  /* the lantern's own halo: the padding of its picture carries the light (a static background, no filter on a phone) */
+  html[data-look='v3'][data-v3-night] .game .backdrop .deck-piece[data-piece='lantern'] {
+    box-sizing: content-box;
+    padding: 46px;
+    margin: -46px;
+    background: radial-gradient(closest-side at 50% 42%, rgba(255, 214, 140, 0.55), rgba(255, 170, 70, 0.22) 55%, rgba(255, 150, 50, 0) 100%);
+  }
+}

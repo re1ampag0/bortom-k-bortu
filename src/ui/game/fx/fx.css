@@ -48,6 +48,7 @@
 [data-look='v3'] .fx-layer .seacard .t { font-family: var(--v3-font-head); font-weight: 800; color: var(--v3-text-on-light); }
 [data-look='v3'] .fx-layer .seacard .fxl { font-family: var(--v3-font-num); font-size: 16px; color: var(--v3-bordo); }
 [data-look='v3'] .fx-layer .seacard .dur { font: 700 12px/1.3 var(--v3-font-text); color: var(--v3-text-on-light); background: rgba(255, 248, 230, 0.55); border: 1px solid var(--v3-brass-lo); }
+[data-look='v3'] .fx-layer .seacard .sc-x { top: 9px; right: 9px; fill: rgba(255, 248, 230, 0.6); stroke: var(--v3-bordo); }
 [data-look='v3'] .fx-layer .seacard .sc-back { border-radius: 10px; background: radial-gradient(circle at 50% 42%, var(--v3-night-600), var(--v3-night-800) 70%, var(--v3-night-900)); box-shadow: inset 0 0 0 2px var(--v3-brass), inset 0 0 0 6px var(--v3-night-800), inset 0 0 0 7px var(--v3-brass-lo), inset 0 0 30px rgba(0, 0, 0, 0.5), 0 14px 26px rgba(0, 0, 0, 0.6); font-family: var(--v3-font-sc); color: var(--v3-brass-hi); }
 
 /* game: the frame of a hit comes from the reference table (style.css); .shooter and .targeted are in game.css. */
@@ -182,6 +183,7 @@
 .lg-fly, .fx-puddle { z-index: 3; }
 /* fix-ui: «Море · весь раунд» is a line of its own over the drawing, the drawing has its whole height (128), the text is under it */
 .seacard .art { position: relative; overflow: hidden; }
+.seacard .sc-x { position: absolute; top: 7px; right: 7px; z-index: 6; fill: rgba(255, 255, 255, 0.55); stroke: var(--navy); stroke-width: 1.4; stroke-linecap: round; opacity: 0.75; }
 .seacard .artmain { position: relative; height: 128px; display: flex; align-items: center; justify-content: center; }
 .seacard .kind { display: block; padding: 9px 12px 0; font-size: 12px; font-weight: 700; color: var(--navy); opacity: 0.85; text-align: left; }
 .seacard .fl { position: absolute; inset: 0; background: #fff; z-index: 5; opacity: 0; }
