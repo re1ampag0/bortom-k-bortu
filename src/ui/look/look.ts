@@ -7,6 +7,7 @@ import { useSyncExternalStore } from 'react';
 import { loadSettings, subscribeSettings } from '../storage';
 import './tokens.css';
 import './screens-v3.css';
+import './helper-v3.css';
 
 export type Look = 'classic' | 'v3';
 
