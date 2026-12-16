@@ -252,13 +252,8 @@ html[data-look="d1"] .game .d1-ship.under.fx-rising .d1-ship-body > * {
   transform: none;
   opacity: 1;
 }
-/* while a clip moves the picture under the waterline (it masks the box inline), the marks drawn over the picture do not
-   follow it: they fade out and come back with the new state */
-html[data-look="d1"] .game .d1-ship[style*="mask-image"] .d1-ship-marks,
-html[data-look="d1"] .game .d1-ship[style*="mask-image"] .d1-ship-fire {
-  opacity: 0;
-  transition: opacity 0.25s;
-}
+/* a clip (boatFx.ts boatUnder) moves .d1-ship-body — marked [data-fx-bob], CONTRACTS §8.3 — so the holes and the fire
+   drawn in it go under with the picture */
 
 /* the head: the brass name plaque at the waterline (the reflection shows under it) */
 html[data-look="d1"] .game .plank-head {
@@ -1056,6 +1051,12 @@ html[data-look="d1"] .sheet[data-testid="ship-board"] .sheet-head .close {
 html[data-look="d1"] .sheet[data-testid="ship-board"] .sheet-body {
   background: none !important;
 }
+/* the laptop sheet holds the whole board (accepted in round 1): no sideways scroll of the 940 px board of «Вид: стол» */
+@media (min-width: 701px) {
+  html[data-look="d1"] .sheet[data-testid="ship-board"] .pb-sheet > .pb {
+    width: 100% !important;
+  }
+}
 
 /* round 1: on the phone the window is the whole screen and the board is printed big (780 px, read by sliding it
    sideways); its left half — the tracks of the ship — is what shows first */
@@ -1084,8 +1085,14 @@ html[data-look="d1"] .sheet[data-testid="ship-board"] .sheet-body {
     justify-content: center;
     gap: 10px;
   }
-  html[data-look="d1"] .sheet[data-testid="ship-board"] .sheet-body > .pb {
+  html[data-look="d1"]
+    .sheet[data-testid="ship-board"]
+    .sheet-body
+    > .pb-sheet {
     flex: none;
+    max-height: none !important;
+  }
+  html[data-look="d1"] .sheet[data-testid="ship-board"] .pb-sheet > .pb {
     width: 780px !important;
     max-width: none !important;
   }

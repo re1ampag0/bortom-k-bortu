@@ -224,7 +224,7 @@ export const DeckShip = memo(function DeckShip(p: DeckShipProps) {
       data-art-overlap-ok
       aria-hidden
     >
-      <span className="d1-ship-body">
+      <span className="d1-ship-body" data-fx-bob>
         <img src={url} alt="" draggable={false} decoding="async" />
         {marks && (
           <span

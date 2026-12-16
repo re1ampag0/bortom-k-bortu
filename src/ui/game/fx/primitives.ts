@@ -23,6 +23,8 @@ import { stageK } from '../../stage';
 import {shotArt,shotSprite,shotA,floatBoardSprite} from './volleySprites';
 import {reactionWhirl} from './reactionWhirl';
 import { plainText } from '../text';
+import { faceHtml, specOf } from '../../print-card/face';
+import { ensurePrintCardCss } from '../../print-card/css';
 
 /** Everything an effect needs: the reference's globals, for one run of the queue. */
 export interface FxCtx {
@@ -495,6 +497,12 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&
 export function cardHTML(data: GameData, code: string): string {
   if (!code || code === HIDDEN) return `<div class="hcard back" data-fx-card="${HIDDEN}"></div>`;
   const c = cardByCode(data, code);
+  // wave 4 (the author's requirement: no white cards): a flying, lying or shown card wears the printed face, as in the hand
+  // (?cards=old keeps the white card for a comparison, as the hand does)
+  if (typeof location === 'undefined' || new URLSearchParams(location.search).get('cards') !== 'old') {
+    ensurePrintCardCss();
+    return `<button class="hcard ${cardClass(c)} has-print" tabindex="-1" data-fx-card="${esc(code)}"><span class="polish-card-paper"><div class="pc-host">${faceHtml(specOf(data, c), { mode: 'hand' })}</div></span></button>`;
+  }
   const art=!c.legend&&cardImageUrl(c.name);
   const cost = c.soul > 0 ? `${c.soul} Д` : `${c.cost}`;
   return `<button class="hcard ${cardClass(c)}${art?' has-card-art':''}" tabindex="-1" data-fx-card="${esc(code)}"><span class="hcard-head"><span class="hcard-type">${esc(c.type)}</span><span class="cost">${esc(cost)}</span></span>${art?`<span class="card-art" aria-hidden="true" style="background-image:url(&quot;${esc(art)}&quot;);background-size:contain;background-position:center;background-repeat:no-repeat"></span>`:''}<span class="hcard-name">${esc(c.name)}</span><span class="hcard-big">${esc(c.big)}</span><span class="hcard-text">${esc(plainText(c.text))}</span></button>`;

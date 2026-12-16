@@ -79,8 +79,10 @@ export const PRINT_CARD_CSS = `
 .pc .pc-medal{left:${m(FACE.medal.x)};top:${m(FACE.medal.y)}}
 .pc .pc-price{left:${m(CARD.w - P.right - P.d)};top:${m(P.y)}}
 .pc .pc-price2{top:${m(P.y + P.d + P.gap)}}
-.pc .pc-ixp{--d:${I.priceD};left:${m(I.priceCx - I.priceD / 2)};top:${m(I.priceCy - I.priceD / 2)}}
-.pc .pc-ixp.pc-fl{top:${m(I.priceCy - I.priceD / 2 - .4)}}
+/* measured on the PDF (121 dpi): the small price reads 5.9 mm across, its centre 0.2 mm up-left of FACE.index (the print's coin
+   picture fills its box more than the CSS coin does) */
+.pc .pc-ixp{--d:5.9;left:${m(I.priceCx - .2 - 5.9 / 2)};top:${m(I.priceCy - .2 - 5.9 / 2)}}
+.pc .pc-ixp.pc-fl{top:${m(I.priceCy - .2 - 5.9 / 2 - .4)}}
 .pc .pc-ixp-lg{--d:8;left:auto;right:${m(4.4)};top:${m(4.4)}}
 ${MEDAL}
 /* the Legend: engraved gold frame (SVG), golden glass, dark ink, the ship's band in black and gold */
