@@ -1,0 +1,451 @@
+/* d3 «Живое море» (?look=d3, window «Анимации», wave 4): the sea under the whole screen, the ships big in place of the
+   planks, the interface thin glass and brass along the edges. Everything here is under html[data-look='d3'] — the current
+   look and v3 are untouched. Light: one low golden sun in the upper left (docs/ui/look-d3/STYLE.md). */
+
+html[data-look='d3'] {
+  --d3-glass: rgba(7, 26, 34, 0.62);
+  --d3-glass-hi: rgba(18, 52, 62, 0.72);
+  --d3-brass: #c9a048;
+  --d3-brass-hi: #f3d98e;
+  --d3-brass-lo: #6e5420;
+  --d3-ink: #f3ead2;
+  --d3-ink-dim: #b9c6c0;
+  --d3-gold: #ffc46e;
+  --d3-foam: #eef6f0;
+  --d3-red: #e0644c;
+  --d3-font: 'Alegreya Sans', 'Alegreya', Georgia, serif;
+  --d3-font-sc: 'Alegreya SC', 'Alegreya', Georgia, serif;
+}
+
+/* ——— the sea ——— */
+.d3-sea {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #0b2432;
+  contain: strict;
+}
+.d3-sea-base, .d3-sea-base img, .d3-glint, .d3-glint img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.d3-swell {
+  position: absolute;
+  inset: -10% 0 22% 0;
+  overflow: hidden;
+  opacity: 0.85;
+}
+.d3-swell > i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 200%;
+  height: 100%;
+  background-size: 50vw auto;
+  background-repeat: repeat;
+  animation: d3-swell 38s linear infinite;
+  will-change: transform;
+}
+@media (orientation: landscape) {
+  .d3-swell > i { background-size: 30vw auto; }
+}
+@keyframes d3-swell {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.d3-sea[data-wx='storm'] .d3-swell > i,
+.d3-sea[data-wx='wave'] .d3-swell > i { animation-duration: 14s; }
+.d3-glint { mix-blend-mode: normal; }
+.d3-glint.a { animation: d3-glint 3.2s ease-in-out infinite; }
+.d3-glint.b { animation: d3-glint 3.2s ease-in-out -1.6s infinite; }
+@keyframes d3-glint {
+  0%, 100% { opacity: 0.15; }
+  50% { opacity: 0.95; }
+}
+.d3-sea[data-wx] .d3-glint { display: none; }
+.d3-sea[data-wx='clear'] .d3-glint, .d3-sea[data-wx='calm'] .d3-glint { display: block; }
+.d3-cloudshade {
+  position: absolute;
+  left: -60%;
+  top: -10%;
+  width: 160%;
+  height: 120%;
+  opacity: 0.55;
+  animation: d3-clouds 90s linear infinite;
+  will-change: transform;
+}
+.d3-cloudshade img { width: 100%; height: 100%; display: block; }
+@keyframes d3-clouds {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(40%, 4%, 0); }
+}
+html[data-v3-motion='less'] .d3-sea *, .game.fx-simple .d3-sea * { animation: none !important; }
+
+/* ——— the table: the ground of the old look gives way to the sea ——— */
+html[data-look='d3'] .game {
+  background: none;
+  font-family: var(--d3-font);
+}
+html[data-look='d3'] .game::before, html[data-look='d3'] .game::after { display: none; }
+html[data-look='d3'] .game > .board,
+html[data-look='d3'] .game > .log-col,
+html[data-look='d3'] .game > .bottom-bar { position: relative; z-index: 1; }
+html[data-look='d3'] .board,
+html[data-look='d3'] .sea-table,
+html[data-look='d3'] .board-bottom,
+html[data-look='d3'] .hand-row {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-look='d3'] .sea-water { display: none; }
+html[data-look='d3'] .sea-table::before, html[data-look='d3'] .sea-table::after,
+html[data-look='d3'] .board::before, html[data-look='d3'] .board::after { display: none !important; }
+
+/* ——— the top strip: thin glass with a brass hairline ——— */
+html[data-look='d3'] header.status {
+  background: linear-gradient(180deg, rgba(4, 18, 26, 0.86), rgba(6, 24, 32, 0.62)) !important;
+  border: 0 !important;
+  border-bottom: 1px solid rgba(201, 160, 72, 0.55) !important;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35) !important;
+  border-radius: 0 0 14px 14px;
+  color: var(--d3-ink);
+}
+html[data-look='d3'] header.status .status-text {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--d3-ink);
+  font-family: var(--d3-font-sc);
+  letter-spacing: 0.02em;
+}
+
+/* ——— the planks become stages of the ships ——— */
+html[data-look='d3'] .plank {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  outline: 0;
+  position: relative;
+  overflow: visible !important;
+  isolation: auto;
+}
+html[data-look='d3'] .plank::before, html[data-look='d3'] .plank::after { display: none !important; }
+html[data-look='d3'] .plank .ship-art { display: none; }
+
+/* the ship: centred on its stage, its box wider than the stage (the sprite has air round the rigging) */
+.d3-ship {
+  position: absolute;
+  left: 50%;
+  width: 116%;
+  aspect-ratio: 300 / 270;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 0;
+}
+.d3-ship.far { width: 98%; }
+.d3-bob {
+  position: absolute;
+  inset: 0;
+  animation: d3-bob 6.4s ease-in-out infinite;
+  transform-origin: 50% 66%;
+  will-change: transform;
+}
+.d3-ship.far .d3-bob { animation-duration: 7.3s; animation-delay: -2.1s; }
+[data-fx-ship='М'] .d3-bob, [data-fx-ship='Г'] .d3-bob { animation-delay: -3.4s; }
+@keyframes d3-bob {
+  0%, 100% { transform: translateY(0) rotate(-0.5deg); }
+  50% { transform: translateY(2.5px) rotate(0.6deg); }
+}
+.d3-ship[data-list='low'] .d3-bob { transform-origin: 50% 66%; rotate: -2.2deg; translate: 0 3%; }
+.d3-ship.far[data-list='low'] .d3-bob { rotate: 2.2deg; }
+.d3-ship-pic, .d3-holes, .d3-holes svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.d3-fire {
+  position: absolute;
+  transform: translate(-50%, -88%);
+  filter: drop-shadow(0 0 6px rgba(255, 150, 60, 0.7));
+}
+.d3-fire svg { display: block; }
+.d3-under {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 52%;
+  height: 22%;
+  background: linear-gradient(180deg, rgba(20, 70, 80, 0) 0%, rgba(14, 60, 72, 0.85) 30%, rgba(8, 36, 48, 0.95) 100%);
+  border-radius: 40% 40% 0 0 / 30% 30% 0 0;
+}
+.d3-ship.under .d3-ship-pic { transform: translateY(14%); opacity: 0.65; }
+.d3-ship.wreck { width: 70%; }
+.d3-pts, .d3-pts i { position: absolute; }
+.d3-pts { inset: 0; }
+.d3-pts i { display: block; }
+
+/* ——— the numbers at the waterline: four small glass chips (icon + number), the Hull with a thin bar ——— */
+html[data-look='d3'] .plank .plank-body {
+  position: absolute !important;
+  left: 6%;
+  right: 6%;
+  z-index: 2;
+  background: none !important;
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: flex !important;
+  justify-content: center;
+}
+html[data-look='d3'] .plank .tracks {
+  display: flex !important;
+  flex-direction: row !important;
+  gap: 3px;
+  align-items: center;
+  background: none !important;
+  border: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  width: auto !important;
+}
+html[data-look='d3'] .plank .track-row2 { display: contents !important; }
+html[data-look='d3'] .plank .track {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 2px;
+  height: 20px;
+  min-width: 0 !important;
+  width: auto !important;
+  padding: 0 6px 0 3px !important;
+  margin: 0 !important;
+  border-radius: 10px;
+  background: var(--d3-glass) !important;
+  border: 1px solid rgba(201, 160, 72, 0.45) !important;
+  box-shadow: inset 0 1px 0 rgba(243, 217, 142, 0.18) !important;
+  color: var(--d3-ink) !important;
+  flex: 0 0 auto !important;
+  position: relative;
+}
+html[data-look='d3'] .plank .track .track-label,
+html[data-look='d3'] .plank .track .cells,
+html[data-look='d3'] .plank .track .bar { display: none !important; }
+html[data-look='d3'] .plank .track .track-tip { display: inline-flex !important; padding: 0 !important; margin: 0 !important; background: none !important; border: 0 !important; min-width: 0 !important; min-height: 0 !important; }
+html[data-look='d3'] .plank .track .track-icon {
+  display: inline-block !important;
+  width: 14px !important;
+  height: 14px !important;
+  background-size: contain !important;
+  background-repeat: no-repeat !important;
+  background-position: center !important;
+  margin: 0 !important;
+}
+html[data-look='d3'] .plank .track .track-num {
+  font: 700 12px/1 var(--d3-font) !important;
+  color: var(--d3-ink) !important;
+  letter-spacing: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6);
+}
+html[data-look='d3'] .plank .track.is-low { border-color: rgba(224, 100, 76, 0.9) !important; }
+html[data-look='d3'] .plank .track.is-low .track-num { color: #ffb09c !important; }
+html[data-look='d3'] .plank .badges { display: none !important; }
+
+/* ——— the name: a small glass label at the ship ——— */
+html[data-look='d3'] .plank .plank-head {
+  position: absolute !important;
+  left: 4%;
+  top: 0;
+  z-index: 3;
+  height: 22px !important;
+  min-height: 0 !important;
+  width: auto !important;
+  max-width: 92%;
+  padding: 0 4px 0 8px !important;
+  gap: 4px;
+  display: flex !important;
+  align-items: center;
+  border-radius: 11px;
+  background: var(--d3-glass) !important;
+  border: 1px solid rgba(201, 160, 72, 0.5) !important;
+  box-shadow: inset 0 1px 0 rgba(243, 217, 142, 0.2) !important;
+  color: var(--d3-ink) !important;
+}
+html[data-look='d3'] .plank .plank-head .plank-name {
+  font: 700 12.5px/1 var(--d3-font-sc) !important;
+  color: var(--d3-ink) !important;
+  text-shadow: none !important;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+}
+html[data-look='d3'] .plank .plank-head .plank-name::before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 5px 1px 0;
+  border-radius: 50%;
+  background: var(--ship);
+  box-shadow: 0 0 0 1px rgba(243, 217, 142, 0.6);
+}
+html[data-look='d3'] .plank .polish-captain-tab { display: none !important; }
+html[data-look='d3'] .plank .star { width: 18px !important; height: 18px !important; }
+html[data-look='d3'] .plank .plank-role { display: inline-flex !important; align-items: center; gap: 2px; }
+html[data-look='d3'] .plank .hand-count { opacity: 0.85; }
+html[data-look='d3'] .plank-statuses { position: absolute !important; right: 4%; top: 0; z-index: 3; }
+
+/* the chosen ship: a ring of golden light on the water round it, not a frame */
+html[data-look='d3'] .plank.selected .plank-head { border-color: var(--d3-brass-hi) !important; box-shadow: 0 0 0 1px rgba(255, 196, 110, 0.5), 0 0 12px rgba(255, 196, 110, 0.35) !important; }
+
+/* the buttons of a ship: glass and brass pills under it */
+html[data-look='d3'] .plank .plank-buttons-wrap {
+  position: absolute !important;
+  left: 2%;
+  right: 2%;
+  bottom: 0;
+  z-index: 3;
+  background: none !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
+html[data-look='d3'] .plank .plank-buttons .btn {
+  background: linear-gradient(180deg, rgba(28, 70, 78, 0.9), rgba(8, 34, 42, 0.92)) !important;
+  border: 1px solid var(--d3-brass) !important;
+  box-shadow: inset 0 1px 0 rgba(243, 217, 142, 0.35), 0 2px 6px rgba(2, 12, 18, 0.5) !important;
+  color: var(--d3-ink) !important;
+  font: 700 13px/1 var(--d3-font-sc) !important;
+  border-radius: 17px !important;
+  text-shadow: none !important;
+}
+
+/* ——— phone: the stages of the two rows ——— */
+@media (max-width: 700px) {
+  html[data-look='d3'] .sea-table { padding: 0 !important; margin: 0 !important; }
+  html[data-look='d3'] .planks.top, html[data-look='d3'] .planks.bottom { gap: 0 !important; padding: 0 !important; }
+  html[data-look='d3'] .planks.top .plank { height: 178px !important; min-height: 0 !important; }
+  html[data-look='d3'] .planks.bottom .plank { height: 232px !important; min-height: 0 !important; }
+  html[data-look='d3'] .planks.top .d3-ship { top: 4px; }
+  html[data-look='d3'] .planks.bottom .d3-ship { top: -8px; }
+  /* the waterline of the sprite (0.659 of its box): far 4 + 0.659 × 0.9 × 0.98 × 215 ≈ 129 px; near −8 + 0.659 × 0.9 ×
+     1.16 × 215 ≈ 140 px — the chips sit just under it, over the reflection */
+  html[data-look='d3'] .planks.top .plank .plank-body { top: 133px; }
+  html[data-look='d3'] .planks.bottom .plank .plank-body { top: 144px; }
+  html[data-look='d3'] .planks.bottom .plank .plank-head { top: 8px; }
+}
+
+/* ——— the top strip: the turn, the sea card of the round, the settings — glass pills with brass edges ——— */
+html[data-look='d3'] .status .turn-plate,
+html[data-look='d3'] .status .chip.sea,
+html[data-look='d3'] .top-hold,
+html[data-look='d3'] .team-row:not(.table-edge) {
+  background: var(--d3-glass) !important;
+  border: 1px solid rgba(201, 160, 72, 0.55) !important;
+  box-shadow: inset 0 1px 0 rgba(243, 217, 142, 0.22), 0 2px 8px rgba(2, 12, 18, 0.35) !important;
+  color: var(--d3-ink) !important;
+  border-radius: 16px !important;
+}
+html[data-look='d3'] .status .turn-plate::before, html[data-look='d3'] .status .turn-plate::after,
+html[data-look='d3'] .status .chip.sea::before, html[data-look='d3'] .status .chip.sea::after { display: none !important; }
+html[data-look='d3'] .status .turn-plate span,
+html[data-look='d3'] .status .chip.sea .sea-words,
+html[data-look='d3'] .status .chip.sea .sea-words * {
+  color: var(--d3-ink) !important;
+  text-shadow: none !important;
+  font-family: var(--d3-font-sc) !important;
+}
+html[data-look='d3'] .status .chip.sea .sea-words b, html[data-look='d3'] .status .chip.sea .sea-words strong { color: var(--d3-gold) !important; }
+html[data-look='d3'] .status .btn.round.tool,
+html[data-look='d3'] .bottom-bar .btn.round {
+  background: radial-gradient(circle at 35% 30%, rgba(40, 90, 96, 0.95), rgba(6, 28, 36, 0.95) 70%) !important;
+  border: 1.5px solid var(--d3-brass) !important;
+  box-shadow: inset 0 1px 0 rgba(243, 217, 142, 0.4), 0 2px 8px rgba(2, 12, 18, 0.5) !important;
+  border-radius: 50% !important;
+}
+html[data-look='d3'] .status .btn.round .round-disc,
+html[data-look='d3'] .bottom-bar .btn.round .round-disc { background: none !important; box-shadow: none !important; }
+html[data-look='d3'] .status .btn.round .round-knot,
+html[data-look='d3'] .bottom-bar .btn.round .round-knot { display: none !important; }
+html[data-look='d3'] .hold-label, html[data-look='d3'] .hold-n, html[data-look='d3'] .hold-label * {
+  color: var(--d3-ink-dim) !important;
+  font-family: var(--d3-font-sc) !important;
+  text-shadow: none !important;
+}
+html[data-look='d3'] .top-hold { padding: 2px 10px !important; }
+html[data-look='d3'] .team-row:not(.table-edge) { padding: 4px 8px !important; }
+html[data-look='d3'] .regroup {
+  background: linear-gradient(180deg, rgba(28, 70, 78, 0.9), rgba(8, 34, 42, 0.92)) !important;
+  border: 1px solid var(--d3-brass) !important;
+  color: var(--d3-ink) !important;
+  border-radius: 14px !important;
+}
+html[data-look='d3'] .regroup * { color: var(--d3-ink) !important; text-shadow: none !important; }
+
+/* ——— the hand: big cards in a fan along the bottom; a card under the finger rises ——— */
+html[data-look='d3'] .hand { background: none !important; border: 0 !important; box-shadow: none !important; }
+html[data-look='d3'] .hand-head * { color: var(--d3-ink-dim) !important; text-shadow: none !important; font-family: var(--d3-font-sc) !important; }
+html[data-look='d3'] .hand-cards { overflow: visible !important; mask-image: none !important; -webkit-mask-image: none !important; justify-content: center; }
+html[data-look='d3'] .hand-cards > .hcard {
+  transform-origin: 50% 120%;
+  transition: transform 0.18s ease-out;
+  box-shadow: 0 6px 14px rgba(2, 10, 16, 0.55) !important;
+}
+html[data-look='d3'] .hand-cards > .hcard + .hcard { margin-left: -36px !important; }
+html[data-look='d3'] .hand-cards > .hcard:nth-child(1) { transform: rotate(-7deg) translateY(10px); }
+html[data-look='d3'] .hand-cards > .hcard:nth-child(2) { transform: rotate(-3.5deg) translateY(3px); }
+html[data-look='d3'] .hand-cards > .hcard:nth-last-child(2) { transform: rotate(3.5deg) translateY(3px); }
+html[data-look='d3'] .hand-cards > .hcard:nth-last-child(1) { transform: rotate(7deg) translateY(10px); }
+html[data-look='d3'] .hand-cards > .hcard:only-child { transform: none; }
+html[data-look='d3'] .hand-cards > .hcard.lifted,
+html[data-look='d3'] .hand-cards > .hcard[aria-pressed='true'],
+html[data-look='d3'] .hand-cards > .hcard:focus-visible { transform: translateY(-26px) scale(1.06); z-index: 5; }
+@media (hover: hover) {
+  html[data-look='d3'] .hand-cards > .hcard:hover { transform: translateY(-26px) scale(1.06); z-index: 5; }
+}
+
+/* ——— the bottom: glass, «Ход окончен» a brass-rimmed pill with a golden word ——— */
+html[data-look='d3'] .bottom-bar {
+  background: linear-gradient(180deg, rgba(4, 18, 26, 0.55), rgba(3, 14, 20, 0.92)) !important;
+  border: 0 !important;
+  border-top: 1px solid rgba(201, 160, 72, 0.5) !important;
+  box-shadow: none !important;
+}
+html[data-look='d3'] .bottom-bar::before, html[data-look='d3'] .bottom-bar::after { display: none !important; }
+html[data-look='d3'] .bottom-bar .btn.tile { background: none !important; border: 0 !important; box-shadow: none !important; color: var(--d3-ink-dim) !important; font-family: var(--d3-font-sc) !important; }
+html[data-look='d3'] .bottom-bar .btn.tile .tile-ic {
+  background: var(--d3-glass) !important;
+  border: 1px solid rgba(201, 160, 72, 0.55) !important;
+  border-radius: 10px !important;
+  box-shadow: inset 0 1px 0 rgba(243, 217, 142, 0.2) !important;
+}
+html[data-look='d3'] .oak-btn.end-turn, html[data-look='d3'] .oak-btn.end-turn .oak-in {
+  background: linear-gradient(180deg, #2a6a6c 0%, #10393f 55%, #082a30 100%) !important;
+  border-radius: 28px !important;
+}
+html[data-look='d3'] .oak-btn.end-turn {
+  border: 2px solid var(--d3-brass) !important;
+  box-shadow: inset 0 1px 0 rgba(243, 217, 142, 0.55), inset 0 -2px 0 rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(30, 20, 6, 0.6), 0 4px 14px rgba(2, 12, 18, 0.6) !important;
+}
+html[data-look='d3'] .oak-btn.end-turn .oak-in::before, html[data-look='d3'] .oak-btn.end-turn .oak-in::after,
+html[data-look='d3'] .oak-btn.end-turn::before, html[data-look='d3'] .oak-btn.end-turn::after { display: none !important; }
+html[data-look='d3'] .oak-btn.end-turn .oak-pan {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--d3-gold) !important;
+  font: 700 19px/1 var(--d3-font-sc) !important;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 10px rgba(255, 196, 110, 0.45), 0 1px 0 rgba(0, 0, 0, 0.6) !important;
+}
+html[data-look='d3'] .oak-btn.end-turn .oak-pan * { color: inherit !important; background: none !important; text-shadow: inherit !important; }
+html[data-look='d3'] .oak-btn.end-turn.ready { box-shadow: inset 0 1px 0 rgba(243, 217, 142, 0.55), 0 0 0 2px rgba(255, 196, 110, 0.55), 0 0 22px rgba(255, 196, 110, 0.5) !important; }

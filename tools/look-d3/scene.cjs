@@ -44,10 +44,18 @@ function d3Light(kind = 'dusk', cam = {}) {
  * The backdrop of the sea table: sky with clouds, the sun, the sea in perspective with its glitter path, and the big dark
  * forms of the foreground (a near swell and its foam) under the hand. Units: w × h, the horizon at hz.
  */
-function backdrop({ w, h, hz, kind = 'dusk', seed = 3 }) {
-  const u = `bd${kind}${w}`;
+function backdrop({ w, h, hz, kind = 'dusk', seed = 3, glitter }) {
+  const u = `bd${kind}${w}${hz}`;
   const { L } = d3Light(kind, wideCam(w, hz));
-  let s = K.sky(u, L, { horizon: hz, w, stars: false, seed });
+  let s = '';
+  // the table: the camera looks down from the masthead, the horizon is above the picture (hz < 0) — only the sea is seen;
+  // the menu: the horizon in the picture, the sky and the sun over it
+  if (hz < 0) {
+    s += tableSea(u, L, { w, h, hz, kind, seed, glitter: glitter ?? w * .12 });
+    s += foreWave(u, L, { w, h, kind });
+    return { svg: s, L };
+  }
+  s += K.sky(u, L, { horizon: hz, w, stars: false, seed });
   if (kind !== 'storm') s += K.sunMoon(u, L, { r: Math.max(5, w * .03) });
   // clouds: a far bank low over the horizon, two near masses high (lit from the sun's side, flat bottoms)
   s += K.cloudBank(u, L, { y: hz - 3, h: hz * .12, x0: -10, x1: w + 10, n: Math.round(w / 34), seed: seed + 1, far: .85 });
@@ -57,6 +65,67 @@ function backdrop({ w, h, hz, kind = 'dusk', seed = 3 }) {
   s += K.water(u, L, { horizon: hz, bottom: h, w, swell: kind === 'storm' ? .95 : .7, seed: seed + 3 });
   s += foreWave(u, L, { w, h, kind });
   return { svg: s, L };
+}
+
+/**
+ * The sea of the table seen from the masthead (the horizon above the picture): no rows of ripples — a deep gradient lighter
+ * towards the distance, broad patches of wind and calm (soft, big), swell crests as broken curved strokes that grow and
+ * spread towards the viewer (their spacing by the depth, never even), each a lit lip towards the sun (upper left) over a
+ * darker trough, sparse whitecaps, and the golden path of the low sun coming in from the upper left.
+ */
+function tableSea(u, L, { w, h, hz, kind, seed, glitter }) {
+  const P = L.pal, R = K.rng(seed * 7 + 1), id = `ts${u}`, bl = `tb${u}`, gl = `tg${u}`;
+  const depth = (y) => (y - hz) / (h - hz) * 1.6 - .6;            // 0 far … 1 near (the horizon is above the picture)
+  let s = `<defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="${h}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${K.mix(P.sea[0], P.sea[1], .78)}"/><stop offset=".45" stop-color="${P.sea[1]}"/><stop offset="1" stop-color="${P.sea[2]}"/></linearGradient>`
+    + `<filter id="${bl}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="${(w * .05).toFixed(1)}"/></filter>`
+    + `<filter id="${gl}" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${(w * .012).toFixed(2)}"/></filter></defs>`;
+  s += `<rect x="0" y="0" width="${w}" height="${h}" fill="url(#${id})"/>`;
+  // patches of wind (darker, rougher) and of calm (lighter, smoother) — big soft shapes, never a rectangle of noise
+  let patches = '';
+  for (let i = 0; i < 9; i++) {
+    const x = R() * w, y = R() * h * .8, rx = w * (.18 + R() * .3), ry = rx * (.25 + R() * .2), calm = i % 3 === 0;
+    patches += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" transform="rotate(${(-8 + R() * 10).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${calm ? K.mix(P.sea[0], L.keyColor, .15) : P.sea[2]}" opacity="${calm ? .22 : .3}"/>`;
+  }
+  s += `<g filter="url(#${bl})">${patches}</g>`;
+  // the swell: broken crests, spaced by the depth (closer far away, wider near), each with its own length and bend
+  const lip = K.mix(P.sea[0], L.keyColor, .3), trough = K.scale(P.sea[2], .8);
+  let crests = '', y = 2;
+  while (y < h * .82) {
+    const d = depth(y), step = 3 + d * d * 26 * (.7 + R() * .6), len0 = 8 + d * 46;
+    let x = -R() * len0;
+    while (x < w) {
+      const len = len0 * (.45 + R() * .9), bend = (.3 + d * 1.6) * (.5 + R()), yy = y + (R() - .5) * step * .5, tilt = (R() - .6) * .08 * len;
+      const sw = (.18 + d * .95) * (.7 + R() * .5);
+      // a gentle S: the lip rises over the first half and settles, never an arc of a brow
+      const dd = `M${x.toFixed(1)} ${yy.toFixed(1)} C${(x + len * .3).toFixed(1)} ${(yy - bend).toFixed(1)} ${(x + len * .62).toFixed(1)} ${(yy - bend * .5 + tilt * .5).toFixed(1)} ${(x + len).toFixed(1)} ${(yy + bend * .3 + tilt).toFixed(1)}`;
+      crests += `<path d="${dd}" stroke="${trough}" stroke-width="${(sw * 1.6).toFixed(2)}" fill="none" stroke-linecap="round" opacity="${(.14 + d * .16).toFixed(2)}" transform="translate(0 ${(sw * 1.2).toFixed(2)})"/>`
+        + `<path d="${dd}" stroke="${lip}" stroke-width="${sw.toFixed(2)}" fill="none" stroke-linecap="round" opacity="${(.07 + d * .15 + R() * .06).toFixed(2)}"/>`;
+      x += len + len0 * (.3 + R() * 1.1);
+    }
+    y += step;
+  }
+  s += crests;
+  // the golden path of the sun beyond the top left: broken bright flecks, densest along its line, thinning to the sides
+  let path = '', path2 = '';
+  const gx = glitter, n = Math.round(w * 1.6);
+  for (let i = 0; i < n; i++) {
+    const t = R(), yy = t * h * .78, d = depth(yy), axis = gx + yy * .42, spread = w * (.05 + d * .16);
+    const off = (R() + R() + R() - 1.5) / 1.5 * spread, x = axis + off, near = 1 - Math.min(1, Math.abs(off) / spread);
+    if (x < -4 || x > w + 4) continue;
+    const len = (1 + d * 7) * (.4 + R()), sw = .25 + d * .9;
+    const col = K.mix(L.keyColor, '#fff6dc', R() * .6);
+    const fleck = `<path d="M${(x - len / 2).toFixed(1)} ${yy.toFixed(1)} h${len.toFixed(1)}" stroke="${col}" stroke-width="${sw.toFixed(2)}" stroke-linecap="round" opacity="${(near * (.35 + R() * .6)).toFixed(2)}"/>`;
+    if (R() < .5) path += fleck; else path2 += fleck;
+  }
+  s += `<g>${path}</g><g>${path2}</g>`;
+  // a soft glow of the low sun on the water at the top left
+  s += `<ellipse cx="${(gx - w * .05).toFixed(1)}" cy="0" rx="${(w * .5).toFixed(1)}" ry="${(h * .22).toFixed(1)}" fill="${L.keyColor}" opacity=".16" filter="url(#${gl})"/>`;
+  // sparse whitecaps on the nearer crests
+  for (let i = 0; i < 7; i++) {
+    const yy = h * (.3 + R() * .45), d = depth(yy);
+    s += K.foam(`${u}wc${i}`, { x: R() * w, y: yy, w: 5 + d * 18, h: .5 + d * 1.2, seed: seed * 13 + i, L });
+  }
+  return s;
 }
 
 /**
@@ -84,10 +153,46 @@ function foreWave(u, L, { w, h, kind }) {
 }
 
 /** A ship of the game in the d3 light: profile, bow to the left (flip — to the right), with its foam, wake and reflection. */
-function shipPic({ kind, w, h, wl, x, scale = 1, flip = false, detail = 'near', sails = 'full', roll = 0, sky = 'dusk', seed }) {
+function shipPic({ kind, w, h, wl, x, scale = 1, flip = false, detail = 'near', sails = 'full', roll = 10, sky = 'dusk', seed }) {
   const u = `sh${kind}${flip ? 'f' : ''}${detail}${sails}`;
   const { L } = d3Light(sky, { horizon: wl - 40, cx: w / 2, f: w * 3 });
   return K.ship(u, L, { kind, x: x ?? w / 2, y: wl, scale, flip, detail, sails, roll, wake: true, reflect: true, lights: true, seed });
 }
 
-module.exports = { D3, d3Light, backdrop, shipPic, K };
+/** The live layers of the table (transparent; d3.css moves them): flecks of the sun path that blink in turn (two sets). */
+function glints({ w, h, seed, glitter }) {
+  const { L } = d3Light('dusk', wideCam(w, -450)), R = K.rng(seed), n = Math.round(w * .9);
+  let s = '';
+  for (let i = 0; i < n; i++) {
+    const yy = R() * h * .8, d = yy / h, axis = glitter + yy * .42, spread = w * (.05 + d * .16);
+    const off = (R() + R() + R() - 1.5) / 1.5 * spread, x = axis + off, near = 1 - Math.min(1, Math.abs(off) / spread);
+    const len = (1.4 + d * 8) * (.4 + R()), sw = .35 + d * 1.1;
+    s += `<path d="M${(x - len / 2).toFixed(1)} ${yy.toFixed(1)} h${len.toFixed(1)}" stroke="${K.mix(L.keyColor, '#fffbe8', .4 + R() * .5)}" stroke-width="${sw.toFixed(2)}" stroke-linecap="round" opacity="${(near * (.5 + R() * .5)).toFixed(2)}"/>`;
+  }
+  return s;
+}
+
+/** A tile of swell lips, seamless left to right (the crests that cross the edge are drawn twice): it slides with the wind. */
+function swellTile({ w, h, seed }) {
+  const { L } = d3Light('dusk', wideCam(w, -450)), R = K.rng(seed), lip = K.mix(L.pal.sea[0], L.keyColor, .45);
+  let s = '';
+  for (let i = 0; i < 70; i++) {
+    const x = R() * w, y = R() * h, len = 10 + R() * 34, bend = .6 + R() * 2.2, sw = .35 + R() * .8, op = (.1 + R() * .2).toFixed(2);
+    const one = (dx) => `<path d="M${(x + dx).toFixed(1)} ${y.toFixed(1)} C${(x + dx + len * .3).toFixed(1)} ${(y - bend).toFixed(1)} ${(x + dx + len * .62).toFixed(1)} ${(y - bend * .4).toFixed(1)} ${(x + dx + len).toFixed(1)} ${(y + bend * .3).toFixed(1)}" stroke="${lip}" stroke-width="${sw.toFixed(2)}" fill="none" stroke-linecap="round" opacity="${op}"/>`;
+    s += one(0) + (x + len > w ? one(-w) : '');
+  }
+  return s;
+}
+
+/** The shadows of clouds on the sea: three big soft shapes in the colour of the deep water (they drift over the table). */
+function cloudShade({ w, h, seed }) {
+  const { L } = d3Light('dusk', wideCam(w, -450)), R = K.rng(seed), id = `cs${seed}`;
+  let s = `<defs><filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="${(w * .045).toFixed(1)}"/></filter></defs><g filter="url(#${id})" fill="${L.shadowTint}">`;
+  for (let i = 0; i < 3; i++) {
+    const cx = w * (.2 + i * .3 + R() * .1), cy = h * (.2 + R() * .6), r = w * (.12 + R() * .08);
+    for (let k = 0; k < 4; k++) s += `<ellipse cx="${(cx + (R() - .5) * r * 1.4).toFixed(1)}" cy="${(cy + (R() - .5) * r * .5).toFixed(1)}" rx="${(r * (.6 + R() * .5)).toFixed(1)}" ry="${(r * (.3 + R() * .2)).toFixed(1)}" opacity=".5"/>`;
+  }
+  return s + '</g>';
+}
+
+module.exports = { D3, d3Light, backdrop, shipPic, glints, swellTile, cloudShade, K };

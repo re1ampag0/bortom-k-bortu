@@ -63,6 +63,8 @@ import { FxLayer, useFxPart, useFxQueue, type FxQueue, type FxSnapshot } from '.
 import { playTurnSound, useGameSound } from '../sound';
 import { Button, OakButton, Plank, RoundButton, ROUND_ICON, SeaChip, StatusBar, TeamRow, TopHold, useWideLog, type Btn, type Plate } from './Table';
 import { TableBackdrop, useSeaClip } from './TableThings';
+import { D3Sea } from '../look-d3/D3Sea';
+import { d3Now } from '../look-d3/d3';
 import { enemyTurnLines } from './lastTurn';
 import { reactionWait } from './clarity';
 import { SIDE_LABEL, SPEEDS } from './text';
@@ -1333,7 +1335,7 @@ export function Game({
           banner={banner?.k ?? null} canHoldOf={canHoldOf} setHeld={setHeld} />
       )}
       {!local && <HoldReset fx={fx} held={held} canHoldOf={canHoldOf} setHeld={setHeld} />}
-      <TableBackdrop look={look.hand} />
+      {d3Now() ? <D3Sea /> : <TableBackdrop look={look.hand} />}
       <main data-card-decision={cardDecision ? look.play : undefined} data-vt-plans={mode.k === 'plans' ? '' : undefined} className={`board ${alarmOn ? 'alarm-open' : ''} ${alarmOn && alarmFolded ? 'alarm-folded' : ''} ${dockSheet ? 'has-sheet' : ''}`} ref={boardRef}>
         <Shown fx={fx} real={s} keyOf={statusKey}>{(shown) => <StatusBar
           s={shown}

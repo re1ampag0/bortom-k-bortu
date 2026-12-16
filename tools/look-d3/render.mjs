@@ -28,10 +28,21 @@ const WORSE = { whole: 'torn', torn: 'rags', fringe: 'rags', strips: 'strips', m
 
 /** name → { w, h (units), px (output width), svg(), q (webp quality), alpha } */
 const JOBS = {
-  'sea-phone': () => ({ w: 215, h: 466, px: 860, q: 78, svg: () => S.backdrop({ w: 215, h: 466, hz: 78, kind: 'dusk' }).svg }),
-  'sea-wide': () => ({ w: 683, h: 384, px: 1366, q: 78, svg: () => S.backdrop({ w: 683, h: 384, hz: 92, kind: 'dusk' }).svg }),
-  'storm-phone': () => ({ w: 215, h: 466, px: 860, q: 78, svg: () => S.backdrop({ w: 215, h: 466, hz: 78, kind: 'storm' }).svg }),
-  'storm-wide': () => ({ w: 683, h: 384, px: 1366, q: 78, svg: () => S.backdrop({ w: 683, h: 384, hz: 92, kind: 'storm' }).svg }),
+  // the table: the horizon 880 px above the screen (docs/ui/look-d3/STYLE.md, «масштаб по глубине»)
+  'sea-phone': () => ({ w: 215, h: 466, px: 860, q: 78, svg: () => S.backdrop({ w: 215, h: 466, hz: -440, kind: 'dusk' }).svg }),
+  'sea-wide': () => ({ w: 683, h: 384, px: 1366, q: 78, svg: () => S.backdrop({ w: 683, h: 384, hz: -450, kind: 'dusk' }).svg }),
+  'storm-phone': () => ({ w: 215, h: 466, px: 860, q: 78, svg: () => S.backdrop({ w: 215, h: 466, hz: -440, kind: 'storm' }).svg }),
+  'storm-wide': () => ({ w: 683, h: 384, px: 1366, q: 78, svg: () => S.backdrop({ w: 683, h: 384, hz: -450, kind: 'storm' }).svg }),
+  // the live layers of the table (transparent): two sets of sun flecks, a seamless tile of swell, the shadows of clouds
+  'glint-phone-a': () => ({ w: 215, h: 466, px: 860, q: 75, alpha: true, svg: () => S.glints({ w: 215, h: 466, seed: 41, glitter: 215 * .12 }) }),
+  'glint-phone-b': () => ({ w: 215, h: 466, px: 860, q: 75, alpha: true, svg: () => S.glints({ w: 215, h: 466, seed: 42, glitter: 215 * .12 }) }),
+  'glint-wide-a': () => ({ w: 683, h: 384, px: 1366, q: 75, alpha: true, svg: () => S.glints({ w: 683, h: 384, seed: 43, glitter: 683 * .12 }) }),
+  'glint-wide-b': () => ({ w: 683, h: 384, px: 1366, q: 75, alpha: true, svg: () => S.glints({ w: 683, h: 384, seed: 44, glitter: 683 * .12 }) }),
+  'swell-tile': () => ({ w: 400, h: 300, px: 800, q: 75, alpha: true, svg: () => S.swellTile({ w: 400, h: 300, seed: 51 }) }),
+  'cloud-shade': () => ({ w: 400, h: 300, px: 600, q: 70, alpha: true, svg: () => S.cloudShade({ w: 400, h: 300, seed: 61 }) }),
+  // the menu: the sky of the sunset and the sea under it
+  'menu-phone': () => ({ w: 215, h: 466, px: 860, q: 80, svg: () => S.backdrop({ w: 215, h: 466, hz: 150, kind: 'dusk' }).svg }),
+  'menu-wide': () => ({ w: 683, h: 384, px: 1366, q: 80, svg: () => S.backdrop({ w: 683, h: 384, hz: 150, kind: 'dusk' }).svg }),
 };
 const GEO = {};
 for (const kind of Object.keys(SHIPS)) {

@@ -33,6 +33,8 @@ import { teamColumns } from '../seaTable';
 import { LiveSea } from './menuSea/LiveSea';
 import { playSignals, type SignalShown } from './signalFx';
 import { ScreenTurn, TURN_MS } from './screens/ScreenTurn';
+import { D3Sea } from '../../look-d3/D3Sea';
+import { d3Now } from '../../look-d3/d3';
 
 interface SceneShip {
   pos: number;
@@ -360,6 +362,7 @@ function SceneTable({
     <div className={`game ${perf.classes}`} data-fx-busy={fx.busy ? '' : undefined} data-testid="game" data-bottom={bottom} data-fx-scene={scene.id}>
       {perf.config.enabled && <PerfPanel />}
       {hitTest && <div style={{position:'fixed',bottom:0,left:0,zIndex:10001}}><button data-testid="fx-pause" onClick={() => setPaused(!paused)}>Пауза</button><button data-testid="fx-finish" onClick={fx.skip}>До конца хода</button></div>}
+      {d3Now() && <D3Sea />}
       <TableThings />
       <main className="board" ref={boardRef}>
         <StatusBar s={shown} data={data} instruction={scene.title} fxHint={fx.hintStore} waiting={false} onSea={() => {}} extra={null} chip={!wideLog} hold={<TopHold side={top} s={tableView} data={data} fxGen={fx.gen} />} />

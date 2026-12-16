@@ -27,6 +27,8 @@ import { TRACK_RULE } from './memo';
 import { Boat } from './v3/Boat';
 import './v3/table-v3.css';
 import { lookV3Now } from './v3/lookV3';
+import { D3Ship } from '../look-d3/D3Ship';
+import { d3Now } from '../look-d3/d3';
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 const TRACK_LABEL: Record<Track, string> = { hull: 'Корпус', sails: 'Паруса', guns: 'Пушки', crew: 'Команда' };
@@ -726,6 +728,11 @@ function PlankView({
       <div className="plank-scars" aria-hidden />
       {/* «Вид: стол» (?look=v3): the ship on the water by its plank — renders nothing in the current look */}
       <Boat code={ship.code} near={own} sunk={ship.sunk} submerged={!!ship.submerged} fires={ship.burning ? 3 : ship.fires} />
+      {/* d3 «Живое море» (?look=d3, wave 4): the ship big on the sea in place of the card — renders nothing in other looks */}
+      {d3Now() && (
+        <D3Ship code={ship.code} far={!own} sunk={ship.sunk} submerged={!!ship.submerged} fires={ship.burning ? 3 : ship.fires}
+          hull={ship.tracks.hull} hullMax={startValue(data, ship.code, 'hull')} sails={ship.tracks.sails} sailsMax={startValue(data, ship.code, 'sails')} />
+      )}
     </section>
   );
 

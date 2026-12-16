@@ -1,0 +1,58 @@
+// d3 «Живое море»: the sea under the whole screen of the table (and the sunset over it in the menu). Still pictures drawn by
+// the kit (tools/look-d3) and four live layers that only move and fade (docs/mockups/anim/RULES.md 1, 10): the swell slides
+// with the wind, the flecks of the sun path blink in turn, the shadows of clouds drift over the water, and in the menu the
+// clouds drift over the sky. The weather of the round (the board's data-wx, set by fx/weather.ts) changes the sea: a storm
+// darkens it and the swell runs faster; the fog, the wind, the rain are drawn by the weather layer of the effects as before.
+import { memo, useEffect, useRef, useState } from 'react';
+import { d3Art } from './d3';
+
+const STORMY = new Set(['storm', 'wave', 'maelstrom']);
+
+/** The weather of the board, read once per change (MutationObserver on one attribute — no state on the root, RULES.md 9). */
+function useBoardWeather(host: React.RefObject<HTMLElement | null>): string | null {
+  const [wx, setWx] = useState<string | null>(null);
+  useEffect(() => {
+    const game = host.current?.closest('.game');
+    const board = game?.querySelector<HTMLElement>('.board');
+    if (!board || typeof MutationObserver === 'undefined') return;
+    const read = () => setWx(board.dataset.wx ?? null);
+    read();
+    const mo = new MutationObserver(read);
+    mo.observe(board, { attributes: true, attributeFilter: ['data-wx'] });
+    return () => mo.disconnect();
+  }, [host]);
+  return wx;
+}
+
+export const D3Sea = memo(function D3Sea({ menu = false }: { menu?: boolean }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const wx = useBoardWeather(ref);
+  const storm = !menu && !!wx && STORMY.has(wx);
+  const base = menu ? 'menu' : storm ? 'storm' : 'sea';
+  return (
+    <div className={`d3-sea ${menu ? 'menu' : 'table'}`} data-wx={wx ?? undefined} ref={ref} aria-hidden data-testid="d3-sea">
+      <picture className="d3-sea-base">
+        <source media="(orientation: portrait)" srcSet={d3Art(`${base}-phone`)} />
+        <img src={d3Art(`${base}-wide`)} alt="" decoding="async" draggable={false} />
+      </picture>
+      {!menu && (
+        <>
+          <span className="d3-cloudshade">
+            <img src={d3Art('cloud-shade')} alt="" draggable={false} />
+          </span>
+          <span className="d3-swell">
+            <i style={{ backgroundImage: `url(${d3Art('swell-tile')})` }} />
+          </span>
+          <picture className="d3-glint a">
+            <source media="(orientation: portrait)" srcSet={d3Art('glint-phone-a')} />
+            <img src={d3Art('glint-wide-a')} alt="" draggable={false} />
+          </picture>
+          <picture className="d3-glint b">
+            <source media="(orientation: portrait)" srcSet={d3Art('glint-phone-b')} />
+            <img src={d3Art('glint-wide-b')} alt="" draggable={false} />
+          </picture>
+        </>
+      )}
+    </div>
+  );
+});

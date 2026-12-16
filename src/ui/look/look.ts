@@ -9,12 +9,13 @@ import './tokens.css';
 import './screens-v3.css';
 import './helper-v3.css';
 
-export type Look = 'classic' | 'v3';
+export type Look = 'classic' | 'v3' | 'd3';
 
 /** What the address says: 'v3', 'classic' or nothing (then the setting decides). */
 export function lookFromUrl(search: string = typeof location === 'undefined' ? '' : location.search): Look | null {
   const v = new URLSearchParams(search).get('look');
-  return v === 'v3' ? 'v3' : v === 'classic' || v === 'old' ? 'classic' : null;
+  // wave 4: «?look=d3» — the direction d3 «Живое море» (window «Анимации», branch look/d3-sea); only by the address
+  return v === 'v3' ? 'v3' : v === 'd3' ? 'd3' : v === 'classic' || v === 'old' ? 'classic' : null;
 }
 
 /** The look now: the address first, then ⚙ «Новый вид (проба)». */
@@ -25,6 +26,11 @@ export function currentLook(): Look {
 /** True when the new look «Каюта капитана» is on. */
 export function isLookV3(): boolean {
   return currentLook() === 'v3';
+}
+
+/** True when the direction d3 «Живое море» is on (only by the address «?look=d3»). */
+export function isLookD3(): boolean {
+  return currentLook() === 'd3';
 }
 
 /** Marks <html data-look>; called on import and when the settings change. */
