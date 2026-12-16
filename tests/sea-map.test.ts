@@ -381,6 +381,7 @@ describe('sea map: random maps', () => {
       const water = m.cells.map((c, i) => (c.type === 'island' ? -1 : i)).filter((i) => i >= 0);
       for (const i of water) for (const j of water) expect(Number.isFinite(m.dist[i][j])).toBe(true);
       for (const p of m.starts.ПИРАТЫ) for (const c of m.starts.КОМПАНИЯ) expect(m.dist[p][c]).toBeGreaterThanOrEqual(3);
+      for (const p of m.starts.ПИРАТЫ) expect(Math.min(...m.starts.КОМПАНИЯ.map((c) => m.dist[p][c]))).toBeLessThanOrEqual(5);
       const turned = (i: number) => m.cells.findIndex((d) => d.x === file.w - 1 - m.cells[i].x && d.y === file.h - 1 - m.cells[i].y);
       m.cells.forEach((c, i) => {
         const t = m.cells[turned(i)];

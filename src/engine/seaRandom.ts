@@ -155,10 +155,16 @@ function drawHex(rng: Rng, seed: number): SeaMapFile {
     const at = pickFree((x) => x >= 2 && x <= 4);
     if (at) set(at[0], at[1], 'F');
   }
+  // At most one pair of fog and two of bays: more of them leave ships with no target (the bot runs: up to a third of
+  // the turns).
+  let fogs = 0;
+  let bays = 0;
   for (const [x, y] of free()) {
     const r = rng.next();
     const mid = x >= 2 && x <= 4;
-    const ch = r < 0.08 ? 'r' : r < 0.16 ? 's' : r < 0.22 && mid ? 'f' : r < 0.28 ? 'b' : r < 0.33 ? 'w' : r < 0.38 ? 'c' : '.';
+    let ch = r < 0.08 ? 'r' : r < 0.16 ? 's' : r < 0.21 ? 'f' : r < 0.26 ? 'b' : r < 0.31 ? 'w' : r < 0.36 ? 'c' : '.';
+    if (ch === 'f' && (!mid || fogs++ > 0)) ch = '.';
+    if (ch === 'b' && bays++ > 1) ch = '.';
     set(x, y, ch);
   }
   for (const [x, y] of HEX_STARTS) set(x, y, rng.next() < 0.5 ? 'w' : '.');
@@ -200,11 +206,14 @@ function drawHex(rng: Rng, seed: number): SeaMapFile {
   return file;
 }
 
-/** All water in one sea, no start next to an enemy start, the starts are not on a fort, a reef or a shoal. */
+/**
+ * All water in one sea; no start within 2 cells of an enemy start, and each Pirate start at most 5 cells from the nearest
+ * Company start (islands that wall the middle off made it 6, and the bots spent 10–23 % of the turns with no target).
+ */
 function fairHex(file: SeaMapFile): boolean {
   const map = loadMap(file);
   const water = map.cells.map((c, i) => (c.type === 'island' ? -1 : i)).filter((i) => i >= 0);
   if (water.some((i) => water.some((j) => !Number.isFinite(map.dist[i][j])))) return false;
   for (const p of map.starts.ПИРАТЫ) for (const c of map.starts.КОМПАНИЯ) if (map.dist[p][c] < 3) return false;
-  return true;
+  return map.starts.ПИРАТЫ.every((p) => Math.min(...map.starts.КОМПАНИЯ.map((c) => map.dist[p][c])) <= 5);
 }
