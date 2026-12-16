@@ -2,12 +2,13 @@
 // «?seaMap» and for the table of a real game (ui/game/SeaMapSheet.tsx). It only draws and reports taps: what may be done
 // is decided by the caller from the real state (the engine), the picture follows the state it is given. Own SVG only.
 import { memo, useId, useMemo, useSyncExternalStore } from 'react';
-import type { CellType, SeaMap, SeaMech, SeaRules } from '../../engine/seaMap';
+import { fireReach, type CellType, type SeaMap, type SeaMech, type SeaRules } from '../../engine/seaMap';
 import type { GameState, ShipState } from '../../engine/state';
 import type { Side } from '../../engine/types';
 import { hexCentre, hexCorners, hexPoints, mapSize, neighbour, slot, zoneCentre, R } from './geometry';
 import { MECH_NAME, MECH_RULE, ZONE_NAME, zoneGain } from './texts';
 import { MechMarks, MechSwatch } from './MechMarks';
+import { HEX_GAME_RULES, SEA_GAME_RULES } from '../../engine/seaPlay';
 import { useLookV3 } from '../look/look';
 
 /**
@@ -139,8 +140,8 @@ function gainPlaques(
       // The zone's name rides on the plaque (the novice could not name a zone on a phone, where names are hidden); where
       // two lines do not fit in the zone, one line (the name is in the card of the zone).
       const fit = (name: string) => {
-        const wd = (Math.max(text.length * (o.big ? 7.2 : 5.5), name.length * (o.big ? 6.6 : 5)) + 12) * k;
-        const hh = (name ? (o.big ? 31 : 26) : o.big ? 17 : 14) * k;
+        const wd = (Math.max(text.length * (o.big ? 7.8 : 5.5), name.length * (o.big ? 6.6 : 5)) + 12) * k;
+        const hh = (name ? (o.big ? 33 : 26) : o.big ? 18 : 14) * k;
         const box = (x: number, y: number): Box => [x - wd / 2, y - hh / 2, x + wd / 2, y + hh / 2];
         const y0 = o.grid ? cy + 11 : cy + 4;
         for (const dy of DY) {
@@ -198,7 +199,19 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
   const M = V3_MARGIN;
   const picking = !!can && can.size > 0;
   // Zones whose name rides on a plaque of «что даст зона» (wave 4): the plain name gives way to it.
-  const gainZones = new Set(picking && map.grid !== 'hex' ? [...can].filter((z) => zoneGain(map, p.rules ?? { map: map.id }, z, cells?.loot, !!p.aim?.has(z)).length > 0) : []);
+  // The rules of the game when the caller gives none (the table's sheet): those of a sea-map game (seaGameRedesign).
+  const rulesNow: SeaRules = p.rules ?? { ...(map.grid === 'hex' ? HEX_GAME_RULES : SEA_GAME_RULES), map: map.id };
+  // The enemies the picked ship would reach from a zone it may go to («Залп по И» on the plaque); `aim` says which zones.
+  const me = selected ? ships.find((x) => x.code === selected) : undefined;
+  const aimAt = (z: number): boolean | string[] => {
+    if (!p.aim?.has(z)) return false;
+    if (!me) return true;
+    const r = rulesNow;
+    const list = ships.filter((e) => e.side !== me.side && !e.sunk && !e.submerged && fireReach(map, r, z, e.pos) < 2).map((e) => e.code);
+    return list.length ? list : true;
+  };
+  const gainOf = (z: number) => zoneGain(map, rulesNow, z, cells?.loot, aimAt(z));
+  const gainZones = new Set(picking && map.grid !== 'hex' ? [...can].filter((z) => gainOf(z).length > 0) : []);
   // «Клетки» (a hex grid): a cell is one hex, so the icons sit inside it and the tokens shrink when ships share it.
   const grid = map.grid === 'hex';
   const scale = big ? 1.4 : 1;
@@ -348,7 +361,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
           map,
           st.centres,
           can!,
-          (z) => zoneGain(map, p.rules ?? { map: map.id }, z, cells?.loot, !!p.aim?.has(z)),
+          gainOf,
           // What a plaque must not cover: the ships with their hull seals and reach tags, the marks of the zones.
           [
             ...ships

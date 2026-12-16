@@ -151,6 +151,6 @@
 .sm-gain.sm-gain-warm rect { fill: #f3d7c2; stroke: #c0583a; }
 .sm-gain.sm-gain-harm text { fill: var(--sm-danger); }
 @media (max-width: 700px) {
-  .sm-gain { font-size: 12.5px; }
+  .sm-gain { font-size: 13.5px; }
 }
 .sm-gain .sm-gain-name { font-weight: 400; font-style: italic; }

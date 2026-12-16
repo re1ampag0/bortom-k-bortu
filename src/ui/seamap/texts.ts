@@ -147,11 +147,12 @@ export function mechNow(m: SeaMech, round: number, stormAt: string | null): stri
  * before making it — no tap on the zone needed. At most two words of what happens on arrival or at the end of the turn,
  * the first one the warmest (from here an enemy is in reach). Numbers from the rules (seaNumbers), not from the code.
  */
-export function zoneGain(map: SeaMap, r: SeaRules, z: number, loot: readonly number[] | undefined, aim: boolean): { text: string; warm: boolean; harm: boolean }[] {
+export function zoneGain(map: SeaMap, r: SeaRules, z: number, loot: readonly number[] | undefined, aim: boolean | readonly string[]): { text: string; warm: boolean; harm: boolean }[] {
   const c = map.cells[z];
   const n = seaNumbers(r);
   const out: { text: string; warm: boolean; harm: boolean }[] = [];
-  if (aim) out.push({ text: 'Залп', warm: true, harm: false });
+  // «Залп по И, Г» — the enemies (their letters, as on the tokens) the ship would reach from here (novice, wave 4).
+  if (Array.isArray(aim) ? aim.length : aim) out.push({ text: Array.isArray(aim) ? `Залп по ${aim.join(', ')}` : 'Залп', warm: true, harm: false });
   if (loot?.includes(z)) {
     const chest = !!r.mech?.includes('treasure') && !!map.mech.treasure?.includes(z);
     out.push({ text: `+${chest ? (r.treasure ?? 3) : n.loot} Пороха`, warm: false, harm: false });
@@ -159,6 +160,7 @@ export function zoneGain(map: SeaMap, r: SeaRules, z: number, loot: readonly num
   if (c.type === 'reef') out.push({ text: `−${n.reefDamage} Корпус`, warm: false, harm: true });
   if (c.type === 'current' && c.to !== null) out.push({ text: 'снос', warm: false, harm: false });
   if (c.type === 'fog') out.push({ text: 'туман', warm: false, harm: false });
+  if (c.type === 'shoal') out.push({ text: 'мель', warm: false, harm: false });
   if (c.type === 'fort') out.push({ text: 'форт', warm: false, harm: false });
   if (c.type === 'bay' || (r.mech?.includes('shelter') && map.mech.shelter?.includes(z))) out.push({ text: 'укрытие', warm: false, harm: false });
   if (c.type === 'wind') out.push({ text: 'пассат', warm: false, harm: false });

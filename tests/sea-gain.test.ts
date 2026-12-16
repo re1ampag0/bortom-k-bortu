@@ -22,6 +22,7 @@ describe('zoneGain', () => {
     const west = idx('e');
     const g = zoneGain(map, { map: 'open-sea' }, west, [west], true);
     expect(g.map((x) => x.text)).toEqual(['Залп', '+2 Пороха']);
+    expect(zoneGain(map, { map: 'open-sea' }, west, [], ['И', 'Г'])[0].text).toBe('Залп по И, Г');
     expect(g[0].warm).toBe(true);
   });
 
