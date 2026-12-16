@@ -120,6 +120,9 @@ export function overBoat(ctx: FxCtx, code: string, lift = 10): Pt | null {
   const own = plank(ctx, code), marks = own ? [...own.querySelectorAll('.plank-head, [data-fx-track]')].map((e) => bx(ctx, e)).filter((b) => b.w > 0) : [];
   const hits = (p: Pt) => marks.some((b) => p.x + 44 > b.x && p.x - 44 < b.r && p.y + 12 > b.y && p.y - 12 < b.b);
   if (!hits(up)) return up;
+  const higher = { x: up.x, y: up.y - 28 };
+  if (higher.y > 14 && !hits(higher)) return higher;
   const W = boardW(ctx), toMid = s.cx < W / 2 ? 1 : -1;
-  return { x: Math.min(W - 50, Math.max(50, toMid > 0 ? s.r + 40 : s.x - 40)), y: s.y + s.h * 0.3 };
+  const side = (k: number) => ({ x: Math.min(W - 50, Math.max(50, k > 0 ? s.r + 40 : s.x - 40)), y: s.y + s.h * 0.3 });
+  return [side(toMid), side(-toMid)].find((p) => !hits(p)) ?? side(toMid);
 }
