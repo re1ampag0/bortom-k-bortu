@@ -715,7 +715,8 @@ function PlankView({
               paper pop) */}
           <div className={`plank-buttons ${buttons.length >= 3 ? 'n3plus' : `n${buttons.length}`} ${buttons.length >= 4 ? 'many' : ''}`} ref={buttonsRef}>
             {buttons.map((b) => (
-              <PlankButton key={b.key} b={b} compact={!phone && b.key in ICON_URL} />
+              // R-17: five buttons of «Голландец» on a laptop did not fit (the last one was cut) — «Сердце: Залп» becomes its icon
+              <PlankButton key={b.key} b={b} compact={!phone && (b.key in ICON_URL || (b.key === 'heart' && buttons.length >= 5))} />
             ))}
           </div>
         </div>
