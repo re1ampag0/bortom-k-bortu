@@ -11,6 +11,8 @@ import {RichText} from '../../RichText';
 import {CELLS} from '../art/cells';
 import soulIcon from '../art/icons/soul.svg';
 import {useNailless} from '../v3/nailless';
+import {ShipDamageMarks} from '../v3/ShipDamageMarks';
+import {useLookV3} from '../v3/lookV3';
 import {SIDE_LABEL} from '../text';
 import type {FxStore} from '../fx/FxLayer';
 import {statuses} from '../Table';
@@ -36,6 +38,8 @@ export const ShipWindow=memo(function ShipWindow({s,data,code,store,onClose,onDi
  // «Что это?» (hand-off of the UX window): in the column on a phone, where the window scrolls; on a PC the 920×640
  // window does not scroll and the column is full, so there it sits in the footer and opens upwards.
  const phone=useSyncExternalStore(subscribePhone,isPhone,()=>false);
+ // ЗАПАС «Вид: стол»: in the new look the big ship shows its damage on the drawing (the phone's «Летучий голландец» has its own scene without the big ship layer)
+ const v3=useLookV3(),marks=v3&&!(phone&&code==='Г');
  const notes=shipNotes(shown,data,code);
  const notesView=notes.length>0&&<details className="sw-notes" data-testid="ship-notes">
   <summary>Что это? Поля, жетоны и звёзды</summary>
@@ -78,7 +82,7 @@ export const ShipWindow=memo(function ShipWindow({s,data,code,store,onClose,onDi
   <div className="ship-window-frame" ref={frame}>
    {<section className="ship-window" style={st('root')} role="dialog" aria-modal="true" aria-label={d.name} data-testid="ship-sheet" data-ship-window={code} onClick={e=>e.stopPropagation()}>
     <header className="sw-scene" style={st('scene')} aria-label={`Сцена ${d.name}`}>
-     <img className="sw-scene-still" src={shipPoster(code)} alt=""/><img className="sw-scene-still" style={{opacity:ready?1:0}} src={asset('scene.png')} alt=""/>{entered&&<ShipScene code={code} ready={ready&&entered&&mayWarmScenes()} store={store}/>}
+     <img className="sw-scene-still" src={shipPoster(code)} alt=""/><img className="sw-scene-still" style={{opacity:ready?1:0}} src={asset('scene.png')} alt=""/>{marks&&<ShipDamageMarks code={code} damage={{hull:ship.tracks.hull,hullMax:d.hull,sails:ship.tracks.sails,sailsMax:d.sails,guns:ship.tracks.guns,gunsMax:d.guns,burning:!!ship.burning}}/>}{entered&&<ShipScene code={code} ready={ready&&entered&&mayWarmScenes()} store={store}/>}
      <div className="sw-plaque" style={st('plaque')}>
       {[0,1,2,3].map(i=><i key={i} className={'sw-rivet sw-rivet-'+i}/>)}
       <div style={st('plaqueText')}><span style={st('team')}>{SIDE_LABEL[d.side].name}</span><h1 style={st('title')}>{d.name.startsWith("«")?d.name:`«${d.name}»`}</h1><span style={st('captain')}>{d.captain}</span></div>
