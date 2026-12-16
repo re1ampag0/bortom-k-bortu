@@ -1,6 +1,6 @@
 # Вид: стол — готово к проверке
 
-стол v3, feat/look-v3-table@7c9b5dea
+стол v3, feat/look-v3-table@bcb465d4
 
 - PR #130 в `integration/2026-12` (integration@b16aa96a влит).
 - Новый стол только при `?look=v3` или ⚙ «Новый вид (проба)»: вариант B «Лоция»; запасной вариант «ночь» с фонарём — `&table=night`.
@@ -20,3 +20,4 @@
   - R-02: подсказка «Морская карта».
   - e2e: table / phone / u3 / sea-map-setup / ship-window / net — 59 / 58 passed, table + u3 после правки ноутбука — 49 / 49 в обоих видах.
   - Тесты 1027 passed.
+- @bcb465d4: влит integration@3a404ebb (там уже моя d4a9e11f; пришли звуки сигналов). PR #130 снова без конфликтов (mergeable clean), тесты 1028 passed.
