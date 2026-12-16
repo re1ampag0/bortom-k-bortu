@@ -10,3 +10,8 @@
   `teamLegend:boarding|depth|<действие legend3fx>`. Заглушек `fallback:seaMoved` / `fallback:seaEffect` больше нет
   (кроме редкой `fallback:seaEffect` у «Девятого вала» после потопления в начале хода). Посмотреть: `?fxScene=sm-move&cueLog=1`
   (сцены `sm-move`, `sm-reef`, `sm-shoal`, `sm-current`, `sm-fog`, `sm-flag`, `sm-fort`, `sm-loot`, `stand-burn`, `l3-board`, `l3-depth`).
+- **Третья волна (feat/look-v3-fx@51b012d):** сигналы союзнику — вне очереди клипов, у них нет клипа, поэтому отдельная
+  точка: `import { onOutsideCue } from "../game/fx/cue"` → `onOutsideCue((name) => soundCue(name))`, имена
+  `signal:target|save|first|powder|regroup|reaction|wait|yes|no` (в `onCue` они не приходят — `clipCues(cue.clip)` не
+  заденут). Звучат, когда «Фичи» подключат `playSignal` в `Signals.tsx`; посмотреть: `?fxScene=signals&cueLog=1`
+  (в `__fxCues` у них момент `-1`). «Манёвр» — тот же клип `swap:regroup`, меняется только надпись.
