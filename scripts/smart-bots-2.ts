@@ -13,9 +13,9 @@ import fs from 'node:fs';
 import raw from '../data/game-data.json';
 import { AHEAD_DEFAULT, aheadAgent, baseAgent, baseNext, chooserAgent, newStats, playAgents, settleWith, type Agent, type AheadStats } from '../src/engine/ai/ahead';
 import { strongMove } from '../src/engine/ai/strongMove';
-import { noviceMove } from '../src/engine/ai/novice';
+import { noviceSlip } from '../src/engine/ai/novice';
 import { applyAction } from '../src/engine/engine';
-import type { BotOff } from '../src/engine/ai/bot';
+import { botAnswer, botTurn, newBotMemory, type BotFeedback, type BotOff } from '../src/engine/ai/bot';
 import { BASE_WEIGHTS, WEIGHT_NAMES, monteCarloChooser, weightedChooser } from '../src/engine/ai/smart';
 import { loadGameData } from '../src/engine/data';
 import { createGame } from '../src/engine/engine';
@@ -150,25 +150,30 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
 }
 
 function noviceAgent(slip: number | undefined, off: BotOff, seed: number): Agent {
+  const mem = newBotMemory(seed);
   const opts = { seed, off, ...(slip === undefined ? {} : { slip }) };
+  // planTurn of ahead.ts (the site's bot: one botTurn for the whole turn), each action passed through noviceSlip.
   return {
     name: `novice${slip === undefined ? '' : Math.round(slip * 100)}`,
     turn(state, data, answer) {
       let s = settleWith(state, data, answer);
       const turnOf = `${s.round}:${s.active}`;
-      for (let step = 0; step < 80 && !s.winner && `${s.round}:${s.active}` === turnOf; step++) {
-        const a = noviceMove(s, data, opts) ?? { type: 'endTurn' as const, side: s.active };
-        let next: typeof s;
+      const turn = botTurn(s, data, mem.rng, off);
+      let next = turn.next();
+      for (let step = 0; step < 200 && !next.done && !s.winner && `${s.round}:${s.active}` === turnOf; step++) {
+        let error: string | undefined;
         try {
-          next = applyAction(s, a, data).state;
+          s = applyAction(s, noviceSlip(s, data, next.value, opts), data).state;
         } catch {
-          next = applyAction(s, { type: 'endTurn', side: s.active }, data).state;
+          error = 'refused';
         }
-        s = settleWith(next, data, answer);
+        s = settleWith(s, data, answer);
+        next = turn.next({ state: s, error } as BotFeedback);
       }
+      if (!s.winner && `${s.round}:${s.active}` === turnOf) s = settleWith(applyAction(s, { type: 'endTurn', side: s.active }, data).state, data, answer);
       return s;
     },
-    answer: (s, data) => noviceMove(s, data, opts)!,
+    answer: (s, data) => noviceSlip(s, data, botAnswer(s, data, mem), opts),
   };
 }
 
