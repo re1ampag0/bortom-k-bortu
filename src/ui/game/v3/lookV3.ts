@@ -8,12 +8,16 @@ export { isLookV3, useLookV3 } from '../../look/look';
 
 export type TableVariant = 'a' | 'b';
 
-/** The variant of the new table (only meaningful in the new look). */
+/** The variant of the new table (only meaningful in the new look); «&table=night» is variant B at night. */
 export function tableVariant(): TableVariant {
   return typeof location !== 'undefined' && new URLSearchParams(location.search).get('table') === 'a' ? 'a' : 'b';
 }
+
+/** ЗАПАС of «Вид: стол»: «&table=night» — the same table at night, lit by its lantern (off unless asked for in the URL). */
+export const tableNight = (): boolean => typeof location !== 'undefined' && new URLSearchParams(location.search).get('table') === 'night';
 
 /** The new look is on now: read from <html data-look> (cheap, no settings read) — for measures outside React. */
 export const lookV3Now = (): boolean => typeof document !== 'undefined' && document.documentElement.dataset.look === 'v3';
 
 if (typeof document !== 'undefined') document.documentElement.dataset.v3Table = tableVariant();
+if (typeof document !== 'undefined' && tableNight()) document.documentElement.dataset.v3Night = '';

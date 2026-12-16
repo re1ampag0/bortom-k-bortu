@@ -1057,3 +1057,51 @@ html[data-look='v3'] .lbook .log-list::after {
 html[data-look='v3'] .game .plank[data-ship='И'] .plank-head {
   --ship: #6e5218;
 }
+
+/* ——— ЗАПАС: «&table=night» — the table of variant B at night (lookV3.ts tableNight, <html data-v3-night>). The deck and the
+   chart sink into a blue dark, the lantern is the light of the room: its warm pool on the planks of the deck and a warm wash
+   on the chart from its side (the bottom right). The planks, the cards and the log keep their own light: they are read. ——— */
+html[data-look='v3'][data-v3-night] .backdrop .deck-bg::after {
+  background:
+    radial-gradient(75% 75% at 50% 40%, rgba(0, 0, 0, 0) 45%, rgba(0, 0, 0, 0.6)),
+    rgba(6, 12, 28, 0.58);
+}
+html[data-look='v3'][data-v3-night] .backdrop .deck-dark {
+  /* a second darkness round the lantern's pool (the first one is the room's, TableThings.tsx DeckLight) */
+  box-shadow: inset 0 0 160px 40px rgba(2, 6, 16, 0.55);
+}
+html[data-look='v3'][data-v3-night] .backdrop .deck-glow {
+  opacity: 0.34;
+}
+html[data-look='v3'][data-v3-night] .sea-water {
+  background:
+    radial-gradient(ellipse 60% 75% at 92% 110%, rgba(255, 176, 86, 0.32), rgba(255, 176, 86, 0) 70%),
+    radial-gradient(ellipse 55% 45% at 22% 0%, rgba(176, 204, 236, 0.14), rgba(176, 204, 236, 0) 70%),
+    linear-gradient(180deg, rgba(0, 4, 10, 0) 35%, rgba(0, 4, 10, 0.5) 100%),
+    url('./art/rose-b.svg') 50% 50% / min(78%, 360px) auto no-repeat,
+    linear-gradient(90deg, rgba(159, 182, 196, 0.06) 1px, rgba(0, 0, 0, 0) 1px) 0 0 / 56px 56px,
+    linear-gradient(0deg, rgba(159, 182, 196, 0.06) 1px, rgba(0, 0, 0, 0) 1px) 0 0 / 56px 56px,
+    url('./art/sea-b.svg') 0 0 / 200px 200px repeat,
+    linear-gradient(165deg, #2a4153 0%, #1e3344 45%, #162837 80%, #0e1c28 100%);
+}
+html[data-look='v3'][data-v3-night] .sea-table {
+  /* the brass of the frame in the dark: only its lower right edge catches the lantern */
+  background:
+    linear-gradient(180deg, rgba(255, 236, 190, 0.18) 0 1px, rgba(0, 0, 0, 0) 1px calc(100% - 1px), rgba(20, 12, 2, 0.8) calc(100% - 1px)),
+    radial-gradient(ellipse 70% 90% at 95% 105%, rgba(255, 190, 100, 0.35), rgba(255, 190, 100, 0) 70%),
+    linear-gradient(135deg, #8f7740 0%, #6a4f1c 18%, #4f3912 34%, #7d6532 50%, #5a4218 66%, #3a2a0b 82%, #73592b 100%);
+}
+@media (max-width: 700px) {
+  /* a phone: the lantern hangs beside the Hold (TableThings.tsx); its pool is the one warm place of the deck */
+  html[data-look='v3'][data-v3-night] .game .phone-deck-warm {
+    background: radial-gradient(150px 150px at calc(var(--lx) - max(0px, calc(var(--lx) - 120px))) calc(var(--ly) - var(--lt)),
+      rgba(255, 196, 110, 0.6), rgba(255, 160, 60, 0.22) 50%, rgba(255, 160, 60, 0) 100%);
+  }
+  /* the lantern's own halo: the padding of its picture carries the light (a static background, no filter on a phone) */
+  html[data-look='v3'][data-v3-night] .game .backdrop .deck-piece[data-piece='lantern'] {
+    box-sizing: content-box;
+    padding: 46px;
+    margin: -46px;
+    background: radial-gradient(closest-side at 50% 42%, rgba(255, 214, 140, 0.55), rgba(255, 170, 70, 0.22) 55%, rgba(255, 150, 50, 0) 100%);
+  }
+}
