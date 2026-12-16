@@ -10,12 +10,14 @@ import {
   otherSide,
   pushSteps,
   requirePending,
+  shipData,
   startValue,
   type Ctx,
 } from './state';
 import { paidSteps } from './cards';
 import { legendRefusal } from './survival';
 import { payCardCost, requireSeat, useCardPlay } from './turn';
+import { legendExtra, legendTooEarly } from './perekos';
 
 export function playLegend(ctx: Ctx, seat: string, target?: string): void {
   const { s, data } = ctx;
@@ -24,8 +26,15 @@ export function playLegend(ctx: Ctx, seat: string, target?: string): void {
   const code = `${seat}-Л`;
   const card = cardByCode(data, code);
   if (card.type !== 'ПРИКАЗ') throw new RuleError(`«${card.name}» играется, когда корабль должен утонуть`);
-  const early = legendRefusal(s);
+  const early = legendRefusal(s) ?? legendTooEarly(s);
   if (early) throw new RuleError(early);
+  // Window «Механики», wave 4 (Р8): the Legend costs more — in Souls if it is paid in Souls, else in Powder.
+  const extra = legendExtra(s, seat);
+  const keeper = card.soul > 0 ? aliveShips(s, ship.side).find((x) => shipData(data, x.code).souls !== undefined) ?? ship : null;
+  if (extra > 0 && keeper && keeper.souls < card.soul + extra) throw new RuleError(`Не хватает Душ: нужно ${card.soul + extra}, есть ${keeper.souls}`);
+  if (extra > 0 && !keeper && s.teams[ship.side].powder < card.cost + extra) {
+    throw new RuleError(`Не хватает Пороха: нужно ${card.cost + extra}, в Трюме ${s.teams[ship.side].powder}`);
+  }
   const ops = card.fx.ops ?? [];
   const needsTarget = ops.some((op) => op[0] === 'bottle' || (op[0] === 'dmg' && op[1] === 'any'));
   const targets: string[] = [];
@@ -51,6 +60,10 @@ export function playLegend(ctx: Ctx, seat: string, target?: string): void {
   const voodoo = useCardPlay(ctx, seat, seat);
   if (partner) voodoo.push(...useCardPlay(ctx, partner.code, partner.code));
   payCardCost(ctx, code, ship);
+  if (extra > 0 && keeper) {
+    keeper.souls -= extra;
+    ctx.events.push({ type: 'soulsSpent', ship: keeper.code, amount: extra });
+  } else if (extra > 0) pay(ctx, ship.side, extra, 'card');
   ship.legend = false;
   ctx.events.push({ type: 'legendPlayed', seat, card: code, target: target ?? null });
   s.card = {

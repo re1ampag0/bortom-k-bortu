@@ -68,6 +68,10 @@ export const MEH_CONFIGS: Record<string, MehConfig> = {
   mhND_Start3: { name: 'Замер без нырка: Компания начинает с 3 Порохами (вместо 4)', off: ['dive'], redesign: { perekos: { secondStart: 3 } } },
   mhS1: { name: 'Р6 + П2б: продать карту — раз в ход на команду (флаг Ботов holes.sellPerTeam)', off: [], redesign: { perekos: { surfaceReact: true }, holes: { sellPerTeam: true } } },
   mhS2: { name: 'Р5 + П2б: продать карту можно, только если в Трюме меньше 4 Пороха', off: [], redesign: { perekos: { surfaceReact: true, sellBelow: 4 } } },
+  mhL1: { name: 'Р7 + П2б: Легенду-Приказ можно разыграть не раньше 2-го раунда', off: [], redesign: { perekos: { surfaceReact: true, legendFrom: 2 } } },
+  mhL1x: { name: 'Р7′ + П2б: Легенду-Приказ — не раньше 3-го раунда', off: [], redesign: { perekos: { surfaceReact: true, legendFrom: 3 } } },
+  mhL2: { name: 'Р8 + П2б: «Армада Компании» стоит 3 Пороха', off: [], redesign: { perekos: { surfaceReact: true, legendExtra: { И: 1 } } } },
+  mhL3: { name: 'Р8′ + П2б: «Кракен» стоит 4 Души', off: [], redesign: { perekos: { surfaceReact: true, legendExtra: { Г: 1 } } } },
   mhR1only: { name: 'Р1 без П2б (замер)', off: [], redesign: { perekos: { secondStart: 2 } } },
   mhR2only: { name: 'Р2 без П2б (замер)', off: [], redesign: { perekos: { heartCost: 2 } } },
   // ---- Task 5: the recommended set of the window.
