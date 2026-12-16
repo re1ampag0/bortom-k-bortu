@@ -29,9 +29,13 @@ async function createRoom(browser: Browser) {
   await a.getByTestId('net-create').click();
   await expect(a.getByTestId('room')).toBeVisible();
   const code = (await a.getByTestId('room-code').textContent())!.trim();
-  const link = (await a.getByTestId('room-link').textContent())!.trim();
-  // The QR code carries the same link.
-  await expect(a.getByTestId('room-qr')).toHaveAttribute('aria-label', `QR-код: ${link}`);
+  // The QR code carries the same link. The link first reads localhost and turns into the Wi-Fi address (/lan) a moment
+  // later: read the link and the QR together until they agree, not the link once (it raced 1 run in 6, Вид: экраны).
+  let link = '';
+  await expect(async () => {
+    link = (await a.getByTestId('room-link').textContent())!.trim();
+    await expect(a.getByTestId('room-qr')).toHaveAttribute('aria-label', `QR-код: ${link}`, { timeout: 500 });
+  }).toPass({ timeout: 10_000 });
   return { a, code, link };
 }
 
