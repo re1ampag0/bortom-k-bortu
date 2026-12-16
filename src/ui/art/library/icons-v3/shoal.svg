@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-linecap="round">
 <defs><linearGradient id="shoal-q" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a9e0dc"/><stop offset=".45" stop-color="#5fb0b4"/><stop offset="1" stop-color="#2f7486"/></linearGradient><linearGradient id="shoal-d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2dea6"/><stop offset=".45" stop-color="#d8b874"/><stop offset="1" stop-color="#a8854a"/></linearGradient></defs>
-<path d="M1 12.6 Q4 11.4 7 12.6 T13 12.6 T19 12.6 T23 12.4 V22.6 H1 Z" fill="url(#shoal-q)" stroke="#123446" stroke-width="0.7" stroke-linejoin="round"/>
+<path d="M1 12.6 Q4 11.4 7 12.6 T13 12.6 T19 12.6 T23 12.4 V21.4 Q23 22.6 21.8 22.6 H2.2 Q1 22.6 1 21.4 Z" fill="url(#shoal-q)" stroke="#123446" stroke-width="0.7" stroke-linejoin="round"/>
 <path d="M2.4 19.6 Q6 15.4 12 15.6 Q18.4 15.8 21.6 19.8 Q12 21.6 2.4 19.6 Z" fill="url(#shoal-d)" opacity=".85" stroke="#a8854a" stroke-width="0.7"/>
 <path d="M5 18 Q8 16.8 11 17.4 M13 17.2 Q16.4 17 19 18.4" stroke="#fff" stroke-width="0.35" fill="none" opacity=".8"/>
 <path d="M3 14.4 Q6 13.6 9 14.4 M14 14.2 Q17 13.4 20 14.2 M7 21.6 Q10 21 13 21.6" stroke="#fff" stroke-width="0.35" fill="none" opacity=".7"/>

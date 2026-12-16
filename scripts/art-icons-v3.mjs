@@ -25,22 +25,26 @@ const lin = (id, [a, b, c], dir = 'd') => {
 const rad = (id, color, op) => `<radialGradient id="${id}" cx=".35" cy=".3" r=".7"><stop offset="0" stop-color="${color}" stop-opacity="${op}"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></radialGradient>`;
 const shadow = (cx = 12.6, rx = 8.6) => `<ellipse cx="${cx}" cy="21.6" rx="${rx}" ry="1" fill="#000" opacity=".22"/>`;
 // the water every zone stands in: a band with a lit crest line, a few glints
-const water = (id, top = 17.4) => `<path d="M1 ${top} Q4 ${top - 1.2} 7 ${top} T13 ${top} T19 ${top} T23 ${top - .2} V22.6 H1 Z" fill="url(#${id}sea)" stroke="${C.sea[2]}" stroke-width="${W2}" stroke-linejoin="round"/>`
+const water = (id, top = 17.4) => `<path d="M1 ${top} Q4 ${top - 1.2} 7 ${top} T13 ${top} T19 ${top} T23 ${top - .2} V21.4 Q23 22.6 21.8 22.6 H2.2 Q1 22.6 1 21.4 Z" fill="url(#${id}sea)" stroke="${C.sea[2]}" stroke-width="${W2}" stroke-linejoin="round"/>`
   + `<path d="M2 ${top + .2} Q4 ${top - .8} 6.4 ${top}" stroke="${C.foam}" stroke-width="${W3}" fill="none" opacity=".9"/>`
   + `<path d="M3 ${top + 2.4} h2.2 M9.6 ${top + 3.2} h3 M16 ${top + 2.2} h2.6 M6 ${top + 4.2} h1.6" stroke="${C.foam}" stroke-width="${W3}" opacity=".55"/>`;
 const seaDefs = (id) => lin(id + 'sea', C.sea, 'v');
 
 const ICONS = {
-  hull: ['Корпус', (k) => `<defs>${lin(k + 'w', C.wood, 'v')}</defs>${shadow(12.4, 9.6)}
+  hull: ['Корпус', (k) => `<defs>${lin(k + 'w', C.wood, 'v')}</defs>${shadow(12.4, 9.8)}
 <path d="M1 21.4 q2 -.7 4 0 t4 0 t4 0 t4 0 t4 0 t2 0" stroke="${C.sea[1]}" stroke-width="${W2}" fill="none" stroke-linecap="round"/>
-<path d="M3.2 11.2 V9.6 M19.4 11.2 V9.6 M3.2 9.6 H19.6 L22.4 7.4" stroke="${INK}" stroke-width="${W2}" fill="none" stroke-linecap="round"/>
-<path d="M6 9.8 V11.2 M8.8 9.8 V11.2 M11.6 9.8 V11.2 M14.4 9.8 V11.2 M17.2 9.8 V11.2 M20.8 8.6 V10.6" stroke="${INK}" stroke-width="${W3}"/>
-<path d="M1.4 10.2 Q3 11.4 5 11.4 H19.6 L22.6 9 L21.8 13.8 Q20.8 18.8 16.4 20.2 L8.6 20.4 Q4.4 19.6 2.8 14.6 Z" fill="url(#${k}w)" stroke="${INK}" stroke-width="${W1}" stroke-linejoin="round"/>
-<path d="M3.4 16.6 Q12 17.9 20.8 15.8 M5 18.7 Q12 19.6 19.2 17.8" stroke="${INK}" stroke-width="${W3}" fill="none" opacity=".7"/>
+<path d="M4.4 10.6 L.8 7" stroke="${INK}" stroke-width="${W1 * 1.1}" stroke-linecap="round"/><path d="M4.4 10.6 L.8 7" stroke="${C.wood[1]}" stroke-width="${W3}" stroke-linecap="round"/>
+<path d="M9.6 10.8 V4.6 M14 10.8 V6.2" stroke="${INK}" stroke-width="${W1 * 1.5}" stroke-linecap="round"/><path d="M9.6 10.8 V4.6 M14 10.8 V6.2" stroke="${C.wood[0]}" stroke-width="${W3}" stroke-linecap="round"/>
+<path d="M8.6 5.2 H10.6 M13 6.8 H15" stroke="${INK}" stroke-width="${W2}" stroke-linecap="round"/>
+<path d="M2 9.6 Q3.4 11 5.6 11 H16.2 V7.6 H21.6 L22.6 7.2 L22 13.6 Q21 18.8 16.4 20.2 L8.6 20.4 Q4.4 19.6 2.8 14.4 Q2.2 12 2 9.6 Z" fill="url(#${k}w)" stroke="${INK}" stroke-width="${W1}" stroke-linejoin="round"/>
+<path d="M16.2 9.4 H22.2" stroke="${INK}" stroke-width="${W3}"/>
+<g fill="${C.brass[1]}" stroke="${INK}" stroke-width="${W3}"><rect x="17" y="8.2" width="1.3" height="1"/><rect x="19.2" y="8.2" width="1.3" height="1"/></g>
+<path d="M3.4 16.6 Q12 17.9 21 15.8 M5 18.7 Q12 19.6 19.4 17.8" stroke="${INK}" stroke-width="${W3}" fill="none" opacity=".7"/>
 <path d="M8 17.3 v1.1 M14.6 17.2 v1.1 M11 19.2 v.9" stroke="${INK}" stroke-width="${W3}" opacity=".6"/>
-<path d="M2.4 13.9 Q12 15.6 21.7 13.2" stroke="${INK}" stroke-width="${W2 * 1.4}" fill="none"/><path d="M2.4 13.2 Q12 14.9 21.8 12.5" stroke="${C.brass[1]}" stroke-width="${W3}" fill="none"/>
-<g fill="#160c05" stroke="${INK}" stroke-width="${W3}"><rect x="5.6" y="11.9" width="1.7" height="1.3"/><rect x="9.2" y="11.9" width="1.7" height="1.3"/><rect x="12.8" y="11.9" width="1.7" height="1.3"/><rect x="16.4" y="11.8" width="1.7" height="1.3"/></g>
-<path d="M3.6 15.2 Q8 16.2 12 16.2" stroke="#fff" stroke-width="${W3}" fill="none" opacity=".4"/>`],
+<path d="M2.6 13.9 Q12 15.6 21.9 13.2" stroke="${INK}" stroke-width="${W2 * 1.4}" fill="none"/><path d="M2.5 13.2 Q12 14.9 22 12.5" stroke="${C.brass[1]}" stroke-width="${W3}" fill="none"/>
+<g fill="#160c05" stroke="${INK}" stroke-width="${W3}"><rect x="5.8" y="11.6" width="1.6" height="1.3"/><rect x="9.2" y="11.7" width="1.6" height="1.3"/><rect x="12.6" y="11.7" width="1.6" height="1.3"/><rect x="16" y="11.5" width="1.6" height="1.3"/></g>
+<path d="M1.6 9.4 Q.6 9.8 1 10.8 Q1.8 10.6 2.2 10" fill="${C.brass[1]}" stroke="${INK}" stroke-width="${W3}"/>
+<path d="M3.6 15.2 Q8 16.2 12 16.2 M16.8 8.2 H21.4" stroke="#fff" stroke-width="${W3}" fill="none" opacity=".4"/>`],
 
   sails: ['Паруса', (k) => `<defs>${lin(k + 'c', C.canvas, 'h')}${rad(k + 'v', '#fff', .85)}</defs>
 <path d="M12 1.4 V22.6" stroke="${C.wood[2]}" stroke-width="${W1 * 1.2}" stroke-linecap="round"/>
@@ -100,7 +104,7 @@ const ICONS = {
 
   sea: ['Открытое море', (k) => `<defs>${lin(k + 'a', C.sea, 'v')}${lin(k + 'b', [C.sea[0], C.sea[1], C.sea[1]], 'v')}</defs>
 <path d="M1 10.4 Q3.6 7.6 6.4 9.8 Q9 7.4 11.8 9.8 Q14.6 7.4 17.4 9.8 Q20.2 7.6 23 10 V14 H1 Z" fill="url(#${k}b)" stroke="${C.sea[2]}" stroke-width="${W2}" stroke-linejoin="round" opacity=".85"/>
-<path d="M1 16.6 Q4.6 11.6 8.6 14.6 Q10.6 16.2 12.6 14.2 Q16.2 10.4 19.8 13.8 Q21.6 15.4 23 14.6 V22.6 H1 Z" fill="url(#${k}a)" stroke="${INK}" stroke-width="${W1}" stroke-linejoin="round"/>
+<path d="M1 16.6 Q4.6 11.6 8.6 14.6 Q10.6 16.2 12.6 14.2 Q16.2 10.4 19.8 13.8 Q21.6 15.4 23 14.6 V21.4 Q23 22.6 21.8 22.6 H2.2 Q1 22.6 1 21.4 Z" fill="url(#${k}a)" stroke="${INK}" stroke-width="${W1}" stroke-linejoin="round"/>
 <path d="M13.4 13.6 Q16.4 11 19.4 13.6 Q18 12.8 16.6 13.4 Q17.8 13.4 18.6 14.4" fill="${C.foam}" stroke="${C.sea[2]}" stroke-width="${W3}"/>
 <path d="M2 15.8 Q4.6 12.6 7.6 14.2" stroke="${C.foam}" stroke-width="${W2}" fill="none" stroke-linecap="round"/>
 <path d="M3 18.4 Q6 17.4 9 18.4 M12 19.4 Q15 18.4 18 19.4 M5 21 Q8 20.2 11 21 M15 21.4 Q18 20.6 21 21.4" stroke="${C.sea[2]}" stroke-width="${W3}" fill="none"/>
@@ -130,7 +134,7 @@ ${water(k, 17.6)}
 <g fill="#fff"><circle cx="3.4" cy="15.4" r=".4"/><circle cx="2.2" cy="16.2" r=".3"/><circle cx="20.6" cy="15.2" r=".4"/><circle cx="21.8" cy="16" r=".3"/><circle cx="19.6" cy="14.6" r=".25"/></g>`],
 
   shoal: ['Мель', (k) => `<defs>${lin(k + 'q', ['#a9e0dc', '#5fb0b4', '#2f7486'], 'v')}${lin(k + 'd', C.sand, 'v')}</defs>
-<path d="M1 12.6 Q4 11.4 7 12.6 T13 12.6 T19 12.6 T23 12.4 V22.6 H1 Z" fill="url(#${k}q)" stroke="${C.sea[2]}" stroke-width="${W2}" stroke-linejoin="round"/>
+<path d="M1 12.6 Q4 11.4 7 12.6 T13 12.6 T19 12.6 T23 12.4 V21.4 Q23 22.6 21.8 22.6 H2.2 Q1 22.6 1 21.4 Z" fill="url(#${k}q)" stroke="${C.sea[2]}" stroke-width="${W2}" stroke-linejoin="round"/>
 <path d="M2.4 19.6 Q6 15.4 12 15.6 Q18.4 15.8 21.6 19.8 Q12 21.6 2.4 19.6 Z" fill="url(#${k}d)" opacity=".85" stroke="${C.sand[2]}" stroke-width="${W2}"/>
 <path d="M5 18 Q8 16.8 11 17.4 M13 17.2 Q16.4 17 19 18.4" stroke="#fff" stroke-width="${W3}" fill="none" opacity=".8"/>
 <path d="M3 14.4 Q6 13.6 9 14.4 M14 14.2 Q17 13.4 20 14.2 M7 21.6 Q10 21 13 21.6" stroke="#fff" stroke-width="${W3}" fill="none" opacity=".7"/>
