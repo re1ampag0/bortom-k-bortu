@@ -39,7 +39,7 @@ import {
 } from './primitives';
 
 import { boatPart, hitPoint, onBoats, overBoat } from './boatPoints';
-import { boatFire, boatImpact, boatPill, boatShake, boatSinkUnder, boatBurn, boatDive } from './boatFx';
+import { boatFire, boatImpact, boatPill, boatShake, boatSinkUnder, boatBurn, boatDive, foamWhirl } from './boatFx';
 
 const R1 = (n: number) => Math.round(n * 10) / 10;
 
@@ -264,7 +264,8 @@ async function sinkOnBoat(c: SinkClip & { events: GameEvent[] }, ctx: FxCtx): Pr
   for (let i = 0; i < 5; i++) splash(ctx, wl.x + wl.w * (0.15 + i * 0.17), wl.y, tDown + 300 + i * 260);
   const sw = sinkSticker(ctx, 'sink-swirl-' + small);
   A(ctx, sw, [{ transform: `translate(${wl.cx}px,${wl.y + 4}px) rotate(0deg) scale(.6)`, opacity: 0 }, { opacity: 1, offset: 0.25 }, { opacity: 1, offset: 0.75 }, { transform: `translate(${wl.cx}px,${wl.y + 4}px) rotate(-200deg) scale(.6)`, opacity: 0 }], D + 1200, tDown + D * 0.45, 'linear');
-  for (let i = 0; i < 4; i++) ringSvg(ctx, svg, wl.cx, wl.y + 2, 20, (small ? 110 : 200) - i * 30, '#e4f3f6', 1500, tDown + D * 0.5 + i * 340, 2);
+  // the water closes over the wreck: a whirl and foam, not white rings over the numbers by the ship (blind review, round 2)
+  foamWhirl(ctx, svg, wl.cx, wl.y + 2, Math.min(small ? 110 : 200, wl.w * 0.9), 2200, tDown + D * 0.5);
   // 5. the table shows the wreck; the stamp, the captain in the longboat
   const tBack = tDown + D + S.settle;
   at(ctx, tBack, () => {
@@ -826,7 +827,7 @@ async function playCard(c: CardClip, ctx: FxCtx, legend: boolean): Promise<void>
     { opacity: 1, transform: `translate(${spot.x}px,${spot.y}px) scale(${spot.s})` }], T.card.fly, 0, 'cubic-bezier(.2,.8,.3,1.1)', 'forwards');
   el._pos = spot;
   // on the ships the card stays by its ship a little longer: its effects play on the ship under the reader's eyes
-  const BOAT_CARD = onBoats(ctx, c.ship), STAY = BOAT_CARD ? 900 : 0;
+  const BOAT_CARD = onBoats(ctx, c.ship), STAY = BOAT_CARD ? 500 : 0; // round 2 of the blind review: 900 left dead frames
   const fade = A(ctx, el, [{ opacity: 1 }, { opacity: 0 }], T.card.fade, T.card.show - T.card.fade + STAY, 'ease-in', 'forwards');
   CUR_CARD = { el, code: c.card, size, fade };
   A(ctx, el.firstElementChild!, [{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], T.card.settle, T.card.fly, 'ease-out', 'none');

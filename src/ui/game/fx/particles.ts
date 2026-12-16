@@ -1,5 +1,5 @@
 import {gameScaleEnabled,gameViewport,gameGeometry} from '../layout';
-import {particleArt, prepareSmokeArt, smokeArt, prepareHtmlParticleArt, htmlParticleArt, prepareWadArt, wadArt, moteArt, prepareRingArt, ringArt} from './particleArt';
+import {particleArt, prepareSmokeArt, smokeArt, prepareHtmlParticleArt, htmlParticleArt, prepareWadArt, wadArt, moteArt, prepareRingArt, ringArt,SMOKE_CLOUD} from './particleArt';
 // Shared particle clock and raster bank. Prepared canvases never enter the document.
 // Large objects keep their DOM/WAAPI renderer. Only explicitly opted-in producers use this API.
 import {perfWorkHook} from '../perf/clip';
@@ -212,7 +212,7 @@ export function canvasShape(ctx: FxCtx,host: Element,markup: string,kind='partic
 export function canvasSmoke(ctx: FxCtx,host: Element,r: number,dark: boolean,filtered: boolean,kind='smoke'): ParticleTarget | null {
   if(!ctx.canvasParticles||perfOff('particles')||!banks.has(ctx.board))return null;
   const fill=dark?'fxSmkD':'fxSmk';
-  const plain=particleArt(`<circle r="32" fill="url(#${fill})"/>`,innerWidth<=700?Math.min(devicePixelRatio,2):devicePixelRatio),raster=filtered?smokeArt(fill):plain;
+  const plain=particleArt(SMOKE_CLOUD(fill),innerWidth<=700?Math.min(devicePixelRatio,2):devicePixelRatio),raster=filtered?smokeArt(fill):plain;
   return raster&&plain?{particle:true,ctx,host,kind,get sprite(){return filtered&&!perfOff('filters')?raster:plain},scale:r/32,alpha:1}:null;
 }
 export function rememberParticleHost(el: Element,animation: Animation,kf: Keyframe[],easing: string): void {

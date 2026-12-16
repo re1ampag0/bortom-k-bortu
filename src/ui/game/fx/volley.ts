@@ -497,6 +497,12 @@ function gunCell(ctx: FxCtx, plankEl: Element, i: number): (ReturnType<typeof bx
   return { ...bx(ctx, el), el };
 }
 
+/** The fire of a broadside leaves the ports sideways, toward the target's side, rising only a little: a ship fires across
+ *  its beam, not up through its own sails (blind review, round 2). */
+function broadside(p0: Pt, aim: Pt): number {
+  const dx = aim.x - p0.x, dy = aim.y - p0.y, side = dx >= 0 ? 1 : -1;
+  return Math.atan2(dy * 0.3, side * Math.max(Math.abs(dx), 60));
+}
 /** The shot: a cannonball = 1 damage; where each one flies — from the layout of planFx (to: track | hull). */
 PLAY.shot = async (c, ctx) => {
   ctx = Object.create(ctx) as typeof ctx;
@@ -568,10 +574,10 @@ PLAY.shot = async (c, ctx) => {
       fuseSparks(ctx, svg, p0.x, p0.y, -down, t0, Math.min(100,FUSE * 0.62));
       const full = g < 3;
       // on the ships the smoke stays light and leaves no trace on the sea: it would lie over the shooter's numbers at its waterline
-      gunFire(ctx, svg, full && !BOATS ? smoke : null, p0.x, p0.y + (cell||port?0:down*4), Math.atan2(aimAt.y - p0.y, aimAt.x - p0.x), gunScale, t0, { grains: full ? 9 : 3, puffs: BOATS ? (full ? 4 : 2) : full ? 11 : 4, wads: full ? 4 : 0, life: SMOKE_LIFE, flash: T.volley.flash });
+      gunFire(ctx, svg, full && !BOATS ? smoke : null, p0.x, p0.y + (cell||port?0:down*4), port ? broadside(p0, aimAt) : Math.atan2(aimAt.y - p0.y, aimAt.x - p0.x), gunScale, t0, { onShip: !!port, grains: full ? 9 : 3, puffs: BOATS ? (full ? 4 : 2) : full ? 11 : 4, wads: full ? 4 : 0, life: SMOKE_LIFE, flash: T.volley.flash });
       // A11 (c): a short breath of powder smoke over the planks (in the top layer), gone within T.volley.smokeOver ≤ 800 ms; the long
       // smoke of the Volley lies under the planks (the trace of the sea)
-      if (full && g < 2) smokeJet(ctx, svg, p0.x, p0.y + down * 4, Math.atan2(aimAt.y - p0.y, aimAt.x - p0.x), gunScale * 0.8, 5, T.volley.smokeOver, t0);
+      if (full && g < 2) smokeJet(ctx, svg, p0.x, p0.y + down * 4, (port ? broadside(p0, aimAt) : Math.atan2(aimAt.y - p0.y, aimAt.x - p0.x)), gunScale * 0.8, 5, T.volley.smokeOver, t0);
       if (BOATS) { if (g === 0) boatRecoil(ctx, c.shooter, aimAt, t0, 420 + muzzle.length * STEP); }
       else A(ctx, shooterEl, [{ translate: '0 0' }, { translate: `0 ${-down * 6}px`, offset: 0.15 }, { translate: '0 0' }], T.volley.flash, t0, 'ease-out', 'none');
       boom(ctx, Math.max(1, 4 - g), 260, t0);
@@ -643,7 +649,12 @@ PLAY.shot = async (c, ctx) => {
       if (VS && VS.dust) { burst(ctx, 'dust', end.x, end.y, t0 + d * 0.6, 8, 6, 22, 700); } else if (b.out === 'past') splash(ctx, end.x, end.y, t0 + d); else missSplash(ctx, svg, end.x, end.y, (BOATS ? 1.35 : 0.85) * gunScale, t0 + d, T.volley.splash);
       // on the ships a miss is a big column of water in the open sea, and the word says it
       if (BOATS && !b.label && b.out === 'water') tag(ctx, end.x, end.y - 34, 'Мимо', t0 + d + 60, 'mod', 1100);
-      if (b.label) besidePlate(ctx, tag(ctx, end.x + (end.x > boardW(ctx) / 2 ? -10 : 10), end.y - 26 * down, b.label, t0 + d + 40, 'mod', 1700));
+      // on the ships the reason of a lost ball («Диагональ −1», «Ветер −1») stands over the shooter, not in the sea where
+      // it read as a plain miss (blind review, round 2)
+      const sob = BOATS && b.label ? overBoat(ctx, c.shooter) : null;
+      if (b.label && sob) { if (!labelled.has(b.label)) { labelled.add(b.label); tag(ctx, sob.x, sob.y, b.label, t0 + 120, 'mod', 1900); } }
+      else if (b.label) besidePlate(ctx, tag(ctx, end.x + (end.x > boardW(ctx) / 2 ? -10 : 10), end.y - 26 * down, b.label, t0 + d + 40, 'mod', 1700));
+      if (BOATS && b.label && b.out === 'water') tag(ctx, end.x, end.y - 34, 'Мимо', t0 + d + 60, 'mod', 1100);
     } else if (b.out === 'bounce') {
       const edge = { x: tb.x + tb.w * (0.25 + 0.18 * (i % 3)), y: facingY(ctx, c.target) - down * 6 };
       fly(ctx, ball(), curve(p0, edge, 0.04 * down), FLY * 0.9, t0, { fadeEnd: false });
