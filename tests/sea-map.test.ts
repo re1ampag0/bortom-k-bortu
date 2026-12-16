@@ -298,7 +298,7 @@ describe('sea map: new mechanics behind flags (wave 3)', () => {
     expect(fireReach(seaMapOf(off), seaRulesOf(off)!, d, d)).toBe(0);
   });
 
-  it('«Водоворот»: at the end of its team turn a ship in it loses 1 Sail, a ship next to it is pulled in', () => {
+  it('«Водоворот»: at the end of a turn ships next to it are pulled in (both teams), a ship of the team in it loses 1 Sail', () => {
     let s = game('open-sea', 'zK', ['whirlpool']);
     const map = seaMapOf(s);
     const pool = zone(s, 'm');
@@ -312,10 +312,16 @@ describe('sea map: new mechanics behind flags (wave 3)', () => {
     expect(next).toBeDefined();
     s.ships.Ж.pos = pool;
     s.ships.М.pos = next;
+    // Wave 4: it pulls the ships of both teams at the end of every turn; the Sail is lost only at the end of one's own.
+    s.ships.И.pos = next;
+    s.ships.Г.pos = pool;
     const sails = s.ships.Ж.tracks.sails;
+    const gSails = s.ships.Г.tracks.sails;
     s = act(s, { type: 'endTurn', side: 'ПИРАТЫ' } as Action);
     expect(s.ships.Ж.tracks.sails).toBe(sails - 1);
     expect(s.ships.М.pos).toBe(pool);
+    expect(s.ships.И.pos).toBe(pool);
+    expect(s.ships.Г.tracks.sails).toBe(gSails);
   });
 
   it('«Сокровище на мели»: a token on the treasure zones, 3 Powder to the first ship by its own move', () => {

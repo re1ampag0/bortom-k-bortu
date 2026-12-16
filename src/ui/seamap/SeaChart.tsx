@@ -383,6 +383,24 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
           { grid, big, h, w },
         )}
       {p.rules?.mech?.length ? <MechMarks map={map} rules={p.rules} round={p.round ?? 1} centres={st.centres} w={w} /> : null}
+      {p.rules?.mech?.includes('convoy') &&
+        // «Конвой» (wave 4: a hint on the map): two ships of one team in one zone wear a double chevron between them —
+        // this pair goes one zone farther in its move.
+        [...byZone.entries()].flatMap(([z, list]) =>
+          (['ПИРАТЫ', 'КОМПАНИЯ'] as Side[]).flatMap((side) => {
+            const pair = list.filter((x) => x.side === side && !x.submerged);
+            if (pair.length < 2) return [];
+            const [a, b] = pair.map(placeOf);
+            const [mx, my] = [(a[0] + b[0]) / 2, Math.max(a[1], b[1]) + 24 * scale];
+            return [
+              <g key={`cv${z}${side}`} className="smm smm-convoy" transform={`translate(${mx} ${my}) scale(${scale})`} pointerEvents="none">
+                <rect x={-10} y={-6} width={20} height={12} rx={6} className="smm-plate" />
+                <path d="M-6 -3l3 3l-3 3M1 -3l3 3l-3 3" className="smm-line" />
+                <title>Конвой: пара идёт на 1 зону дальше</title>
+              </g>,
+            ];
+          }),
+        )}
       {ships
         .filter((x) => !x.sunk && p.tappable?.has(x.code) && selected !== x.code)
         .map((x) => {

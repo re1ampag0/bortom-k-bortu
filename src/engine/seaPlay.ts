@@ -268,7 +268,8 @@ function whirl(ctx: Ctx, side: Side): void {
   const map = seaMapOf(ctx.s);
   const steps: Step[] = [];
   const w = r.whirl ?? {};
-  const ships = w.all ? [...aliveShips(ctx.s, side), ...aliveShips(ctx.s, otherSide(side))] : aliveShips(ctx.s, side);
+  // Wave 4: it pulls the ships of both teams at the end of every turn (only one's own: Pirates 54–55 % on «Открытое море»).
+  const ships = w.all !== false ? [...aliveShips(ctx.s, side), ...aliveShips(ctx.s, otherSide(side))] : aliveShips(ctx.s, side);
   for (const ship of ships) {
     if (ship.submerged) continue;
     if (pools.includes(ship.pos)) {

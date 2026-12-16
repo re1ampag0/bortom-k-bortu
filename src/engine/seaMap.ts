@@ -24,7 +24,7 @@ export const CELL_TYPES: CellType[] = ['sea', 'island', 'reef', 'shoal', 'curren
  * mark on the chart (docs/rules-2/sea-map.md, «Новые механики»). Where a map puts them — `SeaMapFile.mech` (zone ids).
  *   wind — «Ветер раунда»: in odd rounds it blows east, in even rounds west; a move downwind goes one zone farther;
  *   shelter — «Бухта-укрытие»: a Volley «в упор» at a ship in a shelter counts as «на дистанции» (−1);
- *   whirlpool — «Водоворот»: at the end of its team's turn a ship next to it is pulled in, a ship in it loses 1 Sail;
+ *   whirlpool — «Водоворот»: at the end of every turn a ship next to it is pulled in, a ship in it at the end of its team's turn loses 1 Sail;
  *   treasure — «Сокровище на мели»: a token on a shoal, 3 Powder to the first ship that comes by its own move;
  *   storm — «Буря»: goes along the numbered zones, one a round; at the start of a round it deals 1 Hull to a ship in it;
  *   lighthouse — «Маяк»: a ship in its zone or next to it fires into and out of fog as on open sea;
@@ -153,7 +153,7 @@ export interface SeaRules {
   treasure?: number;
   /**
    * «Водоворот», wave 4 (a search for a fair one, bot runs only): `pull` — ships next to it are pulled in (default true);
-   * `sails` — a ship in it loses 1 Sail (default true); `all` — at the end of every turn it pulls the ships of both teams.
+   * `sails` — a ship in it loses 1 Sail (default true); `all` — at the end of every turn it pulls the ships of both teams (default true since wave 4).
    */
   whirl?: { pull?: boolean; sails?: boolean; all?: boolean };
 }
