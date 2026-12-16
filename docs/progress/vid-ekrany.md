@@ -291,6 +291,16 @@ menu E новый (с «Живым морем») / M сайт; калибров�
   трогал (в `Lobby.tsx` моя только строка уровня ботов) — передал на доску. Лог: `report/vid-ekrany/e2e-r5.log`.
 - Черновик PR в integration: re1ampag0/bortom-k-bortu#128 (draft). Сигнал `gotovo` — после звука и кораблей v3.
 
+### Плановая проверка 16.12 09:15 МСК: integration, звук (e0f03fbc, 41ff3d98)
+- Влил integration (merge e0f03fbc: `feat/sound` PR #125, `feat/online-features-3`). Корабли v3 Свода в integration ещё нет.
+- Звук в настройках нового вида — на API Звука (`getSoundSettings/setSoundSettings/subscribeSoundSettings`, свой ключ
+  `bkb-sound`): «Звук» (по умолчанию выкл., ТЗ п. 10), три громкости, «Тихий режим (ночь)», «Звук „ваш ход“» подпунктом.
+  Мои временные поля `volume/muted` убраны из `storage.ts` (старые значения в localStorage отбрасываются при чтении).
+  «Сбросить настройки» сбрасывает и звук. «Об игре → Звуки»: свои, строк CC-BY нет (сигнал Звука).
+- Проверки: typecheck ✓; `vitest clarity sound` — 38 passed; e2e `look-v3-settings clarity comfort` — 18 passed (1.0m),
+  e2e проверяет ключ `bkb-sound` после перезагрузки и сброс. Кадры: `/tmp/…/scratchpad/s17/sound-*.png` (не в git).
+- Доска, круг 3: `turnSteps/forgotCheck` — поведение «на выключение», по умолчанию прежнее — так и оставил.
+
 ## Решения («решил так, потому что…»)
 - Пункт 1а сделал раньше планки: #122 уже влит, а look.ts ждут 4 окна — так их не держу.
 - `?look=classic` (и `old`) — принудительно старый вид, даже если в настройках включён новый: e2e старого вида и
