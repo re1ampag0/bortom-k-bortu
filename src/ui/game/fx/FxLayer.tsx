@@ -42,6 +42,15 @@ import { manoeuvreName } from '../../../engine/movePreview';
 import type { SeaMap } from '../../../engine/seaMap';
 import './fx.css';
 
+/** Whether a point lies on a sea card shown by the layer (it stands over the middle of the table for ~3 s). */
+function onSeaCard(layer: HTMLElement | null, x: number, y: number): boolean {
+  for (const c of Array.from(layer?.querySelectorAll('.seacard') ?? [])) {
+    const r = c.getBoundingClientRect();
+    if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return true;
+  }
+  return false;
+}
+
 export type ClipPlayer = (c: PlayClip, ctx: FxCtx) => Promise<void>;
 
 /**
@@ -722,8 +731,9 @@ export function FxLayer({ fx }: { fx: FxQueue }) {
       down = null;
       if (!d || d.id !== e.pointerId) return;
       if (Math.hypot(e.clientX - d.x, e.clientY - d.y) > 12 || e.timeStamp - d.at > 700) return;
-      // a finger skips the show only with ⚙ → «Пропуск анимации касанием» (off by default); a mouse click always does
-      if (e.pointerType === 'touch' && !loadSettings().tapSkip) return;
+      // a finger skips the show only with ⚙ → «Пропуск анимации касанием» (off by default); a mouse click always does.
+      // A tap on the sea card itself always closes it (a newcomer saw it over the table with nothing to close it with).
+      if (e.pointerType === 'touch' && !loadSettings().tapSkip && !onSeaCard(layerRef.current, e.clientX, e.clientY)) return;
       press();
     };
     const onCancel = () => {
