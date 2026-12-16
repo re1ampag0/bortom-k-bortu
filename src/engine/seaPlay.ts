@@ -267,13 +267,16 @@ function whirl(ctx: Ctx, side: Side): void {
   if (!hasMech(r, 'whirlpool') || !pools?.length) return;
   const map = seaMapOf(ctx.s);
   const steps: Step[] = [];
-  for (const ship of aliveShips(ctx.s, side)) {
+  const w = r.whirl ?? {};
+  const ships = w.all ? [...aliveShips(ctx.s, side), ...aliveShips(ctx.s, otherSide(side))] : aliveShips(ctx.s, side);
+  for (const ship of ships) {
     if (ship.submerged) continue;
     if (pools.includes(ship.pos)) {
-      if (ship.tracks.sails > 0) steps.push({ k: 'damage', ship: ship.code, track: 'sails', n: 1, src: null });
+      if (w.sails !== false && ship.side === side && ship.tracks.sails > 0) steps.push({ k: 'damage', ship: ship.code, track: 'sails', n: 1, src: null });
       continue;
     }
-    const pool = pools.find((w) => map.adj[w].includes(ship.pos));
+    if (w.pull === false) continue;
+    const pool = pools.find((p) => map.adj[p].includes(ship.pos));
     if (pool !== undefined && !ship.blockaded && canEnter(map, r, pool, ship.tracks.sails)) put(ctx, ship, pool, map.cells[pool].type === 'reef' ? 1 : 0, 'current');
   }
   if (steps.length) pushSteps(ctx.s, ...oneEffect(steps));

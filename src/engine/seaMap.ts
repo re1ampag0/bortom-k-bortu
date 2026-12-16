@@ -151,6 +151,11 @@ export interface SeaRules {
   mech?: SeaMech[];
   /** Powder of a treasure on a shoal (3). */
   treasure?: number;
+  /**
+   * «Водоворот», wave 4 (a search for a fair one, bot runs only): `pull` — ships next to it are pulled in (default true);
+   * `sails` — a ship in it loses 1 Sail (default true); `all` — at the end of every turn it pulls the ships of both teams.
+   */
+  whirl?: { pull?: boolean; sails?: boolean; all?: boolean };
 }
 
 /** Whether a new mechanic is on. */

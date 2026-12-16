@@ -326,10 +326,13 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
             </g>
           );
         }
+        // A ship in the zone stands on its centre with its hull seal above right: the mark and the chest go higher (wave 4:
+        // the shoal dots and the chest lay under the seal of a ship at its start).
+        const iy = Math.max(16, cy - 22 - (byZone.get(z)?.length ? (v3 ? 14 : 12) * scale : 0));
         return (
           <g key={`z${z}`} pointerEvents="none">
-            <Icon type={c.type} x={cx} y={cy - 22} to={c.to === null ? null : st.centres[c.to]} from={[cx, cy]} owner={cells?.fort[z]} />
-            {cells?.loot.includes(z) && <ChestIcon x={cx + (v3 ? 26 : 16)} y={cy - 22} />}
+            <Icon type={c.type} x={cx} y={iy} to={c.to === null ? null : st.centres[c.to]} from={[cx, cy]} owner={cells?.fort[z]} />
+            {cells?.loot.includes(z) && <ChestIcon x={cx + (v3 ? 26 : 16)} y={iy} />}
             {c.label && v3 && labelAt[z] && !hiddenLabel.has(z) && !gainZones.has(z) && <V3Label x={labelAt[z]![0]} y={labelAt[z]![1]} text={c.label} />}
             {c.label && !v3 && !gainZones.has(z) && (
               // Below a reach tag of a ship in the zone («нет» lay on «Северо-восток», wave 4).
