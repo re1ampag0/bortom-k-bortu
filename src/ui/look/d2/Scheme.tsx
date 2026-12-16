@@ -10,6 +10,7 @@ import type { Side } from '../../../engine/types';
 import { teamColumns } from '../../game/seaTable';
 import { D2_SHIP } from './art';
 import { WRECK_SVG } from './wreck';
+import { TARGET_SEAL } from '../../game/art/seal';
 
 export interface SchemeMarks { target?: string[]; chosen?: string | null; shooter?: string | null; selected?: string | null; aim?: boolean }
 
@@ -48,6 +49,8 @@ export const Scheme = memo(function Scheme({ s, data, top, bottom, marks, onToke
           {(ship.fires > 0 || ship.burning) && !ship.sunk && <span className="d2-fire" />}
         </span>
         <span className="d2-name">{d.nick}</span>
+        {/* «Под огнём»: the gunner's seal pressed on the cartouche of the chosen target */}
+        {marks.chosen === code && !ship.sunk && <span className="d2-seal" aria-hidden dangerouslySetInnerHTML={{ __html: TARGET_SEAL }} />}
       </button>
     );
   };

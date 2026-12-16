@@ -1088,3 +1088,100 @@ html[data-look='d2'] .game .plank.sunk { animation-fill-mode: both; }
 @media (min-width: 760px) {
   html[data-look='d2'] .game .plank.sunk:has(> .d2-pb) > .plank-statuses { display: none !important; }
 }
+
+/* ═══ the Volley: the Charge strip is a paper slip on the chart, «Огонь!» the same cinnabar seal as «Ход окончен»,
+   «Отмена» a brass plaque ═══ */
+html[data-look='d2'] .charge-sheet.oak-sheet {
+  background:
+    linear-gradient(180deg, rgb(255 252 242 / 0.97), rgb(238 226 198 / 0.97)) !important;
+  border: 0 !important;
+  border-radius: 6px 6px 0 0 !important;
+  box-shadow: inset 0 0 0 1px rgb(31 47 69 / 0.55), inset 0 0 0 3px rgb(250 244 226 / 0.9), inset 0 0 0 3.6px rgb(31 47 69 / 0.3), 0 -4px 14px rgb(43 66 98 / 0.3) !important;
+  color: var(--d2-ink) !important;
+}
+html[data-look='d2'] .charge-sheet.oak-sheet::before,
+html[data-look='d2'] .charge-sheet.oak-sheet::after { display: none !important; }
+html[data-look='d2'] .charge-sheet .cs-title {
+  font-family: var(--d2-sc) !important;
+  color: var(--d2-cinnabar) !important;
+  background: none !important;
+  text-shadow: none !important;
+}
+html[data-look='d2'] .charge-sheet .cs-note,
+html[data-look='d2'] .charge-sheet .cs-hold,
+html[data-look='d2'] .charge-sheet .cs-empty,
+html[data-look='d2'] .charge-sheet .cs-tag {
+  color: #3b4d66 !important;
+  text-shadow: none !important;
+}
+html[data-look='d2'] .charge-sheet .slip {
+  background: #fffaf0 !important;
+  color: var(--d2-ink) !important;
+  box-shadow: inset 0 0 0 1px rgb(31 47 69 / 0.45), 1px 2px 3px rgb(43 66 98 / 0.25) !important;
+}
+html[data-look='d2'] .charge-btns .cs-cancel.brs-btn {
+  background: linear-gradient(180deg, #e9cf86, var(--d2-brass) 55%, #a17a2c) !important;
+  color: #2b1d08 !important;
+  font-family: var(--d2-sc) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgb(60 40 10 / 0.6), inset 0 1px 0 rgb(255 241 192 / 0.8), 2px 4px 7px rgb(43 66 98 / 0.4) !important;
+  text-shadow: 0 1px 0 rgb(255 241 192 / 0.6) !important;
+}
+html[data-look='d2'] .fire-btn.oak-btn,
+html[data-look='d2'] .fire-btn .oak-in {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-look='d2'] .fire-btn .oak-pan {
+  font-family: var(--d2-sc) !important;
+  color: #fff4e6 !important;
+  background:
+    radial-gradient(ellipse 30% 40% at 26% 26%, rgb(255 200 175 / 0.5), transparent 70%),
+    radial-gradient(ellipse 120% 170% at 42% 30%, #d34a30 0%, var(--d2-cinnabar) 42%, #8c2414 78%, var(--d2-cinnabar-dk) 100%) !important;
+  border: 0 !important;
+  border-radius: 14px 18px 16px 12px / 20px 14px 18px 16px !important;
+  box-shadow: inset -3px -4px 6px rgb(60 10 4 / 0.55), inset 2px 3px 4px rgb(255 190 160 / 0.4), 3px 5px 8px rgb(0 0 0 / 0.45) !important;
+  text-shadow: 0 1px 0 rgb(80 10 4 / 0.85) !important;
+}
+html[data-look='d2'] .fire-btn .oak-pan::before,
+html[data-look='d2'] .fire-btn .oak-pan::after,
+html[data-look='d2'] .fire-btn .oak-in::before,
+html[data-look='d2'] .fire-btn .oak-in::after { display: none !important; }
+html[data-look='d2'] .fire-btn .oak-med {
+  border-radius: 50% !important;
+  background:
+    radial-gradient(circle at 34% 30%, rgb(255 200 175 / 0.55) 0 10%, transparent 34%),
+    radial-gradient(circle, #c43c26 0 48%, var(--d2-cinnabar-dk) 100%) !important;
+  box-shadow: inset -3px -4px 5px rgb(60 10 4 / 0.6), inset 0 0 0 3px rgb(140 36 20 / 0.6), 3px 5px 8px rgb(0 0 0 / 0.45) !important;
+}
+html[data-look='d2'] .fire-btn .oak-med svg { opacity: 0; }
+html[data-look='d2'] .fire-btn .oak-med::after {
+  content: '';
+  position: absolute;
+  inset: 24%;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 36%, #3a3f44 0 30%, #14171a 62%, #6e1a10 64%, transparent 70%);
+  box-shadow: 0 0 0 2px rgb(110 26 16 / 0.7), inset 0 1px 2px rgb(255 255 255 / 0.2);
+}
+html[data-look='d2'] .fire-btn[disabled] .oak-pan,
+html[data-look='d2'] .fire-btn.disabled .oak-pan { filter: saturate(0.35) brightness(0.95); }
+/* the gunner's seal on the chosen target: pressed into the corner of the cartouche */
+.d2-seal {
+  position: absolute;
+  z-index: 4;
+  right: 5%;
+  top: 9%;
+  width: clamp(42px, 24%, 66px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  animation: d2-seal-press 0.35s cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  filter: drop-shadow(2px 3px 2px rgb(43 66 98 / 0.4));
+}
+.d2-nest.up .d2-seal { top: 13%; }
+.d2-seal svg { width: 100%; height: 100%; display: block; }
+@keyframes d2-seal-press {
+  from { transform: scale(1.6) rotate(-14deg); opacity: 0; }
+  to { transform: scale(1) rotate(-6deg); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .d2-seal { animation: none; transform: rotate(-6deg); } }
