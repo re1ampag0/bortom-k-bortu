@@ -707,6 +707,8 @@ function cardSpot(ctx: FxCtx, ship?: string) {
   // the bottom row: over its sails)
   const hull = ship ? boatPart(ctx, ship, 'hull') : null, sails = ship ? boatPart(ctx, ship, 'sails') : null, wl = ship ? boatPart(ctx, ship, 'waterline') : null;
   if (hull && sails && wl) {
+    // by its ship the card keeps the size it can be read at: the gap of the middle does not squeeze it
+    const sc = base, w = CARD_W * sc, h = CARD_H * sc;
     const H = boardH(ctx), bx0 = Math.min(Math.max(hull.cx - w / 2, 8), W - w - 8);
     const by = isTop(ctx, ship!) ? wl.y + 10 : sails.y - h - 6;
     return { x: bx0, y: Math.min(Math.max(8, by), H - h - 8), s: sc, r: 0 };
@@ -823,13 +825,15 @@ async function playCard(c: CardClip, ctx: FxCtx, legend: boolean): Promise<void>
   A(ctx, el, [{ opacity: 1, transform: `translate(${origin.x}px,${origin.y}px) rotate(${origin.r || 0}deg) scale(${origin.s || 1})` },
     { opacity: 1, transform: `translate(${spot.x}px,${spot.y}px) scale(${spot.s})` }], T.card.fly, 0, 'cubic-bezier(.2,.8,.3,1.1)', 'forwards');
   el._pos = spot;
-  const fade = A(ctx, el, [{ opacity: 1 }, { opacity: 0 }], T.card.fade, T.card.show - T.card.fade, 'ease-in', 'forwards');
+  // on the ships the card stays by its ship a little longer: its effects play on the ship under the reader's eyes
+  const BOAT_CARD = onBoats(ctx, c.ship), STAY = BOAT_CARD ? 900 : 0;
+  const fade = A(ctx, el, [{ opacity: 1 }, { opacity: 0 }], T.card.fade, T.card.show - T.card.fade + STAY, 'ease-in', 'forwards');
   CUR_CARD = { el, code: c.card, size, fade };
   A(ctx, el.firstElementChild!, [{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }], T.card.settle, T.card.fly, 'ease-out', 'none');
   if (c.target) { const tb = boatPart(ctx, c.target, 'hull') ?? bx(ctx, plank(ctx, c.target)); const ar = mk(ctx, 'svgabs', 0, 0, `<svg width="${boardW(ctx)}" height="${boardH(ctx)}"><path d="M${spot.x + (CARD_W / 2) * spot.s} ${spot.y + (CARD_H / 2) * spot.s} L${tb.cx} ${tb.cy}" fill="none" stroke="#6b4f8a" stroke-width="2.5" stroke-dasharray="6 6" stroke-linecap="round"/></svg>`); A(ctx, ar, [{ opacity: 0 }, { opacity: 0.9, offset: 0.3 }, { opacity: 0.9, offset: 0.8 }, { opacity: 0 }], 1300, 450); }
   // game: shorter than the reference (900 / 700 ms): players found the card at the middle hung too long. The full text
   // stays a press away (the Journal, «Сразу итог»).
-  await wait(ctx, 550); // time to read the card
+  await wait(ctx, BOAT_CARD ? 800 : 550); // time to read the card
   const from = { x: spot.x + (CARD_W / 2) * spot.s, y: spot.y + (CARD_H / 2) * spot.s };
   const done: GameEvent[] = [];
   let t = 0;
