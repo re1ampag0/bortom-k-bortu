@@ -26,19 +26,24 @@ export interface CoachFacts {
   alarm: boolean;
   /** The Plans of «Жемчужина» are asked at the end of the turn (the sheet «Закрома»). */
   plans: boolean;
-  /** A choice of cards is asked of the player (an enemy card or an own one: «выберите карту»). */
+  /** A choice is asked of the player (an enemy card or an own one: «выберите карту»; the sea card «Тортуга»). */
   choice: boolean;
+  /** «Ход окончен» may be pressed now (not while a shot or a card is still shown). */
+  endReady: boolean;
+  /** The big sea card of the round is on the table (it closes with a tap): the other hints wait for it. */
+  seaPop: boolean;
   /** Another sheet is open (a card being played, «Не забыли?», a card's details): the coach keeps silent. */
   sheet: boolean;
 }
 
-export const NO_FACTS: CoachFacts = { aiming: false, targetChosen: false, seaSheet: false, seaChart: false, alarm: false, plans: false, choice: false, sheet: false };
+export const NO_FACTS: CoachFacts = { aiming: false, targetChosen: false, seaSheet: false, seaChart: false, alarm: false, plans: false, choice: false, endReady: true, seaPop: false, sheet: false };
 
 /**
  * Where the bubble points: the coach finds the element of the page by it.
  * ship / volley / seaMove — of a ship (`ship` is its code); enemies — the enemy ships (on the table or on the open chart);
  * hold — the Powder of the player's team; sea — the sea card of the round; end — «Ход окончен»; fire — «Огонь!»;
- * hand — the cards in hand; alarm — the Reaction window; zones / reef / current / fort — zones of the open sea map;
+ * hand — the cards in hand; alarm — the Reaction window; zones / reef / current / fort — zones of the open sea map
+ * (kinds — reef, current and fort together);
  * plans — the buttons of the sheet «Закрома»; choice — the sheet of a choice of cards.
  */
 export type AnchorKind =
@@ -56,6 +61,7 @@ export type AnchorKind =
   | 'reef'
   | 'current'
   | 'fort'
+  | 'kinds'
   | 'plans'
   | 'choice';
 
@@ -130,7 +136,7 @@ const nextGun = (c: Ctx) => c.own.find((x) => !c.volleyed(x) && c.unfired.includ
 /** «Закончи ход»: when nothing is left to fire (no Powder or every Volley given). */
 const endStep: StepDef = {
   id: 'end',
-  show: (c) => c.myTurn && !c.f.aiming && !c.f.seaChart && !c.f.plans && (c.unfired.length === 0 || c.powder === 0),
+  show: (c) => c.myTurn && c.f.endReady && !c.f.aiming && !c.f.seaChart && !c.f.plans && (c.unfired.length === 0 || c.powder === 0),
   done: (c) => c.mem.turnsEnded > 0,
   step: () => ({ anchor: { kind: 'end' }, title: 'Закончи ход', text: 'Всё сделано — жми «Ход окончен». Потом ходят враги.' }),
 };
@@ -152,7 +158,7 @@ const choiceStep: StepDef = {
   id: 'choice',
   show: (c) => c.f.choice,
   done: (c) => seen(c, 'choice') && !c.f.choice,
-  step: () => ({ anchor: { kind: 'choice' }, title: 'Твой выбор', text: 'Карта просит выбрать. Что выбрать — в строке на листе; потом «Готово».' }),
+  step: () => ({ anchor: { kind: 'choice' }, title: 'Твой выбор', text: 'Карта просит решить. Что решить — в строке на листе; потом кнопка внизу.' }),
 };
 
 /** The enemy fires: the first Reaction window. */
@@ -162,8 +168,20 @@ const reactionStep: StepDef = {
   done: (c) => seen(c, 'reaction') && !c.f.alarm,
   step: () => ({
     anchor: { kind: 'alarm' },
+    title: 'Ответ на Залп',
+    text: 'Можно сыграть Реакцию из руки — или пропустить.',
+  }),
+};
+
+/** The first turn of the enemy: what is going on and what is asked of the player (nothing, unless a window opens). */
+const waitStep: StepDef = {
+  id: 'wait',
+  show: (c) => !c.myTurn && !c.s.winner && c.mem.turnsEnded > 0 && !c.f.alarm && !c.f.choice && !c.f.plans,
+  done: (c) => (seen(c, 'wait') && c.myTurn) || c.mem.turnsEnded > 1,
+  step: (c) => ({
+    anchor: { kind: 'end' },
     title: 'Ход врага',
-    text: 'Можно ответить Реакцией из руки — или пропустить.',
+    text: `Ходят боты ${c.side === 'ПИРАТЫ' ? 'Компании' : 'Пиратов'}. Смотри; если они стреляют, можно ответить Реакцией.`,
   }),
 };
 
@@ -196,19 +214,25 @@ const volleySteps: StepDef[] = [
   },
 ];
 
+/**
+ * The sea card of the round. While the big card is on the table, the hint says how to close it (a tap on the card) and
+ * goes away with it; when the card is only the plaque at the top (fast shows), the hint has «Понятно».
+ */
+const seaStep: StepDef = {
+  id: 'sea',
+  show: (c) => c.myTurn && !c.f.aiming && seaCard(c) !== null && c.s.round === 1,
+  done: (c) => c.f.seaSheet || c.anyVolley || (seen(c, 'sea') && seen(c, 'sea-pop') && !c.f.seaPop),
+  step: (c) => ({
+    anchor: { kind: 'sea' },
+    title: 'Карта моря раунда',
+    text: `«${seaCard(c)!.name}»: ${seaCard(c)!.big}. Весь раунд.${c.f.seaPop ? ' Нажми на карту — закроется.' : ''}`,
+    ...(c.f.seaPop ? {} : { ack: 'Понятно' }),
+  }),
+};
+
 /** The first game against the bots (`?tutorial=1`). */
 const TABLE: StepDef[] = [
-  {
-    id: 'sea',
-    show: (c) => c.myTurn && !c.f.aiming && seaCard(c) !== null,
-    done: (c) => c.f.seaSheet || c.anyVolley,
-    step: (c) => ({
-      anchor: { kind: 'sea' },
-      title: 'Карта моря раунда',
-      text: `«${seaCard(c)!.name}»: ${seaCard(c)!.big}. Весь раунд.`,
-      ack: 'Понятно',
-    }),
-  },
+  seaStep,
   {
     id: 'ship',
     show: (c) => c.myTurn && !c.f.aiming && !!first(c),
@@ -231,6 +255,7 @@ const TABLE: StepDef[] = [
   plansStep,
   choiceStep,
   reactionStep,
+  waitStep,
   {
     id: 'cards',
     show: (c) => c.myTurn && c.mem.turnsEnded > 0 && !c.f.aiming && c.played === 0,
@@ -246,6 +271,7 @@ const TABLE: StepDef[] = [
 
 /** The short lesson of the sea map (`?tutorial=sea`): moves by zones, reef, current, fort. */
 const SEA: StepDef[] = [
+  seaStep,
   {
     id: 'sea-open',
     show: (c) => c.myTurn && !c.f.seaChart && !c.f.aiming && !hasMoved(c.s) && !c.anyVolley && !!first(c),
@@ -259,30 +285,28 @@ const SEA: StepDef[] = [
     step: () => ({ anchor: { kind: 'zones' }, title: 'Ход по зонам', text: 'Обведённые зоны — куда можно пойти до первого Залпа. Нажми зону.' }),
   },
   {
-    id: 'sea-reef',
+    // One hint for the three kinds of zones (the rings stand on each zone of the kind): one «Понятно», not three.
+    id: 'sea-kinds',
     show: (c) => c.f.seaChart && hasMoved(c.s),
-    step: () => ({ anchor: { kind: 'reef' }, title: 'Риф', text: 'Кто входит на риф — получает урон.', ack: 'Понятно' }),
-  },
-  {
-    id: 'sea-current',
-    show: (c) => c.f.seaChart && hasMoved(c.s),
-    step: () => ({ anchor: { kind: 'current' }, title: 'Течение', text: 'В конце хода сносит корабль по стрелке.', ack: 'Понятно' }),
-  },
-  {
-    id: 'sea-fort',
-    show: (c) => c.f.seaChart && hasMoved(c.s),
-    step: () => ({ anchor: { kind: 'fort' }, title: 'Форт', text: 'Бьёт врагов в своей зоне. Флаг над фортом ставят вместо Залпа.', ack: 'Понятно' }),
+    step: () => ({
+      anchor: { kind: 'kinds' },
+      title: 'Опасные зоны',
+      text: 'Риф ранит при входе. Течение сносит по стрелке в конце хода. Форт бьёт врагов в своей зоне.',
+      ack: 'Понятно',
+    }),
   },
   {
     id: 'sea-reach',
-    show: (c) => c.f.seaChart && hasMoved(c.s),
-    step: () => ({ anchor: { kind: 'enemies' }, title: 'Кого достаёшь', text: '«в упор» — полный урон, «−1» — издали, «нет» — далеко. Обведённого врага можно нажать — Залп.', ack: 'Понятно' }),
+    show: (c) => c.f.seaChart && hasMoved(c.s) && !c.f.aiming,
+    done: (c) => c.f.aiming || c.anyVolley || (seen(c, 'sea-reach') && !c.f.seaChart),
+    step: () => ({ anchor: { kind: 'enemies' }, title: 'Кого достаёшь', text: '«в упор» — полный урон, «−1» — издали, «нет» — далеко. Нажми обведённого врага — Залп.' }),
   },
   ...volleySteps.map((x) => (x.id === 'volley' ? { ...x, show: (c: Ctx) => x.show(c) && hasMoved(c.s) } : x)),
   endStep,
   plansStep,
   choiceStep,
   reactionStep,
+  waitStep,
   {
     id: 'free',
     show: (c) => c.myTurn && c.mem.turnsEnded > 0 && !c.f.aiming && !c.f.seaChart,
@@ -329,6 +353,8 @@ export function coachUpdate(lesson: Lesson, s: GameState, data: GameData, side: 
   let next = mem;
   if (mem.wasMyTurn && !myTurn) next = { ...next, turnsEnded: next.turnsEnded + 1 };
   if (next.wasMyTurn !== myTurn) next = { ...next, wasMyTurn: myTurn };
+  // The big sea card was on the table (the hint of the sea card goes away when it is closed).
+  if (f.seaPop && !next.seen.includes('sea-pop')) next = { ...next, seen: [...next.seen, 'sea-pop'] };
   const c = ctxOf(s, data, side, f, next);
   const fresh = LESSONS[lesson].filter((x) => !was(c, x.id) && x.done?.(c)).map((x) => x.id);
   return fresh.length > 0 ? { ...next, done: [...next.done, ...fresh] } : next;
@@ -339,7 +365,8 @@ export function coachStep(lesson: Lesson, s: GameState, data: GameData, side: Si
   if (s.winner || coachOver(lesson, mem) || f.sheet) return null;
   const c = ctxOf(s, data, side, f, mem);
   // While a choice is asked, only its hint may speak: the rest of the table waits.
-  const def = LESSONS[lesson].find((x) => !was(c, x.id) && x.show(c) && (!f.choice || x.id === 'choice'));
+  // The big sea card covers the table: only its own hint speaks until it is closed.
+  const def = LESSONS[lesson].find((x) => !was(c, x.id) && x.show(c) && (!f.choice || x.id === 'choice') && (!f.seaPop || x.id === 'sea'));
   return def ? { id: def.id, ...def.step(c) } : null;
 }
 

@@ -71,6 +71,11 @@ describe('the coach of the first game', () => {
     expect(sea.id).toBe('sea');
     expect(sea.text).toMatch(/^«.+»: /);
     expect(sea.ack).toBe('Понятно');
+    // The big card on the table: «нажми на карту», no button; gone when the card is closed.
+    const pop = c.at(s, { seaPop: true })!;
+    expect(pop.id).toBe('sea');
+    expect(pop.text).toContain('Нажми на карту');
+    expect(pop.ack).toBeUndefined();
     // Opening the sheet of the sea card does it, as well as the button.
     expect(c.at(s, { seaSheet: true })?.id).toBe('ship');
     expect(c.at(s)?.anchor).toEqual({ kind: 'ship', ship: 'Ж' });
@@ -94,6 +99,8 @@ describe('the coach of the first game', () => {
     s = actDecline(s, { type: 'volley', ship: 'М', target: 'Г' });
     expect(c.at(s)?.id).toBe('end');
     expect(c.at(s)?.ack).toBeUndefined();
+    // Not while «Ход окончен» cannot be pressed (the shot is still shown).
+    expect(c.at(s, { endReady: false })?.id).not.toBe('end');
     // Any other sheet open («Не забыли?», a card being played): the coach keeps silent.
     expect(c.at(s, { sheet: true })).toBeNull();
     // «Ход окончен» of the Pirates asks for the Plans: the hint points at «Без Планов», and is gone with the sheet.
@@ -101,13 +108,14 @@ describe('the coach of the first game', () => {
     expect(plans.id).toBe('plans');
     expect(plans.text).toContain(String(data.rules.plansMax));
     s = actDecline(s, { type: 'endTurn', side: P });
-    // The enemy's turn: nothing to say unless a Reaction window is shown.
-    expect(c.at(s)).toBeNull();
+    // The enemy's turn: «Ход врага» at the bottom button, unless a window of the player is open.
+    expect(c.at(s)?.id).toBe('wait');
+    expect(c.at(s)?.ack).toBeUndefined();
     // A choice asked by an enemy card: its hint alone, once.
     expect(c.at(s, { choice: true })?.id).toBe('choice');
-    expect(c.at(s)).toBeNull();
+    expect(c.at(s)?.id).toBe('wait');
     expect(c.at(s, { alarm: true })?.id).toBe('reaction');
-    expect(c.at(s)).toBeNull();
+    expect(c.at(s)?.id).toBe('wait');
     expect(c.mem.done).toContain('reaction');
     expect(c.mem.turnsEnded).toBe(1);
     s = companyTurn(s);
@@ -181,18 +189,21 @@ describe('the coach of the sea map', () => {
   it('«Плыть по карте» → a zone → reef, current, fort, reach → the Volley', () => {
     const c = coach('sea');
     let s = newGame({ seaMap: 'fort-strait', sea: true });
+    c.ack('sea');
     const open = c.at(s)!;
     expect(open.id).toBe('sea-open');
     expect(open.anchor.kind).toBe('seaMove');
     expect(c.at(s, { seaChart: true })?.id).toBe('sea-zones');
     s = actDecline(s, firstMove(s));
     const facts = { seaChart: true };
-    for (const id of ['sea-reef', 'sea-current', 'sea-fort', 'sea-reach']) {
-      const step = c.at(s, facts)!;
-      expect(step.id).toBe(id);
-      expect(step.ack).toBe('Понятно');
-      c.ack(id);
-    }
+    const kinds = c.at(s, facts)!;
+    expect(kinds.id).toBe('sea-kinds');
+    expect(kinds.anchor.kind).toBe('kinds');
+    c.ack('sea-kinds');
+    // «Кого достаёшь» goes away by itself: with the Volley panel, or when the chart is closed.
+    expect(c.at(s, facts)?.id).toBe('sea-reach');
+    expect(c.at(s, facts)?.ack).toBeUndefined();
+    expect(c.at(s, { seaChart: true, aiming: true })?.id).not.toBe('sea-reach');
     // The chart is closed: now the Volley (or the end of the turn, when nobody is in reach).
     expect(['volley', 'end']).toContain(c.at(s)?.id);
   });
@@ -200,6 +211,7 @@ describe('the coach of the sea map', () => {
   it('the sea lesson ends with «Дальше — сам» after the first own turn', () => {
     const c = coach('sea');
     let s = newGame({ seaMap: 'fort-strait', sea: true });
+    c.ack('sea');
     c.at(s);
     s = actDecline(s, { type: 'endTurn', side: P });
     c.at(s);

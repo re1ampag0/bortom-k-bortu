@@ -11,13 +11,13 @@ const stepOf = async (page: Page) => (await coach(page).count()) ? await coach(p
 
 /** The element under the middle of the coach's ring: what the hint points at. */
 async function ringCentre(page: Page): Promise<{ x: number; y: number }> {
-  const box = (await page.getByTestId('coach-ring').boundingBox())!;
+  const box = (await page.getByTestId('coach-ring').first().boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
 /** What is wrong with the hint at the target now ('' — the ring is around it, the bubble beside it, inside the screen). */
 async function pointsAt(page: Page, target: Locator): Promise<string> {
-  const ring = await page.getByTestId('coach-ring').boundingBox();
+  const ring = await page.getByTestId('coach-ring').first().boundingBox();
   const t = await target.boundingBox();
   const b = await page.getByTestId('coach-bubble').boundingBox();
   if (!ring || !t || !b) return 'no ring, target or bubble';
@@ -32,6 +32,18 @@ async function pointsAt(page: Page, target: Locator): Promise<string> {
 /** The ring settles around the element (it glides from the last place), the bubble does not cover it. */
 async function expectPointsAt(page: Page, target: Locator) {
   await expect.poll(() => pointsAt(page, target), { timeout: 5000 }).toBe('');
+}
+
+/** The hint of the sea card: «Понятно», or a tap on the big card (it closes) — whichever the screen shows. */
+async function passSeaCard(page: Page) {
+  await waitStep(page, 'sea');
+  await expect(page.getByTestId('coach-bubble')).toContainText('Карта моря раунда');
+  for (let i = 0; i < 20 && (await stepOf(page)) === 'sea'; i++) {
+    if (await page.getByTestId('coach-ack').isVisible().catch(() => false)) await page.getByTestId('coach-ack').click({ timeout: 2000 }).catch(() => undefined);
+    else if (await page.locator('.seacard').isVisible().catch(() => false)) await page.locator('.seacard').click({ force: true, timeout: 2000 }).catch(() => undefined);
+    await page.waitForTimeout(300);
+  }
+  expect(await stepOf(page)).not.toBe('sea');
 }
 
 const visibleOne = (page: Page, testid: string) => page.locator(`[data-testid="${testid}"]:visible`).first();
@@ -59,6 +71,7 @@ async function playToEnd(page: Page) {
       if (!(await tryClick(page.locator('[data-testid="choice-panel"] .oak-btn[aria-disabled="false"]')))) await tryClick(page.locator('[data-testid="choice-panel"] .choice-cards > *:not(.picked)'));
       continue;
     }
+    if (await tryClick(page.locator('[data-testid="tortuga-panel"] button', { hasText: 'Не брать' }))) continue;
     if (await tryClick(page.locator('[data-testid="fire"][aria-disabled="false"]'))) {
       await page.waitForTimeout(500);
       continue;
@@ -95,11 +108,10 @@ test.describe('tutorial', () => {
     await page.evaluate(() => localStorage.removeItem('bortom-k-bortu.tutorial'));
     await expect(page.getByTestId('game')).toBeVisible();
 
-    // 1. The sea card of the round: read, «Понятно».
+    // 1. The sea card of the round: read, «Понятно» (or a tap on the big card).
     await waitStep(page, 'sea');
-    await expect(page.getByTestId('coach-bubble')).toContainText('Карта моря раунда');
     await page.screenshot({ path: `${SHOTS}/1-sea.png` });
-    await page.getByTestId('coach-ack').click();
+    await passSeaCard(page);
 
     // 2. «Твой корабль» at «Жемчужина».
     await waitStep(page, 'ship');
@@ -149,6 +161,8 @@ test.describe('tutorial', () => {
         if (await done.count()) await done.first().click({ force: true });
         else await page.locator('[data-testid="choice-panel"] .choice-cards > *').first().click({ force: true });
       }
+      const tortuga = page.locator('[data-testid="tortuga-panel"] button', { hasText: 'Не брать' });
+      if (await tortuga.isVisible().catch(() => false)) await tortuga.click({ force: true });
       if (await page.getByTestId('skip-reaction').isVisible().catch(() => false)) {
         if ((await stepOf(page)) === 'reaction') await page.screenshot({ path: `${SHOTS}/7-reaction.png` });
         await page.getByTestId('skip-reaction').click({ force: true }).catch(() => undefined);
@@ -168,7 +182,7 @@ test.describe('tutorial', () => {
     await page.getByRole('button', { name: 'Мгновенно' }).click();
     await page.locator('[data-testid="settings"] .close').click();
     await playToEnd(page);
-    await expect(page.getByTestId('victory-title')).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByTestId('victory-title').first()).toBeVisible({ timeout: 60_000 });
     await page.screenshot({ path: `${SHOTS}/9-victory.png` });
     expect(errors).toEqual([]);
   });
@@ -188,12 +202,13 @@ test.describe('tutorial', () => {
     await waitStep(page, 'sea');
   });
 
-  test('the sea map: «Плыть по карте» → a zone → reef, current, fort → the Volley', async ({ page }) => {
+  test('the sea map: «Плыть по карте» → a zone → reef, current, fort → whom you reach', async ({ page }) => {
     test.setTimeout(240_000);
     const errors: string[] = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.goto('?tutorial=sea&seed=3');
     await page.evaluate(() => localStorage.removeItem('bortom-k-bortu.tutorial'));
+    await passSeaCard(page);
     await waitStep(page, 'sea-open');
     await expectPointsAt(page, visibleOne(page, 'sea-move-Ж'));
     await page.screenshot({ path: `${SHOTS}/sea-1-open.png` });
@@ -201,18 +216,14 @@ test.describe('tutorial', () => {
     await waitStep(page, 'sea-zones');
     await page.screenshot({ path: `${SHOTS}/sea-2-zones.png` });
     await page.locator('[data-testid="sea-map"] .sm-hex.sm-can').first().click({ force: true });
-    for (const [id, cls] of [
-      ['sea-reef', 'sm-reef'],
-      ['sea-current', 'sm-current'],
-      ['sea-fort', 'sm-fort'],
-    ] as const) {
-      await waitStep(page, id);
-      await expect(page.locator(`[data-testid="sea-map"] .sm-hex.${cls}`).first()).toBeVisible();
-      await page.screenshot({ path: `${SHOTS}/${id}.png` });
-      await page.getByTestId('coach-ack').click();
-    }
-    await waitStep(page, 'sea-reach');
+    // One hint for reef, current and fort: a ring on each such zone.
+    await waitStep(page, 'sea-kinds');
+    await expect.poll(() => page.getByTestId('coach-ring').count()).toBeGreaterThanOrEqual(3);
+    await page.screenshot({ path: `${SHOTS}/sea-3-kinds.png` });
     await page.getByTestId('coach-ack').click();
+    // «Кого достаёшь» goes away with the Volley panel (or the chart closed).
+    await waitStep(page, 'sea-reach');
+    await page.screenshot({ path: `${SHOTS}/sea-4-reach.png` });
     expect(errors).toEqual([]);
   });
 });

@@ -37,13 +37,15 @@ function readFacts(): CoachFacts {
     seaChart: one('[data-testid="sea-map"]'),
     alarm: one('[data-testid="alarm"]'),
     plans: one('[data-testid="plans-panel"]'),
-    choice: one('[data-testid="choice-panel"]'),
+    choice: one('[data-testid="choice-panel"], [data-testid="tortuga-panel"]'),
+    endReady: visible('[data-testid="end-turn"]').some((e) => e.getAttribute('aria-disabled') !== 'true' && !(e as HTMLButtonElement).disabled),
+    seaPop: one('.seacard .sc-face'),
     sheet: visible('.sheet, .decision-sheet').some((e) => !OWN_SHEETS.some((t) => e.matches(t) || e.closest(t) || e.querySelector(t))),
   };
 }
 
 /** Sheets the coach speaks about itself; any other open sheet or decision silences it. */
-const OWN_SHEETS = ['[data-testid="volley-panel"]', '[data-testid="plans-panel"]', '[data-testid="choice-panel"]', '[data-testid="sea-map"]', '[data-testid="sea-sheet"]'];
+const OWN_SHEETS = ['[data-testid="volley-panel"]', '[data-testid="plans-panel"]', '[data-testid="choice-panel"]', '[data-testid="tortuga-panel"]', '[data-testid="sea-map"]', '[data-testid="sea-sheet"]'];
 
 /**
  * The elements of an anchor (by data-testid and the classes of the sea chart). A list is tried in order: the first
@@ -57,7 +59,7 @@ function anchorSelector(a: Anchor, side: Side, enemies: string[], chart: boolean
     case 'volley':
       return `[data-testid="volley-${a.ship}"]`;
     case 'seaMove':
-      return `[data-testid="sea-move-${a.ship}"], [data-testid="sea-map-open"]`;
+      return [`[data-testid="sea-move-${a.ship}"]`, '[data-testid="sea-map-open"]'];
     case 'enemies':
       return chart ? enemies.map((c) => `[data-testid="sea-map"] [data-ship="${c}"]`).join(', ') : ships(enemies);
     case 'hold':
@@ -75,58 +77,78 @@ function anchorSelector(a: Anchor, side: Side, enemies: string[], chart: boolean
     case 'plans':
       return '[data-testid="no-plans"]';
     case 'choice':
-      return '[data-testid="choice-panel"] .oak-btn';
+      return '[data-testid="choice-panel"] .oak-btn, [data-testid="tortuga-panel"] .oak-btn';
     case 'zones':
       return '[data-testid="sea-map"] .sm-hex.sm-can';
     case 'reef':
     case 'current':
     case 'fort':
       return `[data-testid="sea-map"] .sm-hex.sm-${a.kind}`;
+    case 'kinds':
+      return ['reef', 'current', 'fort'].map((k) => `[data-testid="sea-map"] .sm-hex.sm-${k}`).join(', ');
   }
 }
 
-/** The box around every visible element of the anchor, inside the screen; null when nothing is on screen. */
-function anchorBox(sel: string | string[]): Box | null {
+/** Anchors of one thing: the first one on screen is enough (a button can be drawn twice, for the phone and the PC). */
+const SINGLE = new Set(['ship', 'volley', 'seaMove', 'end', 'fire', 'sea', 'plans']);
+
+/** The sheet around an anchor: the bubble stands outside it, not over the cards it shows (the novice, 17.12). */
+const AROUND: Partial<Record<Anchor['kind'], string>> = {
+  fire: '[data-testid="volley-panel"]',
+  choice: '[data-testid="choice-panel"], [data-testid="tortuga-panel"]',
+  plans: '[data-testid="plans-panel"]',
+};
+
+const union = (bs: Box[]): Box | null => {
+  if (bs.length === 0) return null;
+  const x0 = Math.min(...bs.map((b) => b.x));
+  const y0 = Math.min(...bs.map((b) => b.y));
+  const x1 = Math.max(...bs.map((b) => b.x + b.w));
+  const y1 = Math.max(...bs.map((b) => b.y + b.h));
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+};
+
+/**
+ * The rings of an anchor, inside the screen: one ring per zone of the sea chart or per ship (data-zone, data-ship),
+ * one ring around everything else; [] when nothing is on screen. A list of selectors: the first one with something on
+ * screen wins.
+ */
+function anchorRings(sel: string | string[], single: boolean): Box[] {
   if (Array.isArray(sel)) {
     for (const x of sel) {
-      const b = anchorBox(x);
-      if (b) return b;
+      const r = anchorRings(x, single);
+      if (r.length > 0) return r;
     }
-    return null;
+    return [];
   }
-  if (!sel) return null;
+  if (!sel) return [];
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  let x0 = Infinity;
-  let y0 = Infinity;
-  let x1 = -Infinity;
-  let y1 = -Infinity;
-  for (const e of visible(sel)) {
+  const groups = new Map<string, Box[]>();
+  const els = visible(sel);
+  for (const e of single ? els.slice(0, 1) : els) {
     const r = e.getBoundingClientRect();
     if (r.right < 0 || r.bottom < 0 || r.left > vw || r.top > vh) continue;
-    x0 = Math.min(x0, r.left);
-    y0 = Math.min(y0, r.top);
-    x1 = Math.max(x1, r.right);
-    y1 = Math.max(y1, r.bottom);
+    const x = Math.max(0, r.left);
+    const y = Math.max(0, r.top);
+    const key = e.getAttribute('data-zone') ?? e.closest('[data-ship]')?.getAttribute('data-ship') ?? '*';
+    groups.set(key, [...(groups.get(key) ?? []), { x, y, w: Math.min(vw, r.right) - x, h: Math.min(vh, r.bottom) - y }]);
   }
-  if (!Number.isFinite(x0)) return null;
-  x0 = Math.max(0, x0);
-  y0 = Math.max(0, y0);
-  x1 = Math.min(vw, x1);
-  y1 = Math.min(vh, y1);
-  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  return [...groups.values()].map((bs) => union(bs)!);
 }
 
 const GAP = 12;
 const MARGIN = 8;
 
 /** Where the bubble stands: below the anchor when there is room, else above; never over it. */
-function place(anchor: Box | null, bubble: { w: number; h: number }): { left: number; top: number; arrow: 'up' | 'down' | null; arrowX: number } {
+function place(target: Box | null, bubble: { w: number; h: number }, around: Box | null = null): { left: number; top: number; arrow: 'up' | 'down' | null; arrowX: number } {
   const vw = window.innerWidth;
   const vh = window.innerHeight;
   const w = Math.min(bubble.w, vw - 2 * MARGIN);
-  if (!anchor) return { left: (vw - w) / 2, top: Math.max(MARGIN, vh * 0.3 - bubble.h / 2), arrow: null, arrowX: 0 };
-  const cx = anchor.x + anchor.w / 2;
+  if (!target) return { left: (vw - w) / 2, top: Math.max(MARGIN, vh * 0.3 - bubble.h / 2), arrow: null, arrowX: 0 };
+  // The bubble keeps out of the sheet the target is on (its cards); the arrow still points at the target.
+  const anchor = around ? union([target, around])! : target;
+  const cx = target.x + target.w / 2;
   const left = Math.min(Math.max(MARGIN, cx - w / 2), vw - w - MARGIN);
   const below = anchor.y + anchor.h + GAP;
   const above = anchor.y - GAP - bubble.h;
@@ -156,7 +178,7 @@ export default function Coach({ game, lesson, onEnd }: { game: LocalGame; lesson
   const enemies = useMemo(() => game.data.ships.filter((x) => x.side !== side).map((x) => x.code), [game, side]);
   const memRef = useRef<CoachMemory>(newMemory());
   const [step, setStep] = useState<CoachStep | null>(null);
-  const [box, setBox] = useState<Box | null>(null);
+  const [rings, setRings] = useState<{ boxes: Box[]; around: Box | null }>({ boxes: [], around: null });
   const [skipped, setSkipped] = useState(false);
   const [size, setSize] = useState({ w: 300, h: 110 });
   const bubbleRef = useRef<HTMLDivElement>(null);
@@ -177,8 +199,11 @@ export default function Coach({ game, lesson, onEnd }: { game: LocalGame; lesson
       if (coachOver(lesson, mem)) markLesson(lesson, 'done');
       setStep((prev) => (prev?.id === next?.id && prev?.text === next?.text ? prev : next));
       const sel: string | string[] = next ? anchorSelector(next.anchor, side, enemies.filter((c) => !game.state.ships[c]?.sunk), facts.seaChart) : '';
-      const b = next ? anchorBox(sel) : null;
-      setBox((prev) => (prev && b && Math.abs(prev.x - b.x) < 1 && Math.abs(prev.y - b.y) < 1 && Math.abs(prev.w - b.w) < 1 && Math.abs(prev.h - b.h) < 1 ? prev : b));
+      const boxes = next ? anchorRings(sel, SINGLE.has(next.anchor.kind)) : [];
+      const aroundSel = next ? AROUND[next.anchor.kind] : undefined;
+      const around = aroundSel ? union(anchorRings(aroundSel, false)) : null;
+      const key = JSON.stringify([boxes, around].flat().map((b) => b && [Math.round(b.x), Math.round(b.y), Math.round(b.w), Math.round(b.h)]));
+      setRings((prev) => (JSON.stringify([prev.boxes, prev.around].flat().map((b) => b && [Math.round(b.x), Math.round(b.y), Math.round(b.w), Math.round(b.h)])) === key ? prev : { boxes, around }));
       if (game.state.winner) markLesson(lesson, 'done');
     };
     tick();
@@ -202,7 +227,8 @@ export default function Coach({ game, lesson, onEnd }: { game: LocalGame; lesson
   });
 
   if (skipped || !step) return null;
-  const p = place(box, size);
+  const box = union(rings.boxes);
+  const p = place(box, size, rings.around);
   const ack = () => {
     memRef.current = coachAck(memRef.current, step.id);
     if (step.last) {
@@ -219,14 +245,15 @@ export default function Coach({ game, lesson, onEnd }: { game: LocalGame; lesson
   const pad = 5;
   return (
     <div className="coach" data-testid="coach" data-step={step.id} data-lesson={lesson}>
-      {box && (
+      {rings.boxes.map((b, i) => (
         <div
+          key={i}
           className="coach-ring"
           data-testid="coach-ring"
-          style={{ left: box.x - pad, top: box.y - pad, width: box.w + 2 * pad, height: box.h + 2 * pad } as CSSProperties}
+          style={{ left: b.x - pad, top: b.y - pad, width: b.w + 2 * pad, height: b.h + 2 * pad } as CSSProperties}
           aria-hidden
         />
-      )}
+      ))}
       <div
         ref={bubbleRef}
         className={`coach-bubble${p.arrow ? ` coach-arrow-${p.arrow}` : ''}`}
