@@ -19,9 +19,9 @@
 | 10 | ПК 1366×768 для двух лучших | 2 кадра ПК | проверено: report/koncept/k1-pc.png, k3-pc.png; art-check 1366×768 — 0; check.cjs --pc — 0 |
 | 11 | Новичок (sonnet, medium), 1 вызов | ошибки числом по каждому эскизу | проверено: K1 0, K2 0, K3 12, K4 12, K5 16, K6 0 (из 16) — README, «Проверки» |
 | 12 | Арт-директор (opus, high), 1 вызов, вслепую | баллы 1–5 по 6 признакам, два лидера | проверено: 11 кадров A–K, лидеры K3 (23) и K1 (22); таблица — README |
-| 13 | Лист-сравнение 17.12-koncepty.webp ≤ 300 КБ + 17.12-k1…k6.webp | файлы на доске в docs/coord/shots/koncept/ | см. «Главное»: лист 294 592 байт |
+| 13 | Лист-сравнение 17.12-koncepty.webp ≤ 300 КБ + 17.12-k1…k6.webp | файлы на доске в docs/coord/shots/koncept/ | проверено: доска a2e508d1 — лист 294 592 байт, k1…k6, k1-pc, k3-pc, 2 крупных |
 | 14 | docs/ui/koncept/README.md | таблица с баллами, ошибками новичка, рекомендацией | проверено: docs/ui/koncept/README.md |
-| 15 | Сигнал koncept--gotovo + строка Штурману | файл сигнала и статус на доске | не начат |
+| 15 | Сигнал koncept--gotovo + строка Штурману | файл сигнала и статус на доске | проверено: доска a2e508d1 — signals/koncept--gotovo.md, status/koncept.md («автору — выбрать концепт стола») |
 | 16 | BAR.md: шрифты сайта и печати | docs/ui/koncept/BAR.md | проверено: BAR.md; fonts.cjs — только Alegreya, Alegreya Sans, Alegreya SC, Old Standard TT во всех 6 |
 
 ## Ход работы
