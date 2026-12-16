@@ -9,7 +9,8 @@ import { inReach } from '../src/engine/field';
 import { mapOf } from '../src/engine/seaMap';
 import { labData, labSeeds } from '../src/engine/sim/lab';
 import { playGame, SIDES } from '../src/engine/sim/sim';
-import type { GameState, Side } from '../src/engine/state';
+import type { GameState } from '../src/engine/state';
+import type { Side } from '../src/engine/types';
 import { registerSeaMap, seaMapFile } from '../src/engine/seaMaps';
 import { seaRedesign } from './pole-mir-configs';
 
