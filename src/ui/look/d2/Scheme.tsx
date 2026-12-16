@@ -86,9 +86,8 @@ export const Scheme = memo(function Scheme({ s, data, top, bottom, marks, onToke
       </svg>
       <span className="d2-ribbon r-top" aria-hidden>{SIDE_WORD[top] ?? top}</span>
       <span className="d2-ribbon r-bot" aria-hidden>{SIDE_WORD[bottom] ?? bottom}</span>
-      <span className="d2-tag t-left" aria-hidden>напротив</span>
-      <span className="d2-tag t-right" aria-hidden>напротив</span>
-      <span className="d2-tag t-mid" aria-hidden>{fog ? 'Туман: только напротив' : 'по диагонали −1'}</span>
+      {/* one legend in the middle (the side labels covered the ship letters): the cinnabar arrows — «напротив», the ink ones — «по диагонали −1» */}
+      <span className="d2-tag t-mid" aria-hidden>{fog ? 'Туман: только напротив' : <><b className="d2-key-red">━</b> напротив · <b className="d2-key-ink">┅</b> по диагонали −1</>}</span>
       {wxLayer && <span className="d2-wx" aria-hidden><i /></span>}
       {/* a fixed DOM order (by code): on Перестроение only the class of the column changes and both tokens slide —
           a re-ordered node would jump (moving it in the DOM drops its transition) */}

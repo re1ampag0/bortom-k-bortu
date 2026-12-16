@@ -282,7 +282,6 @@ html[data-look='d2'] .d2-scheme {
     inset 0 0 0 4px rgb(250 244 226 / 0.55),
     inset 0 0 0 4.8px rgb(31 47 69 / 0.45),
     4px 6px 14px rgb(var(--d2-shade) / 0.3);
-  transform: perspective(2400px) rotateX(4deg);
   transform-origin: 50% 100%;
 }
 html[data-look='d2'] .middle > :not(.d2-scheme) {
@@ -1514,3 +1513,51 @@ html[data-look='d2'] .game.fx-simple .d2-scheme .d2-token::after { animation: no
 @media (prefers-reduced-motion: reduce) {
   .d2-wx > i, .d2-scheme .d2-token, .d2-scheme .d2-token::after { animation: none !important; }
 }
+
+/* ═══ round 3 of the blind review ═══ */
+/* the legend of the arrows: a red rule — «напротив», an ink dashed rule — «по диагонали −1» */
+.d2-tag b { font-weight: 700; font-style: normal; letter-spacing: -0.12em; }
+.d2-key-red { color: var(--d2-cinnabar); }
+.d2-key-ink { color: var(--d2-ink); }
+/* pale sails (Индевор, the ghostly Голландец) on paper: an engraved sky in the nest behind them gives them their edge */
+html[data-look='d2'] .d2-cartouche.d2-cartouche {
+  background:
+    radial-gradient(ellipse 70% 34% at 50% 84%, rgb(78 120 160 / 0.32), transparent 75%),
+    repeating-linear-gradient(180deg, rgb(31 47 69 / 0.16) 0 1px, transparent 1px 4px) 0 100% / 100% 46% no-repeat,
+    linear-gradient(180deg, rgb(150 176 202 / 0.42), rgb(190 206 220 / 0.25) 45%, transparent 62%),
+    repeating-linear-gradient(0deg, rgb(31 47 69 / 0.07) 0 1px, transparent 1px 3px) 0 0 / 100% 55% no-repeat,
+    linear-gradient(180deg, #f6efdc, #efe3c4) !important;
+}
+/* fog: a veil over the diagonals between the rows, not over the ships */
+.d2-fog {
+  background:
+    radial-gradient(38% 16% at 32% 50%, rgb(240 244 246 / 0.75), transparent 75%),
+    radial-gradient(38% 16% at 68% 50%, rgb(240 244 246 / 0.7), transparent 75%),
+    radial-gradient(60% 12% at 50% 50%, rgb(240 244 246 / 0.6), transparent 80%) !important;
+}
+/* storm: rain that reads at a glance */
+.d2-scheme.wx-storm .d2-wx > i { background: repeating-linear-gradient(104deg, transparent 0 7px, rgb(31 47 69 / 0.34) 7px 8.2px, transparent 8.2px 18px) !important; }
+.d2-scheme.wx-storm .d2-wx {
+  background:
+    radial-gradient(80% 60% at 30% 20%, rgb(52 72 70 / 0.3), transparent 70%),
+    linear-gradient(180deg, rgb(62 84 82 / 0.26), rgb(62 84 82 / 0.12)) !important;
+}
+/* the laptop: «Отменить» on a paper label (it lay on the chart's rose), the short names of the ships in the plank heads */
+html[data-look='d2'] .log-col .undo .round-cap {
+  background: linear-gradient(180deg, #fbf5e6, #ecdfbf);
+  color: var(--d2-ink) !important;
+  text-shadow: none !important;
+  padding: 1px 6px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1px rgb(31 47 69 / 0.4);
+}
+@media (min-width: 760px) {
+  html[data-look='d2'] .game .plank.d2-plank .plank-name .wide { display: none !important; }
+  html[data-look='d2'] .game .plank.d2-plank .plank-name .narrow { display: inline !important; }
+}
+/* the phone: «Отменить» stays a brass disc when it cannot be used (dimmed), not a flat grey square */
+html[data-look='d2'] .bottom-bar .undo .round-disc { border-radius: 50% !important; }
+html[data-look='d2'] .bottom-bar .undo:disabled .round-disc { opacity: 0.55; filter: grayscale(0.4); }
+/* «Огонь!»: the whole line of the shot is read (it was cut with «…» on a laptop): it may take two lines under the word */
+html[data-look='d2'] .fire-btn .oak-pan { height: auto !important; min-height: 40px; padding-block: 2px !important; }
+html[data-look='d2'] .fire-btn .oak-pan small { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.1 !important; font-size: 10px !important; text-align: center; }
