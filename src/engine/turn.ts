@@ -1,4 +1,5 @@
 // Round and turn order, drawing, card limits and free actions (RULES.md 4, 5, 7, 8).
+import { firstIncome } from './perekos';
 import { hookTurn } from './field';
 import { isSea, seaEndTurn, seaRoundStart } from './seaPlay';
 import { holesSellRefusal } from './holes';
@@ -89,7 +90,7 @@ export function startTurn(ctx: Ctx, side: Side): void {
   if (s.redesign?.field?.kind === 'hook') hookTurn(ctx, side);
 
   const firstTurn = s.round === 1 && side === firstSide(s);
-  addPowder(ctx, side, firstTurn ? data.econ.first_income : data.econ.income, 'hold');
+  addPowder(ctx, side, firstTurn ? firstIncome(s, data.econ.first_income) : data.econ.income, 'hold');
 
   const ships = aliveShips(s, side);
   const key = seaKey(ctx);

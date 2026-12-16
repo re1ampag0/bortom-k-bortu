@@ -17,6 +17,8 @@ export interface PerekosRules {
   // ---- Wave 4, «Второй рычаг»: what else gives the strong Company its edge (docs/rules-2/perekos-pravki.md).
   /** Р1 «Плата за второй ход»: the Powder of the second team at the start (RULES 2.6; 4 by the rules). */
   secondStart?: number;
+  /** Р4 «Без исключения первого хода»: the Powder the first team puts in the Hold in the very first turn (5.2; 2 by the rules). */
+  firstIncome?: number;
   /** Р2 «Сердце дороже»: the Powder of the extra Volley by «Сердце Дейви Джонса» (14.6; 1, as any Volley, by the rules). */
   heartCost?: number;
   /** Р3 «Казна дороже»: the Powder of «Казна Компании» (14.5; 2 by the rules). */
@@ -55,4 +57,9 @@ export function heartCost(s: GameState, volleyCost: number): number {
 /** Powder of «Казна Компании» (14.5), unless Р3. */
 export function treasuryCost(s: GameState, rulesValue: number): number {
   return perekos(s)?.treasuryCost ?? rulesValue;
+}
+
+/** Powder of the Hold in the very first turn of the game (5.2), unless Р4. */
+export function firstIncome(s: GameState, rulesValue: number): number {
+  return perekos(s)?.firstIncome ?? rulesValue;
 }

@@ -55,6 +55,15 @@ export const MEH_CONFIGS: Record<string, MehConfig> = {
   mhND_Heart: { name: 'Замер без нырка: и без «Сердца Дейви Джонса»', off: ['dive', 'heart'], redesign: {} },
   mhND_Treas: { name: 'Замер без нырка: и без «Казны Компании»', off: ['dive', 'treasury'], redesign: {} },
   mhND_Leg: { name: 'Замер без нырка: и без Легенд Компании («Армада», «Кракен»)', off: ['dive', 'legend:И', 'legend:Г'], redesign: {} },
+  // Candidate second-lever edits, each with П2б (the wave-3 recommendation) and alone.
+  mhR1: { name: 'Р1 + П2б: в Трюме Компании на старте 2 Пороха (вместо 4)', off: [], redesign: { perekos: { surfaceReact: true, secondStart: 2 } } },
+  mhR1x: { name: 'Р1′ + П2б: в Трюме Компании на старте 3 Пороха', off: [], redesign: { perekos: { surfaceReact: true, secondStart: 3 } } },
+  mhR2: { name: 'Р2 + П2б: Залп по «Сердцу Дейви Джонса» стоит 2 Пороха', off: [], redesign: { perekos: { surfaceReact: true, heartCost: 2 } } },
+  mhR3: { name: 'Р3 + П2б: «Казна Компании» стоит 3 Пороха', off: [], redesign: { perekos: { surfaceReact: true, treasuryCost: 3 } } },
+  mhR4: { name: 'Р4 + П2б: в первый ход Пираты кладут 3 Пороха, как все (уходит исключение 5.2)', off: [], redesign: { perekos: { surfaceReact: true, firstIncome: 3 } } },
+  mhR4only: { name: 'Р4 без П2б (замер)', off: [], redesign: { perekos: { firstIncome: 3 } } },
+  mhR1only: { name: 'Р1 без П2б (замер)', off: [], redesign: { perekos: { secondStart: 2 } } },
+  mhR2only: { name: 'Р2 без П2б (замер)', off: [], redesign: { perekos: { heartCost: 2 } } },
   // ---- Task 5: the recommended set of the window.
   mhRec: { name: 'Набор окна: FULL, «Ложный флаг» 3 + «Удар из глубины» («Голландец»), «Залп эскадры»', off: OFF, redesign: { ...FULL, legend3: { p: 'ambush', c: 'depth', n: { ...FF3_NUMBERS, depthDutch: 1 } }, team: { squadron: true } } },
   mhRecNoLb: { name: 'Набор окна без «Последнего боя» (для мерки 58,0 / 44,2)', off: OFF, redesign: { ...SET_0912, legend3: { p: 'ambush', c: 'depth', n: { ...FF3_NUMBERS, depthDutch: 1 } }, team: { squadron: true } } },

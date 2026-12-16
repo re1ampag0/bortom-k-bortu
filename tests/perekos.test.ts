@@ -93,6 +93,13 @@ describe('the second lever (wave 4)', () => {
     expect(newGame({ redesign: { perekos: { secondStart: 2 } } }).teams['ПИРАТЫ'].powder).toBe(newGame({}).teams['ПИРАТЫ'].powder);
   });
 
+  it('Р4: in the very first turn the Pirates put `firstIncome` Powder in the Hold (2 by the rules, 5.2); later turns as before', () => {
+    expect(newGame({}).teams['ПИРАТЫ'].powder).toBe(2);
+    const s = newGame({ redesign: { perekos: { firstIncome: 3 } } });
+    expect(s.teams['ПИРАТЫ'].powder).toBe(3);
+    expect(passTo(s, 'КОМПАНИЯ').teams['КОМПАНИЯ'].powder).toBe(passTo(newGame({}), 'КОМПАНИЯ').teams['КОМПАНИЯ'].powder);
+  });
+
   it('Р2: the extra Volley by «Сердце Дейви Джонса» costs `heartCost` Powder; the ordinary Volley does not change', () => {
     const heart = (perekos: Redesign['perekos']) => {
       const s = turnOf('КОМПАНИЯ', { perekos });
