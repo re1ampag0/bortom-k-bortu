@@ -13,8 +13,7 @@ import { FLAME } from '../../game/art/fire';
 import { useLook } from '../look';
 import geo from '../../art/d1/ships.json';
 
-const ART = import.meta.glob('../../art/d1/ship-*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
-const KIND: Record<string, string> = { Ж: 'pearl', М: 'revenge', И: 'endeavour', Г: 'dutch' };
+import { KIND, d1ShipUrl } from './shipArt';
 type Frame = { x0: number; x1: number; top: number; bottom: number };
 const FRAMES = geo.frames as Record<'near' | 'far', Frame>;
 const FH = FRAMES.near.bottom - FRAMES.near.top;
@@ -114,7 +113,7 @@ export const DeckShip = memo(function DeckShip(p: DeckShipProps) {
   const kind = KIND[p.code];
   const row = p.near ? 'near' : 'far';
   const set = sailSet(p.sails[0], p.sails[1]);
-  const url = kind ? ART[`../../art/d1/ship-${kind}-${row}-${set}.webp`] : undefined;
+  const url = d1ShipUrl(p.code, row, set);
   const marks = useMemo(() => (look === 'd1' && kind ? damageSvg(kind, row, p) : ''), [look, kind, row, p.hull[0], p.hull[1], p.guns[0], p.guns[1], p.crew[0]]); // eslint-disable-line react-hooks/exhaustive-deps
   const burning = p.fires > 0 && !p.sunk;
   const flames = useMemo(() => (look === 'd1' && burning ? Array.from({ length: Math.min(3, p.fires) }, () => FLAME(18, true)).join('') : ''), [look, burning, p.fires]);

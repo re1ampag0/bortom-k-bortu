@@ -1,0 +1,239 @@
+/* d1 «Ночная палуба»: the secret placement — the same night as the table. Our two ships (the kit renders of the table)
+   on the dark water, the enemy far off in the fog, the lines «напротив» / «по диагонали» on the water, the buttons on
+   our own deck at the bottom (the rail of the table). Only under <html data-look="d1">; the markup is the menus' own
+   (Placement.tsx, PlacementBoard.tsx), test ids unchanged. */
+
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menus-surface:has(> main.menu-placement) {
+  background:
+    url('../../art/d1/rail-phone.webp') center bottom / 100% auto no-repeat,
+    url('../../art/d1/sea-phone.webp') center top / auto calc(100% - 170px) no-repeat,
+    url('../../art/d1/sea-phone.webp') center top / cover no-repeat,
+    #0b1830 !important;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menus-surface:has(> main.menu-placement):not(.menu-phone) {
+  background:
+    linear-gradient(180deg, rgba(6, 12, 25, 0) 0 88%, rgba(6, 12, 25, 0.6)),
+    url('../../art/d1/rail-wide.webp') center top 572px / 100% auto no-repeat,
+    url('../../art/d1/sea-wide.webp') center top / cover no-repeat,
+    #0b1830 !important;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menus-surface:has(> main.menu-placement) > :is(.menu-chart-picture, .menu-chart-animation, picture, .chart-picture) {
+  display: none !important;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-placement .menu-kicker {
+  color: var(--d1-brass-lit, #f3d98a) !important;
+  text-shadow: 0 1px 2px #000;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-placement .menu-title {
+  background: linear-gradient(180deg, #fff0bf 0%, #e9c46e 45%, #b8862f 75%, #e0b65a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.8));
+  font-family: 'Alegreya SC', 'Alegreya', Georgia, serif !important;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-placement .menu-subtitle {
+  color: #dbe3f0 !important;
+  text-shadow: 0 1px 3px #000;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-placement .menu-placement-verdict {
+  background: rgba(8, 16, 34, 0.82) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(201, 160, 72, 0.6), 0 4px 10px rgba(0, 0, 0, 0.5) !important;
+  color: #e9e0c8 !important;
+}
+
+/* the board is the water itself: no panel, no frame */
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-placement-board {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-placement-board > .menu-scene,
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-placement-board::before,
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-placement-board::after {
+  display: none !important;
+}
+
+/* the enemy in the fog: a glass slot with a dashed brass edge, the silhouette dim and blurred by the fog */
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-enemy-slot {
+  background: rgba(8, 16, 34, 0.55) !important;
+  border: 1px dashed rgba(201, 160, 72, 0.55) !important;
+  box-shadow: none !important;
+  color: #cfd8e6 !important;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-enemy-slot strong {
+  color: var(--d1-brass-lit, #f3d98a) !important;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-enemy-slot span {
+  color: #aab6c8 !important;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .d1-fog-ship {
+  background: none !important;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .d1-fog-ship img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: brightness(0.9) saturate(0.35) blur(1px);
+  opacity: 0.8;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-enemy-slot .menu-fog {
+  background: radial-gradient(70% 80% at 30% 60%, rgba(150, 172, 205, 0.28), transparent 70%) !important;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-enemy-slot img[src*='spyglass'],
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-enemy-slot .menu-icon {
+  filter: sepia(1) saturate(1.5) brightness(1.2);
+}
+
+/* the lines and their words on the water */
+html[data-look='d1'][data-look='d1'][data-look='d1'] :is(.menu-opposite, .menu-diagonal) {
+  background: rgba(8, 16, 34, 0.82) !important;
+  color: var(--d1-brass-lit, #f3d98a) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(201, 160, 72, 0.5) !important;
+  border-radius: 3px !important;
+  padding: 1px 6px !important;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-placement-side {
+  display: none !important;
+}
+
+/* our ships: no card, the ship on the water, the brass name plaque under her, the numbers strip of the table */
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-own-slot {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-own-slot::before,
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-own-slot::after {
+  content: none !important;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-slot-heading {
+  color: var(--d1-brass-lit, #f3d98a) !important;
+  text-shadow: 0 1px 2px #000;
+  z-index: 2;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .d1-slot-ship {
+  position: relative;
+  background: none !important;
+  width: 100% !important;
+  height: auto !important;
+  aspect-ratio: 172 / 144;
+  /* the sails rise behind the heading, the name plaque lies on the reflection under the waterline (79 % of the frame) */
+  margin: -22px 0 -34px !important;
+}
+/* laptop: the slot is a low band (300 × 150) — the ship stands in its middle, over the band's top edge */
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menus-surface:not(.menu-phone) .d1-slot-ship {
+  width: 236px !important;
+  margin: -74px auto -40px !important;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .d1-slot-ship img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* the warm water round our stern lantern */
+html[data-look='d1'][data-look='d1'][data-look='d1'] .d1-slot-ship::after {
+  content: '';
+  position: absolute;
+  left: 52%;
+  top: 70%;
+  width: 40%;
+  height: 16%;
+  background: radial-gradient(closest-side, rgba(255, 192, 112, 0.3), transparent);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-slot-name {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  text-align: center;
+  z-index: 2;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-slot-name h2 {
+  display: inline-block;
+  background: var(--d1-brass-face) !important;
+  box-shadow: var(--d1-brass-edge), 0 2px 3px rgba(0, 0, 0, 0.55) !important;
+  border-radius: 2px;
+  color: #2a1c06 !important;
+  font: 700 14px/22px 'Alegreya SC', 'Alegreya', Georgia, serif !important;
+  padding: 0 9px !important;
+  margin: 0 !important;
+  text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55) !important;
+  white-space: nowrap;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-slot-name small {
+  display: block;
+  color: #cfd8e6 !important;
+  font: italic 12px/1.3 'Alegreya', Georgia, serif !important;
+  text-shadow: 0 1px 2px #000;
+  margin-top: 3px;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-own-slot .menu-scales {
+  background: var(--d1-glass) !important;
+  box-shadow: inset 0 0 0 1px rgba(201, 160, 72, 0.7), 0 2px 5px rgba(0, 0, 0, 0.55) !important;
+  border-radius: 3px !important;
+  border: 0 !important;
+  z-index: 2;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-own-slot .menu-scales span {
+  background: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: #f1e6c8 !important;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-own-slot .menu-scales span + span {
+  border-left: 1px solid rgba(201, 160, 72, 0.35) !important;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-own-slot .menu-scales img {
+  filter: sepia(1) saturate(1.3) brightness(1.15);
+}
+
+/* the swap medal and the buttons on the deck */
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-placement-center .menu-medal {
+  background: radial-gradient(circle at 38% 32%, #f8e3a2, #c9a048 45%, #6e5218 80%) !important;
+  box-shadow: 0 0 0 2px #3a2a0c, 0 4px 10px rgba(0, 0, 0, 0.6) !important;
+  border: 0 !important;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-placement-actions .menu-link {
+  background: rgba(8, 16, 34, 0.86) !important;
+  border: 0 !important;
+  box-shadow: inset 0 0 0 1px rgba(201, 160, 72, 0.75), 0 4px 10px rgba(0, 0, 0, 0.55) !important;
+  color: var(--d1-brass-lit, #f3d98a) !important;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-placement-actions .menu-primary {
+  background: var(--d1-brass-face) !important;
+  box-shadow: var(--d1-brass-edge), 0 6px 14px rgba(0, 0, 0, 0.6) !important;
+  border: 0 !important;
+  color: #2a1c06 !important;
+  text-shadow: 0 1px 0 rgba(255, 240, 200, 0.6) !important;
+}
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menu-placement-back {
+  background: rgba(8, 16, 34, 0.82) !important;
+  box-shadow: inset 0 0 0 1px rgba(201, 160, 72, 0.7) !important;
+  border: 0 !important;
+  color: var(--d1-brass-lit, #f3d98a) !important;
+}
+
+/* laptop: the 1366 × 660 stage is centred; the bands round it go on with the same sea, blurred (as the start screen) */
+html[data-look='d1']:has(main.menu-placement) {
+  background: #0b1424;
+}
+html[data-look='d1'] body[data-menuscale='1'][data-menuscale='1'][data-menuscale='1'][data-menu-layout='scene']:has(main.menu-placement) {
+  background: transparent !important;
+}
+html[data-look='d1'] body[data-menu-layout='scene']:has(main.menu-placement)::before {
+  content: '';
+  position: fixed;
+  inset: -24px;
+  z-index: -1;
+  background: url('../../art/d1/sea-wide.webp') center / cover no-repeat;
+  filter: blur(10px) brightness(0.75);
+  pointer-events: none;
+}
+/* laptop: «Назад» stands clear of the lantern on the rail */
+html[data-look='d1'][data-look='d1'][data-look='d1'] .menus-surface:not(.menu-phone) .menu-placement-actions > .menu-link.menu-desktop {
+  margin-left: 48px !important;
+}

@@ -9,6 +9,7 @@ import './tokens.css';
 import './screens-v3.css';
 import './helper-v3.css';
 import './d1/d1.css';
+import './d1/placement-d1.css';
 
 // Wave 4: the directions of the look, each behind its own key and only by the address — «?look=d1» «Ночная палуба»
 // (this branch). A direction is built over the current look's components (isLookV3() is false there) with its own CSS
