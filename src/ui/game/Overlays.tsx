@@ -1,3 +1,4 @@
+import { PrintCard, printCardsOn } from '../print-card/PrintCard';
 import {logText} from './logText';
 import {ShipPending} from './ship-window/ShipPending';
 import {CardArt} from '../CardArt';
@@ -130,6 +131,7 @@ export function CardDetail({
         </div>
       )}
       </>}>
+      {printCardsOn() ? <div className={`card-full pc-detail ${cardClass(c)}`}><PrintCard data={data} card={c} mode="full" /></div> :
       <article className={`card-full ${cardClass(c)}`}>
         <header className="card-full-head">
           <span>{c.legend ? `Легенда, одна на партию` : c.type}</span>
@@ -144,7 +146,7 @@ export function CardDetail({
         <p className="muted small">
           Цена: {c.cost} <span aria-label="Порох" dangerouslySetInnerHTML={{__html:CELLS.KEG_S}}/>{c.soul ? `, ${c.soul} Души` : ''} · {shipData(data, c.deck).nick}
         </p>
-      </article>
+      </article>}
 
     </Sheet>
   );
