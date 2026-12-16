@@ -24,6 +24,9 @@ import { usePhoneLayout } from './Alarm';
 import diveIcon from './art/icons/dive.svg';
 import soulIcon from './art/icons/soul.svg';
 import { TRACK_RULE } from './memo';
+import { Boat } from './v3/Boat';
+import './v3/table-v3.css';
+import { lookV3Now } from './v3/lookV3';
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 const TRACK_LABEL: Record<Track, string> = { hull: 'Корпус', sails: 'Паруса', guns: 'Пушки', crew: 'Команда' };
@@ -406,6 +409,9 @@ export function statuses(s: GameState, data: GameData, ship: ShipState): Status[
         : { label: 'Утонул', hint: 'Корабль потоплен', icon: 'sunk' },
     ];
   }
+  // «Последний бой» (the window «Живучесть», bot games only): Hull 0, the ship burns until the end of its team's next turn
+  // and then sinks — a lasting mark, or it looks like an ordinary ship that somehow did not sink (Анимации, 15.12)
+  if (ship.burning) out.push({ label: 'Горит', hint: 'Корпус 0: до конца следующего хода своей команды действует, урона не получает, целью не выбирается; потом тонет', icon: 'fire' });
   if (ship.submerged) out.push({ label: 'Под водой', hint: 'До своего хода: нельзя выбрать целью, не играет Реакции', icon: 'under' });
   if (ship.surfaced) out.push({ label: 'Всплыл', hint: 'Первый Залп в этот ход: +1 и без Реакций', flag: 'surfaced', icon: 'surfaced' });
   if (ship.blockaded) out.push({ label: 'Блокада', hint: 'До конца своего следующего хода: без Ремонта и смены мест', flag: 'blockade', icon: 'blockade' });
@@ -423,6 +429,7 @@ export function statuses(s: GameState, data: GameData, ship: ShipState): Status[
 
 function PlankView({
   captainOnBoard=false,
+  captainOf,
   s,
   data,
   ship,
@@ -452,6 +459,8 @@ function PlankView({
    */
   stamp?: object;
   captainOnBoard?: boolean;
+  /** The ship whose captain it is: after it sank the captain sits on the ally's plank (RULES.md 17.2). */
+  captainOf?: string;
   reactionWait?: ReactNode;
   s: GameState;
   data: GameData;
@@ -483,6 +492,7 @@ function PlankView({
   fxHidden?: readonly string[];
 }) {
   const d = shipData(data, ship.code);
+  const captainName = shipData(data, captainOf ?? ship.code).nickGenitive;
   const phone = usePhoneLayout();
   const buttonsRef = useMoreSides<HTMLDivElement>();
   const st = statuses(s, data, ship);
@@ -584,10 +594,10 @@ function PlankView({
         }
         title={plate ? undefined : 'Подробнее о корабле'}
       >
-      {captainOnBoard&&<span title={`Капитан «${d.nickGenitive}» на борту`} className="polish-captain-tab" data-testid={`captain-${ship.code}`}>Капитан «{d.nickGenitive}» на борту</span>}
+      {captainOnBoard&&<span title={`Капитан «${captainName}» на борту`} className="polish-captain-tab" data-testid={`captain-${ship.code}`} data-art-overlap-ok={lookV3Now() ? '' : undefined}>Капитан «{captainName}» на борту</span>}
         <span className="ship-art">
           <span className="ship-pic" dangerouslySetInnerHTML={svg(shipSvg(ship.code, 58, 28, `plank-${ship.code}`))} />
-          {phone && ship.fires > 0 && <HeadFire n={ship.fires} />}
+          {phone && (ship.fires > 0 || ship.burning) && <HeadFire n={ship.burning ? 3 : ship.fires} />}
           {marked && (phone ? <MarkStamp cls="blot" hidden={markHidden} art={MARK_BLOT_SVG} /> : <MarkStamp cls="wide" hidden={markHidden} />)}
         </span>
         <b className="plank-name">
@@ -705,7 +715,8 @@ function PlankView({
               paper pop) */}
           <div className={`plank-buttons ${buttons.length >= 3 ? 'n3plus' : `n${buttons.length}`} ${buttons.length >= 4 ? 'many' : ''}`} ref={buttonsRef}>
             {buttons.map((b) => (
-              <PlankButton key={b.key} b={b} compact={!phone && b.key in ICON_URL} />
+              // R-17: five buttons of «Голландец» on a laptop did not fit (the last one was cut) — «Сердце: Залп» becomes its icon
+              <PlankButton key={b.key} b={b} compact={!phone && (b.key in ICON_URL || (b.key === 'heart' && buttons.length >= 5))} />
             ))}
           </div>
         </div>
@@ -713,6 +724,8 @@ function PlankView({
       {/* FX-A: the traces the effects leave on this ship (fx/scars.ts). React never fills it, so they live through the
           renders and ride with the ship when it changes places (the planks are keyed by the ship). */}
       <div className="plank-scars" aria-hidden />
+      {/* «Вид: стол» (?look=v3): the ship on the water by its plank — renders nothing in the current look */}
+      <Boat code={ship.code} near={own} sunk={ship.sunk} submerged={!!ship.submerged} fires={ship.burning ? 3 : ship.fires} />
     </section>
   );
 
@@ -729,7 +742,7 @@ function PlankView({
       <div key={t} className={`track t-${t}${low ? ' is-low' : ''}`} data-fx-track={t} style={TRACK_ICON_STYLE[t]}>
         <span className="track-label">{TRACK_LABEL[t]}</span>
         {phone && (
-          <InfoTip className="track-tip" title={TRACK_LABEL[t]} text={TRACK_RULE[t]} off={!!plate} onPress={onSelect}>
+          <InfoTip className="track-tip" title={TRACK_LABEL[t]} text={`${TRACK_RULE[t]} ★${max} — стартовое значение и предел Ремонта.`} off={!!plate} onPress={onSelect}>
             <span className="track-icon" aria-hidden />
             <span className="sr-only">{TRACK_LABEL[t]}</span>
           </InfoTip>
@@ -779,6 +792,9 @@ const CMD_ICON: Record<string, string> = {
   heart: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 14 C3 10.4 1.2 7.8 1.2 5.4 C1.2 3.2 2.9 1.6 4.9 1.6 C6.2 1.6 7.3 2.3 8 3.4 C8.7 2.3 9.8 1.6 11.1 1.6 C13.1 1.6 14.8 3.2 14.8 5.4 C14.8 7.8 13 10.4 8 14 Z" fill="#a3271d" stroke="#3a0f0a" stroke-width=".8"/><path d="M4 4 Q5 3 6.2 3.4" stroke="#f3b1a4" stroke-width=".9" fill="none" stroke-linecap="round"/></svg>',
   treasury: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="12" rx="6" ry="2.2" fill="#a87c22" stroke="#4a340c" stroke-width=".7"/><ellipse cx="8" cy="9" rx="6" ry="2.2" fill="#c99a3a" stroke="#4a340c" stroke-width=".7"/><ellipse cx="8" cy="6" rx="6" ry="2.2" fill="#e2bf62" stroke="#4a340c" stroke-width=".7"/><path d="M5 5.6 Q8 4.4 11 5.6" stroke="#fff3c4" stroke-width=".6" fill="none"/></svg>',
   regroup: '<svg width="16" height="14" viewBox="0 0 16 14" aria-hidden="true"><path d="M2 4 H13 M10 1 L13 4 L10 7 M14 10 H3 M6 7 L3 10 L6 13" fill="none" stroke="#2a2521" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  // «Плыть по карте» (the sea map): a ship's wheel — eight spokes with handles, a brass hub; without it a phone with 3+ buttons
+  // showed an empty square (Ревизор R-17)
+  seaMove: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><g stroke="#4a2f12" stroke-linecap="round"><path d="M8 .9V15.1M.9 8H15.1M3 3l10 10M13 3 3 13" stroke-width="1.5"/></g><circle cx="8" cy="8" r="4.6" fill="none" stroke="#4a2f12" stroke-width="2.2"/><circle cx="8" cy="8" r="4.6" fill="none" stroke="#c9973f" stroke-width="1"/><circle cx="8" cy="8" r="1.9" fill="#d9ad55" stroke="#4a2f12" stroke-width=".9"/><circle cx="7.4" cy="7.4" r=".55" fill="#fff3c8"/></svg>',
 };
 /**
  * ui-5: the icons of «Погружение» and the Souls are pictures of their own (art/icons), shown as images: the dive has gradients

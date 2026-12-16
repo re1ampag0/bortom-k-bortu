@@ -17,6 +17,8 @@ import {
   type SpendReason,
 } from './state';
 import type { Side, Track } from './types';
+import { hullRoom, noteHullLost, noteSunk } from './rules2';
+import { survSink } from './survival';
 
 /**
  * Deals n damage to a track. Damage the track cannot take (it is at its minimum) goes to the Hull
@@ -27,14 +29,20 @@ import type { Side, Track } from './types';
 export function dealDamage(ctx: Ctx, code: string, track: Track, n: number, src: string | null = null): number {
   const ship = getShip(ctx.s, code);
   if (track === 'crew' && seaKey(ctx) === 'moon') n -= ctx.data.rules.seaMoon;
+  // The window «Живучесть», «Последний бой» (bot games only): a burning ship takes damage on its Guns only, or none.
+  if (ship.burning && !ship.sunk) return 0;
   if (n <= 0 || ship.sunk || ship.tracks.hull <= 0) return 0;
-  const take = Math.min(n, ship.tracks[track] - TRACK_MIN[track]);
+  // Runs of December 2026, B1: a ship loses at most `hullCap` Hull in one enemy turn (bot games only).
+  const room = hullRoom(ctx.s, ship);
+  let take = Math.min(n, ship.tracks[track] - TRACK_MIN[track]);
+  if (track === 'hull') take = Math.min(take, room);
   ship.tracks[track] -= take;
   let toHull = 0;
   if (track !== 'hull') {
-    toHull = Math.min(n - take, ship.tracks.hull);
+    toHull = Math.min(n - take, ship.tracks.hull, room);
     ship.tracks.hull -= toHull;
   }
+  noteHullLost(ctx.s, ship, track === 'hull' ? take : toHull);
   if (!ctx.s.turn.damaged.includes(code)) ctx.s.turn.damaged.push(code);
   ctx.events.push({ type: 'damage', ship: code, track, amount: take, toHull });
   if (track === 'crew' && src) gainSouls(ctx, src, code);
@@ -66,6 +74,21 @@ export function sinkOrJack(ctx: Ctx, code: string): void {
     ctx.s.pending = { kind: 'jack', ship: code };
     return;
   }
+  sinkOrDrift(ctx, code);
+}
+
+/** B3 «Пробоина» (bot games only): at Hull 0 the ship drifts instead of sinking; otherwise it sinks. */
+export function sinkOrDrift(ctx: Ctx, code: string): void {
+  const ship = getShip(ctx.s, code);
+  // The window «Живучесть»: «Взять на буксир», «Последний бой» (bot games only).
+  if (ctx.s.redesign?.survival && survSink(ctx, code)) return;
+  if (ctx.s.redesign?.breach && !ship.adrift && !ship.sunk) {
+    ship.adrift = true;
+    ship.tracks.hull = 0;
+    ship.submerged = false;
+    ctx.events.push({ type: 'adrift', ship: code });
+    return;
+  }
   sinkShip(ctx, code);
 }
 
@@ -79,7 +102,7 @@ function canEscape(ctx: Ctx, code: string): boolean {
 /** Restores up to n on a track, never above the starting value (RULES.md 3.7, 11.3). Returns what was restored. */
 export function restore(ctx: Ctx, code: string, track: Track, n: number): number {
   const ship = getShip(ctx.s, code);
-  if (n <= 0 || ship.sunk) return 0;
+  if (n <= 0 || ship.sunk || ship.burning) return 0;
   const got = Math.min(n, startValue(ctx.data, code, track) - ship.tracks[track]);
   if (got <= 0) return 0;
   ship.tracks[track] += got;
@@ -116,7 +139,8 @@ export function losePowder(ctx: Ctx, side: Side, n: number): void {
 /** Adds Fires to a ship, no more than the cap (RULES.md 13.1). */
 export function addFire(ctx: Ctx, code: string, n: number): void {
   const ship = getShip(ctx.s, code);
-  if (ship.sunk || n <= 0) return;
+  // The window «Живучесть», «Последний бой» (bot games only): a burning ship takes no Fires.
+  if (ship.sunk || ship.burning || n <= 0) return;
   const fires = Math.min(ctx.data.rules.maxFires, ship.fires + n);
   if (fires === ship.fires) return;
   ship.fires = fires;
@@ -132,6 +156,7 @@ export function sinkShip(ctx: Ctx, code: string): void {
   const ship = getShip(ctx.s, code);
   if (ship.sunk) return;
   ship.sunk = true;
+  ship.adrift = false;
   ship.tracks.hull = 0;
   ship.fires = 0;
   ship.submerged = false;
@@ -140,6 +165,7 @@ export function sinkShip(ctx: Ctx, code: string): void {
   ship.plans = [];
   ship.surfaced = false;
   ctx.events.push({ type: 'sunk', ship: code });
+  noteSunk(ctx.s);
   // «Сердце Дейви Джонса»: when the Endeavour sinks, Jones is free — the Dutchman's Guns and Crew go back to the start (14.6).
   if (shipData(ctx.data, code).abilities.some((a) => a.name === ABILITY.heart)) {
     const dutchman = teamShips(ctx.s, ship.side).find((x) => x.code !== code);
@@ -160,7 +186,7 @@ export function checkGameOver(ctx: Ctx): boolean {
   if (s.winner) return true;
   const sides: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
   const lost =
-    s.variant === 'quick'
+    s.variant === 'quick' || s.redesign?.firstSink
       ? sides.filter((side) => teamShips(s, side).some((x) => x.sunk))
       : sides.filter((side) => aliveShips(s, side).length === 0);
   if (lost.length === 0) return false;

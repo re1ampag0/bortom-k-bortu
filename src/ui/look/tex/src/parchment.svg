@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Old parchment, a seamless tile: warm ground, broad tea stains, fine fibres, a few fox marks. -->
+  <defs>
+    <filter id="stain" x="0" y="0" width="512" height="512" filterUnits="userSpaceOnUse">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0039" numOctaves="5" seed="3" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 0.55  0 0 0 0 0.38  0 0 0 0 0.18  1.5 0 0 0 -0.72"/>
+    </filter>
+    <filter id="cloud" x="0" y="0" width="512" height="512" filterUnits="userSpaceOnUse">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0234" numOctaves="3" seed="9" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 1  0 0 0 0 0.97  0 0 0 0 0.88  1.1 0 0 0 -0.62"/>
+    </filter>
+    <filter id="fibre" x="0" y="0" width="512" height="512" filterUnits="userSpaceOnUse">
+      <feTurbulence type="fractalNoise" baseFrequency="0.0117 0.5" numOctaves="2" seed="31" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 0.42  0 0 0 0 0.30  0 0 0 0 0.16  3.4 0 0 0 -2.0"/>
+    </filter>
+    <radialGradient id="fox" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#8a5a2a" stop-opacity=".55"/><stop offset=".55" stop-color="#9c6a34" stop-opacity=".25"/><stop offset="1" stop-color="#9c6a34" stop-opacity="0"/></radialGradient>
+    <symbol id="spot" viewBox="-10 -10 20 20" overflow="visible"><ellipse rx="9" ry="7" fill="url(#fox)"/></symbol>
+  </defs>
+  <rect width="512" height="512" fill="#ead8b0"/>
+  <rect width="512" height="512" filter="url(#cloud)"/>
+  <rect width="512" height="512" filter="url(#stain)"/>
+  <rect width="512" height="512" filter="url(#fibre)" opacity=".28"/>
+  <g>
+    <use href="#spot" x="60" y="80" width="26" height="20"/>
+    <use href="#spot" x="330" y="40" width="14" height="12"/>
+    <use href="#spot" x="420" y="300" width="30" height="22"/>
+    <use href="#spot" x="140" y="380" width="18" height="14"/>
+    <use href="#spot" x="250" y="230" width="10" height="9"/>
+  </g>
+</svg>

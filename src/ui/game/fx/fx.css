@@ -9,6 +9,48 @@
   --fx-brass: #c9a048; --fx-bordo: #8e2b22; --fx-bad: #a3271d; --fx-bad-lo: #7e2219; --fx-good: #2f7d4a; --fx-good-lo: #22603a;
   --fx-ribbon-ink: #f6e7c6; --fx-font: 'Old Standard TT', Georgia, serif;
 }
+/* Step 3 of wave 2 («Под новый вид»): the colours of the effects by role. The old look keeps the values above (and the
+   fallbacks in the rules below, which are the old literals); with ?look=v3 the roles take the tokens of «Вид: экраны»
+   (src/ui/look/tokens.css). Smoke and flame are the effects' own material: the tokens have none, they stay. */
+[data-look='v3'], [data-look='v3'] .fx-layer, [data-look='v3'] .fx-weather {
+  --fx-paper: var(--v3-parch-hi); --fx-paper-lo: var(--v3-parch); --fx-edge: var(--v3-parch-edge); --fx-plate: var(--v3-parch-hi);
+  --fx-ink: var(--v3-text-on-light); --fx-ink-soft: var(--v3-text-soft-on-light); --fx-card-ink: var(--v3-text-on-light);
+  --fx-brass: var(--v3-brass); --fx-brass-lo: var(--v3-brass-lo); --fx-gold: var(--v3-brass-light); --fx-gold-lo: var(--v3-brass-light);
+  --fx-glow: var(--v3-brass-mid); --fx-light: var(--v3-lamp); --fx-light-hi: var(--v3-brass-hi);
+  --fx-bordo: var(--v3-bordo); --fx-bad: var(--v3-danger); --fx-bad-lo: var(--v3-bordo-deep);
+  --fx-good: var(--v3-ok); --fx-good-lo: var(--v3-ok); --fx-ribbon-ink: var(--v3-text-on-dark); --fx-navy: var(--v3-night-600);
+  --fx-font: var(--v3-font-num);
+}
+/* Round 2 of the art director (15.12): in the new look a label is a slip of parchment, not a white pill — warm paper
+   lit from the top left, a burnt edge, a shadow to the lower right; weight 700 (docs/art/RULES.md). The team Legend's
+   plate is engraved brass on night, opaque. Only with ?look=v3: the old look keeps its labels. */
+[data-look='v3'] .fx-layer .tag, [data-look='v3'] .fx-signals .tag { font-family: var(--v3-font-text); font-weight: 700; letter-spacing: 0.01em; border-radius: 2px; border-color: var(--v3-parch-edge); background: radial-gradient(120% 140% at 22% 18%, var(--v3-parch-hi), var(--v3-parch) 58%, var(--v3-parch-mid)); box-shadow: inset 0 0 0 1px rgba(255, 250, 235, 0.55), inset 0 -2px 3px rgba(110, 74, 34, 0.22), 2px 3px 0 rgba(23, 13, 7, 0.35); }
+[data-look='v3'] .fx-layer .tag.plus { color: var(--v3-bordo); border-color: var(--v3-bordo); }
+[data-look='v3'] .fx-layer .tag.good { color: var(--v3-ok); border-color: var(--v3-ok); }
+[data-look='v3'] .fx-layer .tag.gold { color: var(--v3-brass-deep); border-color: var(--v3-brass-mid); background: radial-gradient(120% 140% at 22% 18%, var(--v3-brass-hi), var(--v3-brass-light) 70%, var(--v3-brass-mid)); }
+[data-look='v3'] .fx-layer .tag.sm { color: var(--v3-text-on-light); }
+[data-look='v3'] .fx-layer .tlegend { padding: 9px 22px 11px 52px; border-radius: 3px; border: 1.5px solid var(--v3-parch-edge); color: var(--v3-text-on-light); background: radial-gradient(120% 140% at 22% 18%, var(--v3-parch-hi), var(--v3-parch) 55%, var(--v3-parch-mid)); box-shadow: inset 0 0 0 3px rgba(248, 240, 222, 0.6), inset 0 0 0 4px var(--v3-brass-mid), inset 0 -4px 8px rgba(110, 74, 34, 0.25), 3px 5px 0 rgba(23, 13, 7, 0.4); }
+[data-look='v3'] .fx-layer .tlegend::before { content: ''; position: absolute; left: 10px; top: 50%; width: 32px; height: 32px; margin-top: -16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--v3-bordo-hi), var(--v3-bordo) 45%, var(--v3-bordo-deep)); box-shadow: inset 0 0 0 3px rgba(92, 24, 18, 0.55), inset 0 0 0 5px rgba(180, 70, 58, 0.5), 2px 3px 0 rgba(23, 13, 7, 0.35); }
+[data-look='v3'] .fx-layer .tlegend.c::before { background: radial-gradient(circle at 35% 30%, #4f7f96, var(--v3-night-600) 50%, var(--v3-night-800)); box-shadow: inset 0 0 0 3px rgba(7, 18, 26, 0.5), inset 0 0 0 5px rgba(120, 160, 180, 0.4), 2px 3px 0 rgba(23, 13, 7, 0.35); }
+[data-look='v3'] .fx-layer .tlegend .k { color: var(--v3-bordo); font-weight: 700; }
+[data-look='v3'] .fx-layer .tlegend.c .k { color: var(--v3-night-600); }
+[data-look='v3'] .fx-layer .tlegend .t { font-weight: 700; color: var(--v3-text-on-light); }
+/* step 3 (the new table): a cannonball with a body — light top left, a pale rim on dark water, a shadow; smoke with an
+   engraved hatch instead of a flat disc */
+[data-look='v3'] .fx-layer .ball:not(.fire):not(.hot):not(.gold):not(.ghost):not(.trail) { background: radial-gradient(circle at 32% 28%, #b9ad9c 0, #5a5048 22%, #221d19 62%, #0c0a09); box-shadow: 0 0 0 1.2px rgba(255, 236, 200, 0.5), 2px 3px 2px rgba(0, 0, 0, 0.35); }
+[data-look='v3'] .fx-layer .puff { /* hatched smoke of the new look: one still picture (a CSS mask was re-rastered every frame on each puff) */ background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 68 68'><defs><radialGradient id='g' cx='.38' cy='.34' r='.62' fx='.38' fy='.34'><stop offset='0' stop-color='#fffcf4' stop-opacity='.95'/><stop offset='.45' stop-color='#e2d8c6' stop-opacity='.78'/><stop offset='.62' stop-color='#a09688' stop-opacity='.5'/><stop offset='.72' stop-color='#a09688' stop-opacity='0'/></radialGradient><radialGradient id='m'><stop offset='.55' stop-color='#fff'/><stop offset='.72' stop-color='#fff' stop-opacity='0'/></radialGradient><pattern id='h' width='4' height='4' patternUnits='userSpaceOnUse' patternTransform='rotate(-40)'><rect width='1' height='4' fill='#5a5042' fill-opacity='.28'/></pattern><mask id='k'><circle cx='34' cy='34' r='34' fill='url(%23m)'/></mask></defs><g mask='url(%23k)'><rect width='68' height='68' fill='url(%23h)'/><circle cx='34' cy='34' r='34' fill='url(%23g)'/></g></svg>") center / 100% 100% no-repeat; }
+/* the round's sea card in the new look: a parchment card in a brass frame (face) and the night chart with a brass rose (back) */
+[data-look='v3'] .fx-layer .seacard .sc-face { position: relative; border-radius: 10px; background: radial-gradient(120% 90% at 30% 20%, var(--v3-parch-hi), var(--v3-parch) 55%, var(--v3-parch-mid) 85%, var(--v3-parch-edge)); box-shadow: inset 0 0 0 2px var(--v3-brass), inset 0 0 0 5px var(--v3-parch), inset 0 0 0 6px var(--v3-brass-lo), inset 0 0 18px rgba(120, 72, 28, 0.35), 0 16px 34px rgba(8, 14, 24, 0.55); color: var(--v3-text-on-light); }
+[data-look='v3'] .fx-layer .seacard .sc-face::after { content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: radial-gradient(60% 40% at 85% 90%, rgba(150, 90, 40, 0.18), transparent 70%), radial-gradient(40% 30% at 12% 70%, rgba(150, 90, 40, 0.12), transparent 70%); }
+[data-look='v3'] .fx-layer .seacard .kind { padding: 12px 14px 0; text-align: center; font: 700 12px/1 var(--v3-font-sc); letter-spacing: 0.12em; color: var(--v3-bordo); opacity: 1; }
+[data-look='v3'] .fx-layer .seacard .artmain svg { filter: sepia(0.35) saturate(0.85) drop-shadow(1px 2px 0 rgba(90, 60, 30, 0.3)); }
+[data-look='v3'] .fx-layer .seacard .body { padding: 14px 16px 15px; border-top: 1px solid rgba(120, 82, 40, 0.35); margin: 0 14px; }
+[data-look='v3'] .fx-layer .seacard .t { font-family: var(--v3-font-head); font-weight: 800; color: var(--v3-text-on-light); }
+[data-look='v3'] .fx-layer .seacard .fxl { font-family: var(--v3-font-num); font-size: 16px; color: var(--v3-bordo); }
+[data-look='v3'] .fx-layer .seacard .dur { font: 700 12px/1.3 var(--v3-font-text); color: var(--v3-text-on-light); background: rgba(255, 248, 230, 0.55); border: 1px solid var(--v3-brass-lo); }
+[data-look='v3'] .fx-layer .seacard .sc-x { top: 9px; right: 9px; fill: rgba(255, 248, 230, 0.6); stroke: var(--v3-bordo); }
+[data-look='v3'] .fx-layer .seacard .sc-back { border-radius: 10px; background: radial-gradient(circle at 50% 42%, var(--v3-night-600), var(--v3-night-800) 70%, var(--v3-night-900)); box-shadow: inset 0 0 0 2px var(--v3-brass), inset 0 0 0 6px var(--v3-night-800), inset 0 0 0 7px var(--v3-brass-lo), inset 0 0 30px rgba(0, 0, 0, 0.5), 0 14px 26px rgba(0, 0, 0, 0.6); font-family: var(--v3-font-sc); color: var(--v3-brass-hi); }
+
 /* game: the frame of a hit comes from the reference table (style.css); .shooter and .targeted are in game.css. */
 /* game: «Под водой» — a class from the displayed state (reference table, style.css), not an animation with 'forwards'. */
 .plank.submerged { background: linear-gradient(rgba(156, 195, 218, 0.28), rgba(36, 70, 92, 0.32)), var(--panel); transform: translateY(5px) scale(0.99); }
@@ -29,23 +71,23 @@
 .fx-layer > * { opacity: 0; }
 .ball { width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #5a524b, #1e1a17 60%); box-shadow: 0 2px 3px rgba(0, 0, 0, 0.25); }
 .ball.trail { background: #1e1a17; box-shadow: none; }
-.ball.fire { background: radial-gradient(circle at 40% 40%, #fff3c4, #f2913d 45%, #b23a2e 75%); box-shadow: 0 0 8px 3px rgba(242, 145, 61, 0.6); }
+.ball.fire { background: radial-gradient(circle at 40% 40%, var(--fx-light-hi, #fff3c4), #f2913d 45%, #b23a2e 75%); box-shadow: 0 0 8px 3px rgba(242, 145, 61, 0.6); }
 .ball.hot { background: radial-gradient(circle at 40% 40%, #ffd9a8, #e2552f 50%, #8e1f14); box-shadow: 0 0 6px 2px rgba(226, 85, 47, 0.55); }
-.ball.gold { background: radial-gradient(circle at 35% 35%, #fff3c4, #e0a800 55%, #7a5a00); box-shadow: 0 0 8px 2px rgba(224, 168, 0, 0.55); }
+.ball.gold { background: radial-gradient(circle at 35% 35%, var(--fx-light-hi, #fff3c4), #e0a800 55%, #7a5a00); box-shadow: 0 0 8px 2px rgba(224, 168, 0, 0.55); }
 .ball.ghost { background: radial-gradient(circle at 40% 40%, #e6fff6, #6fd3b4 50%, #1f6b57); box-shadow: 0 0 10px 3px rgba(111, 211, 180, 0.55); }
 .ball.wet { box-shadow: 0 0 0 2px rgba(156, 195, 218, 0.8); }
 .ball.big { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
 .chainshot { width: 30px; height: 14px; margin: -7px 0 0 -15px; }
 .grape { width: 18px; height: 18px; margin: -9px 0 0 -9px; }
 .keg { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--ink); border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--ink); }
-.flash { width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: radial-gradient(#fff 0, #ffe08a 35%, #f2913d 60%, transparent 70%); }
+.flash { width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: radial-gradient(#fff 0, var(--fx-light, #ffe08a) 35%, #f2913d 60%, transparent 70%); }
 .puff { width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: radial-gradient(rgba(255, 255, 255, 0.95), rgba(214, 206, 192, 0.7) 55%, transparent 72%); }
 .splinter { width: 5px; height: 3px; background: #7a5230; }
 .shred { width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; border-bottom: 7px solid #e8dfc9; }
 .dust { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: radial-gradient(rgba(150, 140, 128, 0.55), transparent 70%); }
-.spark { width: 9px; height: 2px; margin: -1px 0 0 0; background: linear-gradient(90deg, #ffe08a, #f2913d); border-radius: 2px; transform-origin: 0 50%; }
+.spark { width: 9px; height: 2px; margin: -1px 0 0 0; background: linear-gradient(90deg, var(--fx-light, #ffe08a), #f2913d); border-radius: 2px; transform-origin: 0 50%; }
 .ember { width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #f2913d; box-shadow: 0 0 4px #ffb25c; }
-.gold-dust { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: #ffe08a; box-shadow: 0 0 6px 2px rgba(255, 214, 120, 0.85); }
+.gold-dust { width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: var(--fx-light, #ffe08a); box-shadow: 0 0 6px 2px rgba(255, 214, 120, 0.85); }
 .wisp { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: radial-gradient(#e6fff6, #6fd3b4 50%, transparent 72%); box-shadow: 0 0 10px 4px rgba(111, 211, 180, 0.6); }
 .bubble { width: 7px; height: 7px; margin: -3.5px 0 0 -3.5px; border-radius: 50%; border: 1.5px solid rgba(156, 195, 218, 0.95); background: rgba(255, 255, 255, 0.35); }
 .splash { width: 44px; height: 30px; margin: -24px 0 0 -22px; }
@@ -57,9 +99,10 @@
 /* V5: what weakened the Volley at the splash — a pill («Буря −1», «Диагональ −1») as in A5Volley.html */
 .tag.mod { color: #2f4f66; background: #f4ead6; border: 1.2px solid #2f4f66; border-radius: 12px; padding: 2px 11px; font-family: var(--fx-font); font-size: 12.5px; letter-spacing: 0; }
 /* fix-ui: the enemy may answer a Reaction — a paper pill of the game in the sea (instead of the reference's window) */
-.wait-pill { transform: translate(-50%, -50%); white-space: nowrap; color: var(--fx-ink); background: linear-gradient(#fbf5e7, #efe3c8); border: 1.5px solid #8a7550; border-radius: 16px; padding: 4px 16px; font-family: var(--fx-font); font-size: 14px; font-weight: 700; box-shadow: inset 0 0 0 2px #fbf5e7, 0 6px 14px rgba(0, 0, 0, 0.4); }
+.wait-pill { transform: translate(-50%, -50%); white-space: nowrap; color: var(--fx-ink); background: linear-gradient(var(--fx-plate, #fbf5e7), #efe3c8); border: 1.5px solid #8a7550; border-radius: 16px; padding: 4px 16px; font-family: var(--fx-font); font-size: 14px; font-weight: 700; box-shadow: inset 0 0 0 2px var(--fx-plate, #fbf5e7), 0 6px 14px rgba(0, 0, 0, 0.4); }
 @media (max-width: 700px) { .wait-pill { font-size: 12.5px; padding: 3px 12px; white-space: normal; max-width: 70vw; text-align: center; } }
 .tag.good { color: var(--fx-good); border-color: var(--fx-good); }
+.tag.turn-powder { font-family: var(--fx-font); font-size: 16px; letter-spacing: 0.02em; padding: 3px 12px; border-width: 1.5px; box-shadow: none; }
 .tag.gold { color: #7a5a00; border-color: var(--gold); background: var(--gold-soft); }
 .pill { font-family: var(--fx-font); font-weight: 700; color: #fff; background: linear-gradient(var(--fx-bad), var(--fx-bad-lo)); font-size: 21px; line-height: 1; padding: 4px 11px 5px; border-radius: 20px; box-shadow: inset 0 0 0 1px rgba(255, 220, 160, 0.35), 0 2px 6px rgba(0, 0, 0, 0.45); white-space: nowrap; }
 .pill.good { background: linear-gradient(var(--fx-good), var(--fx-good-lo)); }
@@ -67,8 +110,8 @@
 .tmark { font-family: var(--fx-font); font-weight: 700; font-size: 12px; line-height: 16px; color: #fff; background: var(--fx-bad); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4); border-radius: 8px; padding: 0 5px; white-space: nowrap; font-variant-numeric: tabular-nums; z-index: 2; }
 .tmark.good { background: var(--fx-good); }
 .pill.huge { font-size: 28px; padding: 5px 14px 6px; }
-.plate { color: var(--fx-ink); background: #fbf5e7; border: 0; border-left: 6px solid var(--pc, #8a2e1c); border-radius: 4px; padding: 8px 14px; box-shadow: inset 0 0 0 1.5px #2a2521, inset 0 0 0 4px #fbf5e7, inset 0 0 0 5px #8a7550, 0 10px 20px rgba(0, 0, 0, 0.45); box-sizing: border-box; width: 300px; font-size: 13px; line-height: 1.3; z-index: -1; }
-.plate .who { color: #6b6157; font-weight: 500; font-size: 13px; } .plate .who b { color: #2a2521; }
+.plate { color: var(--fx-ink); background: var(--fx-plate, #fbf5e7); border: 0; border-left: 6px solid var(--pc, #8a2e1c); border-radius: 4px; padding: 8px 14px; box-shadow: inset 0 0 0 1.5px var(--fx-ink, #2a2521), inset 0 0 0 4px var(--fx-plate, #fbf5e7), inset 0 0 0 5px #8a7550, 0 10px 20px rgba(0, 0, 0, 0.45); box-sizing: border-box; width: 300px; font-size: 13px; line-height: 1.3; z-index: -1; }
+.plate .who { color: #6b6157; font-weight: 500; font-size: 13px; } .plate .who b { color: var(--fx-ink, #2a2521); }
 .plate .big { font-family: var(--fx-font); font-weight: 700; font-size: 22px; line-height: 1.1; margin: 1px 0 3px; }
 .plate .big s { color: #9a8f82; font-size: 16px; margin-right: 4px; }
 /* V5: the addends in two columns (name, number, name, number): the pluses green, the minuses red, the Guns just a number */
@@ -93,7 +136,7 @@
 .flyc .rib.plan { background: var(--legend); }
 /* game: the flying card with the strip of the ship that played it (instead of the ribbon of the reference, flyCard). */
 .flyc .fcard { position: relative; display: flex; flex-direction: column; width: 120px; border: 2px solid var(--by); border-radius: 10px; overflow: hidden; background: #fff; }
-.flyc .fcard.legend { border-color: #e0b44c; box-shadow: 0 0 0 1px #b8862a, 0 0 10px rgba(224, 180, 76, 0.55); }
+.flyc .fcard.legend { border-color: var(--fx-gold-lo, #e0b44c); box-shadow: 0 0 0 1px var(--fx-glow, #b8862a), 0 0 10px rgba(224, 180, 76, 0.55); }
 .flyc .fcard > .hcard { width: auto; border: none; border-top: 6px solid var(--accent); border-radius: 0; box-shadow: none; }
 .flyc .fcard-foot, .lg-card .fcard-foot { display: block; min-height: 19px; padding: 2px 4px; line-height: 1.15; text-align: center; font-weight: 800; letter-spacing: 0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* (was overflow-wrap: anywhere — on a phone «ЖЕМЧУЖИНА» broke into «ЖЕМЧУЖИН / А») */
@@ -124,7 +167,7 @@
 .note { font-size: 20px; color: #3e8c90; font-weight: 800; }
 .sparkle { width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #fff7d6; box-shadow: 0 0 7px 3px rgba(255, 247, 214, 0.9); }
 
-.lantern { width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: radial-gradient(#fff3c4, #ffb84d 55%, rgba(255, 184, 77, 0) 72%); box-shadow: 0 0 22px 10px rgba(255, 184, 77, 0.35); }
+.lantern { width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: radial-gradient(var(--fx-light-hi, #fff3c4), #ffb84d 55%, rgba(255, 184, 77, 0) 72%); box-shadow: 0 0 22px 10px rgba(255, 184, 77, 0.35); }
 .barrel { width: 20px; height: 24px; margin: -12px 0 0 -10px; }
 .sail { width: 60px; height: 40px; margin: -20px 0 0 -30px; }
 .sail.small { width: 22px; height: 22px; margin: -11px 0 0 -11px; }
@@ -135,11 +178,12 @@
 .seacard { width: 250px; transform: translate(-50%, -50%); }
 /* FX-C: the sea card comes up on its back and turns over (pg-flip / pg-back of playRound) */
 .seacard .sc-face { border-radius: 14px; overflow: hidden; background: var(--paper); box-shadow: 0 16px 40px rgba(20, 40, 55, 0.35), 0 0 0 1.5px var(--navy); backface-visibility: hidden; -webkit-backface-visibility: hidden; }
-.seacard .sc-back { position: absolute; inset: 0; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: radial-gradient(circle at 50% 42%, #335a70, #1f3a4a 75%); box-shadow: inset 0 0 0 3px #c9a048, inset 0 0 0 6px #1f3a4a, inset 0 0 0 7px #c9a048, 0 14px 26px rgba(0, 0, 0, 0.6); font: 700 18px/1 var(--fx-font); letter-spacing: 0.3em; text-transform: uppercase; color: #e9d29a; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.seacard .sc-back { position: absolute; inset: 0; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: radial-gradient(circle at 50% 42%, #335a70, #1f3a4a 75%); box-shadow: inset 0 0 0 3px var(--fx-brass, #c9a048), inset 0 0 0 6px #1f3a4a, inset 0 0 0 7px var(--fx-brass, #c9a048), 0 14px 26px rgba(0, 0, 0, 0.6); font: 700 18px/1 var(--fx-font); letter-spacing: 0.3em; text-transform: uppercase; color: #e9d29a; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .fx-puddle { height: 12px; border-radius: 50%; background: radial-gradient(ellipse, rgba(90, 130, 150, 0.55), rgba(60, 100, 120, 0.25) 60%, transparent 75%); transform-origin: 50% 50%; }
 .lg-fly, .fx-puddle { z-index: 3; }
 /* fix-ui: «Море · весь раунд» is a line of its own over the drawing, the drawing has its whole height (128), the text is under it */
 .seacard .art { position: relative; overflow: hidden; }
+.seacard .sc-x { position: absolute; top: 7px; right: 7px; z-index: 6; fill: rgba(255, 255, 255, 0.55); stroke: var(--navy); stroke-width: 1.4; stroke-linecap: round; opacity: 0.75; }
 .seacard .artmain { position: relative; height: 128px; display: flex; align-items: center; justify-content: center; }
 .seacard .kind { display: block; padding: 9px 12px 0; font-size: 12px; font-weight: 700; color: var(--navy); opacity: 0.85; text-align: left; }
 .seacard .fl { position: absolute; inset: 0; background: #fff; z-index: 5; opacity: 0; }
@@ -152,39 +196,39 @@
 /* FX-B: the entrance of a Legend (pg-lback, pg-lbar, pg-lrays, pg-lcard, pg-lseal, pg-lban of the prototype, §3.1) */
 .lg-veil { left: 0; top: 0; }
 .lg-bar { left: 0; box-sizing: border-box; background: #07090c; }
-.lg-bar.top { border-bottom: 2px solid #c9a048; transform-origin: 50% 0; }
-.lg-bar.bottom { border-top: 2px solid #c9a048; transform-origin: 50% 100%; }
-.lg-bar::after { content: ''; position: absolute; left: 8%; right: 8%; height: 1px; background: linear-gradient(90deg, transparent, #e0bd62, transparent); }
+.lg-bar.top { border-bottom: 2px solid var(--fx-brass, #c9a048); transform-origin: 50% 0; }
+.lg-bar.bottom { border-top: 2px solid var(--fx-brass, #c9a048); transform-origin: 50% 100%; }
+.lg-bar::after { content: ''; position: absolute; left: 8%; right: 8%; height: 1px; background: linear-gradient(90deg, transparent, var(--fx-gold, #e0bd62), transparent); }
 .lg-bar.top::after { bottom: 6px; } .lg-bar.bottom::after { top: 6px; }
-.lg-aura { border-radius: 14px; box-shadow: 0 0 0 3px #e0b44c, 0 0 30px 10px rgba(255, 210, 110, 0.75); }
+.lg-aura { border-radius: 14px; box-shadow: 0 0 0 3px var(--fx-gold-lo, #e0b44c), 0 0 30px 10px rgba(255, 210, 110, 0.75); }
 .lg-sun { border-radius: 50%; background: repeating-conic-gradient(from 0deg, rgba(255, 226, 150, 0.16) 0 5deg, rgba(255, 226, 150, 0) 5deg 15deg); -webkit-mask: radial-gradient(circle, #000 8%, rgba(0, 0, 0, 0.6) 30%, transparent 62%); mask: radial-gradient(circle, #000 8%, rgba(0, 0, 0, 0.6) 30%, transparent 62%); }
 .lg-mote { border-radius: 50%; box-shadow: 0 0 6px 1px rgba(255, 214, 120, 0.8); }
 .lg-card { width: 248px; height: 372px; perspective: 900px; transform-origin: 50% 50%; }
 .lg-card > div { position: absolute; inset: 0; border-radius: 14px; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
-.lg-card .lc-back { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: radial-gradient(circle at 50% 42%, #3a2a12, #120c06 70%); border: 4px solid #c9a048; box-shadow: inset 0 0 0 3px #120c06, inset 0 0 0 5px #8a6420, 0 18px 40px rgba(0, 0, 0, 0.6); }
-.lg-card .lc-back b { font: 700 20px/1 var(--fx-font); letter-spacing: 6px; text-transform: uppercase; color: #e0bd62; }
-.lg-card .lc-face { display: flex; flex-direction: column; background: linear-gradient(#f6ecd2, #ead9b2); border: 4px solid #c9a048; box-shadow: inset 0 0 0 2px #fff3c4, inset 0 0 0 4px #8a6420, 0 0 34px rgba(255, 210, 120, 0.65), 0 18px 40px rgba(0, 0, 0, 0.6); color: #2a2018; }
+.lg-card .lc-back { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: radial-gradient(circle at 50% 42%, #3a2a12, #120c06 70%); border: 4px solid var(--fx-brass, #c9a048); box-shadow: inset 0 0 0 3px #120c06, inset 0 0 0 5px var(--fx-brass-lo, #8a6420), 0 18px 40px rgba(0, 0, 0, 0.6); }
+.lg-card .lc-back b { font: 700 20px/1 var(--fx-font); letter-spacing: 6px; text-transform: uppercase; color: var(--fx-gold, #e0bd62); }
+.lg-card .lc-face { display: flex; flex-direction: column; background: linear-gradient(#f6ecd2, #ead9b2); border: 4px solid var(--fx-brass, #c9a048); box-shadow: inset 0 0 0 2px var(--fx-light-hi, #fff3c4), inset 0 0 0 4px var(--fx-brass-lo, #8a6420), 0 0 34px rgba(255, 210, 120, 0.65), 0 18px 40px rgba(0, 0, 0, 0.6); color: var(--fx-card-ink, #2a2018); }
 .lg-card .lc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 12px 7px 10px; white-space: nowrap; }
-.lg-card .lc-cost { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px 0 10px; border-radius: 14px; background: linear-gradient(#3a2c1e, #1e160e); border: 1.5px solid #c9a048; box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.25), 0 1px 2px rgba(0, 0, 0, 0.35); }
+.lg-card .lc-cost { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 9px 0 10px; border-radius: 14px; background: linear-gradient(#3a2c1e, #1e160e); border: 1.5px solid var(--fx-brass, #c9a048); box-shadow: inset 0 1px 0 rgba(255, 240, 200, 0.25), 0 1px 2px rgba(0, 0, 0, 0.35); }
 .lg-card .lc-cost b { font: 700 19px/1 var(--fx-font); color: #f6dc8e; }
 .lg-card .lc-cost svg { display: block; }
-.lg-card .lc-type { font: 700 11px/1 var(--fx-font); letter-spacing: 1.6px; text-transform: uppercase; color: #8a6420; }
-.lg-card .lc-art { margin: 0 13px; height: 140px; flex: none; border: 2px solid #8a6420; border-radius: 6px; overflow: hidden; line-height: 0; box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.35); }
-.lg-card .lc-name { margin: 9px 10px 0; text-align: center; font: 700 22px/1.05 var(--fx-font); color: #2a2018; white-space: nowrap; }
-.lg-card .lc-big { margin: 5px auto 0; padding: 2px 11px; border-radius: 9px; background: #8e2b22; color: #fff3e0; font: 700 13px/1.35 var(--fx-font); white-space: nowrap; }
+.lg-card .lc-type { font: 700 11px/1 var(--fx-font); letter-spacing: 1.6px; text-transform: uppercase; color: var(--fx-brass-lo, #8a6420); }
+.lg-card .lc-art { margin: 0 13px; height: 140px; flex: none; border: 2px solid var(--fx-brass-lo, #8a6420); border-radius: 6px; overflow: hidden; line-height: 0; box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.35); }
+.lg-card .lc-name { margin: 9px 10px 0; text-align: center; font: 700 22px/1.05 var(--fx-font); color: var(--fx-card-ink, #2a2018); white-space: nowrap; }
+.lg-card .lc-big { margin: 5px auto 0; padding: 2px 11px; border-radius: 9px; background: var(--fx-bordo, #8e2b22); color: #fff3e0; font: 700 13px/1.35 var(--fx-font); white-space: nowrap; }
 .lg-card .lc-text { flex: 1; display: flex; align-items: center; justify-content: center; margin: 4px 16px 0; padding-bottom: 12px; min-height: 0; }
 .lg-card .lc-text p { margin: 0; text-align: center; font: 13px/1.28 var(--fx-font); color: #3a2e22; hyphens: none; text-wrap: balance; }
-.lg-card .lc-text b { color: #2a2018; }
-.lg-card .lc-foot { display: flex; flex: none; align-items: center; justify-content: center; gap: 10px; height: 26px; font-family: var(--fx-font); font-weight: 700; line-height: 1; letter-spacing: 2.6px; text-transform: uppercase; border-top: 2px solid #c9a048; }
+.lg-card .lc-text b { color: var(--fx-card-ink, #2a2018); }
+.lg-card .lc-foot { display: flex; flex: none; align-items: center; justify-content: center; gap: 10px; height: 26px; font-family: var(--fx-font); font-weight: 700; line-height: 1; letter-spacing: 2.6px; text-transform: uppercase; border-top: 2px solid var(--fx-brass, #c9a048); }
 .lg-card .lc-foot::before, .lg-card .lc-foot::after { content: ''; width: 22px; height: 1px; background: currentColor; opacity: 0.6; }
 .lg-card .lc-shine { position: absolute; inset: -20%; background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, 0.75) 50%, transparent 60%); transform: translateX(-120%); pointer-events: none; }
 .lg-card .lc-glint { position: absolute; left: 0; top: 0; pointer-events: none; }
 .lg-card .fx-sprite.lc-glint { width:248px;height:372px; }
 .lg-seal { line-height: 0; filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.5)); }
-.lg-title { padding: 6px 34px; white-space: nowrap; background: linear-gradient(#a3271d, #7a1a12); color: #fff3e0; font: 700 26px/1.1 var(--fx-font); letter-spacing: 4px; border-top: 2px solid #e0bd62; border-bottom: 2px solid #e0bd62; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5); clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%); }
+.lg-title { padding: 6px 34px; white-space: nowrap; background: linear-gradient(var(--fx-bad, #a3271d), #7a1a12); color: #fff3e0; font: 700 26px/1.1 var(--fx-font); letter-spacing: 4px; border-top: 2px solid var(--fx-gold, #e0bd62); border-bottom: 2px solid var(--fx-gold, #e0bd62); box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5); clip-path: polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%); }
 .lg-title span { display: inline-block; }
 .lg-cap { white-space: nowrap; font-family: var(--fx-font); font-weight: 700; font-size: 17px; color: #fff0b8; letter-spacing: 0.04em; }
-.lg-cap span { font-size: 11px; letter-spacing: 0.22em; color: #e0b44c; margin-right: 6px; vertical-align: 2px; }
+.lg-cap span { font-size: 11px; letter-spacing: 0.22em; color: var(--fx-gold-lo, #e0b44c); margin-right: 6px; vertical-align: 2px; }
 .lg-cap b { font-weight: 700; }
 
 /* While the breakdown plate of a Volley is up, the line «Последнее: …» in the gap gives way to it (on a phone the plate
@@ -194,7 +238,7 @@
 .stamp-fx.sunk { padding: 2px 14px; border: 3px double var(--fx-bordo); border-radius: 4px; color: var(--fx-bordo); background: rgba(248, 240, 222, 0.55); font-family: var(--fx-font); font-weight: 700; font-size: 22px; line-height: 1.1; letter-spacing: 0.22em; text-transform: uppercase; }
 @media (max-width: 700px) { .stamp-fx.sunk { font-size: 16px; letter-spacing: 0.14em; padding: 1px 9px; } }
 .lg-fly { line-height: 0; z-index: 3; }
-.lg-pop { z-index: 3; white-space: nowrap; font: italic 700 22px/1 var(--fx-font); color: #fff6d8; text-shadow: 0 0 6px #b8862a, 0 2px 0 #5a3a1c, 0 0 14px rgba(255, 214, 120, 0.8); }
+.lg-pop { z-index: 3; white-space: nowrap; font: italic 700 22px/1 var(--fx-font); color: #fff6d8; text-shadow: 0 0 6px var(--fx-glow, #b8862a), 0 2px 0 #5a3a1c, 0 0 14px rgba(255, 214, 120, 0.8); }
 .lg-jack-water { left: 0; right: 0; bottom: 0; height: 0; z-index: 6; background: linear-gradient(rgba(70, 130, 160, 0.4), rgba(18, 58, 78, 0.75)); border-top: 2px solid rgba(230, 246, 250, 0.85); border-radius: 0 0 6px 6px; }
 .lg-ghost { border-radius: 6px; background: rgba(255, 226, 150, 0.22); border: 2px solid rgba(255, 214, 120, 0.7); box-shadow: 0 0 18px rgba(255, 214, 120, 0.5); }
 
@@ -362,3 +406,57 @@
 .reaction-whirl .reaction-whirl-spin { position:relative;width:100%;height:auto;aspect-ratio:1;transform-origin:50% 50%; }
 
 @keyframes sink-wreck-rock {0%,100% {transform:rotate(-6deg)} 50% {transform:rotate(6deg)}}
+
+/* ——— wave 2: the sea map (seamap.ts, from play-seamap.js) and «Последний бой», the team Legend (stand.ts, from play-stand.js) ——— */
+.smfx-card { transform-origin: 50% 60%; }
+.smfx-card img { display: block; width: 100%; height: 100%; }
+.smfx-ship { width: 44px; height: 36px; margin: -25px 0 0 -22px; }
+.smfx-ship .hull { display: block; transform-origin: 50% 60%; }
+.smfx-ship.under .hull { opacity: 0.55; }
+.smfx-ship b { position: absolute; right: -5px; bottom: 1px; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-family: var(--fx-font); font-weight: 800; font-size: 10px; line-height: 1; border: 1.5px solid var(--fx-brass, #c8a24a); box-shadow: 1px 1.5px 0 rgba(29, 26, 22, 0.35); }
+.smfx-ship.p b { color: var(--fx-ribbon-ink, #f6ead0); background: #4a1712; }
+.smfx-ship.c b { color: var(--fx-navy, #24465c); background: #f3efe4; }
+.smfx-wake { width: 16px; height: 4px; margin: -2px 0 0 -8px; border-radius: 50%; background: radial-gradient(closest-side, #ffffff, rgba(255, 255, 255, 0.85) 55%, rgba(255, 255, 255, 0)); }
+.smfx-wake.v { width: 12px; height: 2px; margin: -1px 0 0 0; transform-origin: 0 50%; background: rgba(255, 255, 255, 0.85); border-radius: 1px; }
+.smfx-splash { width: 44px; height: 34px; margin: -30px 0 0 -22px; transform-origin: 50% 100%; }
+.smfx-ripple { width: 34px; height: 12px; margin: -6px 0 0 -17px; border-radius: 50%; border: 1.5px solid #fbfdf8; box-shadow: 0 0 0 1px rgba(47, 94, 104, 0.5); }
+.smfx-veil { border-radius: 10px; background: radial-gradient(120% 100% at 25% 15%, rgba(36, 70, 92, 0.96), rgba(13, 28, 39, 0.97)); }
+.smfx-geyser { width: 40px; height: 90px; transform-origin: 0 0; }
+.smfx-hurt { width: 20px; height: 26px; transform-origin: 50% 100%; }
+.smfx-smoke { width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: radial-gradient(rgba(74, 64, 54, 0.85), rgba(110, 98, 84, 0.55) 55%, rgba(110, 98, 84, 0) 72%); }
+.smfx-spray { width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #e9f4f6; box-shadow: 0 0 0 1px rgba(90, 140, 160, 0.45); }
+.splinter.lg { width: 8px; height: 3.5px; background: #6b4422; }
+.smfx-stream { width: 48px; height: 10px; margin: -5px 0 0 -24px; }
+.smfx-sand { width: 28px; height: 12px; margin: -6px 0 0 -14px; border-radius: 50%; background: radial-gradient(closest-side, rgba(196, 160, 92, 0.9), rgba(196, 160, 92, 0.35) 60%, rgba(196, 160, 92, 0)); }
+.smfx-fog { width: 96px; height: 54px; margin: -27px 0 0 -48px; border-radius: 50%; background: radial-gradient(closest-side, rgba(248, 248, 244, 0.95), rgba(226, 230, 226, 0.7) 55%, rgba(226, 230, 226, 0)); }
+.smfx-chest { width: 30px; height: 30px; }
+.smfx-pole { width: 6px; height: 40px; transform-origin: 50% 100%; }
+.smfx-flag { width: 26px; height: 16px; margin: 0 0 0 1px; }
+.tag.sm { font-size: 11px; color: #4a3320; border-color: #8a6a3a; background: #fbf3dd; }
+.sflame { width: 34px; height: 48px; transform-origin: 50% 100%; }
+.ssmoke { width: 40px; height: 40px; }
+.banner.fire { background: linear-gradient(180deg, #8e1f14, #4a1712); color: var(--fx-light-hi, #fff3c4); }
+.srope { height: 4px; margin-top: -2px; box-shadow: 1px 2px 0 rgba(29, 26, 22, 0.25); transform-origin: 0 50%; background: repeating-linear-gradient(60deg, #8a6a3a 0 4px, var(--fx-brass, #c8a24a) 4px 7px); border-radius: 2px; }
+.shook { width: 32px; height: 32px; margin: -16px 0 0 -16px; }
+.ssabres { width: 72px; height: 72px; }
+.tlegend { z-index: 3; display: grid; justify-items: center; gap: 2px; padding: 8px 20px 10px; border-radius: 12px; border: 2px solid var(--fx-brass, #c8a24a); white-space: nowrap; background: linear-gradient(180deg, #2a241d, #13100d); color: var(--fx-ribbon-ink, #f6ead0); }
+.tlegend.c { background: linear-gradient(180deg, var(--fx-navy, #24465c), #122634); }
+.tlegend .k { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #e3c46a; }
+.tlegend .t { font-family: var(--fx-font); font-weight: 800; font-size: 20px; line-height: 1.05; }
+
+/* Wave 3: the signals to the ally (fx/signalFx.ts — signalFx of play-misc.js): their own layer over the table, never takes a press */
+.fx-signals { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; --navy: #24465c; }
+.fx-signals > * { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }
+.fx-signals .sigflag { width: 42px; height: 46px; transform-origin: 3px 46px; filter: drop-shadow(1px 2px 1px rgba(0, 0, 0, 0.35)); z-index: 4; }
+.fx-signals .sigflag .sgf-cloth { transform-origin: 1px -28px; transform-box: view-box; }
+.fx-signals .sigflag .own { fill: #2f6b4f; }
+.fx-signals .sigflag .enemy { fill: #8e2a24; }
+[data-look='v3'] .fx-signals .sigflag .own { fill: var(--v3-ok, #2f6b4f); }
+[data-look='v3'] .fx-signals .sigflag .enemy { fill: var(--v3-bordo, #8e2a24); }
+.fx-signals .sigline { z-index: 3; }
+.fx-signals .sigdot { left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #f6efe0; box-shadow: 0 0 0 1.5px #2f6b4f; z-index: 4; }
+.fx-signals .sigdot.enemy { box-shadow: 0 0 0 1.5px #8e2a24; }
+.fx-signals .sigmark { left: -22px; top: -22px; width: 44px; height: 44px; z-index: 4; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
+.fx-signals .tag.sig { z-index: 5; }
+.fx-signals .tag.sig.own { color: #24503b; border-color: #2f6b4f; }
+.fx-signals .tag.sig.enemy { color: #7a221d; border-color: #8e2a24; }
