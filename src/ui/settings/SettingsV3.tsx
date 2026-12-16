@@ -162,8 +162,8 @@ export function SettingsV3(props: SettingsSheetProps) {
             <Toggle label="Открытые руки" value={openHands} onChange={setOpenHands} testid="set-open-hands" />
           </Row>
         )}
-        <Row id="botLevel" title="Сложность ботов" note="«Сильный» бот думает наперёд, ход занимает несколько секунд." soon="Выбор появится при подготовке партии.">
-          <Choice id="set-bot-level" label="Сложность ботов" value="normal" options={[['normal', 'Обычный'], ['strong', 'Сильный']]} onChange={() => {}} disabled />
+        <Row id="botLevel" title="Сложность ботов" note="«Сильный» думает наперёд: до 3 с на ход. Выбор — умолчание для новой партии; его можно поменять при подготовке.">
+          <Choice id="set-bot-level" label="Сложность ботов" value={own.botLevel} options={[['normal', 'Обычный'], ['strong', 'Сильный']]} onChange={(botLevel) => keep({ botLevel })} />
         </Row>
       </>
     ),

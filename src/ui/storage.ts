@@ -42,6 +42,8 @@ export interface Settings {
   forgotCheck: boolean;
   /** ⚙ «Правила партии → Морская карта (проба)»: the map new local games start with; null — the main game. */
   trialSeaMap: string | null;
+  /** «Сложность ботов» by default in the setup (MatchSetup.bots, src/net/strongBot.ts). */
+  botLevel: 'normal' | 'strong';
 }
 
 export type TextSize = 'md' | 'lg' | 'xl';
@@ -70,7 +72,7 @@ export interface TableView {
 
 export const DEFAULT_VIEW: TableView = { guns: 'icons', hand: 'deck', frame: 'bulwark', damage: 'show', play: 'sheet' };
 
-export const DEFAULT_SETTINGS: Settings = { speed: 'normal', effects: 'rich', hints: null, sound: false, fastEnd: false, tapSkip: false, view: DEFAULT_VIEW, lookV3: false, textSize: 'md', contrast: 'normal', lessMotion: false, volume: DEFAULT_VOLUME, muted: false, turnSteps: true, forgotCheck: true, trialSeaMap: null };
+export const DEFAULT_SETTINGS: Settings = { speed: 'normal', effects: 'rich', hints: null, sound: false, fastEnd: false, tapSkip: false, view: DEFAULT_VIEW, lookV3: false, textSize: 'md', contrast: 'normal', lessMotion: false, volume: DEFAULT_VOLUME, muted: false, turnSteps: true, forgotCheck: true, trialSeaMap: null, botLevel: 'normal' };
 
 function read(key: string): string | null {
   try {

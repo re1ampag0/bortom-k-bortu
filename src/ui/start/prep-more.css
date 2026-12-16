@@ -24,3 +24,38 @@ body[data-menu-layout='scene'] .menu-prep-content .menu-prep-bottom > .menu-adva
   width: 520px;
   max-height: 420px;
 }
+
+/* «Боты: Обычный / Сильный» — first in «Ещё настройки» (the fixed phone setup has no room under the toggles) (window «Фичи»: MatchSetup.bots) */
+.menu-bot-level {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin-top: 8px;
+}
+.menu-bot-level > span {
+  font: 700 13px 'Alegreya SC', serif;
+  letter-spacing: 0.08em;
+  color: #e8c66a;
+  margin-right: 2px;
+}
+.menu-bot-level > button {
+  min-height: 34px;
+  padding: 4px 14px;
+  border: 1px solid #c9a04880;
+  border-radius: 17px;
+  background: #0f2533;
+  color: #ead7a8;
+  font: 600 14px 'Alegreya Sans', sans-serif;
+  cursor: pointer;
+}
+.menu-bot-level > button.on {
+  background: linear-gradient(180deg, #f0d27a, #c9a048);
+  color: #2a1a0a;
+  border-color: #f0d27a;
+}
+.menu-bot-level > small {
+  flex-basis: 100%;
+  font-size: 12.5px;
+  color: #b9a678;
+}

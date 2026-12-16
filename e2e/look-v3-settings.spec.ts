@@ -11,6 +11,7 @@ const CHOICES: [section: string, id: string, value: string][] = [
   ['game', 'set-speed', 'slow'],
   ['game', 'set-effects', 'simple'],
   ['game', 'set-fast-end', 'fast'],
+  ['game', 'set-bot-level', 'strong'],
   ['look', 'set-text', 'lg'],
   ['look', 'set-contrast', 'high'],
   ['look', 'view-guns', 'ports'],
@@ -118,4 +119,15 @@ test('the sea map chosen in settings is the default of the game setup', async ({
   await page.getByTestId('pick-pirates').click();
   await page.locator('.menu-prep-bottom .menu-link[aria-expanded]').click();
   await expect(page.getByTestId('prep-sea-map')).toHaveValue('fort-strait');
+});
+
+test('the bot level chosen in settings is the default of the game setup', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('bortom-k-bortu.settings', JSON.stringify({ botLevel: 'strong' })));
+  await page.goto('?look=v3');
+  await page.getByTestId('quick-bots').click();
+  await page.getByTestId('pick-pirates').click();
+  await page.locator('.menu-prep-bottom .menu-link[aria-expanded]').click();
+  await expect(page.getByTestId('prep-bots-strong')).toHaveAttribute('aria-checked', 'true');
+  await page.getByTestId('prep-bots-normal').click();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bortom-k-bortu.settings') ?? '{}').botLevel)).toBe('normal');
 });
