@@ -648,13 +648,13 @@ PLAY.shot = async (c, ctx) => {
       }
       if (VS && VS.dust) { burst(ctx, 'dust', end.x, end.y, t0 + d * 0.6, 8, 6, 22, 700); } else if (b.out === 'past') splash(ctx, end.x, end.y, t0 + d); else missSplash(ctx, svg, end.x, end.y, (BOATS ? 1.35 : 0.85) * gunScale, t0 + d, T.volley.splash);
       // on the ships a miss is a big column of water in the open sea, and the word says it
-      if (BOATS && !b.label && b.out === 'water') tag(ctx, end.x, end.y - 34, 'Мимо', t0 + d + 60, 'mod', 1100);
+      if (BOATS && !b.label && b.out === 'water') tag(ctx, end.x, end.y - 64, 'Мимо', t0 + d + 60, 'mod', 1300); // over the column of water, not in it
       // on the ships the reason of a lost ball («Диагональ −1», «Ветер −1») stands over the shooter, not in the sea where
       // it read as a plain miss (blind review, round 2)
       const sob = BOATS && b.label ? overBoat(ctx, c.shooter) : null;
       if (b.label && sob) { if (!labelled.has(b.label)) { labelled.add(b.label); tag(ctx, sob.x, sob.y, b.label, t0 + 120, 'mod', 1900); } }
       else if (b.label) besidePlate(ctx, tag(ctx, end.x + (end.x > boardW(ctx) / 2 ? -10 : 10), end.y - 26 * down, b.label, t0 + d + 40, 'mod', 1700));
-      if (BOATS && b.label && b.out === 'water') tag(ctx, end.x, end.y - 34, 'Мимо', t0 + d + 60, 'mod', 1100);
+      if (BOATS && b.label && b.out === 'water') tag(ctx, end.x, end.y - 64, 'Мимо', t0 + d + 60, 'mod', 1300);
     } else if (b.out === 'bounce') {
       const edge = { x: tb.x + tb.w * (0.25 + 0.18 * (i % 3)), y: facingY(ctx, c.target) - down * 6 };
       fly(ctx, ball(), curve(p0, edge, 0.04 * down), FLY * 0.9, t0, { fadeEnd: false });
