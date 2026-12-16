@@ -88,9 +88,18 @@ describe('the coach of the first game', () => {
     expect(s.teams[P].powder).toBe(data.econ.first_income - 1);
     expect(c.at(s)?.id).toBe('volley2');
     expect(c.at(s)?.anchor).toEqual({ kind: 'volley', ship: 'М' });
+    // The second ship aims the same way: the target and «Огонь!» are shown again.
+    expect(c.at(s, { aiming: true })?.id).toBe('aim');
+    expect(c.at(s, { aiming: true, targetChosen: true })?.id).toBe('fire');
     s = actDecline(s, { type: 'volley', ship: 'М', target: 'Г' });
     expect(c.at(s)?.id).toBe('end');
     expect(c.at(s)?.ack).toBeUndefined();
+    // Any other sheet open («Не забыли?», a card being played): the coach keeps silent.
+    expect(c.at(s, { sheet: true })).toBeNull();
+    // «Ход окончен» of the Pirates asks for the Plans: the hint points at «Без Планов», and is gone with the sheet.
+    const plans = c.at(s, { plans: true })!;
+    expect(plans.id).toBe('plans');
+    expect(plans.text).toContain(String(data.rules.plansMax));
     s = actDecline(s, { type: 'endTurn', side: P });
     // The enemy's turn: nothing to say unless a Reaction window is shown.
     expect(c.at(s)).toBeNull();
@@ -118,7 +127,7 @@ describe('the coach of the first game', () => {
     expect(c.at(s)?.id).toBe('sea');
     s = actDecline(s, { type: 'volley', ship: 'М', target: 'Г' });
     const step = c.at(s);
-    expect(c.mem.done).toEqual(expect.arrayContaining(['ship', 'hold', 'sea', 'volley', 'aim', 'fire']));
+    expect(c.mem.done).toEqual(expect.arrayContaining(['ship', 'hold', 'sea', 'volley']));
     expect(step?.id).toBe('volley2');
   });
 

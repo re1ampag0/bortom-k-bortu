@@ -36,8 +36,13 @@ function readFacts(): CoachFacts {
     seaSheet: one('[data-testid="sea-sheet"]'),
     seaChart: one('[data-testid="sea-map"]'),
     alarm: one('[data-testid="alarm"]'),
+    plans: one('[data-testid="plans-panel"]'),
+    sheet: visible('.sheet, .decision-sheet').some((e) => !OWN_SHEETS.some((t) => e.matches(t) || e.closest(t) || e.querySelector(t))),
   };
 }
+
+/** Sheets the coach speaks about itself; any other open sheet or decision silences it. */
+const OWN_SHEETS = ['[data-testid="volley-panel"]', '[data-testid="plans-panel"]', '[data-testid="sea-map"]', '[data-testid="sea-sheet"]'];
 
 /**
  * The elements of an anchor (by data-testid and the classes of the sea chart). A list is tried in order: the first
@@ -66,6 +71,8 @@ function anchorSelector(a: Anchor, side: Side, enemies: string[], chart: boolean
       return '[data-testid="hand"] [data-testid="hand-card"]';
     case 'alarm':
       return '[data-testid="alarm"]';
+    case 'plans':
+      return '[data-testid="no-plans"]';
     case 'zones':
       return '[data-testid="sea-map"] .sm-hex.sm-can';
     case 'reef':

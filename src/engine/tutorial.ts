@@ -24,15 +24,20 @@ export interface CoachFacts {
   seaChart: boolean;
   /** A Reaction window of the player is shown (the enemy acts, the player may answer). */
   alarm: boolean;
+  /** The Plans of «Жемчужина» are asked at the end of the turn (the sheet «Закрома»). */
+  plans: boolean;
+  /** Another sheet or decision is open (a card being played, «Не забыли?», a choice): the coach keeps silent. */
+  sheet: boolean;
 }
 
-export const NO_FACTS: CoachFacts = { aiming: false, targetChosen: false, seaSheet: false, seaChart: false, alarm: false };
+export const NO_FACTS: CoachFacts = { aiming: false, targetChosen: false, seaSheet: false, seaChart: false, alarm: false, plans: false, sheet: false };
 
 /**
  * Where the bubble points: the coach finds the element of the page by it.
  * ship / volley / seaMove — of a ship (`ship` is its code); enemies — the enemy ships (on the table or on the open chart);
  * hold — the Powder of the player's team; sea — the sea card of the round; end — «Ход окончен»; fire — «Огонь!»;
- * hand — the cards in hand; alarm — the Reaction window; zones / reef / current / fort — zones of the open sea map.
+ * hand — the cards in hand; alarm — the Reaction window; zones / reef / current / fort — zones of the open sea map;
+ * plans — the buttons of the sheet «Закрома».
  */
 export type AnchorKind =
   | 'ship'
@@ -48,7 +53,8 @@ export type AnchorKind =
   | 'zones'
   | 'reef'
   | 'current'
-  | 'fort';
+  | 'fort'
+  | 'plans';
 
 export interface Anchor {
   kind: AnchorKind;
@@ -121,9 +127,21 @@ const nextGun = (c: Ctx) => c.own.find((x) => !c.volleyed(x) && c.unfired.includ
 /** «Закончи ход»: when nothing is left to fire (no Powder or every Volley given). */
 const endStep: StepDef = {
   id: 'end',
-  show: (c) => c.myTurn && !c.f.aiming && !c.f.seaChart && (c.unfired.length === 0 || c.powder === 0),
+  show: (c) => c.myTurn && !c.f.aiming && !c.f.seaChart && !c.f.plans && (c.unfired.length === 0 || c.powder === 0),
   done: (c) => c.mem.turnsEnded > 0,
   step: () => ({ anchor: { kind: 'end' }, title: 'Закончи ход', text: 'Всё сделано — жми «Ход окончен». Потом ходят враги.' }),
+};
+
+/** «Ход окончен» of the Pirates asks for the Plans of «Жемчужина» (RULES.md 14.1). */
+const plansStep: StepDef = {
+  id: 'plans',
+  show: (c) => c.f.plans,
+  done: (c) => seen(c, 'plans') && !c.f.plans,
+  step: (c) => ({
+    anchor: { kind: 'plans' },
+    title: 'Закрома',
+    text: `Можно отложить до ${c.data.rules.plansMax} карт на следующий ход. Не нужно — «Без Планов».`,
+  }),
 };
 
 /** The enemy fires: the first Reaction window. */
@@ -148,14 +166,15 @@ const volleySteps: StepDef[] = [
   },
   {
     id: 'aim',
-    show: (c) => c.f.aiming && !c.f.targetChosen && !c.anyVolley,
-    done: (c) => c.f.targetChosen || c.anyVolley,
+    // Shown for both Volleys of the first turn: the second ship aims the same way.
+    show: (c) => c.f.aiming && !c.f.targetChosen,
+    done: (c) => c.mem.turnsEnded > 0 || (c.own.length > 0 && c.own.every(c.volleyed)),
     step: () => ({ anchor: { kind: 'enemies' }, title: 'Выбери цель', text: 'Нажми вражеский корабль. Напротив — полный урон.' }),
   },
   {
     id: 'fire',
-    show: (c) => c.f.aiming && c.f.targetChosen && !c.anyVolley,
-    done: (c) => c.anyVolley,
+    show: (c) => c.f.aiming && c.f.targetChosen,
+    done: (c) => c.mem.turnsEnded > 0 || (c.own.length > 0 && c.own.every(c.volleyed)),
     step: () => ({ anchor: { kind: 'fire' }, title: 'Огонь!', text: 'Заряд из руки можно добавить — или стреляй так.' }),
   },
   {
@@ -198,6 +217,7 @@ const TABLE: StepDef[] = [
   },
   ...volleySteps,
   endStep,
+  plansStep,
   reactionStep,
   {
     id: 'cards',
@@ -248,6 +268,7 @@ const SEA: StepDef[] = [
   },
   ...volleySteps.map((x) => (x.id === 'volley' ? { ...x, show: (c: Ctx) => x.show(c) && hasMoved(c.s) } : x)),
   endStep,
+  plansStep,
   reactionStep,
   {
     id: 'free',
@@ -302,7 +323,7 @@ export function coachUpdate(lesson: Lesson, s: GameState, data: GameData, side: 
 
 /** The hint to show now, or null (nothing to say, or the lesson is over). */
 export function coachStep(lesson: Lesson, s: GameState, data: GameData, side: Side, f: CoachFacts, mem: CoachMemory): CoachStep | null {
-  if (s.winner || coachOver(lesson, mem)) return null;
+  if (s.winner || coachOver(lesson, mem) || f.sheet) return null;
   const c = ctxOf(s, data, side, f, mem);
   const def = LESSONS[lesson].find((x) => !was(c, x.id) && x.show(c));
   return def ? { id: def.id, ...def.step(c) } : null;
