@@ -557,6 +557,14 @@ export function handCardPos(ctx: FxCtx, el: HTMLElement): CardPos {
   const r = parseFloat(cs.rotate) || 0, s = parseFloat(cs.scale) || 1;
   return { x: b.cx - el.offsetWidth / 2, y: b.cy - el.offsetHeight / 2, r, s };
 }
+/** The hand row holds the hand of the ship whose deck the card is from (most of its cards are of that deck). */
+function handIsOf(ctx: FxCtx, code: string): boolean {
+  const deckOf = (c: string) => { try { return cardByCode(ctx.data, c).deck; } catch { return null; } };
+  const deck = code === HIDDEN ? null : deckOf(code);
+  if (!deck) return true;
+  const decks = Array.from(ctx.board.querySelectorAll<HTMLElement>('[data-fx-hand] [data-fx-card]'), (e) => e.dataset.fxCard || '').filter((c) => c && c !== HIDDEN).map(deckOf);
+  return !decks.length || decks.filter((d) => d === deck).length * 2 >= decks.length;
+}
 /** Where a card flies from: an own one — from the hand (the card in the hand hides), another's — from beyond the edge over its ship. */
 export function cardOrigin(ctx: FxCtx, code: string, ship: string): CardPos {
   const h = handCardEl(ctx, code);
@@ -565,11 +573,17 @@ export function cardOrigin(ctx: FxCtx, code: string, ship: string): CardPos {
     h.style.visibility = 'hidden';
     return pos;
   }
-  // game: the hand is the real one — an own card just played is out of it already: it flies from the hand row.
+  // game: the hand is the real one — an own card just played is out of it already: it flies from the hand row. The hand
+  // row shows one ship's hand: a teammate's card (another deck than most of the hand) comes from its own ship instead.
   const row = ctx.board.querySelector('[data-fx-hand] .hand-cards');
-  if (sideOf(ctx, ship) === ctx.bottom && visible(row)) {
+  if (sideOf(ctx, ship) === ctx.bottom && visible(row) && handIsOf(ctx, code)) {
     const b = bx(ctx, row);
     return { x: b.cx - 55, y: b.y, s: 1 };
+  }
+  const boat = ctx.board.querySelector(`[data-fx-boat="${ship}"]:not(.wreck)`);
+  if (boat && visible(boat)) {
+    const b = bx(ctx, boat);
+    return { x: b.cx - 22, y: b.cy - 30, r: isTop(ctx, ship) ? -8 : 8, s: 0.4 };
   }
   const s = bx(ctx, plank(ctx, ship));
   return isTop(ctx, ship) ? { x: s.cx - 55, y: -150, r: -8, s: 1 } : { x: s.cx - 55, y: boardH(ctx) + 20, r: 8, s: 1 };
