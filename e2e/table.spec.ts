@@ -672,6 +672,15 @@ for (const v of [
       await expect(page.locator('.hand-cards .hcard')).toHaveCount(n);
       await page.mouse.move(2, 2);
       await page.waitForTimeout(400);
+      // under the load of the full run the fan can still be settling (its transitions): wait until the cards stand still
+      await expect
+        .poll(async () => {
+          const at = () => page.evaluate(() => Array.from(document.querySelectorAll('.hand-cards .hcard')).map((e) => e.getBoundingClientRect().bottom.toFixed(1)).join());
+          const a = await at();
+          await page.waitForTimeout(120);
+          return a === (await at());
+        })
+        .toBe(true);
       const r = await page.evaluate(() => {
         // Geometry below is in table px: #stage scales screen coordinates on large windows.
         const stage = document.getElementById('stage')!;
