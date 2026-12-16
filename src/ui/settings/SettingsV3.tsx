@@ -9,6 +9,7 @@ import { Sheet } from '../game/Overlays';
 import { loadName, storeName } from '../../net/ws';
 import { SeaMapPick } from '../start/SeaMapPick';
 import { lookFromUrl } from '../look/look';
+import { COMFORT_FIELDS, useComfort } from './comfort';
 import { clearTrace, loadTrace } from '../game/fx/trace';
 import {
   DEFAULT_SETTINGS,
@@ -120,6 +121,7 @@ export function SettingsV3(props: SettingsSheetProps) {
   };
   const [name, setName] = useState(loadName);
   const [fxErrors, setFxErrors] = useState(loadFxErrors);
+  const [comfort, setComfort] = useComfort();
   // «?perf=1» — the developer's animation log, as in the old sheet
   const devTrace = new URLSearchParams(location.search).get('perf') === '1';
   const [fxTrace, setFxTrace] = useState(loadTrace);
@@ -154,6 +156,13 @@ export function SettingsV3(props: SettingsSheetProps) {
         <Row id="forgotCheck" title="«Не забыли?»" note="Перед «Ход окончен» спросит, если остался Залп или Порох." soon="Заработает со столом нового вида; сейчас — вместе с подсказками.">
           <Toggle label="Не забыли?" value={own.forgotCheck} onChange={(forgotCheck) => keep({ forgotCheck })} testid="set-forgot" disabled />
         </Row>
+        <h4 className="v3-set-sub">Помощь в партии</h4>
+        <p className="v3-set-lead">Подсказки, которые ничего не решают за вас: только показывают, к чему приведёт ход.</p>
+        {COMFORT_FIELDS.map((f) => (
+          <Row key={f.key} id={`comfort-${f.key}`} title={f.name} note={`${f.line}.`}>
+            <Toggle label={f.name} value={comfort[f.key]} onChange={(v) => setComfort(f.key, v)} testid={`comfort-${f.key}`} />
+          </Row>
+        ))}
         <Row id="fastEnd" title="Отмена «Ход окончен»" note="Сколько секунд после «Ход окончен» можно нажать «Отменить».">
           <Choice id="set-fast-end" label="Отмена «Ход окончен»" value={fastEnd ? 'fast' : 'slow'} options={[['slow', '3 секунды'], ['fast', '1 секунда']]} onChange={(v) => setFastEnd(v === 'fast')} />
         </Row>

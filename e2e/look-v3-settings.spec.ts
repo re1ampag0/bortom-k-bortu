@@ -131,3 +131,23 @@ test('the bot level chosen in settings is the default of the game setup', async 
   await page.getByTestId('prep-bots-normal').click();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('bortom-k-bortu.settings') ?? '{}').botLevel)).toBe('normal');
 });
+
+test('the conveniences of «Фичи» switch and survive a reload (new and old sheet)', async ({ page }) => {
+  const keys = ['reactionFate', 'lastPowder', 'burn', 'rememberPlacement', 'onlyMain'];
+  for (const look of ['v3', 'classic']) {
+    await page.goto(`?look=${look}`);
+    await page.evaluate(() => localStorage.removeItem('bortom-k-bortu.comfort'));
+    await page.reload();
+    await page.getByTestId('start-settings').click();
+    const before: Record<string, boolean> = {};
+    for (const k of keys) {
+      const box = page.getByTestId(`comfort-${k}`);
+      before[k] = await box.isChecked();
+      await box.click();
+    }
+    expect(before.onlyMain, '«Только главное» is off by default').toBe(false);
+    await page.reload();
+    await page.getByTestId('start-settings').click();
+    for (const k of keys) await expect(page.getByTestId(`comfort-${k}`), `${look}: ${k} kept`).toBeChecked({ checked: !before[k] });
+  }
+});
