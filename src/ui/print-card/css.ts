@@ -49,7 +49,7 @@ const MEDAL = k(`.pc .m2{position:absolute;left:0;top:0;display:block;width:44px
 export const PRINT_CARD_CSS = `
 .pc-host{display:block;width:100%}
 .pc{position:relative;display:block;width:100%;aspect-ratio:${CARD.w}/${CARD.h};container-type:inline-size;
-  font-family:Alegreya,serif;font-variant-numeric:lining-nums;text-align:center;line-height:1.2;color:#fff;-webkit-user-select:none;user-select:none}
+  font-family:Alegreya,serif;font-variant-numeric:lining-nums;text-rendering:geometricPrecision;text-align:center;line-height:1.2;color:#fff;-webkit-user-select:none;user-select:none}
 .pc .pc-in{--mm:calc(100cqw/${CARD.w});position:absolute;inset:0;overflow:hidden;border-radius:${m(1.4)};background:#1c120a;isolation:isolate}
 .pc .art{position:absolute;left:0;top:0;width:100%;height:100%;display:block;object-fit:cover;pointer-events:none}
 .pc .art.plain{background:radial-gradient(120% 70% at 50% 18%,#4a5866,#1d252e 62%,#10151a)}
@@ -94,16 +94,20 @@ ${MEDAL}
 .pc.lgd .s-w{color:${LEGEND.ink.soul}!important}
 .pc.lgd .bd{height:${m(LG.band.top)};background:none}
 .pc.lgd .bd span{bottom:${m((LG.frame + LG.band.top - .6) / 2)};color:${LEGEND.back.gold}}
-/* the hand (print's index mode, review-player 1.1): small price on the medal's rim, the picture's corner free; the
-   letters are larger than print's — a card in the fan is 110-130 px wide — and the rule text is cut to a few lines */
-.pc.pc-hand .gl{gap:${m(.7)};padding:${m(1.5)} ${m(1.6)} ${m(1.5)}}
-.pc.pc-hand .nm{font-size:${m(5.9)};white-space:normal;line-height:1.02;text-wrap:balance;overflow:visible}
-.pc.pc-hand .vr{width:${m(16)}}
-.pc.pc-hand .rb{font-size:${m(3.5)};padding:${m(.5)} ${m(3.2)} ${m(.7)}}
-.pc.pc-hand .bg{font-size:${m(4.9)};line-height:1.1}
-.pc.pc-hand .tx{font-size:${m(4.5)};line-height:1.16;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines,3);overflow:hidden;min-height:0}
-.pc.pc-hand .bd span{font-size:${m(3.3)};letter-spacing:.1em}
-.pc.pc-hand.lgd .bd span{font-size:${m(3.1)}}
+/* the hand (print's index mode, review-player 1.1): small price on the medal's rim, the picture's corner free. A card of the
+   fan is 110-140 px wide, so it shows the name, the type ribbon and the big result in larger letters; the rule text is
+   read in the big view (a long press, the card's window) */
+.pc.pc-hand .gl{gap:${m(1)};padding:${m(2)} ${m(1.4)} ${m(2.2)}}
+.pc.pc-hand .nm{font-size:${m(6.7)};white-space:normal;line-height:1.02;text-wrap:balance;overflow:visible}
+.pc.pc-hand .vr{width:${m(18)}}
+.pc.pc-hand .rb{font-size:${m(4.5)};padding:${m(.6)} ${m(3.4)} ${m(.9)}}
+.pc.pc-hand .rb b{letter-spacing:.1em}
+.pc.pc-hand .bg{font-size:${m(5.7)};line-height:1.08}
+.pc.pc-hand .bd span{font-size:${m(4.1)};letter-spacing:.08em}
+.pc.pc-hand.lgd .bd span{font-size:${m(3.8)}}
+.pc.pc-hand .pc-medal{--d:11.5;left:${m(3.6)};top:${m(3.6)}}
+.pc.pc-hand .pc-ixp{--d:6.6;left:${m(10.6)};top:${m(10.6)}}
+.pc.pc-hand .pc-ixp.pc-fl{top:${m(10.2)}}
 /* a card lying on the table: the name and the big result */
 .pc.pc-table .gl{gap:${m(.8)};padding:${m(1.6)} ${m(1.6)}}
 .pc.pc-table .nm{font-size:${m(6.6)};white-space:normal;line-height:1.02;text-wrap:balance;overflow:visible}

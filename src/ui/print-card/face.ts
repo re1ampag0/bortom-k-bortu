@@ -7,6 +7,7 @@ import type { CardInstance, GameData, SeaCardInstance } from '../../engine/types
 import { DECK_BAND, DECK_KEY, DECK_NAME, LEGEND, SEA, TYPE, ON_GLASS, darken, lighten, type CardType, type DeckCode } from '../../shared/print/colors';
 import { CARD, FACE, slug } from '../../shared/print/layout';
 import { uiWords } from '../uiWords';
+import FITS from './fits.json';
 import flaskUrl from './icons/soul-flask.svg?url';
 import chargeUrl from './icons/ic_t_charge.svg?url';
 import orderUrl from './icons/ic_t_order.svg?url';
@@ -21,6 +22,8 @@ export interface FaceSpec {
   key: string; name: string; art: string; frame: string; band: string; rim: string; tint: string; bandText: string; copies: number;
   medal: 'charge' | 'order' | 'repair' | 'reaction' | 'sea'; ribbon: { bold: string; rest: string; t: string; td: string };
   big: string; text: string; flavor: string; price: { powder: number; soul: number }; legend: boolean; sea: boolean;
+  /** The key of print's fitting decision (fits.json): «Ж|Ядра», «sea|Штиль». */
+  fitKey: string;
 }
 
 const TYPE_ICON: Record<string, string> = { charge: chargeUrl, order: orderUrl, reaction: reactionUrl, repair: repairUrl };
@@ -38,7 +41,7 @@ export function cardSpec(data: GameData, c: CardInstance): FaceSpec {
     bandText: (DECK_NAME[deck] ?? '').toUpperCase(), copies,
     medal: t.key as FaceSpec['medal'],
     ribbon: { bold: c.type, rest: legend && c.type === 'РЕАКЦИЯ' ? RIBBON_LEGEND_JACK : t.when, t: t.t, td: t.td },
-    big: c.big, text: c.text, flavor: c.flavor, price: { powder: c.cost > 0 ? c.cost : 0, soul: c.soul > 0 ? c.soul : 0 }, legend, sea: false,
+    big: c.big, text: c.text, flavor: c.flavor, price: { powder: c.cost > 0 ? c.cost : 0, soul: c.soul > 0 ? c.soul : 0 }, legend, sea: false, fitKey: deck + '|' + c.name,
   };
 }
 
@@ -47,7 +50,7 @@ export function seaSpec(c: SeaCardInstance): FaceSpec {
   return {
     key: c.code, name: c.name, art: 'sea-' + c.key, frame: SEA.band, band: SEA.band, rim: SEA.rim, tint: SEA.tint,
     bandText: SEA_BAND, copies: 1, medal: 'sea', ribbon: { bold: c.when.toUpperCase(), rest: '', t: SEA.t, td: SEA.td },
-    big: c.big, text: c.text, flavor: c.flavor, price: { powder: 0, soul: 0 }, legend: false, sea: true,
+    big: c.big, text: c.text, flavor: c.flavor, price: { powder: 0, soul: 0 }, legend: false, sea: true, fitKey: 'sea|' + c.name,
   };
 }
 
@@ -108,6 +111,8 @@ const legendBand = (col: string) => {
     + `<rect width="${W}" height="${h}" fill="url(#${id})"/><rect width="${W}" height=".6" fill="${LF.mid}"/><rect y=".08" width="${W}" height=".2" fill="${LF.light}"/><rect y=".6" width="${W}" height=".22" fill="${LF.line}"/></svg>`;
 };
 
+interface PrintFit { name: number; wrap: boolean; tp: number; big: boolean; flavor: boolean; fvBreak: boolean; h: number }
+
 export interface FaceOpts {
   mode: FaceMode;
   /** The hand: «План» instead of the type on the ribbon; a note instead of the big result (Game's noteOf). */
@@ -121,6 +126,7 @@ export function faceHtml(s: FaceSpec, o: FaceOpts): string {
   const { art, glass } = portraitOf(s.art);
   const L = s.legend, full = o.mode === 'full', hand = o.mode === 'hand';
   const [rule, plan] = splitPlan(s.text);
+  const fit = full ? (FITS as Record<string, PrintFit>)[s.fitKey] : undefined;
   const big = o.note ?? s.big;
   const ribbon = `<div class="rb" style="background:linear-gradient(${darken(s.ribbon.t, .18)},${s.ribbon.td})"><b>${esc(o.plan ? 'ПЛАН' : s.ribbon.bold)}</b>${!hand && s.ribbon.rest ? ' · ' + esc(s.ribbon.rest) : ''}</div>`;
   let price = '';
@@ -140,15 +146,18 @@ export function faceHtml(s: FaceSpec, o: FaceOpts): string {
     ? `<div class="bd">${legendBand(s.band)}<span>${esc(s.bandText)}</span></div>`
     : `<div class="bd">${BAND_FADE}<span>${esc(s.bandText)}</span>${full && s.copies > 1 ? `<i>×${s.copies}</i>` : ''}</div>`;
   const nameCls = 'nm';
-  const text = o.mode === 'table' ? '' : `<div class="tx">${rich(rule, !L)}</div>${plan && full ? `<div class="pl"><span>ПЛАН</span><div>${rich(plan, !L)}</div></div>` : ''}`;
-  const flavor = full && s.flavor ? `<div class="fv">${typo(s.flavor, false)}</div>` : '';
+  const tp = fit ? ` style="--pt:${fit.tp}"` : '';
+  const text = o.mode !== 'full' ? '' : `<div class="tx"${tp}>${rich(rule, !L)}</div>${plan && full ? `<div class="pl"${tp}><span>ПЛАН</span><div>${rich(plan, !L)}</div></div>` : ''}`;
+  // print's own fitting decision for this face (tools/print/cards.ts fitFaces, read from the print HTML): the same sizes,
+  // the same plate height; fitFace() checks it and fits anew only if the game's text no longer fits
+  const flavor = full && s.flavor && (!fit || fit.flavor) ? `<div class="fv">${fit?.fvBreak ? typo(s.flavor, false).replace(/([.!?…]) /, '$1<br>') : typo(s.flavor, false)}</div>` : '';
   const style = `--frame:${s.frame};--band:${s.band};--rim:${s.rim};--tint:${s.tint}${glass ? `;--glass:url(&quot;${glass}&quot;)` : ''}`;
-  return `<div class="pc pc-${o.mode}${L ? ' lgd' : ''}${s.sea ? ' pc-sea' : ''}${art ? '' : ' no-art'}${o.cls ? ' ' + o.cls : ''}" data-pc="${esc(s.key)}" style="${style}"><div class="pc-in">`
+  return `<div class="pc pc-${o.mode}${L ? ' lgd' : ''}${s.sea ? ' pc-sea' : ''}${art ? '' : ' no-art'}${o.cls ? ' ' + o.cls : ''}" data-pc="${esc(s.key)}"${fit ? ' data-fit="print"' : ''} style="${style}"><div class="pc-in">`
     + (art ? `<img class="art" src="${art}" alt="" decoding="async" draggable="false">` : `<span class="art plain"></span>`)
     + band
-    + `<div class="gl"><div class="${nameCls}" style="--pt:${nameStart(s.name, L)}">${esc(s.name)}</div><div class="vr"></div>${ribbon}${big ? `<div class="bg">${typo(big)}</div>` : ''}${text}${flavor}</div>`
+    + `<div class="gl"${fit ? ` style="height:calc(${fit.h}*var(--mm))"` : ''}><div class="${nameCls}${fit?.wrap ? ' wrap' : ''}" style="--pt:${fit?.name ?? nameStart(s.name, L)}">${esc(s.name)}</div><div class="vr"></div>${ribbon}${big && (!fit || fit.big) ? `<div class="bg">${typo(big)}</div>` : ''}${text}${flavor}</div>`
     + (L ? LEGEND_FRAME_SVG : `<div class="fr"></div>`)
-    + (L ? '' : medalHtml(s)) + price
+    + medalHtml(s) + price
     + `</div></div>`;
 }
 
@@ -162,6 +171,12 @@ export function fitFace(root: HTMLElement): void {
   if (!cd || !cd.classList.contains('pc-full')) return;
   const MM = cd.getBoundingClientRect().width / CARD.w;
   if (!(MM > 0)) return;
+  if (cd.dataset.fit === 'print') {
+    const g = cd.querySelector<HTMLElement>('.gl')!;
+    if (g.scrollHeight <= g.clientHeight + 1 && [...g.querySelectorAll<HTMLElement>('.nm:not(.wrap)')].every((n) => n.scrollWidth <= n.clientWidth + .5)) return;
+    // the game's text differs from print's: fit it the print way
+    g.style.height = ''; cd.dataset.fit = '';
+  }
   const maxH = CARD.h - FACE.glass.minTop - (cd.classList.contains('lgd') ? FACE.legend.glass.bottom : FACE.glass.bottom);
   const gl = cd.querySelector<HTMLElement>('.gl')!, nm = gl.querySelector<HTMLElement>('.nm')!, tx = gl.querySelector<HTMLElement>('.tx'), pl = gl.querySelector<HTMLElement>('.pl');
   const bg = gl.querySelector<HTMLElement>('.bg'), fv = gl.querySelector<HTMLElement>('.fv');

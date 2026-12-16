@@ -1,4 +1,7 @@
 import { PrintCard, printCardsOn } from '../print-card/PrintCard';
+import { PrintBoard } from '../print-board/PrintBoard';
+/** `?board=print`: the window of a ship shows its printed board (wave 4; the directions place it themselves). */
+const printBoardInUrl = () => typeof location !== 'undefined' && new URLSearchParams(location.search).get('board') === 'print';
 import {logText} from './logText';
 import {ShipPending} from './ship-window/ShipPending';
 import {CardArt} from '../CardArt';
@@ -156,6 +159,7 @@ export function ShipSheet({s,data,code,store,onClose,onDiscard,log=[]}:{s:GameSt
   useEscape(onClose);
   const [showFull,setShowFull]=useState(false);
   useEffect(()=>{setShowFull(false);let frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(()=>setShowFull(true));});return()=>cancelAnimationFrame(frame);},[code]);
+  if(printBoardInUrl())return <Sheet title={shipData(data,code).name} onClose={onClose} wide testid="ship-board"><PrintBoard s={s} data={data} code={code}/></Sheet>;
   if(!showFull)return <ShipPending s={s} data={data} code={code} onClose={onClose}/>;
   return <Suspense fallback={<ShipPending s={s} data={data} code={code} onClose={onClose}/>}><ShipWindow log={log} s={s} data={data} code={code} store={store} onClose={onClose} onDiscard={onDiscard}/></Suspense>;
 }
