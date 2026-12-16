@@ -3,12 +3,13 @@
 // move; on a regroup only the tokens change places (CSS transition of their column). The tokens carry the anchors of the
 // effects (CONTRACTS §8.3: data-fx-boat, data-fx-part) — the Volley, the hits and the sinking play on them.
 // A press on a token does what a press on its board does (choose a target, pick one's own ship).
-import { memo } from 'react';
+import { memo, useRef } from 'react';
 import { shipData, seaCardByCode, type GameState } from '../../../engine/state';
 import type { GameData } from '../../../engine/types';
 import type { Side } from '../../../engine/types';
 import { teamColumns } from '../../game/seaTable';
-import { D2_SHIP, D2_WRECK } from './art';
+import { D2_SHIP } from './art';
+import { WRECK_SVG } from './wreck';
 
 export interface SchemeMarks { target?: string[]; chosen?: string | null; shooter?: string | null; selected?: string | null; aim?: boolean }
 
@@ -18,12 +19,15 @@ const SIDE_WORD: Record<string, string> = { ПИРАТЫ: 'Пираты', КОМ
 export const Scheme = memo(function Scheme({ s, data, top, bottom, marks, onToken }: {
   s: GameState; data: GameData; top: Side; bottom: Side; marks: SchemeMarks; onToken: (code: string) => void;
 }) {
+  // ships already sunk when the table opened: their wreck lies there without the sinking show
+  const sunkAtStart = useRef<Set<string> | null>(null);
+  if (!sunkAtStart.current) sunkAtStart.current = new Set(Object.values(s.ships).filter((x) => x.sunk).map((x) => x.code));
   const row = (side: Side) => teamColumns(s, Object.values(s.ships).filter((x) => x.side === side));
   const fog = !!s.sea?.current && seaCardByCode(data, s.sea.current)?.key === 'fog';
   const token = (code: string, col: number, up: boolean) => {
     const ship = s.ships[code], d = shipData(data, code), kind = KIND[code];
     const target = marks.target?.includes(code), off = marks.aim && !target && marks.shooter !== code;
-    const cls = ['d2-nest', up ? 'up' : 'down', `c${col}`, ship.sunk ? 'sunk' : '', ship.submerged ? 'under' : '', target ? 'target' : '',
+    const cls = ['d2-nest', up ? 'up' : 'down', `c${col}`, ship.sunk ? 'sunk' : '', sunkAtStart.current!.has(code) ? 'was-sunk' : '', ship.submerged ? 'under' : '', target ? 'target' : '',
       marks.chosen === code ? 'chosen' : '', marks.shooter === code ? 'shooter' : '', marks.selected === code ? 'selected' : '', off ? 'off' : ''].join(' ');
     return (
       <button key={code} type="button" className={cls} style={{ ['--ship' as string]: d.color }} data-testid={`d2-token-${code}`}
@@ -32,9 +36,10 @@ export const Scheme = memo(function Scheme({ s, data, top, bottom, marks, onToke
         <span className={`d2-token${ship.sunk ? ' wreck' : ''}`} data-fx-boat={code} data-art-overlap-ok aria-hidden>
           <span className="d2-shadow" />
           <span className="d2-base" />
-          {ship.sunk
-            ? <img className="d2-wreck" src={D2_WRECK[kind]} alt="" draggable={false} decoding="async" />
-            : <img className="d2-ship" src={D2_SHIP[kind]} alt="" draggable={false} decoding="async" />}
+          {ship.sunk && <span className="d2-wreck" dangerouslySetInnerHTML={{ __html: WRECK_SVG }} />}
+          {/* the sinking: the ship heels and goes down under the waterline of its base, bubbles and foam, the wreck stays */}
+          <img className={`d2-ship${ship.sunk ? ' d2-sinking' : ''}`} src={D2_SHIP[kind]} alt="" draggable={false} decoding="async" />
+          {ship.sunk && <span className="d2-bubbles">{[0, 1, 2, 3, 4, 5].map((i) => <i key={i} />)}</span>}
           <span data-fx-part="sails" className="d2-part sails" />
           <span data-fx-part="deck" className="d2-part deck" />
           <span data-fx-part="hull" className="d2-part hull" />
