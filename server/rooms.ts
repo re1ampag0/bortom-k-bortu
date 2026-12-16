@@ -447,9 +447,13 @@ export class Room {
     return null;
   }
 
-  /** «Заменить ботом» a player who left; the creator decides, or anybody seated when the creator left too. */
+  /**
+   * «Заменить ботом» a player who left; the creator decides, or anybody seated when the creator left too. In the secret
+   * placement too: a player who left there hung the room (Ревизор R-04) — the bot's team needs no placement.
+   */
   private replace(playerId: string, seat: Seat): string | null {
-    if (this.phase !== 'game' || !this.table) return 'Заменить ботом можно во время партии';
+    const placing = this.phase === 'placement';
+    if (!placing && (this.phase !== 'game' || !this.table)) return 'Заменить ботом можно во время партии';
     const x = this.seat(seat);
     if (!x || !x.player || x.bot) return 'На этом месте нет игрока';
     const owner = this.players.get(x.player);
@@ -462,8 +466,9 @@ export class Room {
     for (const code of this.seatsOf(x.player)) {
       this.seats[code].bot = true;
       this.seats[code].replaced = true;
-      this.table.setBot(code, true);
+      this.table?.setBot(code, true);
     }
+    if (placing) this.startIfPlaced();
     this.changed();
     return null;
   }

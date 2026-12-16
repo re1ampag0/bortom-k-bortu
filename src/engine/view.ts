@@ -79,6 +79,9 @@ export function eventFor(state: GameState, viewer: Viewer, event: GameEvent, opt
     return { ...event, card: HIDDEN };
   }
   if (event.type === 'windowOpened' && !onSide(state, viewer, event.side)) return { ...event, seats: defenders(state, event.side) };
+  // «Ложный флаг» 2/3 (window «Механики», finding R-05 of «Ревизор»): the target of the Legend is the flag ship — hidden
+  // from the other side, as trap.flag in viewFor.
+  if (event.type === 'legend3' && event.kind === 'ambush' && event.target && !onSide(state, viewer, event.side)) return { ...event, target: null };
   return event;
 }
 
