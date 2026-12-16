@@ -3,7 +3,7 @@
 // through the stern window, the modes on the captain's desk lit by a lantern from the top left.
 // The modes are orders on parchment pinned to the desk (variant «a»; the oak plaques «b» lost in art round 1).
 import type { ReactNode } from 'react';
-import { Icon, MenuSurface, Flourish } from '../menus/Menus';
+import { Icon, MenuScene, MenuSurface, Flourish } from '../menus/Menus';
 import { LiveSea } from '../game/fx/menuSea/LiveSea';
 import { useMenuLayout } from '../menus/layout';
 import './start-v3.css';
@@ -113,6 +113,10 @@ function ResumeCard({ r }: { r: V3Resume }) {
   );
 }
 
+/** «Живое море» (Анимации) in the stern window — only by `?liveSea`: the art director (round 5) found the menu with it
+ *  poorer than the harbour (one ship of four, no fort), so the accepted harbour stays the default. */
+const liveSea = typeof location !== 'undefined' && new URLSearchParams(location.search).has('liveSea');
+
 /** The stern window around the harbour: oak posts, a carved beam, a sill, brass corner plates. */
 function SternWindow() {
   return (
@@ -147,9 +151,13 @@ export function StartV3({
     <MenuSurface kind="main" className={`menus-start v3-start v3-menu-a`}>
       <main className="v3-cabin">
         <section className="v3-hero">
-          <div className="menu-scene v3-live-sea">
-            <LiveSea ship="pearl" />
-          </div>
+          {liveSea ? (
+            <div className="menu-scene v3-live-sea">
+              <LiveSea ship="pearl" />
+            </div>
+          ) : (
+            <MenuScene name="Main" />
+          )}
           <SternWindow />
           <div className="v3-heading">
             <small>Пираты · против · Компании</small>

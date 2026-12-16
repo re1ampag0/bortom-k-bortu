@@ -736,7 +736,7 @@ html[data-look='v3'] #stage .polish-catalog .toc {
 /* ═════ Admin — only its variables (admin.css), so the tables keep their layout: the desk instead of the navy ═════ */
 html[data-look='v3'] .admin {
   --a-bg: var(--v3-wood-800);
-  --a-panel: linear-gradient(180deg, rgba(255, 214, 150, 0.1), rgba(0, 0, 0, 0.18)), var(--v3-tex-grain) 0 0 / 300px 300px, var(--v3-wood-600);
+  --a-panel: linear-gradient(180deg, rgba(40, 22, 10, 0.35), rgba(20, 10, 4, 0.6)), var(--v3-tex-wood) 0 0 / 1100px 1100px, var(--v3-wood-600);
   --a-line: #b08a3e;
   --a-gold: var(--v3-title-on-dark);
   --a-text: var(--v3-text-on-dark);
@@ -1317,4 +1317,88 @@ html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-net.room > head
   html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-placement .menu-placement-center {
     top: 240px !important;
   }
+}
+
+/* rules after art director r5: on a phone the book opens to the top edge (there was a black strip of 44 px above it);
+   the stamps are printed in full tone, not as watermarks; on a computer the «Раунд» box carries a large hourglass in
+   its empty right half; «Полный свод правил» is no smaller than 12 px */
+html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-rules-window.menu-rules-window {
+  margin-top: 0 !important;
+  height: 100% !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+}
+html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-rules-window > header .menu-link {
+  font-size: 12px !important;
+}
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-content .menu-memo > :is(:nth-child(1), :nth-child(2), :nth-child(3), :nth-child(4), :nth-child(5), :nth-child(6), :nth-child(7))::after {
+  width: 34px;
+  height: 34px;
+  filter: drop-shadow(1px 2px 1px rgba(60, 36, 12, 0.35));
+  opacity: 0.95;
+  mix-blend-mode: normal;
+}
+html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-rules-window .menu-rules-content .menu-memo > :is(:nth-child(6), :nth-child(7))::after {
+  width: 64px;
+  height: 64px;
+  bottom: 8px;
+}
+html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-rules-window .menu-rules-content .menu-memo > :nth-child(1)::after {
+  top: auto;
+  right: 26px;
+  bottom: 12px;
+  width: 70px;
+  height: 70px;
+}
+
+/* catalog after art director r5: on a phone the ships' tabs are one scrolling row (they took ≈100 px and covered the
+   ship's panel); the sea on the panel is ripples and moon glints, not ruled lines, with foam at the waterline and the
+   hull's reflection; card lettering in the catalog is no smaller than 12 px */
+@media (max-width: 760px) {
+  html[data-look='v3'] #stage .polish-catalog .toc {
+    flex-wrap: nowrap !important;
+    justify-content: flex-start !important;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 30px), transparent);
+  }
+  html[data-look='v3'] #stage .polish-catalog .toc::-webkit-scrollbar {
+    display: none;
+  }
+  html[data-look='v3'] #stage .polish-catalog .toc a {
+    flex: none;
+    white-space: nowrap;
+  }
+}
+html[data-look='v3'] #stage .polish-catalog .v3-ship-picture {
+  background:
+    radial-gradient(70% 22% at 50% 62%, rgba(255, 240, 200, 0.26), rgba(255, 240, 200, 0) 70%),
+    radial-gradient(2px 1px at 20% 64%, rgba(255, 244, 214, 0.9), transparent),
+    radial-gradient(3px 1px at 72% 70%, rgba(255, 244, 214, 0.8), transparent),
+    radial-gradient(2px 1px at 38% 80%, rgba(255, 244, 214, 0.7), transparent),
+    radial-gradient(3px 1px at 84% 86%, rgba(255, 244, 214, 0.6), transparent),
+    repeating-radial-gradient(ellipse 60px 6px at 50% 100%, rgba(0, 0, 0, 0) 0 5px, rgba(190, 225, 240, 0.09) 5px 6px, rgba(0, 0, 0, 0) 6px 11px),
+    linear-gradient(180deg, #2b3e57 0%, #6d6a72 38%, #c98b5a 52%, #23455c 56%, #12283a 100%);
+}
+html[data-look='v3'] #stage .polish-catalog .v3-ship-picture .menu-boat::after {
+  content: '';
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  bottom: 4%;
+  height: 26px;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 9% at 50% 8%, rgba(250, 252, 252, 0.85), rgba(250, 252, 252, 0.3) 55%, transparent 100%),
+    radial-gradient(ellipse 40% 55% at 50% 40%, rgba(2, 8, 12, 0.6), transparent 100%),
+    repeating-linear-gradient(180deg, transparent 0 4px, rgba(230, 200, 150, 0.2) 4px 5px, transparent 5px 7px);
+  -webkit-mask: radial-gradient(ellipse 50% 100% at 50% 0, #000 40%, transparent 100%);
+  mask: radial-gradient(ellipse 50% 100% at 50% 0, #000 40%, transparent 100%);
+}
+html[data-look='v3'] #stage .polish-catalog .cards :is(.card-type, .free, .card-flavor) {
+  font-size: 12px !important;
+}
+html[data-look='v3'] #stage .polish-catalog .cards :is(.card-foot, .card-foot *) {
+  font-size: 12px !important;
 }

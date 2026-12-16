@@ -1060,3 +1060,29 @@ body[data-menu-layout] .v3-start.v3-start.v3-start.v3-start[data-menu-layout='ph
     top: 0;
   }
 }
+
+/* ═════ Art director round 5 (menu): nothing smaller than 12 px; the footer links lie on a parchment label, not on the
+   cannon's wheels ═════ */
+.v3-start[data-menu-layout='phone'] .v3-heading small {
+  font-size: 12px;
+  letter-spacing: 0.18em;
+}
+.v3-start[data-menu-layout='phone'] .v3-label {
+  font-size: 12px;
+}
+.v3-start .v3-version {
+  font-size: 12px;
+}
+.v3-start[data-menu-layout='phone'] .v3-version {
+  padding: 3px 12px 4px;
+  border-radius: 3px;
+  color: var(--v3-text-on-light);
+  text-shadow: none;
+  background:
+    var(--v3-tex-parch) 0 0 / var(--v3-tex-parch-size),
+    var(--v3-parch);
+  box-shadow: 0 0 0 1px var(--v3-line-on-light), 2px 3px 0 rgba(0, 0, 0, 0.4);
+}
+.v3-start[data-menu-layout='phone'] .v3-version :is(a, button) {
+  color: var(--v3-link-on-light);
+}
