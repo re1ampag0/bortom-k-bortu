@@ -710,8 +710,10 @@ function cardSpot(ctx: FxCtx, ship?: string) {
   if (hull && sails && wl) {
     // by its ship the card keeps the size it can be read at: the gap of the middle does not squeeze it
     const sc = base, w = CARD_W * sc, h = CARD_H * sc;
+    // on its own ship, over its sails: under or over it the card lay on the ship of the other row (the live check:
+    // «the card of the Dutchman covers the Pearl»); the effects of a card play on its targets, not on the ship playing it
     const H = boardH(ctx), bx0 = Math.min(Math.max(hull.cx - w / 2, 8), W - w - 8);
-    const by = isTop(ctx, ship!) ? wl.y + 10 : sails.y - h - 6;
+    const by = Math.min(sails.y + (sails.h - h) / 2, wl.y - h * 0.55);
     return { x: bx0, y: Math.min(Math.max(8, by), H - h - 8), s: sc, r: 0 };
   }
   const pb = ship ? bx(ctx, plank(ctx, ship)) : null;
