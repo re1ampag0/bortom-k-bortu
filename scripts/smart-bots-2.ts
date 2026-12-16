@@ -211,7 +211,11 @@ function aheadBanned(spec: string, off: Record<Side, BotOff>, side: Side, seed: 
   const w = (file[side] ?? file) as { weights?: number[]; scale?: number; horizon?: number };
   // The file's numbers, then the command line's (what is given on the command line wins).
   const cli = { ...(arg('budget', '') ? { budget } : {}), ...(arg('horizon', '') ? { horizon } : {}), ...(arg('answers', '') ? { answers } : {}), ...(arg('cands', '') ? { maxCandidates: Number(arg('cands', '')) } : {}), ...(arg('skiprefused', '') === '1' ? { skipRefused: true } : {}), ...(arg('margin', '') ? { baseMargin: Number(arg('margin', '')) } : {}) };
-  return aheadAgent({ ...AHEAD_DEFAULT, ...w, ...cli, off, stats, ...(ban.length ? { ban } : {}) }, seed, ban.length ? `${spec}^${ban.join('+')}` : spec);
+  // «off:<switch>» in the ban list (window «Боты и баланс», clean bans): the base bot of this side never uses it either —
+  // in the rollouts and at the end of the turn (BotOff of bot.ts: off:dive, off:treasury, off:legend:<ship>).
+  const extra = ban.filter((b) => b.startsWith('off:')).map((b) => b.slice(4));
+  const own = extra.length ? { ...off, [side]: new Set([...off[side], ...extra]) } : off;
+  return aheadAgent({ ...AHEAD_DEFAULT, ...w, ...cli, off: own, stats, ...(ban.length ? { ban } : {}) }, seed, ban.length ? `${spec}^${ban.join('+')}` : spec);
 }
 
 const f = (x: number, d = 1) => x.toFixed(d).replace('.', ',');
