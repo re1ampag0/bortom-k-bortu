@@ -38,6 +38,7 @@ import { PLAY_SEAMAP } from './seamap';
 import { PLAY_STAND } from './stand';
 import { onSeaMap } from '../seaTable';
 import { seaMapOf } from '../../../engine/seaPlay';
+import { manoeuvreName } from '../../../engine/movePreview';
 import type { SeaMap } from '../../../engine/seaMap';
 import './fx.css';
 
@@ -278,6 +279,7 @@ export function useFxQueue({
       // read at the first animation of the clip, then kept for it
       get narrow() { return (narrow ??= board.ownerDocument.defaultView?.matchMedia('(max-width: 700px)').matches); },
       // wave 2: the sea map of the real game (the map does not change in a game; the wreckage left — from the view)
+      get manoeuvre() { const v = live.current.view; return !!v && manoeuvreName(v) === 'Манёвр'; },
       get seaMap() { const v = live.current.view; return onSeaMap(v) ? { map: seaMapCached(v), loot: v.seaCells?.loot ?? [] } : null; },
       display: display ?? D.current ?? base.current!,
       // game: behind the game (more actions queued than the one on screen) the show catches up — twice as fast — instead

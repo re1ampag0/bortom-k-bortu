@@ -70,6 +70,8 @@ export async function flipTo(ctx: FxCtx, evs: readonly GameEvent[], d = 650, fil
   await wait(ctx, delay + d + 80);
 }
 export const SWAP_LABEL: Record<string, string> = { regroup: 'Перестроение', maelstrom: 'Мальстрём', current: 'Течение', jack: 'Джек ускользает', sword: 'Меч Тритона', card: 'Смена мест', sink: 'Капитан уходит к союзнику' };
+/** «Манёвр» (set 09.12, the field): the same regroup is called so in these rules (ctx.manoeuvre — from the real game). */
+const swapWord = (ctx: FxCtx, reason: string, dflt: string) => (reason === 'regroup' && ctx.manoeuvre ? 'Манёвр' : SWAP_LABEL[reason] || dflt);
 export function banner(ctx: FxCtx, text: string, cls = 'small', d = 1200, y?: number): HTMLElement {
   const g = gapBox(ctx);
   const bn = mk(ctx, 'banner ' + cls, boardW(ctx) / 2, y ?? g.cy, text);
@@ -116,10 +118,10 @@ const PLAY = PLAY_MISC as unknown as {
 };
 
 PLAY.swap = async (c, ctx) => {
-  hint(ctx, `${SIDE_LABEL[c.side].name}: ${SWAP_LABEL[c.reason] || 'смена мест'}`);
+  hint(ctx, `${SIDE_LABEL[c.side].name}: ${swapWord(ctx, c.reason, 'смена мест')}`);
   if (c.cost) payKegs(ctx, c.side, c.cost, 0);
   const a = plank(ctx, c.ships[0]);
-  banner(ctx, SWAP_LABEL[c.reason] || 'Смена мест', 'small', 1200, (bx(ctx, a).y + bx(ctx, a).b) / 2);
+  banner(ctx, swapWord(ctx, c.reason, 'Смена мест'), 'small', 1200, (bx(ctx, a).y + bx(ctx, a).b) / 2);
   // FX-D (fxSwap of fx3.js; T.swap): the course is plotted in ink with a compass stamp (on the sea, under the planks), one
   // ship goes through the gap, the other a little outward, each leaves a wake; they settle with a bob and rings
   const S = T.swap, sea = seaScars(ctx), ink = sea ? scar(fxSvg(ctx, sea), 'short') : fxSvg(ctx);
@@ -544,7 +546,7 @@ PLAY.turn = async (c, ctx) => {
     } else if (e.type === 'surfaced') {
       await wait(ctx, surfaceFx(ctx, e.ship, 0));
     } else if (e.type === 'swapped') {
-      tag(ctx, boardW(ctx) / 2, gapBox(ctx).cy, SWAP_LABEL[e.reason] || 'Смена мест', 0, '', 1200);
+      tag(ctx, boardW(ctx) / 2, gapBox(ctx).cy, swapWord(ctx, e.reason, 'Смена мест'), 0, '', 1200);
       await flipTo(ctx, done.concat(e), 650);
     } else if (e.type === 'drew') {
       ctx.renderWith(done);

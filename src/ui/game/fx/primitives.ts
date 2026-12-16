@@ -66,6 +66,8 @@ export interface FxCtx {
   narrow?: boolean;
   /** Wave 2: the game's sea map (rules of «Поле и мир») and the wreckage left on it; absent on the usual table. */
   readonly seaMap?: { map: SeaMap; loot: readonly number[] } | null;
+  /** Wave 3: the regroup is called «Манёвр» in these rules (set 09.12, the field) — engine's manoeuvreName. */
+  readonly manoeuvre?: boolean;
 }
 
 export interface Pt {

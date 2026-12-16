@@ -110,6 +110,8 @@ function handsAfter(st: SceneStart, e: GameEvent) {
 function stateOf(data: GameData, st: SceneStart): GameState {
   const s = structuredClone(createGame(data, { seed: 1, ...(st.map ? { redesign: seaGameRedesign(st.map) } : {}) } as never).state);
   if (st.map && st.seaCells) s.seaCells = structuredClone(st.seaCells);
+  // «&manoeuvre=1»: the regroup of the set 09.12 is called «Манёвр» (frames of the clip under this word)
+  if (new URLSearchParams(location.search).get('manoeuvre') === '1') s.redesign = { ...s.redesign, maneuver: 'free' };
   s.round = st.round;
   s.active = st.active;
   s.pending = null;

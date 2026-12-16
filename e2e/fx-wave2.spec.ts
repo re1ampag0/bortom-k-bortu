@@ -63,6 +63,19 @@ test.describe('wave 2 through ?fxScene', () => {
     }
   }
 
+  // wave 3: in the set 09.12 and on the field the regroup is «Манёвр» (engine's manoeuvreName), elsewhere «Перестроение»
+  for (const [extra, word] of [['&manoeuvre=1', 'Манёвр'], ['', 'Перестроение']] as const) {
+    test(`regroup${extra}: the banner says «${word}»`, async ({ browser }) => {
+      const page = await browser.newPage({ viewport: { width: 430, height: 932 } });
+      await open(page, 'regroup', 'normal', extra);
+      await playing(page);
+      await expect(page.locator('.fx-layer .banner')).toHaveText(word);
+      if (word === 'Манёвр') await page.screenshot({ path: `${SHOTS}/manoeuvre-430x932.png` });
+      await waitDone(page, 'regroup', 30_000);
+      await page.close();
+    });
+  }
+
   test('the live sea of the menu: it moves, never takes a press, stands still with «Меньше движения»', async ({ browser }) => {
     const page = await browser.newPage({ viewport: { width: 430, height: 932 } });
     const errors: string[] = [];

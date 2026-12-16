@@ -32,6 +32,9 @@ async function flipTo(evs, run, d = 650, filter = () => true) {
   await wait(d + 80, run);
 }
 const SWAP_LABEL = { regroup: 'Перестроение', maelstrom: 'Мальстрём', current: 'Течение', jack: 'Джек ускользает', sword: 'Меч Тритона', card: 'Смена мест', sink: 'Капитан уходит к союзнику' };
+// «Манёвр» (set 09.12, the field): the same regroup is called so there — the page says it (?manoeuvre=1)
+const MANOEUVRE = new URLSearchParams(location.search).get('manoeuvre') === '1';
+const swapWord = (reason, dflt) => (reason === 'regroup' && MANOEUVRE ? 'Манёвр' : SWAP_LABEL[reason] || dflt);
 function banner(text, cls = 'small', d = 1200, y) {
   const g = gapBox();
   const bn = mk('banner ' + cls, board.clientWidth / 2, y ?? g.cy, text);
@@ -40,10 +43,10 @@ function banner(text, cls = 'small', d = 1200, y) {
 }
 
 PLAY.swap = async (c, run) => {
-  hint(`${SIDE_LABEL[c.side].name}: ${SWAP_LABEL[c.reason] || 'смена мест'}`);
+  hint(`${SIDE_LABEL[c.side].name}: ${swapWord(c.reason, 'смена мест')}`);
   if (c.cost) payKegs(c.side, c.cost, 0);
   const a = plank(c.ships[0]);
-  banner(SWAP_LABEL[c.reason] || 'Смена мест', 'small', 1200, (bx(a).y + bx(a).b) / 2);
+  banner(swapWord(c.reason, 'Смена мест'), 'small', 1200, (bx(a).y + bx(a).b) / 2);
   await wait(250, run);
   await flipTo(c.events, run, 650);
   await wait(150, run);
@@ -160,7 +163,7 @@ PLAY.turn = async (c, run) => {
     } else if (e.type === 'surfaced') {
       await wait(surfaceFx(e.ship, 0), run);
     } else if (e.type === 'swapped') {
-      tag(board.clientWidth / 2, gapBox().cy, SWAP_LABEL[e.reason] || 'Смена мест', 0, '', 1200);
+      tag(board.clientWidth / 2, gapBox().cy, swapWord(e.reason, 'Смена мест'), 0, '', 1200);
       await flipTo(done.concat(e), run, 650);
     } else if (e.type === 'drew') {
       renderWith(done);
