@@ -156,6 +156,33 @@ describe('the second lever (wave 4)', () => {
     expect(act(plain, { type: 'sell', seat: 'И', card: plain.ships['И'].hand[0] }).state.teams['КОМПАНИЯ'].powder).toBe(8);
   });
 
+  it('Р7: a Legend-Order is played only from round `legendFrom` on', () => {
+    const s = turnOf('КОМПАНИЯ', { perekos: { legendFrom: 2 } });
+    expect(s.round).toBe(1);
+    expect(() => act(s, { type: 'playLegend', seat: 'И' })).toThrow('не раньше 2-го раунда');
+    expect(act(turnOf('КОМПАНИЯ'), { type: 'playLegend', seat: 'И' }).state.ships['И'].legend).toBe(false);
+    const later = nextCompanyTurn(turnOf('КОМПАНИЯ', { perekos: { legendFrom: 2 } }));
+    later.teams['КОМПАНИЯ'].powder = 8;
+    expect(later.round).toBe(2);
+    expect(act(later, { type: 'playLegend', seat: 'И' }).state.ships['И'].legend).toBe(false);
+  });
+
+  it('Р8: the Legend costs `legendExtra` more — Powder for «Армада», Souls for «Кракен»', () => {
+    expect(act(turnOf('КОМПАНИЯ'), { type: 'playLegend', seat: 'И' }).state.teams['КОМПАНИЯ'].powder).toBe(6);
+    expect(act(turnOf('КОМПАНИЯ', { perekos: { legendExtra: { И: 1 } } }), { type: 'playLegend', seat: 'И' }).state.teams['КОМПАНИЯ'].powder).toBe(5);
+    const poor = turnOf('КОМПАНИЯ', { perekos: { legendExtra: { И: 1 } } });
+    poor.teams['КОМПАНИЯ'].powder = 2;
+    expect(() => act(poor, { type: 'playLegend', seat: 'И' })).toThrow('Не хватает Пороха');
+    const kraken = (perekos: Redesign['perekos'], souls: number) => {
+      const s = turnOf('КОМПАНИЯ', { perekos });
+      s.ships['Г'].souls = souls;
+      return act(s, { type: 'playLegend', seat: 'Г', target: 'М' }).state.ships['Г'].souls;
+    };
+    // «Кракен» hits the Crew, so the Dutchman gets a Soul back (14.7): compare with the plain Legend, not with 0.
+    expect(kraken({ legendExtra: { Г: 1 } }, 4)).toBe(kraken({}, 3));
+    expect(() => kraken({ legendExtra: { Г: 1 } }, 3)).toThrow('Не хватает Душ');
+  });
+
   it('Р3: «Казна Компании» costs `treasuryCost` Powder (2 by the rules)', () => {
     expect(act(turnOf('КОМПАНИЯ'), { type: 'treasury', ship: 'И' }).state.teams['КОМПАНИЯ'].powder).toBe(6);
     expect(act(turnOf('КОМПАНИЯ', { perekos: { treasuryCost: 3 } }), { type: 'treasury', ship: 'И' }).state.teams['КОМПАНИЯ'].powder).toBe(5);
