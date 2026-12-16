@@ -1402,3 +1402,22 @@ html[data-look='v3'] #stage .polish-catalog .cards :is(.card-type, .free, .card-
 html[data-look='v3'] #stage .polish-catalog .cards :is(.card-foot, .card-foot *) {
   font-size: 12px !important;
 }
+/* the accepted v3 ships of the «Свод рисунка» («Месть», «Голландец»): the drawing's waterline (y 71 of 78) sits on
+   the slot's foam line --wl, like the menu's own pictures */
+html[data-look='v3'] #stage .menu-placement .menu-own-slot .menu-boat.v3-ship {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+html[data-look='v3'] #stage .menu-placement .menu-own-slot .menu-boat.v3-ship > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+  filter: drop-shadow(0 2px 2px rgba(5, 2, 0, 0.45));
+  transform: translateY(-14px);
+}
+html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-placement .menu-own-slot .menu-boat.v3-ship > img {
+  transform: translateY(-16px);
+}
