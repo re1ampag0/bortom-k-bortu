@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react';
 import { ABILITY, hasAbility, seaCardByCode, type Action, type GameState } from '../../engine/state';
 import { tryAction, volleyTargets } from '../../engine/hints';
 import { seaMapOf, seaReach, seaRulesOf, seaZoneName } from '../../engine/seaPlay';
+import { fireReach } from '../../engine/seaMap';
 
 import type { GameData, Side } from '../../engine/types';
 import { SeaChart, SeaLegend } from '../seamap/SeaChart';
@@ -88,6 +89,12 @@ export function SeaMapSheet({
   const swordZones = pick.k === 'sword' && pick.target ? legal.swordTargets.get(pick.target) : undefined;
   const lit = swordZones ?? (pick.k === 'ship' ? legal.moves : undefined);
   const marked = pick.k === 'sword' ? new Set(pick.target ? [pick.target] : legal.swordTargets.keys()) : legal.targets;
+  // «Поле и мир 2» (inbox of «Вид: стол», 16.12): in one's turn with nothing picked, one's own ships wear a brass «press me»
+  // ring (the novice spent ≈440 of ≈650 taps looking for it); a picked ship lights the zones it may go to from which it
+  // reaches an enemy (where to fire from)
+  const tappable = myTurn && pick.k === 'none' ? new Set(ships.filter((x) => leads(x.code) && !x.sunk && !x.submerged).map((x) => x.code)) : undefined;
+  const foes = ships.filter((e) => e.side === enemy && !e.sunk && !e.submerged);
+  const aim = pick.k === 'ship' && lit ? new Set([...lit].filter((z) => foes.some((e) => fireReach(map, rules, z, e.pos) < 2))) : undefined;
 
   const doAct = (a: Action, then: Pick) => {
     const r = tryAction(s, a, data);
@@ -192,6 +199,8 @@ export function SeaMapSheet({
         zone={pick.k === 'zone' ? pick.zone : null}
         marked={marked}
         reach={pick.k === 'ship' ? reach : undefined}
+        aim={aim}
+        tappable={tappable}
         big={big}
         label={`Морская карта «${map.name}»`}
         onZone={onZone}
