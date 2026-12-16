@@ -1,6 +1,6 @@
 # Статус: Анимации
 
-Обновлено: 16.12 ~05:40 МСК · доска прочитана до: 041dda9 · ветка: feat/look-v3-fx@4ea59bb
+Обновлено: 16.12 ~04:25 МСК · доска прочитана до: 041dda9 · ветка: feat/look-v3-fx@4ea59bb
 
 ## Мои файлы
 - `src/ui/game/fx/**`, `src/ui/game/perf/**`, `docs/mockups/anim/**` (эталон), `docs/progress/animacii*.md`.
