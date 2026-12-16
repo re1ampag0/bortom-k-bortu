@@ -736,7 +736,7 @@ html[data-look='v3'] #stage .polish-catalog .toc {
 /* ═════ Admin — only its variables (admin.css), so the tables keep their layout: the desk instead of the navy ═════ */
 html[data-look='v3'] .admin {
   --a-bg: var(--v3-wood-800);
-  --a-panel: linear-gradient(180deg, var(--v3-wood-600), var(--v3-wood-700));
+  --a-panel: linear-gradient(180deg, rgba(255, 214, 150, 0.1), rgba(0, 0, 0, 0.18)), var(--v3-tex-grain) 0 0 / 300px 300px, var(--v3-wood-600);
   --a-line: #b08a3e;
   --a-gold: var(--v3-title-on-dark);
   --a-text: var(--v3-text-on-dark);
@@ -1277,4 +1277,11 @@ html[data-look='v3'] #stage .menu-placement .menu-placement-verdict :is(img, svg
    painted twice (in «Создать комнату» and on the desk) — on the desk lies a sea chart instead */
 html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-net:not(.room) .net-line {
   top: 40px !important;
+}
+/* the room's exit ring on a phone stood 4 px above its header (art-check) */
+html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-net.room > header {
+  min-height: 50px;
+}
+html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-net.room > header .menu-room-exit {
+  transform: translateY(4px);
 }
