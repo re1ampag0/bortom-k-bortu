@@ -141,3 +141,26 @@ export function mechNow(m: SeaMech, round: number, stormAt: string | null): stri
   if (m === 'storm') return stormAt ? `Раунд ${round}: буря в зоне «${stormAt}».` : null;
   return null;
 }
+
+/**
+ * Wave 4, «что даст зона»: a short plaque on each zone the picked ship may go to, so the player sees what a move brings
+ * before making it — no tap on the zone needed. At most two words of what happens on arrival or at the end of the turn,
+ * the first one the warmest (from here an enemy is in reach). Numbers from the rules (seaNumbers), not from the code.
+ */
+export function zoneGain(map: SeaMap, r: SeaRules, z: number, loot: readonly number[] | undefined, aim: boolean): { text: string; warm: boolean; harm: boolean }[] {
+  const c = map.cells[z];
+  const n = seaNumbers(r);
+  const out: { text: string; warm: boolean; harm: boolean }[] = [];
+  if (aim) out.push({ text: 'Залп', warm: true, harm: false });
+  if (loot?.includes(z)) {
+    const chest = !!r.mech?.includes('treasure') && !!map.mech.treasure?.includes(z);
+    out.push({ text: `+${chest ? (r.treasure ?? 3) : n.loot} Пороха`, warm: false, harm: false });
+  }
+  if (c.type === 'reef') out.push({ text: `−${n.reefDamage} Корпус`, warm: false, harm: true });
+  if (c.type === 'current' && c.to !== null) out.push({ text: 'снос', warm: false, harm: false });
+  if (c.type === 'fog') out.push({ text: 'туман', warm: false, harm: false });
+  if (c.type === 'fort') out.push({ text: 'форт', warm: false, harm: false });
+  if (c.type === 'bay' || (r.mech?.includes('shelter') && map.mech.shelter?.includes(z))) out.push({ text: 'укрытие', warm: false, harm: false });
+  if (c.type === 'wind') out.push({ text: 'пассат', warm: false, harm: false });
+  return out.slice(0, 2);
+}

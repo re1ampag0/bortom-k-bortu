@@ -5,8 +5,8 @@ import { memo, useId, useMemo, useSyncExternalStore } from 'react';
 import type { CellType, SeaMap, SeaMech, SeaRules } from '../../engine/seaMap';
 import type { GameState, ShipState } from '../../engine/state';
 import type { Side } from '../../engine/types';
-import { hexCorners, hexPoints, mapSize, neighbour, slot, zoneCentre, R } from './geometry';
-import { MECH_NAME, MECH_RULE, ZONE_NAME } from './texts';
+import { hexCentre, hexCorners, hexPoints, mapSize, neighbour, slot, zoneCentre, R } from './geometry';
+import { MECH_NAME, MECH_RULE, ZONE_NAME, zoneGain } from './texts';
 import { MechMarks, MechSwatch } from './MechMarks';
 import { useLookV3 } from '../look/look';
 
@@ -102,6 +102,83 @@ function staticLayer(map: SeaMap) {
 }
 
 const SHIP_ORDER = ['Ж', 'М', 'И', 'Г'];
+type Box = [number, number, number, number];
+/** Where a plaque may move from its place (SVG units), nearest first. */
+const DY = Array.from({ length: 25 }, (_, i) => (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 4);
+
+/**
+ * Wave 4, «что даст зона»: a plaque on each zone the picked ship may go to (texts.ts, zoneGain) — under the ships of the
+ * zone and their reach tags, inside the chart; a plaque that would touch one already placed moves up or down a step.
+ */
+function gainPlaques(
+  map: SeaMap,
+  centres: [number, number][],
+  can: ReadonlySet<number>,
+  gainOf: (z: number) => ReturnType<typeof zoneGain>,
+  obstacles: Box[],
+  o: { grid: boolean; big: boolean; h: number; w: number },
+) {
+  const placed: Box[] = [...obstacles];
+  const hit = (b: Box) => placed.some((q) => b[0] < q[2] + 2 && q[0] < b[2] + 2 && b[1] < q[3] + 2 && q[1] < b[3] + 2);
+  // A plaque belongs to its zone: its middle lies on one of the zone's fine hexes.
+  const inZone = (z: number, x: number, y: number) =>
+    !map.hexes?.[z]?.length || map.hexes[z].some(([hx, hy]) => {
+      const [px, py] = hexCentre(hx, hy);
+      return Math.hypot(px - x, py - y) < R * 0.95;
+    });
+  return [...can]
+    .sort((a, b) => centres[a][1] - centres[b][1] || centres[a][0] - centres[b][0])
+    .map((z) => {
+      if (map.cells[z]?.type === 'island') return null;
+      const gain = gainOf(z);
+      if (!gain.length) return null;
+      const [cx, cy] = centres[z];
+      const list = o.grid ? gain.slice(0, 1) : gain;
+      const text = list.map((g) => g.text).join(' · ');
+      const k = o.grid ? 0.72 : 1;
+      // The zone's name rides on the plaque (the novice could not name a zone on a phone, where names are hidden); where
+      // two lines do not fit in the zone, one line (the name is in the card of the zone).
+      const fit = (name: string) => {
+        const wd = (Math.max(text.length * (o.big ? 7.2 : 5.5), name.length * (o.big ? 6.6 : 5)) + 12) * k;
+        const hh = (name ? (o.big ? 31 : 26) : o.big ? 17 : 14) * k;
+        const box = (x: number, y: number): Box => [x - wd / 2, y - hh / 2, x + wd / 2, y + hh / 2];
+        const y0 = o.grid ? cy + 11 : cy + 4;
+        for (const dy of DY) {
+          for (const dx of [0, -0.5, 0.5, -1, 1]) {
+            const x = cx + dx * R;
+            const y = y0 + dy;
+            const b = box(x, y);
+            if (b[0] < 0 || b[2] > o.w || b[1] < 0 || b[3] > o.h || hit(b) || !inZone(z, x, y)) continue;
+            return { x, y, wd: wd / k, hh: hh / k, b };
+          }
+        }
+        return null;
+      };
+      const full = o.grid ? null : fit(map.cells[z].label ?? '');
+      const at = full ?? fit('');
+      if (!at) return null;
+      const name = full ? (map.cells[z].label ?? '') : '';
+      placed.push(at.b);
+      const { x, y, wd, hh } = at;
+      return (
+        <g
+          key={`gain${z}`}
+          className={`sm-gain${list[0].warm ? ' sm-gain-warm' : ''}${list.some((g) => g.harm) ? ' sm-gain-harm' : ''}`}
+          transform={`translate(${x} ${y}) scale(${k})`}
+          data-gain={z}
+          pointerEvents="none"
+        >
+          <rect x={-wd / 2} y={-hh / 2} width={wd} height={hh} rx={name ? 6 : hh / 2} />
+          {name && (
+            <text y={o.big ? -3.5 : -2.8} className="sm-gain-name">
+              {name}
+            </text>
+          )}
+          <text y={name ? (o.big ? 10.5 : 8.8) : o.big ? 4.2 : 3.4}>{text}</text>
+        </g>
+      );
+    });
+}
 
 export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
   const { map, ships, cells, selected = null, can, zone = null, marked, reach, big = false } = p;
@@ -120,6 +197,8 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
   const ChestIcon = v3 ? V3Chest : Chest;
   const M = V3_MARGIN;
   const picking = !!can && can.size > 0;
+  // Zones whose name rides on a plaque of «что даст зона» (wave 4): the plain name gives way to it.
+  const gainZones = new Set(picking && map.grid !== 'hex' ? [...can].filter((z) => zoneGain(map, p.rules ?? { map: map.id }, z, cells?.loot, !!p.aim?.has(z)).length > 0) : []);
   // «Клетки» (a hex grid): a cell is one hex, so the icons sit inside it and the tokens shrink when ships share it.
   const grid = map.grid === 'hex';
   const scale = big ? 1.4 : 1;
@@ -251,15 +330,42 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
           <g key={`z${z}`} pointerEvents="none">
             <Icon type={c.type} x={cx} y={cy - 22} to={c.to === null ? null : st.centres[c.to]} from={[cx, cy]} owner={cells?.fort[z]} />
             {cells?.loot.includes(z) && <ChestIcon x={cx + (v3 ? 26 : 16)} y={cy - 22} />}
-            {c.label && v3 && labelAt[z] && !hiddenLabel.has(z) && <V3Label x={labelAt[z]![0]} y={labelAt[z]![1]} text={c.label} />}
-            {c.label && !v3 && (
-              <text x={cx} y={cy + 32} className="sm-label">
+            {c.label && v3 && labelAt[z] && !hiddenLabel.has(z) && !gainZones.has(z) && <V3Label x={labelAt[z]![0]} y={labelAt[z]![1]} text={c.label} />}
+            {c.label && !v3 && !gainZones.has(z) && (
+              // Below a reach tag of a ship in the zone («нет» lay on «Северо-восток», wave 4).
+              <text x={cx} y={cy + ((byZone.get(z) ?? []).some((x) => reach?.[x.code]) ? 46 : 32)} className="sm-label">
                 {c.label}
               </text>
             )}
           </g>
         );
       })}
+      {picking &&
+        gainPlaques(
+          map,
+          st.centres,
+          can!,
+          (z) => zoneGain(map, p.rules ?? { map: map.id }, z, cells?.loot, !!p.aim?.has(z)),
+          // What a plaque must not cover: the ships with their hull seals and reach tags, the marks of the zones.
+          [
+            ...ships
+              .filter((x) => !x.sunk)
+              .map((x): Box => {
+                const [px, py] = placeOf(x);
+                const k = scaleOf(x);
+                return [px - 24 * k, py - 22 * k, px + 24 * k, py + (reach?.[x.code] ? (v3 ? 40 : 33) : 20) * k];
+              }),
+            ...map.cells.flatMap((c, z): Box[] => {
+              if (c.type === 'island' || grid) return [];
+              const [cx, cy] = st.centres[z];
+              const out: Box[] = [];
+              if (c.type !== 'sea') out.push([cx - 15, cy - 33, cx + 15, cy - 11]);
+              if (cells?.loot.includes(z)) out.push([cx + (v3 ? 18 : 8), cy - 31, cx + (v3 ? 34 : 24), cy - 13]);
+              return out;
+            }),
+          ],
+          { grid, big, h, w },
+        )}
       {p.rules?.mech?.length ? <MechMarks map={map} rules={p.rules} round={p.round ?? 1} centres={st.centres} w={w} /> : null}
       {ships
         .filter((x) => !x.sunk && p.tappable?.has(x.code) && selected !== x.code)
@@ -360,6 +466,15 @@ export function SeaLegend({ map, mech = [] }: { map: SeaMap; mech?: readonly Sea
           Обломки (2 Пороха)
         </li>
       )}
+      <li className="sm-legend-gain">
+        {/* Wave 4: the plaques of a picked ship's moves (gainPlaques). */}
+        <svg viewBox="-14 -9 28 18" aria-hidden>
+          <g className="sm-gain sm-gain-warm">
+            <rect x={-13} y={-7} width={26} height={14} rx={7} />
+          </g>
+        </svg>
+        Плашка на зоне — что даст ход туда; «Залп» — оттуда достанете врага
+      </li>
       {mech.map((m) => (
         <li key={m} className="sm-legend-mech" title={MECH_RULE[m]}>
           <MechSwatch m={m} />
