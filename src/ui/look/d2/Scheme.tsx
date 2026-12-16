@@ -90,8 +90,12 @@ export const Scheme = memo(function Scheme({ s, data, top, bottom, marks, onToke
       <span className="d2-tag t-right" aria-hidden>напротив</span>
       <span className="d2-tag t-mid" aria-hidden>{fog ? 'Туман: только напротив' : 'по диагонали −1'}</span>
       {wxLayer && <span className="d2-wx" aria-hidden><i /></span>}
-      {topRow.map((x, i) => token(x.code, topRow.length === 1 ? x.pos : i, true))}
-      {botRow.map((x, i) => token(x.code, botRow.length === 1 ? x.pos : i, false))}
+      {/* a fixed DOM order (by code): on Перестроение only the class of the column changes and both tokens slide —
+          a re-ordered node would jump (moving it in the DOM drops its transition) */}
+      {[...topRow.map((x, i) => [x.code, topRow.length === 1 ? x.pos : i, true] as const),
+        ...botRow.map((x, i) => [x.code, botRow.length === 1 ? x.pos : i, false] as const)]
+        .sort((a, b) => a[0].localeCompare(b[0]))
+        .map(([code, col, up]) => token(code, col, up))}
       {fog && <span className="d2-fog" aria-hidden />}
     </section>
   );
