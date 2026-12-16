@@ -46,6 +46,9 @@ export function viewFor(state: GameState, viewer: Viewer, options: ViewOptions =
     s.sea.deck = s.sea.deck.map((c, i) => (i < known ? c : HIDDEN));
     if (peek && !viewer.includes(peek.seat)) delete s.sea.peek;
   }
+  // Window «Механики»: «Ложный флаг» — which ship has the flag only its team knows.
+  const trap = s.r2?.l3?.trap;
+  if (trap?.flag && !sides.has(trap.side)) trap.flag = HIDDEN;
   const p = s.pending;
   // Who decides on a Reaction tells which ships hold one: the enemy sees the whole defending team deciding.
   if (p?.kind === 'reactions' && !sides.has(p.side)) p.waiting = defenders(state, p.side);

@@ -13,6 +13,7 @@ import soulIcon from '../art/icons/soul.svg';
 import {SIDE_LABEL} from '../text';
 import type {FxStore} from '../fx/FxLayer';
 import {statuses} from '../Table';
+import {shipNotes} from '../../../engine/explain';
 import catalogue from './catalogue.json';
 import '../scene-window/fonts.css';
 import '../scene-window/scene.css';
@@ -25,9 +26,20 @@ export {prepareShipScene} from './ShipScene';
 const TRACKS:Track[]=['hull','sails','guns','crew'];
 const LABELS:Record<Track,string>={hull:'Корпус',sails:'Паруса',guns:'Пушки',crew:'Команда'};
 const WIDTHS:Record<Track,number>={hull:13,sails:16,guns:24,crew:15};
+const PHONE='(max-width:700px)';
+const subscribePhone=(on:()=>void)=>{const q=matchMedia(PHONE);q.addEventListener('change',on);return()=>q.removeEventListener('change',on);};
+const isPhone=()=>matchMedia(PHONE).matches;
 export const ShipWindow=memo(function ShipWindow({s,data,code,store,onClose,onDiscard,log=[]}:{s:GameState;data:GameData;code:string;store:FxStore;onClose:()=>void;onDiscard:()=>void;log?:readonly LogLine[]}){
  const shown=useSyncExternalStore(store.subscribe,()=>store.shown(s),()=>s),ship=shown.ships[code],d=shipData(data,code),legend=cardByCode(data,`${code}-Л`);
  const design=(catalogue as Record<string,{name:string;styles:Record<string,Record<string,string>>}>)[code],name=design.name;
+ // «Что это?» (hand-off of the UX window): in the column on a phone, where the window scrolls; on a PC the 920×640
+ // window does not scroll and the column is full, so there it sits in the footer and opens upwards.
+ const phone=useSyncExternalStore(subscribePhone,isPhone,()=>false);
+ const notes=shipNotes(shown,data,code);
+ const notesView=notes.length>0&&<details className="sw-notes" data-testid="ship-notes">
+  <summary>Что это? Поля, жетоны и звёзды</summary>
+  <dl>{notes.map(n=><div key={n.key}><dt>{n.title}</dt><dd>{n.text}{n.until&&<> <i>{n.until}</i></>} <small>правила {n.rule}</small></dd></div>)}</dl>
+ </details>;
  const st=(key:string):CSSProperties=>{const style={...design.styles[key]} as CSSProperties;if(String(style.fontFamily).includes('Alegreya SC'))style.fontFamily="'Ship Alegreya SC',Georgia,serif";else if(style.fontFamily==="Alegreya, Georgia, serif")style.fontFamily="'Ship Alegreya',Georgia,serif";return style;};
  const bodyArt=useRef<HTMLPictureElement>(null),frame=useRef<HTMLDivElement>(null),close=useRef<HTMLButtonElement>(null);
  const [ready,setReady]=useState(false);
@@ -91,6 +103,7 @@ export const ShipWindow=memo(function ShipWindow({s,data,code,store,onClose,onDi
        <div style={st('featureCopy')}><h3 style={st('featureName')}>{ability.name}</h3><div className="sw-feature-text" style={st('featureText')}><RichText html={ability.text}/></div></div>
       </div>)}
       {statuses(shown,data,ship).length>0&&<div className="sw-statuses">{statuses(shown,data,ship).map(x=><span key={x.label} title={x.hint}>{x.label}</span>)}</div>}
+      {phone&&notesView}
      </div>
      <aside className="sw-legend" aria-label="Легенда"><h2 className="sw-phone-legend-heading" style={st('featureHeading')}>Легенда</h2>
       <article aria-label={ship.legend?`Легенда «${legend.name}»`:`Легенда «${legend.name}» ${played?'уже сыграна':'больше не в игре'}`} className={`sw-legend-card${ship.legend?'':' sw-legend-spent'}`} style={st('card')}>
@@ -108,6 +121,7 @@ export const ShipWindow=memo(function ShipWindow({s,data,code,store,onClose,onDi
      <span style={st('count')}>Рука {ship.hand.length}</span><span style={st('count')}>Колода {ship.deck.length}</span>
      <button style={st('discard')} data-testid="ship-discard" onClick={onDiscard} aria-label={`Открыть сброс: ${ship.discard.length} карт`}><img width="22" height="22" src={asset('discard.svg')} alt=""/>Сброс {ship.discard.length}</button>
      {ship.plans.length>0&&<span className="sw-plan-count">Планы {ship.plans.length}</span>}
+     {!phone&&notesView}
     </footer>
    </section>}
   </div>

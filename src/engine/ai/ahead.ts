@@ -15,6 +15,7 @@
 import { applyAction } from '../engine';
 import { legalReactions } from '../reactions';
 import { seaMapOf } from '../seaPlay';
+import { flagRefusal } from '../legend3';
 import { createRng, type Rng } from '../rng';
 import {
   ABILITY,
@@ -29,7 +30,7 @@ import {
 } from '../state';
 import type { GameData, Side } from '../types';
 import { botAnswer, botTurn, maxBy, newBotMemory, TurnBot, type BotFeedback, type BotMemory, type BotOff } from './bot';
-import { BASE_WEIGHTS, MAX_TURNS, evaluate, legendPlans, type Chooser, type Plan } from './smart';
+import { BASE_WEIGHTS, MAX_TURNS, determinize, evaluate, legendPlans, rollout, type Chooser, type Plan } from './smart';
 
 const clone = (s: GameState): GameState => structuredClone(s);
 
@@ -194,14 +195,50 @@ export function baseAgent(off: BotOff, seed: number): Agent {
 }
 
 /** «Перебор» / «Эволюция» of smart.ts: the chooser plans the start of the turn, the base bot answers. */
-export function chooserAgent(name: string, chooser: Chooser, seed: number): Agent {
+export function chooserAgent(name: string, chooser: Chooser, seed: number, flag?: FlagChoice): Agent {
   const mem = newBotMemory(seed);
   const rng = createRng(seed ^ 0x51ed270b);
+  const flagRng = createRng(seed ^ 0x3c6ef372);
   return {
     name,
     turn: (s, data, answer) => planTurn(s, data, chooser(settleWith(s, data, answer), data, rng), mem, answer),
-    answer: (s, data) => botAnswer(s, data, mem),
+    answer: (s, data) => (flag && flagAnswer(s, data, mem, flagRng, flag)) || botAnswer(s, data, mem),
   };
+}
+
+/** Window «Механики»: how «Перебор» decides to open «Ложный флаг» 3 — guesses of the hidden cards, games to the end. */
+export interface FlagChoice {
+  guesses: number;
+  off: Record<Side, BotOff>;
+}
+
+/**
+ * «Перебор» decides itself whether to open the flag: the base answer and «open the flag» are each played to the end of
+ * the game by base bots on the same guesses; the one with more wins is taken (a tie — the base answer). Null when the
+ * flag cannot be opened now.
+ */
+function flagAnswer(s: GameState, data: GameData, mem: BotMemory, rng: Rng, o: FlagChoice): Action | null {
+  const p = s.pending;
+  if (p?.kind !== 'reactions' || !s.r2?.l3?.trap?.flag) return null;
+  const ctx = { s, data, rng: createRng(s.rng), events: [] };
+  const seat = p.waiting.find((x) => !flagRefusal(ctx, x));
+  if (!seat) return null;
+  const base = botAnswer(clone(s), data, { ...mem, rng: createRng(s.rng ^ 0x7f4a7c15) });
+  const other: Action = base.type === 'openFlag' ? { type: 'noReaction', seat: p.waiting[0] } : { type: 'openFlag', seat };
+  const cands = [base, other];
+  const side = s.ships[seat].side;
+  const score = [0, 0];
+  for (let g = 0; g < o.guesses; g++) {
+    const world = determinize(s, side, rng);
+    const seed = rng.int(0x7fffffff);
+    cands.forEach((a, i) => {
+      const after = apply(clone(world), a, data);
+      if (!after) return;
+      const w = after.winner ?? rollout(after, data, seed, o.off);
+      score[i] += w === side ? 1 : w === 'НИЧЬЯ' ? 0.5 : 0;
+    });
+  }
+  return score[1] > score[0] ? other : base;
 }
 
 export interface GameResult {
@@ -446,6 +483,7 @@ export function answerCandidates(state: GameState, data: GameData, mem: BotMemor
         }
         if (s.redesign?.cover) add(`прикрыть ${seat}`, { type: 'cover', seat });
         if (s.redesign?.holdFire) add(`ответный залп ${seat}`, { type: 'holdShot', seat });
+        if (s.r2?.l3?.trap?.flag && !flagRefusal(ctx, seat)) add(`открыть флаг ${seat}`, { type: 'openFlag', seat });
       }
       add('без Реакции', { type: 'noReaction', seat: p.waiting[0] });
       break;

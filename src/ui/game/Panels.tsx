@@ -57,10 +57,11 @@ export const volleyOrder = (m: AimMode, target: string) => ({
   ...(m.heart ? { heart: true } : {}),
 });
 
-/** «4 напротив», «2 диагональ −1». */
-export function plateLabel(p: VolleyPreview): { label: string; sub: string } {
-  const diag = p.terms.find((t) => t.what === 'диагональ');
-  return { label: String(p.damage), sub: p.diagonal ? `диагональ${diag ? ` ${diag.n < 0 ? '−' : '+'}${Math.abs(diag.n)}` : ''}` : 'напротив' };
+/** «4 напротив», «2 диагональ −1»; on the sea map (window «Поле и мир») «4 в упор», «2 дистанция −1». */
+export function plateLabel(p: VolleyPreview, sea = false): { label: string; sub: string } {
+  const diag = p.terms.find((t) => t.src?.kind === 'diag' || t.what === 'диагональ');
+  const word = sea ? 'дистанция' : 'диагональ';
+  return { label: String(p.damage), sub: p.diagonal ? `${word}${diag ? ` ${diag.n < 0 ? '−' : '+'}${Math.abs(diag.n)}` : ''}` : sea ? 'в упор' : 'напротив' };
 }
 
 /** The Volley as it would go now: its preview (a target chosen), the Powder, the line under «Огонь!». */
@@ -289,7 +290,7 @@ export function ReactionWaitPanel({ line, who }: { line: string; who: string }) 
 export function JackPanel({ s, data, ship, onAct }: { s: GameState; data: GameData; ship: string; onAct: (a: Action) => void }) {
   const legend = cardByCode(data, `${ship}-Л`);
   return (
-    <DecisionSheet title={legend.name} sub={`${nick(data, ship)} тонет! ${legend.big}. Стоимость ${powderWord(legend.cost)}.`}
+    <DecisionSheet title={legend.name} sub={`${nick(data, ship)} тонет! Сыграйте Легенду — и корабль ${legend.big}. Стоимость ${powderWord(legend.cost)}.`}
       hold={{powder: s.teams[s.ships[ship].side].powder, cap: data.econ.cap}} testid="jack-panel"
       actions={<DecisionActions
         cancel={<button className="btn" onClick={() => onAct({type: 'jack', play: false})}>Нет: утонуть</button>}
@@ -601,7 +602,7 @@ export function PlansPanel({ s, data, seat, onDone, onCancel }: { s: GameState; 
           disabled:null,onClick:()=>onDone(picks)}} />}>
       <div className="plans-count">в руке {holder.hand.length} → {holder.hand.length-picks.length}, в закромах {holder.plans.length+picks.length} из {data.rules.plansMax}</div>
       <div className="plans-vault" aria-label="Закрома"><i className="vault-lid"/><div className="vault-slots">{Array.from({length:data.rules.plansMax},(_,i)=><span key={i} className={i<holder.plans.length+picks.length?'occupied':''}>{i<holder.plans.length+picks.length?<b dangerouslySetInnerHTML={{__html:PLAN_LOCK}}/>:i===0?'I':'II'}</span>)}</div><b className="vault-title">Закрома</b></div>
-      <div className="plans-added">{picks.length} {picks.length===1?'карта':picks.length<5?'карты':'карт'} в План</div>
+      <div className="plans-added">{picks.length} {picks.length===1?'карта':picks.length>1&&picks.length<5?'карты':'карт'} в План</div>
       <div className="choice-cards">
         {holder.hand.map((card) => (
           <HandCard

@@ -2,7 +2,7 @@
 // game to the end, a client reconnects in the middle, and no client ever gets an enemy hand, the Plans or the order
 // of the decks. Also: whose actions are refused, «Сдаться» by the whole team, a restart of the server, «Заменить
 // ботом», the ship bot and the limits of the server.
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { request as httpRequest } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -10,16 +10,22 @@ import { afterEach, describe, expect, it } from 'vitest';
 import WebSocket from 'ws';
 import { choiceFor } from '../src/engine/cards';
 import { applyAction, createGame } from '../src/engine/engine';
-import { decider, playOptions, volleyTargets } from '../src/engine/hints';
+import { decider, playOptions, tryAction, volleyTargets } from '../src/engine/hints';
+import { seaMapOf } from '../src/engine/seaPlay';
 import type { MatchRecord } from '../src/engine/match';
 import { replay } from '../src/engine/match';
 import { cardByCode, type Action, type GameState } from '../src/engine/state';
 import { HIDDEN } from '../src/engine/view';
 import type { ClientMsg, GameInfo, RoomInfo, RoomSettings, ServerMsg } from '../src/net/protocol';
 import { startServer, type GameServer } from '../server/index';
-import { liveOffers } from '../server/table';
+import { refusal as permissionRefusal } from '../server/permissions';
+import { Table, liveOffers } from '../server/table';
+import { cleanSettings } from '../server/rooms';
+import { seaCards } from '../src/engine/data';
+import { DEFAULT_ROOM_SETTINGS } from '../src/net/protocol';
+import { SIGNAL_MS, signalText } from '../src/net/signals';
 import raw from './fixtures/game-data.v0.3.json';
-import { data } from './helpers';
+import { codesOf, data } from './helpers';
 
 const DELAYS = { bot: [0, 0] as [number, number], pause: [5, 5] as [number, number] };
 const dirs: string[] = [];
@@ -401,6 +407,35 @@ describe('game server', () => {
     for (const c of all) expect(c.problems).toEqual([]);
   }, 180_000);
 
+  it('«Морская карта»: a room with seaMap plays on that map; a map drawn on a device is not accepted', async () => {
+    expect(cleanSettings({ seaMap: 'archipelago' }).seaMap).toBe('archipelago');
+    expect(cleanSettings({ seaMap: 'random-22' }).seaMap).toBe('random-22');
+    expect(cleanSettings({ seaMap: 'my-drawn-map' }).seaMap).toBeNull();
+    expect(cleanSettings({ seaMap: 7 as unknown as string }).seaMap).toBeNull();
+    // Names of Object.prototype are not maps (a room with «toString» did not start: reviewer 2, 15.12).
+    for (const name of ['toString', 'constructor', '__proto__', 'hasOwnProperty']) expect(cleanSettings({ seaMap: name }).seaMap).toBeNull();
+    expect(cleanSettings({}).seaMap).toBeNull();
+    const { srv } = await server();
+    const { all } = await table(srv, { Аня: ['Ж'], Вера: ['И'] }, { seed: 7, seaMap: 'fort-strait' });
+    const [a, b] = all;
+    expect(a.room!.settings.seaMap).toBe('fort-strait');
+    expect(a.view.redesign?.field?.sea?.map).toBe('fort-strait');
+    // The player of the Pearl moves her on the map; the enemy sees her new zone.
+    const to = seaMapOf(a.view).cells.findIndex((_, z) => tryAction(a.view, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'Ж', to: z }, data).ok);
+    expect(to).toBeGreaterThanOrEqual(0);
+    a.act({ type: 'bfMove', side: 'ПИРАТЫ', ship: 'Ж', to });
+    await b.until(() => b.view.ships['Ж'].pos === to, 'ход по карте у противника');
+    expect(a.refused).toEqual([]);
+    for (const c of all) {
+      c.auto = true;
+      c.autoplay();
+    }
+    for (const c of all) await c.until(() => finished(c), 'конец партии', 120_000);
+    for (const c of all) expect(c.problems).toEqual([]);
+    // Both teams read the moves on the map in their logs.
+    for (const c of [a, b]) expect(c.log.some((l) => l.includes('→'))).toBe(true);
+  }, 180_000);
+
   it('actions of another seat, after «Ход окончен» and «Ход окончен» of the enemy are refused', async () => {
     const { srv } = await server();
     const { all } = await table(srv, { Аня: ['Ж'], Боря: ['М'], Вера: ['И', 'Г'] });
@@ -517,6 +552,18 @@ describe('game server', () => {
     expect(b2.room).toBeNull();
     b2.send({ t: 'hello', token: b.token });
     await b2.until(() => !!b2.game, 'вернулся');
+  });
+
+  it('the folder of the rooms removed under a running game: the server goes on and writes the room again', async () => {
+    const { srv, dir } = await server();
+    const { code, all } = await table(srv, { Аня: ['Ж', 'М'], Боря: ['И', 'Г'] });
+    const [a] = all;
+    rmSync(join(dir, 'rooms'), { recursive: true, force: true });
+    a.act({ type: 'sell', seat: 'Ж', card: a.view.ships['Ж'].hand[0] });
+    await a.until(() => a.game!.actions === 1, 'действие');
+    const r = await fetch(`http://127.0.0.1:${srv.port}/health`);
+    expect(await r.json()).toMatchObject({ ok: true, rooms: 1 });
+    expect(existsSync(join(dir, 'rooms', `${code}.json`))).toBe(true);
   });
 
   it('«Заменить ботом»: the creator gives a player who left to a bot; the player comes back to the seat', async () => {
@@ -892,4 +939,257 @@ describe('game server: presets and the admin password (E9c)', () => {
     expect((await notJson.json()).error).toContain('это не JSON');
     expect((await (await call(srv.port, 'GET', '/presets')).json()).presets).toEqual([]);
   });
+});
+
+// ——— Bug hunt of December 2026 (docs/review/bugs-2026-12.md) ———
+
+describe('bug hunt: the end of the turn on the server', () => {
+  const settings = { ...DEFAULT_ROOM_SETTINGS };
+  const fast = { bot: [0, 0] as [number, number], pause: [0, 0] as [number, number] };
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+  it('№2: the Pearl sinks after her player pressed «Ход окончен» with Plans — the turn still ends', () => {
+    const t = new Table(data, { seed: 1, positions: { ПИРАТЫ: ['Ж', 'М'], КОМПАНИЯ: ['И', 'Г'] }, sea: true }, settings, [], fast, () => {});
+    const s = t.state;
+    expect(s.pending).toBeNull();
+    s.sea!.current = seaCards(data).find((c) => c.key === 'reefs')!.code;
+    s.ships['Ж'].tracks.hull = 1;
+    s.teams['ПИРАТЫ'].powder = 0;
+    expect(t.setReady(['Ж'], true, [s.ships['Ж'].hand[0]])).toBeNull();
+    expect(t.act({ type: 'regroup', side: 'ПИРАТЫ' })).toBeNull();
+    expect(t.state.ships['Ж'].sunk).toBe(true);
+    expect(() => t.setReady(['М'], true)).not.toThrow();
+    expect(t.state.active).toBe('КОМПАНИЯ');
+    t.dispose();
+  });
+
+  it('№1, №13: Plans that are not in the hand or not a list do not stop the turn or crash the server through a bot timer', async () => {
+    const uncaught: unknown[] = [];
+    const handler = (e: unknown) => uncaught.push(e);
+    process.on('uncaughtException', handler);
+    try {
+      for (const plans of [['Ж-99', 'Ж-98', 'Ж-97'], 'Ж-01', { length: 1 }, [null]]) {
+        const t = new Table(data, { seed: 1, positions: { ПИРАТЫ: ['Ж', 'М'], КОМПАНИЯ: ['И', 'Г'] }, sea: false }, settings, ['М', 'И', 'Г'], fast, () => {});
+        expect(() => t.setReady(['Ж'], true, plans as unknown as string[])).not.toThrow();
+        for (let i = 0; i < 40 && t.state.active === 'ПИРАТЫ' && t.state.round === 1; i++) await wait(5);
+        expect(t.state.active === 'КОМПАНИЯ' || t.state.round > 1, JSON.stringify(plans)).toBe(true);
+        t.dispose();
+      }
+    } finally {
+      process.off('uncaughtException', handler);
+    }
+    expect(uncaught.map(String)).toEqual([]);
+  });
+
+  it('№5: a game restored after a restart of the server goes on: the bots of the Company move', async () => {
+    const options = () => ({ seed: 3, positions: { ПИРАТЫ: ['Ж', 'М'] as [string, string], КОМПАНИЯ: ['И', 'Г'] as [string, string] }, sea: false });
+    const t = new Table(data, options(), settings, ['И', 'Г'], fast, () => {});
+    t.setReady(['Ж', 'М'], true);
+    const record = t.record();
+    t.dispose();
+    expect(t.state.active).toBe('КОМПАНИЯ');
+    const restored = new Table(data, options(), settings, record.bots, fast, () => {}, record);
+    const n = restored.actions.length;
+    for (let i = 0; i < 40 && restored.actions.length === n; i++) await wait(5);
+    expect(restored.actions.length).toBeGreaterThan(n);
+    restored.dispose();
+  });
+});
+
+describe('bug hunt: a room where the Pirates are bots', () => {
+  it('№14: one person plays the Company against bot Pirates — the bots start the game by themselves', async () => {
+    const { srv } = await server();
+    const { all } = await table(srv, { Вера: ['И', 'Г'] });
+    const [vera] = all;
+    await vera.until(() => (vera.game?.actions ?? 0) > 0, 'первый ход ботов-Пиратов', 3000);
+    expect(vera.game!.actions).toBeGreaterThan(0);
+  });
+});
+
+describe('bug hunt: odd messages of a client', () => {
+  it('№4: a seat «__proto__» is refused and writes nothing into every object of the server', async () => {
+    const { srv } = await server();
+    const c = await enter(srv, 'Оля');
+    for (const t of ['sit', 'stand', 'bot'] as const) c.send({ t, seat: '__proto__', on: true } as ClientMsg);
+    c.send({ t: 'sit', seat: 'constructor' });
+    await c.until(() => c.errors.length >= 4, 'отказы');
+    expect(({} as Record<string, unknown>).player).toBeUndefined();
+    expect(({} as Record<string, unknown>).bot).toBeUndefined();
+    expect(c.errors.every((e) => e === 'Нет такого корабля' || e === 'Это не ваше место')).toBe(true);
+  });
+});
+
+describe('«Морская карта»: who may move a ship on the map', () => {
+  it('own ships only, only in a game on the sea map', () => {
+    const ctx = { bots: new Set<string>(), offers: [] };
+    const sea = createGame(data, { seed: 5, seaMap: 'fort-strait' }).state;
+    const move = { type: 'bfMove', side: 'ПИРАТЫ', ship: 'Ж', to: 0 } as const;
+    expect(permissionRefusal(sea, data, ['Ж'], move, false, ctx)).toBeNull();
+    expect(permissionRefusal(sea, data, ['М'], move, false, ctx)).toBe(permissionRefusal(sea, data, ['М'], { type: 'sword', ship: 'Ж' }, false, ctx));
+    expect(permissionRefusal(sea, data, ['И'], move, false, ctx)).not.toBeNull();
+    expect(permissionRefusal(sea, data, ['Ж'], { type: 'seaFort', side: 'ПИРАТЫ', ship: 'Ж' }, false, ctx)).toBeNull();
+    expect(permissionRefusal(sea, data, ['Ж'], { type: 'bfHook', side: 'ПИРАТЫ', ship: 'Ж', target: 'И' }, false, ctx)).toBe('Этого действия нет в основной игре');
+    const plain = createGame(data, { seed: 5 }).state;
+    expect(permissionRefusal(plain, data, ['Ж'], move, false, ctx)).toBe('Этого действия нет в основной игре');
+  });
+});
+
+describe('bug hunt: whose cards', () => {
+  it('№7: the player of the Endeavour orders «Сердце Дейви Джонса» but may not spend a Charge from the hand of the Dutchman’s player', () => {
+    let s = createGame(data, { seed: 5, sea: false, positions: { ПИРАТЫ: ['Ж', 'М'], КОМПАНИЯ: ['И', 'Г'] } }).state;
+    s = applyAction(s, { type: 'endTurn', side: 'ПИРАТЫ' }, data).state;
+    const card = [...s.ships['Г'].deck, ...s.ships['Г'].hand].find((c) => cardByCode(data, c).type === 'ЗАРЯД')!;
+    s.ships['Г'].deck = s.ships['Г'].deck.filter((c) => c !== card);
+    if (!s.ships['Г'].hand.includes(card)) s.ships['Г'].hand.push(card);
+    const ctx = { bots: new Set<string>(), offers: [] };
+    const heart = (extra: object) => ({ type: 'volley', ship: 'Г', target: 'М', heart: true, charge: card, ...extra }) as Action;
+    expect(permissionRefusal(s, data, ['И'], heart({}), false, ctx)).toBe('Заряд — только из своей руки');
+    expect(permissionRefusal(s, data, ['И'], heart({ chargeFrom: 'Г' }), false, ctx)).toBe('Заряд — только из своей руки');
+    // Without a Charge, or when one person plays both ships, or the Dutchman is a bot — allowed.
+    expect(permissionRefusal(s, data, ['И'], { type: 'volley', ship: 'Г', target: 'М', heart: true }, false, ctx)).toBeNull();
+    expect(permissionRefusal(s, data, ['И', 'Г'], heart({}), false, ctx)).toBeNull();
+    expect(permissionRefusal(s, data, ['И'], heart({}), false, { bots: new Set(['Г']), offers: [] })).toBeNull();
+  });
+});
+
+describe('bug hunt: what an ally sees on the server', () => {
+  const fast = { bot: [0, 0] as [number, number], pause: [0, 0] as [number, number] };
+  const positions = () => ({ ПИРАТЫ: ['Ж', 'М'] as [string, string], КОМПАНИЯ: ['И', 'Г'] as [string, string] });
+
+  it('№8: with the allies’ hands hidden, the ally does not learn the cards the Pearl took with «Компас Джека»', () => {
+    const t = new Table(data, { seed: 1, positions: positions(), sea: false }, { ...DEFAULT_ROOM_SETTINGS, allyHands: false }, [], fast, () => {});
+    const pearl = t.state.ships['Ж'];
+    const [code] = codesOf('Ж', 'Компас Джека');
+    expect(cardByCode(data, code).name).toBe('Компас Джека');
+    pearl.deck = pearl.deck.filter((c) => c !== code);
+    pearl.hand = pearl.hand.filter((c) => c !== code);
+    pearl.hand.push(code);
+    expect(t.act({ type: 'playCard', seat: 'Ж', card: code })).toBeNull();
+    const p = t.state.pending!;
+    expect(p.kind).toBe('choice');
+    const options = p.kind === 'choice' ? p.options : [];
+    expect(t.act({ type: 'choose', seat: 'Ж', cards: options.slice(0, 2) })).toBeNull();
+    const ally = t.infoFor(['М'], 0);
+    const last = ally.last!.action;
+    expect(last.type === 'choose' && last.cards).toEqual([HIDDEN, HIDDEN]);
+    const known = new Set(options.slice(0, 2));
+    expect(ally.log.some((l) => [...known].some((c) => l.text.includes(cardByCode(data, c).name) && !l.text.includes('Компас')))).toBe(false);
+    // The Pearl herself sees them.
+    const own = t.infoFor(['Ж'], 0).last!.action;
+    expect(own.type === 'choose' && own.cards).toEqual(options.slice(0, 2));
+    t.dispose();
+  });
+});
+
+describe('bug hunt: four clients that do odd things (step 3)', () => {
+  it('broken messages, two actions at once, all four leave and come back — the server lives and the game ends', async () => {
+    const { srv } = await server();
+    const { code, all } = await table(srv, { Аня: ['Ж'], Боря: ['М'], Вера: ['И'], Гоша: ['Г'] });
+    const [a, b] = all;
+    // Broken and odd messages: refused or answered with an error, never a crash.
+    const odd: unknown[] = [
+      { t: 'act', action: null },
+      { t: 'act', action: { type: 'volley' } },
+      { t: 'act', action: { type: 'nonsense', seat: 'Ж' } },
+      { t: 'act', action: { type: 'playCard', seat: 'Ж', card: { x: 1 }, target: ['И'] } },
+      { t: 'act', action: { type: 'tortuga', side: 'ПИРАТЫ', draws: { __proto__: 5 } } },
+      { t: 'act', action: { type: 'sell', seat: 'Ж', card: 'Ж-01'.repeat(1000) } },
+      { t: 'place', side: 'ПИРАТЫ', positions: 'ЖМ' },
+      { t: 'replace', seat: '__proto__' },
+      { t: 'offer', seat: 'Ж', card: null },
+      { t: 'concede', on: 'да' },
+      { t: 'rematch', on: true },
+      { t: 'remind' },
+      { t: 42 },
+    ];
+    for (const msg of odd) a.ws.send(JSON.stringify(msg));
+    a.ws.send('{not json');
+    a.ws.send(Buffer.from([1, 2, 3]), { binary: true });
+    // Two actions at once: both people of the Pirates regroup and the Pearl fires twice in one tick.
+    const target = volleyTargets(a.view, data, { ship: 'Ж' }).targets[0].target;
+    a.send({ t: 'act', action: { type: 'volley', ship: 'Ж', target } });
+    a.send({ t: 'act', action: { type: 'volley', ship: 'Ж', target } });
+    a.send({ t: 'act', action: { type: 'regroup', side: 'ПИРАТЫ' } });
+    b.send({ t: 'act', action: { type: 'regroup', side: 'ПИРАТЫ' } });
+    await a.until(() => a.refused.length + a.errors.length >= odd.length, 'ответы на кривые сообщения');
+    const health = await (await fetch(`http://127.0.0.1:${srv.port}/health`)).json();
+    expect(health.ok).toBe(true);
+    // The game went on, the concede vote «да» did not give up the game.
+    expect(a.view.winner).toBeNull();
+    // All four leave in the middle of a turn and come back by their tokens.
+    const tokens = all.map((c) => c.token);
+    const names = all.map((c) => c.name);
+    for (const c of all) c.close();
+    await new Promise((r) => setTimeout(r, 100));
+    expect(srv.rooms.get(code)).toBeDefined();
+    const back: Client[] = [];
+    for (let i = 0; i < 4; i++) {
+      const c = await new Client(`ws://127.0.0.1:${srv.port}/ws`, names[i]).open();
+      c.send({ t: 'hello', token: tokens[i] });
+      back.push(c);
+    }
+    for (const c of back) await c.until(() => !!c.game, 'возвращение');
+    for (const c of back) c.auto = true;
+    for (const c of back) c.autoplay();
+    for (const c of back) await c.until(() => finished(c), 'конец партии', 120_000);
+    expect(new Set(back.map((c) => c.view.winner)).size).toBe(1);
+    for (const c of [...all, ...back]) expect(c.problems).toEqual([]);
+  }, 180_000);
+});
+
+describe('game server: «Сигналы за столом»', () => {
+  it('a signal reaches everybody at the table, the enemy and a spectator too (RULES.md 5.1: aloud); wrong ones are refused', async () => {
+    const { srv } = await server();
+    const { code, all } = await table(srv, { Аня: ['М'], Боря: ['Ж'], Вера: ['И', 'Г'] });
+    const [a, b, v] = all;
+    const w = await enter(srv, 'Зритель', code);
+    await w.until(() => !!w.game, 'вид зрителя');
+    a.send({ t: 'signal', seat: 'М', kind: 'target', target: 'Г' });
+    for (const c of [a, b, v, w]) await c.until(() => (c.game!.signals ?? []).length === 1, `сигнал у ${c.name}`);
+    expect(v.game!.signals![0]).toMatchObject({ n: 1, from: 'М', kind: 'target', target: 'Г' });
+    expect(signalText(data, v.game!.signals![0])).toBe('«Месть»: Бью сюда → «Голландец»');
+    // Too soon, not one's own ship, the wrong side of the target, a spectator, an unknown phrase.
+    const refusals: [Client, ClientMsg, string][] = [
+      [a, { t: 'signal', seat: 'М', kind: 'yes' }, 'Не так часто: сигнал — раз в полторы секунды'],
+      [b, { t: 'signal', seat: 'М', kind: 'yes' }, 'Это не ваш корабль'],
+      [b, { t: 'signal', seat: 'Ж', kind: 'target', target: 'М' }, 'Выберите вражеский корабль'],
+      [b, { t: 'signal', seat: 'Ж', kind: 'save', target: 'Г' }, 'Выберите корабль своей команды'],
+      [b, { t: 'signal', seat: 'Ж', kind: 'yes', target: 'Г' }, 'Этот сигнал без цели'],
+      [v, { t: 'signal', seat: 'И', kind: '__proto__' as never }, 'Нет такого сигнала'],
+      [w, { t: 'signal', seat: 'И', kind: 'yes' }, 'Вы зритель: сигналы подают игроки'],
+    ];
+    for (const [c, msg, text] of refusals) {
+      const n = c.errors.length;
+      c.send(msg);
+      await c.until(() => c.errors.length > n, `отказ: ${text}`);
+      expect(c.errors.at(-1)).toBe(text);
+    }
+    b.send({ t: 'signal', seat: 'Ж', kind: 'save', target: 'М' });
+    await v.until(() => v.game!.signals!.length === 2, 'второй сигнал');
+    expect(v.game!.signals!.map((x) => x.n)).toEqual([1, 2]);
+    for (const c of [a, b, v, w]) expect(c.problems).toEqual([]);
+  });
+
+  it('«Сигналы только своей команде»: the enemy and a spectator get nothing; the room keeps the last six', async () => {
+    const { srv } = await server();
+    const { code, all } = await table(srv, { Аня: ['Ж'], Боря: ['М'], Вера: ['И', 'Г'] }, { seed: 7, secretSignals: true });
+    const [a, b, v] = all;
+    const w = await enter(srv, 'Зритель', code);
+    await w.until(() => !!w.game, 'вид зрителя');
+    const kinds = ['wait', 'yes', 'no', 'powder', 'regroup', 'first', 'reaction'] as const;
+    // Two people of the team speak in turn: each waits SIGNAL_MS between own signals.
+    for (const [i, kind] of kinds.entries()) {
+      const [c, seat] = i % 2 ? [b, 'М'] : [a, 'Ж'];
+      c.send({ t: 'signal', seat, kind });
+      await a.until(() => (a.game!.signals ?? []).at(-1)?.n === i + 1, `сигнал ${i + 1}`);
+      await new Promise((r) => setTimeout(r, SIGNAL_MS / 2 + 20));
+    }
+    expect(a.game!.signals!.map((x) => x.kind)).toEqual(kinds.slice(1));
+    expect(b.game!.signals).toEqual(a.game!.signals);
+    v.send({ t: 'signal', seat: 'И', kind: 'yes' });
+    await v.until(() => (v.game!.signals ?? []).length === 1, 'свой сигнал Компании');
+    expect(v.game!.signals!.every((x) => x.from === 'И')).toBe(true);
+    expect(w.game!.signals).toEqual([]);
+    expect(a.game!.signals!.some((x) => x.from === 'И')).toBe(false);
+  }, 30_000);
 });

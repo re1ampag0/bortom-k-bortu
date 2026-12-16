@@ -13,6 +13,8 @@ import { Game } from '../game/Game';
 import { SIDE_LABEL } from '../game/text';
 import {MenuSurface,Icon,Dock,shipName,Arrow} from '../menus/Menus';
 import {PlacementBoard} from '../menus/PlacementBoard';
+import { SeaMapPick } from '../start/SeaMapPick';
+import { urlSeaMap } from '../seed';
 
 const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
 const BASE = import.meta.env.BASE_URL;
@@ -63,6 +65,15 @@ function Connected({
     () => client.version,
   );
   const room = client.room;
+  // online-fixes: the code of the room goes into the address («…?room=ABCDE»), so a reload of the page (Safari in the
+  // background, a mistaken swipe) brings the creator straight back to the table, as it does a player who came by the link
+  const code = room?.code ?? null;
+  useEffect(() => {
+    if (!code || roomFromUrl() === code) return;
+    const url = new URL(location.href);
+    url.searchParams.set('room', code);
+    history.replaceState(null, '', url);
+  }, [code]);
   if (room?.phase === 'game' && client.game) {
     return (
       <Game
@@ -173,7 +184,7 @@ function Entry({
       <section className="quick">
         <section className="quick-btn">
           <span className="menu-medal"><Icon name="bell" size={50}/></span><b>Создать комнату</b>
-          <span>Вы получите код и ссылку для друзей, рассадите всех по кораблям и начнёте бой.</span><button className="menu-primary" data-testid="net-create" disabled={!client&&okName} onClick={()=>{if(!okName){setNameError(true);nameField.current?.focus();return;}client?.create(name.trim(),undefined,preset||undefined);}}>Создать комнату</button>{presets.length>0&&<label className="menu-room-preset"><span>Данные игры</span><select data-testid="net-preset" value={preset} onChange={e=>setPreset(e.target.value)}><option value="">Основной</option>{presets.map(p=><option key={p.name} value={p.name}>Пресет «{p.name}»</option>)}</select></label>}
+          <span>Вы получите код и ссылку для друзей, рассадите всех по кораблям и начнёте бой.</span><button className="menu-primary" data-testid="net-create" disabled={!client&&okName} onClick={()=>{if(!okName){setNameError(true);nameField.current?.focus();return;}{const seaMap=urlSeaMap();client?.create(name.trim(),seaMap?{seaMap}:undefined,preset||undefined);}}}>Создать комнату</button>{presets.length>0&&<label className="menu-room-preset"><span>Данные игры</span><select data-testid="net-preset" value={preset} onChange={e=>setPreset(e.target.value)}><option value="">Основной</option>{presets.map(p=><option key={p.name} value={p.name}>Пресет «{p.name}»</option>)}</select></label>}
         </section>
         <div className={`quick-btn join-box${error||client?.error?' has-error':''}`}>
           <span className="menu-medal"><Icon name="key" size={50}/></span><b>Войти по коду</b>
@@ -353,6 +364,7 @@ function RoomLobby({ data, client, room }: { data: GameData; client: NetClient; 
         <p className="menu-room-permissions">Настройки меняет создатель комнаты.</p>
         <details className="menu-advanced"><summary><Arrow chevron/>Ещё</summary>
         <Check disabled={!creator} value={st.allOpen} label="Всё открыто: все руки видны всем (для тестов)" onChange={(v) => set({ allOpen: v })} />
+        <SeaMapPick testid="room-sea-map" disabled={!creator} value={st.seaMap} onChange={(v) => set({ seaMap: v })} />
         <label className="row"><span>Адрес сервера</span><input readOnly value={storedServer()||location.origin}/></label>
         <label className="row">
           <span>Номер партии</span>

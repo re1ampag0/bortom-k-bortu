@@ -5,6 +5,7 @@ import { isSea, seaEndTurn, seaRoundStart } from './seaPlay';
 import { addPowder, dealDamage, pay, sinkShip } from './damage';
 import { survEndTurn } from './survival';
 import { l3EndTurn, l3SwapRefusal } from './legend3';
+import { sharedShipLeft } from './team';
 import { captainCan, cardLimit, finalRoundOver, gainGlory, revengeShot, spendFlag, startTurn2 } from './rules2';
 import { seaAtOnce, swapPlaces } from './sea';
 import {
@@ -213,7 +214,9 @@ export function discard(ctx: Ctx, card: string): void {
 export function useCardPlay(ctx: Ctx, seat: string, forShip: string): Step[] {
   const { turn } = ctx.s;
   if (seat === forShip) {
-    if (turn.played[forShip] >= cardLimit(ctx, forShip)) {
+    // Window «Механики»: «Одна команда на двоих» — the limit is the team's (bot games only).
+    const shared = sharedShipLeft(ctx.s, getShip(ctx.s, forShip));
+    if (shared !== null ? shared <= 0 : turn.played[forShip] >= cardLimit(ctx, forShip)) {
       throw new RuleError(`${shipName(ctx.data, forShip)} уже разыграл ${turn.limit[forShip]} карт(ы) — это лимит Команды`);
     }
     turn.played[forShip]++;

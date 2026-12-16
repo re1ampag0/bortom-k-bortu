@@ -6,23 +6,27 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { botAnswer, botTurn, newBotMemory, type BotFeedback } from '../../engine/ai/bot';
 import { applyAction, createGame } from '../../engine/engine';
 import { canEnter, mapOf } from '../../engine/seaMap';
-import { fortFor, seaMoves } from '../../engine/seaPlay';
+import { fortFor, isHexMap, seaMoves, seaReach } from '../../engine/seaPlay';
+import { movePreview, shipMoveLines } from '../../engine/movePreview';
 import { RuleError, seaCardByCode, type Action, type GameState, type ShipState } from '../../engine/state';
 import type { GameData, Side } from '../../engine/types';
-import { MAPS, seaRedesign } from '../../../scripts/pole-mir-configs';
+import { seaRedesign } from '../../../scripts/pole-mir-configs';
+import { isLookV3 } from '../look/look';
+import { GOOD_RANDOM, registerSeaMap, seaMapFile } from '../../engine/seaMaps';
 import { loaded } from '../data';
-import { hexCorners, hexPoints, mapSize, neighbour, slot, zoneCentre, R } from './geometry';
-import { createRng } from '../../engine/rng';
-import { randomSeaMap } from '../../engine/seaRandom';
-import { GOOD_RANDOM, MapEditor } from './MapEditor';
-import { LOOT_RULE, SEA_ON_MAP, SHORT, ZONE_NAME, ZONE_RULE, whyVolley } from './texts';
+import { MapEditor } from './MapEditor';
+import { SeaChart, SeaLegend } from './SeaChart';
+import { LOOT_RULE, SEA_ON_MAP, SHORT, ZONE_NAME, ZONE_RULE, cellWords, whyVolley } from './texts';
 import './seamap.css';
 
-const VARIANT = 'zK';
 const OFF = new Set(['trick:regroup']);
-const SHIP_COLOR: Record<string, string> = { Ж: '#26221F', М: '#8A2E1C', И: '#9C7A2C', Г: '#2C6658' };
 const MAP_IDS = ['open-sea', 'archipelago', 'fort-strait'];
+/** «Клетки» (window «Поле и мир 2»): the hex grids, one hex — one zone. */
+const HEX_IDS = ['hex-windward'];
+/** The rules of a real game: zones (zK) or «Клетки» (hK). */
+const variantOf = (map: string) => (isHexMap(map) ? 'hK' : 'zK');
 const VISIBLE = new Set(['bfMove', 'sword', 'volley', 'seaFort']);
+const REACH = ['в упор', '−1', 'нет'];
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 type Pick = { k: 'none' } | { k: 'ship'; code: string } | { k: 'sword'; target?: string } | { k: 'zone'; zone: number };
@@ -50,12 +54,16 @@ function diff(data: GameData, a: GameState, b: GameState, zoneName: (z: number) 
 
 export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
   const data = loaded.data!;
-  const [mapId, setMapId] = useState(MAP_IDS[0]);
+  // `?seaMap&map=<id>` opens the demo on that map (checks and shots of every map by address).
+  const [mapId, setMapId] = useState(() => {
+    const id = new URLSearchParams(location.search).get('map');
+    return id && (MAP_IDS.includes(id) || HEX_IDS.includes(id)) ? id : MAP_IDS[0];
+  });
   const [editing, setEditing] = useState(false);
   const [hasMyMap, setHasMyMap] = useState(false);
   const [side, setSide] = useState<Side>('ПИРАТЫ');
   const [seed, setSeed] = useState(() => 1 + Math.floor(Math.random() * 100000));
-  const [s, setS] = useState<GameState>(() => createGame(data, { seed, redesign: seaRedesign(VARIANT, mapId) }).state);
+  const [s, setS] = useState<GameState>(() => createGame(data, { seed, redesign: seaRedesign(variantOf(mapId), mapId) }).state);
   const [pick, setPick] = useState<Pick>({ k: 'none' });
   const [log, setLog] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
@@ -65,7 +73,8 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
   stateRef.current = s;
   const run = useRef(0);
 
-  const mapFile = MAPS[mapId];
+  const big = useMemo(() => matchMedia('(max-width: 700px)').matches, []);
+  const mapFile = seaMapFile(mapId);
   const map = useMemo(() => mapOf(mapFile), [mapFile]);
   const rules = s.redesign!.field!.sea!;
   const zoneName = (z: number) => map.cells[z].label ?? ZONE_NAME[map.cells[z].type];
@@ -80,7 +89,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
     setMapId(m);
     setSide(sd);
     setSeed(nextSeed);
-    setS(createGame(data, { seed: nextSeed, redesign: seaRedesign(VARIANT, m) }).state);
+    setS(createGame(data, { seed: nextSeed, redesign: seaRedesign(variantOf(m), m) }).state);
     setPick({ k: 'none' });
     setLog([]);
     setNote(null);
@@ -192,24 +201,35 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
   };
 
   // ---- drawing
-  const { w, h } = mapSize(map);
-  const byZone = new Map<number, ShipState[]>();
-  for (const x of ships) if (!x.sunk) byZone.set(x.pos, [...(byZone.get(x.pos) ?? []), x]);
   const swordZones =
     pick.k === 'sword' && pick.target
       ? new Set(map.adj[s.ships[pick.target].pos].filter((z) => canEnter(map, rules, z, s.ships[pick.target!].tracks.sails)))
       : new Set<number>();
   const fortShip = mine ? ships.find((x) => x.side === side && !x.sunk && !x.submerged && (s.turn.volleys[x.code] ?? 0) === 0 && fortFor(s, x) !== null) : undefined;
 
+  const lit = pick.k === 'sword' && pick.target ? swordZones : movable && moves.size ? new Set<number>(moves.keys()) : undefined;
+  const marked =
+    pick.k === 'sword'
+      ? new Set(pick.target ? [pick.target] : ships.filter((e) => e.side === enemy && !e.sunk && !e.submerged).map((e) => e.code))
+      : new Set(selected && selected.side === side ? targets.filter((e) => whyVolley(s, data, map, rules, selected, e, sea).can).map((e) => e.code) : []);
+  const reach =
+    selected && !selected.sunk
+      ? Object.fromEntries(ships.filter((e) => e.side !== selected.side && !e.sunk).map((e) => [e.code, { text: REACH[seaReach(s, selected, e)], ok: seaReach(s, selected, e) < 2 }]))
+      : undefined;
+
   const info = (() => {
     if (pick.k === 'zone') {
       const c = map.cells[pick.zone];
-      return { title: zoneName(pick.zone), lines: [`${ZONE_NAME[c.type]}: ${ZONE_RULE[c.type]}`, ...(s.seaCells?.loot.includes(pick.zone) ? [LOOT_RULE] : [])] };
+      return { title: zoneName(pick.zone), lines: [`${ZONE_NAME[c.type]}: ${cellWords(ZONE_RULE[c.type], map.grid === 'hex')}`, ...(s.seaCells?.loot.includes(pick.zone) ? [LOOT_RULE] : [])] };
     }
     if (selected) {
       const lines = [`Корпус ${selected.tracks.hull} · Паруса ${selected.tracks.sails} · Пушки ${selected.tracks.guns}`, `Стоит: ${zoneName(selected.pos)} (${ZONE_NAME[map.cells[selected.pos].type].toLowerCase()}).`];
       if (selected.side === side && mine) {
-        if (movable && moves.size) lines.push('Светлые зоны — куда можно пойти (до первого Залпа команды).');
+        if (movable && moves.size) {
+          lines.push(cellWords('Светлые зоны — куда можно пойти (до первого Залпа команды).', map.grid === 'hex'));
+          // Window «Фичи онлайн», «Что даст Манёвр» (src/engine/movePreview.ts): the best moves against staying.
+          lines.push(...shipMoveLines(movePreview(s, data, side), selected.code, 3, zoneName));
+        }
         else if ((s.turn.seaMoved ?? []).includes(selected.code)) lines.push('Этот корабль уже ходил в этот ход.');
         const hits = targets.map((e) => ({ e, why: whyVolley(s, data, map, rules, selected, e, sea) }));
         for (const { e, why } of hits) lines.push(`${why.can ? 'Залп' : 'Нет Залпа'} по ${SHORT[e.code]}: ${why.text.join(' ')}`);
@@ -218,6 +238,13 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
     }
     return null;
   })();
+  // New look, a phone: the card of the tapped zone or ship comes into view under the map (the reviewer found it below
+  // the screen).
+  const whyRef = useRef<HTMLElement>(null);
+  const infoKey = info ? `${info.title}|${info.lines[0] ?? ''}` : '';
+  useEffect(() => {
+    if (infoKey && isLookV3() && window.innerWidth < 860) whyRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }, [infoKey]);
 
   return (
     <main className="seamap">
@@ -229,7 +256,12 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
         <div className="seamap-tabs" role="tablist">
           {[...MAP_IDS, ...(hasMyMap ? ['my-map'] : [])].map((id) => (
             <button key={id} type="button" role="tab" aria-selected={!editing && id === mapId} className="seamap-tab" onClick={() => (setEditing(false), restart(id, side))}>
-              {id === 'my-map' ? 'Моя карта' : MAPS[id].name}
+              {id === 'my-map' ? 'Моя карта' : seaMapFile(id).name}
+            </button>
+          ))}
+          {HEX_IDS.map((id) => (
+            <button key={id} type="button" role="tab" aria-selected={!editing && id === mapId} className="seamap-tab" title={seaMapFile(id).name} onClick={() => (setEditing(false), restart(id, side))}>
+              Клетки
             </button>
           ))}
           <button
@@ -240,13 +272,12 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
             title="Случайная карта из проверенных ботами"
             onClick={() => {
               const n = GOOD_RANDOM[Math.floor(Math.random() * GOOD_RANDOM.length)];
-              const file = randomSeaMap(createRng(n), n);
-              MAPS[file.id] = file;
+              const file = seaMapFile(`random-${n}`);
               setEditing(false);
               restart(file.id, side);
             }}
           >
-            {mapId.startsWith('random-') ? MAPS[mapId].name : 'Случайное море'}
+            {mapId.startsWith('random-') ? seaMapFile(mapId).name : 'Случайное море'}
           </button>
           <button type="button" role="tab" aria-selected={editing} className="seamap-tab" onClick={() => setEditing(true)}>
             Редактор карт
@@ -265,7 +296,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
         <MapEditor
           onClose={() => setEditing(false)}
           onPlay={(file) => {
-            MAPS[file.id] = file;
+            registerSeaMap(file);
             setHasMyMap(true);
             setEditing(false);
             restart(file.id, side);
@@ -273,92 +304,23 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
         />
       )}
       <div className="seamap-body" hidden={editing}>
-        <svg className="seamap-svg" viewBox={`-6 -6 ${w + 12} ${h + 12}`} role="img" aria-label={`Морская карта «${map.name}»`}>
-          <defs>
-            <pattern id="sm-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-              <line x1="0" y1="0" x2="0" y2="6" className="sm-hatch" />
-            </pattern>
-          </defs>
-          <rect x={-6} y={-6} width={w + 12} height={h + 12} className="sm-frame" rx="6" />
-          {(map.hexes ?? []).flatMap((hexes, z) =>
-            hexes.map(([x, y]) => (
-              <polygon
-                key={`h${x},${y}`}
-                points={hexPoints(x, y, R + 0.6)}
-                className={`sm-hex sm-${map.cells[z].type}${moves.has(z) && movable ? ' sm-can' : ''}${swordZones.has(z) ? ' sm-can' : ''}${pick.k === 'zone' && pick.zone === z ? ' sm-sel' : ''}`}
-                onClick={() => clickZone(z)}
-              />
-            )),
-          )}
-          {(map.land ?? []).map(([x, y]) => (
-            <g key={`l${x},${y}`}>
-              <polygon points={hexPoints(x, y, R + 0.6)} className="sm-land" />
-              <polygon points={hexPoints(x, y, R + 0.6)} fill="url(#sm-hatch)" />
-            </g>
-          ))}
-          {/* Zone borders and coasts. */}
-          {(map.hexes ?? []).flatMap((hexes, z) =>
-            hexes.flatMap(([x, y]) => {
-              const corners = hexCorners(x, y);
-              return [0, 1, 2, 3, 4, 5].flatMap((k) => {
-                const [nx, ny] = neighbour(x, y, k);
-                const other = (map.hexes ?? []).findIndex((hs) => hs.some(([a, b]) => a === nx && b === ny));
-                if (other === z) return [];
-                const coast = other < 0;
-                const [p, q] = [corners[k], corners[(k + 1) % 6]];
-                return [<line key={`e${x},${y},${k}`} x1={p[0]} y1={p[1]} x2={q[0]} y2={q[1]} className={coast ? 'sm-coast' : 'sm-border'} />];
-              });
-            }),
-          )}
-          {map.cells.map((c, z) => {
-            const [cx, cy] = zoneCentre(map, z);
-            const fort = s.seaCells?.fort[z];
-            return (
-              <g key={`z${z}`} className="sm-zone-mark" pointerEvents="none">
-                <ZoneIcon type={c.type} x={cx} y={cy - 22} to={c.to === null ? null : zoneCentre(map, c.to)} from={[cx, cy]} owner={fort} />
-                {s.seaCells?.loot.includes(z) && <Chest x={cx + 16} y={cy - 22} />}
-                {c.label && (
-                  <text x={cx} y={cy + 32} className="sm-label">
-                    {c.label}
-                  </text>
-                )}
-              </g>
-            );
-          })}
-          {/* Targets in reach of the selected ship. */}
-          {selected &&
-            selected.side === side &&
-            targets.map((e) => {
-              const why = whyVolley(s, data, map, rules, selected, e, sea);
-              if (!why.can) return null;
-              const list = byZone.get(e.pos) ?? [];
-              const [tx, ty] = slot(zoneCentre(map, e.pos), list.indexOf(e), list.length);
-              return <circle key={`t${e.code}`} cx={tx} cy={ty} r={17} className="sm-target" pointerEvents="none" />;
-            })}
-          {ships
-            .filter((x) => !x.sunk)
-            .map((x) => {
-              const list = byZone.get(x.pos) ?? [];
-              const [px, py] = slot(zoneCentre(map, x.pos), list.indexOf(x), list.length);
-              const sel = selected?.code === x.code || (pick.k === 'sword' && pick.target === x.code);
-              return (
-                <g key={x.code} className={`sm-ship${sel ? ' sm-ship-sel' : ''}${x.submerged ? ' sm-under' : ''}`} style={{ transform: `translate(${px}px, ${py}px)` }} onClick={() => clickShip(x)}>
-                  <circle r={20} className="sm-hit" />
-                  <circle r={14} className={x.side === 'ПИРАТЫ' ? 'sm-ring-p' : 'sm-ring-c'} />
-                  <circle r={11.5} fill={SHIP_COLOR[x.code]} />
-                  <text className="sm-ship-letter" y={4.5}>
-                    {x.code}
-                  </text>
-                  <g transform="translate(13 -12)">
-                    <circle r={7.5} className="sm-hull-badge" />
-                    <text className="sm-ship-hull" y={3.2}>
-                      {x.tracks.hull}
-                    </text>
-                  </g>
-                </g>
-              );
-            })}
-        </svg>
+        <div className="seamap-map">
+          <SeaChart
+            map={map}
+            ships={ships}
+            cells={s.seaCells}
+            selected={pick.k === 'ship' ? pick.code : pick.k === 'sword' ? (pick.target ?? null) : null}
+            can={lit}
+            zone={pick.k === 'zone' ? pick.zone : null}
+            marked={marked}
+            reach={reach}
+            big={big}
+            label={`Морская карта «${map.name}»`}
+            onZone={clickZone}
+            onShip={(code) => clickShip(s.ships[code])}
+          />
+          <SeaLegend map={map} />
+        </div>
 
         <aside className="seamap-side">
           <section className="sm-card">
@@ -374,7 +336,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
             </div>
             {s.sea?.current && (
               <p className="sm-sea">
-                <b>Море: {seaCardByCode(data, s.sea.current).name}.</b> {SEA_ON_MAP[sea ?? ''] ?? 'На карте ничего не меняет.'}
+                <b>Море: {seaCardByCode(data, s.sea.current).name}.</b> {cellWords(SEA_ON_MAP[sea ?? ''] ?? 'На карте ничего не меняет.', map.grid === 'hex')}
               </p>
             )}
           </section>
@@ -391,7 +353,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
               {mine ? (
                 <>
                   <p className="sm-help">
-                    Нажмите свой корабль: светлые зоны — куда идти, обведённые враги — кого достаёте. Нажмите зону — что она делает.
+                    {cellWords('Нажмите свой корабль: светлые зоны — куда идти, обведённые враги — кого достаёте. Нажмите зону — что она делает.', map.grid === 'hex')}
                   </p>
                   <div className="sm-actions">
                     {swordOk && (
@@ -408,7 +370,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
                       В бой: помощник доиграет ход
                     </button>
                   </div>
-                  {pick.k === 'sword' && <p className="sm-help">{pick.target ? 'Теперь — светлая зона, куда сдвинуть.' : 'Меч: выберите вражеский корабль.'}</p>}
+                  {pick.k === 'sword' && <p className="sm-help">{pick.target ? cellWords('Теперь — светлая зона, куда сдвинуть.', map.grid === 'hex') : 'Меч: выберите вражеский корабль.'}</p>}
                 </>
               ) : (
                 <p className="sm-help">Ходит {s.active === 'ПИРАТЫ' ? 'команда Пиратов' : 'команда Компании'}…</p>
@@ -418,7 +380,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
           )}
 
           {info && (
-            <section className="sm-card sm-why">
+            <section className="sm-card sm-why" ref={whyRef}>
               <b>{info.title}</b>
               {info.lines.map((l, i) => (
                 <p key={i}>{l}</p>
@@ -429,7 +391,7 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
           <section className="sm-card sm-ships">
             {ships.map((x) => (
               <button key={x.code} type="button" className={`sm-ship-row${x.sunk ? ' sm-sunk' : ''}`} onClick={() => !x.sunk && clickShip(x)}>
-                <i style={{ background: SHIP_COLOR[x.code] }} />
+                <i className={x.side === 'ПИРАТЫ' ? 'sm-dot-p' : 'sm-dot-c'} />
                 {SHORT[x.code]} — Корпус {x.tracks.hull}, Паруса {x.tracks.sails}, Пушки {x.tracks.guns}
                 {x.sunk ? ' · утонул' : x.submerged ? ' · под водой' : ''}
               </button>
@@ -444,60 +406,5 @@ export default function SeaMapDemo({ onBack }: { onBack: () => void }) {
         </aside>
       </div>
     </main>
-  );
-}
-
-/** The icon of a zone type: own SVG, in the manner of the print kit's engraved marks. */
-function ZoneIcon({ type, x, y, to, from, owner }: { type: string; x: number; y: number; to: [number, number] | null; from: [number, number]; owner?: Side }) {
-  switch (type) {
-    case 'reef':
-      return <path className="sm-ico" d={`M${x - 12},${y + 5} l4,-9 l4,9 l4,-9 l4,9 l4,-9 l4,9`} />;
-    case 'shoal':
-      return (
-        <g className="sm-ico-dots">
-          {[-9, -3, 3, 9].map((dx, i) => (
-            <circle key={i} cx={x + dx} cy={y + (i % 2 ? -3 : 3)} r={1.8} />
-          ))}
-        </g>
-      );
-    case 'fog':
-      return <path className="sm-ico" d={`M${x - 12},${y - 4} q6,-5 12,0 t12,0 M${x - 12},${y + 3} q6,-5 12,0 t12,0`} />;
-    case 'current': {
-      if (!to) return null;
-      const dx = to[0] - from[0];
-      const dy = to[1] - from[1];
-      const len = Math.hypot(dx, dy) || 1;
-      const ux = dx / len;
-      const uy = dy / len;
-      const ax = x - ux * 12;
-      const ay = y - uy * 12;
-      const bx = x + ux * 12;
-      const by = y + uy * 12;
-      return (
-        <g className="sm-ico">
-          <line x1={ax} y1={ay} x2={bx} y2={by} />
-          <path d={`M${bx},${by} L${bx - ux * 7 - uy * 5},${by - uy * 7 + ux * 5} M${bx},${by} L${bx - ux * 7 + uy * 5},${by - uy * 7 - ux * 5}`} />
-        </g>
-      );
-    }
-    case 'fort':
-      return (
-        <g className="sm-ico-fort">
-          <path d={`M${x - 8},${y + 8} v-12 h3 v3 h3 v-3 h4 v3 h3 v-3 h3 v12 z`} />
-          {owner && <path d={`M${x},${y - 4} v-10 l8,3 l-8,3`} className={owner === 'ПИРАТЫ' ? 'sm-flag-p' : 'sm-flag-c'} />}
-        </g>
-      );
-    default:
-      return <path className="sm-ico sm-ico-faint" d={`M${x - 10},${y} q5,-4 10,0 t10,0`} />;
-  }
-}
-
-function Chest({ x, y }: { x: number; y: number }) {
-  return (
-    <g className="sm-ico-chest">
-      <rect x={x - 6} y={y - 3} width={12} height={8} rx={1} />
-      <path d={`M${x - 6},${y - 3} q6,-6 12,0`} />
-      <line x1={x} y1={y - 1} x2={x} y2={y + 2} />
-    </g>
   );
 }

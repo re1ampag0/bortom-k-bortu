@@ -4,7 +4,7 @@
 // before).
 import { l3n, l3VolleyMod } from '../legend3';
 import { charges } from '../rules2';
-import type { Action, GameState, ShipState } from '../state';
+import { ABILITY, hasAbility, type Action, type GameState, type ShipState } from '../state';
 import type { BotFeedback, TurnBot } from './bot';
 import { maxBy, minBy } from './bot';
 
@@ -261,7 +261,8 @@ export function* legend3Bot(bot: TurnBot, act: Act, when: 'before' | 'end'): Gen
       // «Удар из глубины»: the more threatened ship dives, when the other one survives the Pirates' turn.
       const own = bot.alive(side);
       if (own.length < 2 || own.some((x) => x.submerged)) return;
-      const diver = minBy(players.filter((x) => !bot.volleyed(x)), (x) => x.tracks.hull - threat(x));
+      const divers = players.filter((x) => !bot.volleyed(x) && (!l3n(s, 'depthDutch') || hasAbility(bot.data, x, ABILITY.dive)));
+      const diver = minBy(divers, (x) => x.tracks.hull - threat(x));
       const bait = own.find((x) => x.code !== diver?.code);
       if (!diver || !bait) return;
       if ((full || threatened()) && bait.tracks.hull > threat(bait)) yield* act({ type: 'legend3', seat: diver.code, full });

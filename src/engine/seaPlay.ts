@@ -8,7 +8,8 @@
 // a current is carried one cell along the arrow. At the start of each round a fort fires at the ships of the other team
 // in its cell and next to it; a ship next to a fort (or in it) raises its team's flag instead of its Volley.
 import { addPowder, pay } from './damage';
-import { canEnter, mapOf, reachable, reachBetween, seaNumbers, type SeaMap, type SeaRules } from './seaMap';
+import { seaMapFile } from './seaMaps';
+import { canEnter, fireReach, mapOf, reachable, reachBetween, seaNumbers, type SeaMap, type SeaRules } from './seaMap';
 import {
   ABILITY,
   RuleError,
@@ -21,8 +22,10 @@ import {
   seaKey,
   type Ctx,
   type GameState,
+  type Redesign,
   type ShipState,
   type Step,
+  type SeaMoveReason,
   type SwapReason,
 } from './state';
 import type { Side } from './types';
@@ -37,12 +40,52 @@ export function isSea(s: GameState): boolean {
 }
 
 export function seaMapOf(s: GameState): SeaMap {
-  return mapOf(seaRulesOf(s)!.map);
+  return mapOf(seaMapFile(seaRulesOf(s)!.map));
 }
 
-/** «в упор» (0), «на дистанции» (1), out of reach (2) between two ships on the sea map. */
+/**
+ * The rules of the sea map in a real game (variant zK of docs/rules-2/sea-map.md): «на дистанции» — the next zone or
+ * one more, «с хода» −1 only for a ship that came «в упор» this turn, soft fog, the fort silent next to its owner.
+ */
+export const SEA_GAME_RULES: Omit<SeaRules, 'map'> = { fortIdleOwner: true, far: 2, moveFire: 1, moveFireClose: true, fogReach: 1 };
+
+/**
+ * The rules of the hex variant «Клетки» (window «Поле и мир 2», docs/rules-2/sea-map.md): one hex — one zone, so
+ * «в упор» is the same cell, «на дистанции» — 1–2 cells; a move of up to 2 cells (chosen by bot runs, see the doc).
+ */
+export const HEX_GAME_RULES: Omit<SeaRules, 'map'> = { ...SEA_GAME_RULES, far: 2, steps: 2 };
+
+/** Whether the map is a grid of hexes («Клетки»), not zones. */
+export function isHexMap(id: string): boolean {
+  return seaMapFile(id).grid === 'hex';
+}
+
+/** The redesign flag of a game on the sea map (the setup option «Морская карта»): the main game plus the map. */
+export function seaGameRedesign(map: string): Redesign {
+  return { field: { kind: 'sea', oars: 1, beforeVolley: true, sea: { ...(isHexMap(map) ? HEX_GAME_RULES : SEA_GAME_RULES), map } } };
+}
+
+/** A zone as the log names it: its label on the chart, else its kind («Риф», «Открытое море»). */
+export function seaZoneName(s: GameState, zone: number): string {
+  const c = seaMapOf(s).cells[zone];
+  return c ? (c.label ?? ZONE_KIND[c.type] ?? 'Море') : 'Море';
+}
+
+const ZONE_KIND: Partial<Record<string, string>> = { sea: 'Открытое море', reef: 'Риф', shoal: 'Мель', current: 'Течение', fog: 'Туман', fort: 'Форт', wind: 'Пассат', bay: 'Бухта' };
+
+/**
+ * The start zones of a team on the map (indexes). Zone maps and hex grids («Клетки»: a hex is a zone, several ships may
+ * share it, so «в упор» stays «the same cell») are played; squares are not.
+ */
+export function seaStartsOf(id: string, side: Side): number[] {
+  const file = seaMapFile(id);
+  if (file.grid === 'square') throw new Error(`The sea map «${id}» is a square grid: only zones and hexes are played`);
+  return mapOf(file).starts[side];
+}
+
+/** «в упор» (0), «на дистанции» (1), out of reach (2) of a Volley of `a` at `b` on the sea map (a bay shields `b`). */
 export function seaReach(s: GameState, a: ShipState, b: ShipState): 0 | 1 | 2 {
-  return reachBetween(seaMapOf(s), seaRulesOf(s)!, a.pos, b.pos);
+  return fireReach(seaMapOf(s), seaRulesOf(s)!, a.pos, b.pos);
 }
 
 /** The cells the ship may go to now (with the reefs on the way and the Powder), its own cell left out. */
@@ -53,7 +96,9 @@ export function seaMoves(ctx: Ctx, code: string): Map<number, { steps: number; r
   const ship = getShip(s, code);
   const oars = s.redesign!.field!.oars;
   const sails = ship.tracks.sails;
-  let steps = n.steps + (seaKey(ctx) === 'wind' ? 1 : 0) + (isPearl(ctx, ship) ? n.pearlSteps : 0);
+  // «Пассат» (a cell of «Клетки»; it adds to the sea card «Попутный ветер»): a ship that starts its move there goes one cell farther.
+  const tailwind = seaMapOf(s).cells[ship.pos]?.type === 'wind' ? 1 : 0;
+  let steps = n.steps + (seaKey(ctx) === 'wind' ? 1 : 0) + (isPearl(ctx, ship) ? n.pearlSteps : 0) + tailwind;
   let price = 0;
   if (sails <= 0) {
     if (oars === undefined) return new Map();
@@ -98,15 +143,15 @@ export function seaMove(ctx: Ctx, side: Side, code: string, to: number): void {
   if (w.price > 0) pay(ctx, side, w.price, 'regroup');
   ctx.s.turn.seaMoved = [...(ctx.s.turn.seaMoved ?? []), code];
   ctx.s.turn.regrouped = true;
-  ctx.events.push({ type: 'regrouped', side, ships: [code] });
-  put(ctx, getShip(ctx.s, code), to, w.reefs, 'regroup');
+  put(ctx, getShip(ctx.s, code), to, w.reefs, 'move');
   takeLoot(ctx, getShip(ctx.s, code));
 }
 
 /** Puts a ship into a cell; `reefs` — the reefs it entered on the way (each hurts). */
-function put(ctx: Ctx, ship: ShipState, to: number, reefs: number, reason: SwapReason): void {
+function put(ctx: Ctx, ship: ShipState, to: number, reefs: number, reason: SeaMoveReason): void {
+  // Its own event, not «swapped»/«regrouped»: the table reads those as a change of places, the log as Перестроение.
+  ctx.events.push({ type: 'seaMoved', side: ship.side, ship: ship.code, from: ship.pos, to, reason });
   ship.pos = to;
-  ctx.events.push({ type: 'swapped', side: ship.side, reason, ships: [ship.code] });
   // A reef hurts a ship at most once a round (critic: «Меч Тритона» into a reef every turn).
   const st = (ctx.s.seaCells ??= { fort: {}, loot: [] });
   if (reefs > 0 && (st.reefHit ??= {})[ship.code] !== ctx.s.round) {
@@ -185,7 +230,7 @@ function drift(ctx: Ctx, side: Side): boolean {
     const to = map.cells[ship.pos].to;
     if (ship.submerged || ship.blockaded || to === null || !canEnter(map, r, to, ship.tracks.sails)) continue;
     put(ctx, ship, to, map.cells[to].type === 'reef' ? 1 : 0, 'current');
-    takeLoot(ctx, ship);
+    // Wreckage goes to a ship that comes by its own move (rules, «Уточнения» 13): the current does not take it.
     moved = true;
   }
   return moved;
@@ -222,6 +267,7 @@ export function seaRoundStart(ctx: Ctx): void {
 
 /** The fort a ship may take now (in it or next to it, not yet its team's), or null. */
 export function fortFor(s: GameState, ship: ShipState): number | null {
+  if (ship.tracks.guns <= 0) return null;
   if (s.round < seaNumbers(seaRulesOf(s)!).fortFrom) return null;
   const map = seaMapOf(s);
   const owners = s.seaCells?.fort ?? {};
@@ -235,6 +281,8 @@ export function takeFort(ctx: Ctx, side: Side, code: string): void {
   if (s.active !== side) throw new RuleError('Только в свой ход');
   const ship = getShip(s, code);
   if (ship.side !== side || ship.sunk || ship.submerged) throw new RuleError('Форт берёт свой корабль на плаву');
+  // The flag goes up instead of a Volley: a ship with no Guns has no Volley to give (review of «Фичи»).
+  if (ship.tracks.guns <= 0) throw new RuleError('Флаг поднимают вместо Залпа, а у корабля нет Пушек');
   if ((s.turn.volleys[code] ?? 0) > 0) throw new RuleError('Форт берут вместо Залпа, а корабль уже стрелял');
   const fort = fortFor(s, ship);
   if (fort === null) throw new RuleError(s.round < seaNumbers(seaRulesOf(s)!).fortFrom ? `Флаг над фортом — начиная с раунда ${seaNumbers(seaRulesOf(s)!).fortFrom}` : 'Рядом нет чужого форта');

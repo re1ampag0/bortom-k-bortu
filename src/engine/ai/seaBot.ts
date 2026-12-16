@@ -4,7 +4,7 @@
 // next turn after its own moves», plus the cells (a reef hurts, wreckage pays, a fort fires, a current carries the
 // ship before the enemy's turn), minus a little for the distance to the nearest enemy (no endless standing apart).
 import { untargetable } from '../survival';
-import { reachBetween, reachable, seaNumbers, canEnter, type SeaMap, type SeaRules } from '../seaMap';
+import { fireReach, reachable, seaNumbers, canEnter, type SeaMap, type SeaRules } from '../seaMap';
 import { fortFor, seaMapOf, seaMoves, seaRulesOf, swordCellOk } from '../seaPlay';
 import { ABILITY, hasAbility, seaKey, type Action, type Ctx, type GameState, type ShipState } from '../state';
 import type { GameData, Side } from '../types';
@@ -45,7 +45,7 @@ function targets(v: View, side: Side): ShipState[] {
 
 /** Damage of `x` at `e` from the places `w` (0 out of reach); `moved` — `x` moves first («с хода»). */
 function hit(v: View, x: ShipState, e: ShipState, w: Where, moved: boolean, noDiag: boolean): number {
-  const reach = reachBetween(v.map, v.r, w[x.code], w[e.code]);
+  const reach = fireReach(v.map, v.r, w[x.code], w[e.code]);
   if (reach === 2 || (v.key === 'fog' && reach > 0)) return 0;
   let d = x.tracks.guns;
   if (reach === 1 && !noDiag && v.key !== 'maelstrom') d -= 1;
@@ -67,10 +67,11 @@ function focus(v: View, shooters: ShipState[], targets: ShipState[], w: Where, m
   return best;
 }
 
-function stepsOf(v: View, x: ShipState): number {
+function stepsOf(v: View, x: ShipState, from: number): number {
   const n = seaNumbers(v.r);
   if (x.tracks.sails <= 0) return v.s.redesign!.field!.oars === undefined ? 0 : 1;
-  return n.steps + (v.key === 'wind' ? 1 : 0) + (hasAbility(v.data, x, ABILITY.fasterThanWind) ? n.pearlSteps : 0);
+  const tailwind = v.map.cells[from]?.type === 'wind' ? 1 : 0;
+  return n.steps + (v.key === 'wind' ? 1 : 0) + (hasAbility(v.data, x, ABILITY.fasterThanWind) ? n.pearlSteps : 0) + tailwind;
 }
 
 /** The worst focus of the enemy next turn: each enemy ship stays or moves (one ship, if the team moves one). */
@@ -80,7 +81,7 @@ function danger(v: View, side: Side, enemy: Side, w: Where): number {
   let worst = focus(v, theirs, mine, w, new Set(), false, null);
   if (v.key === 'calm') return worst;
   const one = v.r.teamMoves === 1;
-  const options = theirs.map((x) => [w[x.code], ...[...reachable(v.map, v.r, w[x.code], stepsOf(v, x), x.tracks.sails).keys()].filter((c) => c !== w[x.code])]);
+  const options = theirs.map((x) => [w[x.code], ...[...reachable(v.map, v.r, w[x.code], stepsOf(v, x, w[x.code]), x.tracks.sails).keys()].filter((c) => c !== w[x.code])]);
   const walk = (i: number, cur: Where, moved: Set<string>) => {
     if (i === theirs.length) {
       worst = Math.max(worst, focus(v, theirs, mine, cur, moved, false, null));

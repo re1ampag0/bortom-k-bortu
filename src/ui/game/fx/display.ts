@@ -59,6 +59,7 @@ export function applyVisible(d: Display, e: GameEvent, rules: DisplayRules): Dis
       else { const a = sh(e.ships[0]); a.pos = 1 - a.pos; }
       break;
     }
+    case 'seaMoved': sh(e.ship).pos = e.to; break; // window «Поле и мир»: zone to zone
     case 'dived': sh(e.ship).submerged = true; sh(e.ship).fires = 0; break;
     case 'surfaced': sh(e.ship).submerged = false; break;
     case 'fireAdded': sh(e.ship).fires = e.fires; break;

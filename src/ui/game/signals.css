@@ -1,0 +1,77 @@
+/* «Сигналы за столом»: the minimal view; the colours are the variables of styles.css (CONTRACTS, раздел 3). */
+.signal-bar {
+  position: fixed;
+  left: 8px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+  max-width: min(320px, calc(100vw - 16px));
+}
+.signal-bar > * {
+  pointer-events: auto;
+}
+.signal-open,
+.signal-menu button {
+  font: 600 14px/1.2 var(--font-text);
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-height: 40px;
+  cursor: pointer;
+  text-align: left;
+}
+.signal-open {
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+}
+.signal-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.3);
+}
+.signal-feed {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  pointer-events: none;
+}
+.signal-feed li {
+  font: 600 14px/1.25 var(--font-text);
+  color: var(--paper);
+  background: var(--sea);
+  border-radius: 8px;
+  padding: 6px 10px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+}
+.signal-feed li.enemy {
+  background: var(--muted);
+}
+/* A laptop: by the cannon, left of «Напомнить» and «Ход окончен» (the Hold and the Regroup stay free on the left). */
+@media (min-width: 900px) and (hover: hover) {
+  .signal-bar {
+    left: auto;
+    right: 290px;
+    bottom: 14px;
+    align-items: flex-end;
+  }
+}
+/* An open sheet (settings, rules, a ship, the log) or the replay covers the table: the button would lie on its bottom
+   (seen by «Поле и мир» on the sheet «Морская карта»), so the signals step aside until it is closed. */
+body:has(.sheet-backdrop) .signal-bar,
+body:has(.replay) .signal-bar,
+body:has([data-testid='log-sheet']) .signal-bar {
+  display: none;
+}

@@ -11,9 +11,13 @@
 // keeps working unchanged.
 import type { Side } from './types';
 
-export type CellType = 'sea' | 'island' | 'reef' | 'shoal' | 'current' | 'fog' | 'fort' | 'wreck' | 'cove' | 'deep';
+export type CellType = 'sea' | 'island' | 'reef' | 'shoal' | 'current' | 'fog' | 'fort' | 'wreck' | 'cove' | 'deep' | 'wind' | 'bay';
 
-export const CELL_TYPES: CellType[] = ['sea', 'island', 'reef', 'shoal', 'current', 'fog', 'fort', 'wreck', 'cove', 'deep'];
+/**
+ * 'wind' and 'bay' — the cells of the hex variant «Клетки» (window «Поле и мир 2»): «Пассат» — a ship that
+ * starts its move here goes one cell farther; «Бухта» — a Volley «в упор» at a ship in a bay counts as «на дистанции» (−1).
+ */
+export const CELL_TYPES: CellType[] = ['sea', 'island', 'reef', 'shoal', 'current', 'fog', 'fort', 'wreck', 'cove', 'deep', 'wind', 'bay'];
 
 /** One zone of a zone map: its type, the zones next to it, the centre for the screen and print. */
 export interface SeaZoneFile {
@@ -86,8 +90,12 @@ export interface SeaMap {
 
 /** The numbers of the sea map (bot games; the concept's rules, not the map's). */
 export interface SeaRules {
-  map: SeaMapFile;
-  /** Distance of «в упор» (0 on zones by default, 1 on grids). */
+  /** The id of the map (seaMaps.ts): the state keeps the id, not the file. */
+  map: string;
+  /**
+   * Distance of «в упор» (0). Only zone maps are played: the engine reads «напротив» as the same cell (pos === pos)
+   * in the cards and the boarding, so a grid with «в упор» = the next cell is refused in setup.
+   */
   near?: number;
   /** Distance of «на дистанции» (`near` + 1 by default). */
   far?: number;
@@ -130,13 +138,16 @@ function neighbourDeltas(file: SeaMapFile, y: number): number[][] {
   return file.diagonal ? [...SQ, ...SQ_DIAG] : SQ;
 }
 
-/** Reads a map file into the graph the engine, the bots and the screen work with. A pure function. */
-export function loadMap(file: SeaMapFile): SeaMap {
+/**
+ * Reads a map file into the graph the engine, the bots and the screen work with. A pure function.
+ * `partial`: a map still being drawn (the editor) — the starts are not checked yet.
+ */
+export function loadMap(file: SeaMapFile, opts: { partial?: boolean } = {}): SeaMap {
   const cells: SeaCell[] = [];
   let adj: number[][];
   let starts: Record<Side, number[]>;
   if (file.grid === 'zones' && file.cells) {
-    return loadDrawnZones(file);
+    return loadDrawnZones(file, opts.partial);
   }
   if (file.grid === 'zones') {
     const zones = file.zones ?? [];
@@ -183,7 +194,10 @@ export function loadMap(file: SeaMapFile): SeaMap {
         if (cells[j].type !== 'island') adj[id(c.x, c.y)].push(j);
       }
     }
+    const inGrid = (p: unknown): p is [number, number] =>
+      Array.isArray(p) && Number.isInteger(p[0]) && Number.isInteger(p[1]) && p[0] >= 0 && p[1] >= 0 && p[0] < file.w && p[1] < file.h;
     for (const f of file.features ?? []) {
+      if (!inGrid(f.at)) throw new Error(`Map ${file.id}: a ${f.kind} at ${JSON.stringify(f.at)} is off the ${file.w}×${file.h} grid`);
       const c = cells[id(f.at[0], f.at[1])];
       if (f.kind === 'loot') c.loot = true;
       else {
@@ -194,7 +208,13 @@ export function loadMap(file: SeaMapFile): SeaMap {
       }
     }
     starts = Object.fromEntries(
-      Object.entries(file.starts).map(([side, list]) => [side, list.map((p) => id((p as [number, number])[0], (p as [number, number])[1]))]),
+      Object.entries(file.starts).map(([side, list]) => [
+        side,
+        list.map((p) => {
+          if (!inGrid(p)) throw new Error(`Map ${file.id}: a start of ${side} at ${JSON.stringify(p)} is off the ${file.w}×${file.h} grid`);
+          return id(p[0], p[1]);
+        }),
+      ]),
     ) as Record<Side, number[]>;
   }
   const dist = cells.map((_, from) => {
@@ -213,7 +233,14 @@ export function loadMap(file: SeaMapFile): SeaMap {
     }
     return d;
   });
-  return { id: file.id, name: file.name, grid: file.grid, w: file.w, h: file.h, cells, adj, dist, starts, islands: file.islands ?? [], notes: file.notes };
+  if (!opts.partial) checkStarts(file, cells, starts);
+  const out: SeaMap = { id: file.id, name: file.name, grid: file.grid, w: file.w, h: file.h, cells, adj, dist, starts, islands: file.islands ?? [], notes: file.notes };
+  if (file.grid === 'hex') {
+    // «Клетки»: one cell — one zone; the screen draws each water cell as its own hex and the islands as land.
+    out.hexes = cells.map((c) => (c.type === 'island' ? [] : [[c.x, c.y]]));
+    out.land = cells.filter((c) => c.type === 'island').map((c) => [c.x, c.y]);
+  }
+  return out;
 }
 
 /**
@@ -222,7 +249,7 @@ export function loadMap(file: SeaMapFile): SeaMap {
  * other when their hexes share an edge; the centre of a zone is the mean of its hexes. The screen draws the zones from
  * the same hexes (`hexes`).
  */
-function loadDrawnZones(file: SeaMapFile): SeaMap {
+function loadDrawnZones(file: SeaMapFile, partial = false): SeaMap {
   const rows = file.cells ?? [];
   const zones = file.zones ?? [];
   const index = new Map(zones.map((z, i) => [z.id, i]));
@@ -263,7 +290,22 @@ function loadDrawnZones(file: SeaMapFile): SeaMap {
     return { id: z.id, type: z.type, x: z.xy?.[0] ?? cx, y: z.xy?.[1] ?? cy, to: z.to ? at(z.to) : null, loot: !!z.loot, label: z.label };
   });
   const starts = Object.fromEntries(Object.entries(file.starts).map(([side, list]) => [side, list.map((z) => at(z as string))])) as Record<Side, number[]>;
+  if (!partial) checkStarts(file, cells, starts);
   return { id: file.id, name: file.name, grid: file.grid, w: file.w, h: file.h, cells, adj, dist: distances(cells, adj), starts, islands: file.islands ?? [], notes: file.notes, hexes, land };
+}
+
+/**
+ * Each team places its two ships on its own starts (setup), so a map needs exactly two starts per team, on water.
+ * A wrong map stops here with a plain message, not later with a ship at «pos: undefined» (Ревизор, 15.12).
+ */
+function checkStarts(file: SeaMapFile, cells: SeaCell[], starts: Record<Side, number[]>): void {
+  for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as Side[]) {
+    const list = starts[side];
+    if (!Array.isArray(list) || list.length !== 2) throw new Error(`Map ${file.id}: ${side} needs 2 starts, the file gives ${list?.length ?? 0}`);
+    for (const z of list) {
+      if (cells[z]?.type === 'island') throw new Error(`Map ${file.id}: a start of ${side} is on an island («${cells[z].id}»)`);
+    }
+  }
 }
 
 function distances(cells: SeaCell[], adj: number[][]): number[][] {
@@ -299,7 +341,7 @@ export function mapOf(file: SeaMapFile): SeaMap {
 
 /** The numbers of the rules with their defaults. */
 export function seaNumbers(r: SeaRules) {
-  const near = r.near ?? (r.map.grid === 'zones' ? 0 : 1);
+  const near = r.near ?? 0;
   return {
     near,
     far: r.far ?? near + 1,
@@ -321,6 +363,15 @@ export function reachBetween(map: SeaMap, r: SeaRules, a: number, b: number): 0 
   if (d <= near) return 0;
   const fog = map.cells[a]?.type === 'fog' || map.cells[b]?.type === 'fog';
   return d <= (fog ? Math.min(far, near + (r.fogReach ?? 0)) : far) ? 1 : 2;
+}
+
+/**
+ * The reach of a Volley from the cell `from` at a ship in the cell `to`: as `reachBetween`, but «в упор» at a ship in a
+ * bay counts as «на дистанции» (the hex variant's «Бухта»).
+ */
+export function fireReach(map: SeaMap, r: SeaRules, from: number, to: number): 0 | 1 | 2 {
+  const reach = reachBetween(map, r, from, to);
+  return reach === 0 && map.cells[to]?.type === 'bay' ? 1 : reach;
 }
 
 /** Whether a ship with `sails` Sails now may stand in the cell. */

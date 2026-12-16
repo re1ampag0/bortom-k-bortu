@@ -44,9 +44,10 @@ export function zoneCentre(map: SeaMap, zone: number): [number, number] {
 }
 
 /** Places for up to four ships in one zone, around its centre. */
-export function slot(centre: [number, number], i: number, n: number): [number, number] {
+export function slot(centre: [number, number], i: number, n: number, d = 14): [number, number] {
   if (n <= 1) return centre;
-  const offs = n === 2 ? [[-14, 0], [14, 0]] : [[-14, -12], [14, -12], [-14, 12], [14, 12]];
+  const e = (d * 12) / 14;
+  const offs = n === 2 ? [[-d, 0], [d, 0]] : [[-d, -e], [d, -e], [-d, e], [d, e]];
   const [dx, dy] = offs[i % offs.length];
   return [centre[0] + dx, centre[1] + dy];
 }

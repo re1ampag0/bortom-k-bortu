@@ -7,7 +7,7 @@ import { loadGameData } from '../src/engine/data';
 import { applyAction, createGame } from '../src/engine/engine';
 import { inReach } from '../src/engine/field';
 import { loadMap, reachBetween, type SeaRules } from '../src/engine/seaMap';
-import { seaMapOf, seaSwordRefusal } from '../src/engine/seaPlay';
+import { HEX_GAME_RULES, seaGameRedesign, seaMapOf, seaMoves, seaReach, seaRulesOf, seaSwordRefusal } from '../src/engine/seaPlay';
 import { randomSeaMap } from '../src/engine/seaRandom';
 import { createRng } from '../src/engine/rng';
 import { labSeeds } from '../src/engine/sim/lab';
@@ -41,7 +41,9 @@ describe('sea map: the map files', () => {
     it(`${id}: zones are connected, neighbours both ways, starts on water`, () => {
       const m = loadMap(file);
       m.adj.forEach((list, i) => list.forEach((j) => expect(m.adj[j]).toContain(i)));
-      for (let i = 0; i < m.cells.length; i++) for (let j = 0; j < m.cells.length; j++) expect(m.dist[i][j]).toBeLessThan(Infinity);
+      // Every water cell reaches every other (a hex grid keeps its island cells in the list; they have no way).
+      const water = m.cells.flatMap((c, i) => (c.type === 'island' ? [] : [i]));
+      for (const i of water) for (const j of water) expect(m.dist[i][j]).toBeLessThan(Infinity);
       for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as const) {
         expect(m.starts[side]).toHaveLength(2);
         for (const c of m.starts[side]) expect(m.cells[c].type).not.toBe('island');
@@ -51,9 +53,21 @@ describe('sea map: the map files', () => {
     });
   }
 
+  it('a wrong map stops at loading with a plain message (Ревизор 15.12): one start, a start on an island, off the grid', () => {
+    const hex = MAPS['hex-windward'];
+    const zones = MAPS.archipelago;
+    expect(() => loadMap({ ...zones, starts: { ...zones.starts, ПИРАТЫ: [zones.starts.ПИРАТЫ[0]] } })).toThrow(/ПИРАТЫ needs 2 starts/);
+    expect(() => loadMap({ ...hex, starts: { ...hex.starts, КОМПАНИЯ: [[3, 0], [5, 1]] } })).toThrow(/on an island/);
+    expect(() => loadMap({ ...hex, features: [{ at: [9, 9], kind: 'loot' }] })).toThrow(/off the 7×6 grid/);
+    expect(() => loadMap({ ...hex, starts: { ...hex.starts, ПИРАТЫ: [[1, 2], [-1, 0]] } })).toThrow(/off the 7×6 grid/);
+    expect(() => createGame(data, { seed: 1, seaMap: 'no-such-map' })).toThrow();
+    // The editor draws a map before its starts are put.
+    expect(loadMap({ ...zones, starts: { ПИРАТЫ: [], КОМПАНИЯ: [] } }, { partial: true }).cells.length).toBeGreaterThan(0);
+  });
+
   it('reach: the same zone «в упор», one or two zones «на дистанции», farther out of reach; fog only «в упор»', () => {
     const m = loadMap(MAPS['open-sea']);
-    const r: SeaRules = { map: MAPS['open-sea'], far: 2 };
+    const r: SeaRules = { map: 'open-sea', far: 2 };
     const id = (z: string) => m.cells.findIndex((c) => c.id === z);
     expect(reachBetween(m, r, id('a'), id('a'))).toBe(0);
     expect(reachBetween(m, r, id('a'), id('b'))).toBe(1);
@@ -145,6 +159,18 @@ describe('sea map: play', () => {
     expect(() => act(s, { type: 'volley', ship: 'М', target: 'И' } as Action)).toThrow();
   });
 
+  it('a ship moves by its own event: the log says where, not «Перестроение»; no Guns — no flag over a fort', () => {
+    const s = game('archipelago');
+    s.ships.Ж.pos = zone(s, 'a');
+    const r = applyAction(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'Ж', to: zone(s, 'e') } as Action, data);
+    expect(r.events.filter((e) => e.type === 'seaMoved')).toEqual([{ type: 'seaMoved', side: 'ПИРАТЫ', ship: 'Ж', from: zone(s, 'a'), to: zone(s, 'e'), reason: 'move' }]);
+    expect(r.events.some((e) => e.type === 'regrouped' || e.type === 'swapped')).toBe(false);
+    const f = game('fort-strait');
+    f.ships.М.pos = zone(f, 'e');
+    f.ships.М.tracks.guns = 0;
+    expect(() => act(f, { type: 'seaFort', side: 'ПИРАТЫ', ship: 'М' })).toThrow('нет Пушек');
+  });
+
   it('the sword does not pull an enemy «в упор» to the own ships', () => {
     const s = game('open-sea');
     s.ships.М.pos = zone(s, 'f');
@@ -156,7 +182,8 @@ describe('sea map: play', () => {
 
   it('bots play every map to the end with every variant', { timeout: 120_000 }, () => {
     for (const map of Object.keys(MAPS)) {
-      for (const variant of Object.keys(SEA_VARIANTS)) {
+      // «Клетки» (h…) on the hex maps, zones (z…) on the zone maps.
+      for (const variant of Object.keys(SEA_VARIANTS).filter((v) => v.startsWith(map.startsWith('hex-') ? 'h' : 'z'))) {
         for (const seed of labSeeds(1, 3)) {
           const g = playGame(data, seed, 'standard', (st) => expect(brokenInvariants(st).filter((m) => !st.ships[m.split(':')[0]]?.burning)).toEqual([]), {
             redesign: seaRedesign(variant, map),
@@ -166,6 +193,72 @@ describe('sea map: play', () => {
         }
       }
     }
+  });
+});
+
+describe('sea map: «Клетки» (hex grid, window «Поле и мир 2»)', () => {
+  const at = (s: GameState, x: number, y: number) => y * seaMapOf(s).w + x;
+
+  it('one hex — one zone: each water hex is drawn as its own zone, islands as land', () => {
+    const m = loadMap(MAPS['hex-windward']);
+    const water = m.cells.filter((c) => c.type !== 'island');
+    expect(water.length).toBeGreaterThanOrEqual(30);
+    expect(water.length).toBeLessThanOrEqual(40);
+    m.cells.forEach((c, i) => expect(m.hexes![i]).toEqual(c.type === 'island' ? [] : [[c.x, c.y]]));
+    expect(m.land!.length).toBe(m.cells.length - water.length);
+  });
+
+  it('a real game on a hex map takes the rules of «Клетки»: a move of 2 cells, «на дистанции» 1–2 cells', () => {
+    const r = seaGameRedesign('hex-windward');
+    expect(r.field!.sea).toMatchObject({ ...HEX_GAME_RULES, map: 'hex-windward' });
+    const s = createGame(data, { seed: 3, seaMap: 'hex-windward' }).state;
+    const m = seaMapOf(s);
+    expect([s.ships.Ж.pos, s.ships.М.pos].sort()).toEqual([...m.starts.ПИРАТЫ].sort());
+    expect(seaGameRedesign('open-sea').field!.sea!.steps).toBeUndefined();
+  });
+
+  it('«Пассат»: a ship that starts its move there goes one cell farther', () => {
+    const s = game('hex-windward', 'hK');
+    s.ships.М.pos = at(s, 0, 2); // wind
+    expect(seaMapOf(s).cells[s.ships.М.pos].type).toBe('wind');
+    const far = Math.max(...[...seaMoves({ s, data, events: [] } as never, 'М').values()].map((w) => w.steps));
+    expect(far).toBe(3);
+    s.ships.М.pos = at(s, 1, 2); // plain sea next to it
+    const near = Math.max(...[...seaMoves({ s, data, events: [] } as never, 'М').values()].map((w) => w.steps));
+    expect(near).toBe(2);
+  });
+
+  it('wreckage: a ship that comes by its own move takes it; a current does not', () => {
+    let s = game('hex-windward', 'hK');
+    const wreck = at(s, 2, 0);
+    expect(s.seaCells!.loot).toContain(wreck);
+    s.ships.Ж.pos = at(s, 1, 0); // the current (1,0) carries east onto the wreck
+    s.ships.М.pos = at(s, 1, 4);
+    s = act(s, { type: 'endTurn', side: 'ПИРАТЫ' } as Action);
+    expect(s.ships.Ж.pos).toBe(wreck);
+    expect(s.seaCells!.loot).toContain(wreck);
+    s.active = 'ПИРАТЫ';
+    s.turn = { ...s.turn, volleys: { Ж: 0, М: 0, И: 0, Г: 0 }, firstTarget: null, seaMoved: [] };
+    s.ships.Ж.pos = at(s, 1, 1);
+    const powder = s.teams.ПИРАТЫ.powder;
+    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'Ж', to: wreck });
+    expect(s.seaCells!.loot).not.toContain(wreck);
+    expect(s.teams.ПИРАТЫ.powder).toBe(powder + 2);
+  });
+
+  it('«Бухта»: a Volley «в упор» at a ship in a bay counts as «на дистанции» (−1)', () => {
+    let s = game('hex-windward', 'hK');
+    const bay = at(s, 0, 3);
+    expect(seaMapOf(s).cells[bay].type).toBe('bay');
+    s.ships.И.pos = bay;
+    s.ships.М.pos = bay;
+    expect(seaReach(s, s.ships.М, s.ships.И)).toBe(1);
+    const before = s.ships.И.tracks.hull;
+    s = act(s, { type: 'volley', ship: 'М', target: 'И' } as Action);
+    expect(s.ships.И.tracks.hull).toBe(before - (s.ships.М.tracks.guns - 1));
+    // Out of the bay the same cells are «в упор».
+    const sea = at(s, 1, 3);
+    expect(reachBetween(seaMapOf(s), seaRulesOf(s)!, sea, sea)).toBe(0);
   });
 });
 

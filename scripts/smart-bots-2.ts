@@ -18,6 +18,7 @@ import { loadGameData } from '../src/engine/data';
 import { createGame } from '../src/engine/engine';
 import { createRng } from '../src/engine/rng';
 import { SET_0912, charges } from '../src/engine/rules2';
+import { MEH_CONFIGS } from './mehaniki-configs';
 import { labSeeds } from '../src/engine/sim/lab';
 import { BF_CONFIGS } from './battlefield-configs';
 import { hookLock, inReach } from '../src/engine/field';
@@ -47,6 +48,12 @@ export function config(name: string, l3spec = ''): { redesign?: Redesign; off: B
   if (base === 'main') return { redesign: withLb(undefined), off: new Set() };
   const loaded = WINDOW_CONFIGS[base];
   if (loaded) return { redesign: withLb(loaded.redesign), off: new Set(loaded.off ?? []) };
+  // Window «Механики»: «mh:<name>» of scripts/mehaniki-configs.ts (as «mehaniki:MEH_CONFIGS.<name>»).
+  if (base.startsWith('mh:')) {
+    const c = MEH_CONFIGS[base.slice(3)];
+    if (!c) throw new Error(`Нет конфигурации ${name}`);
+    return { redesign: withLb(c.redesign), off: new Set(c.off ?? []) };
+  }
   // Window «Поле боя»: «bf:<name>» of scripts/battlefield-configs.ts (full = FULL: set + Legend 4 + «Последний бой»).
   if (base.startsWith('bf:')) {
     const c = BF_CONFIGS[base.slice(3)];
@@ -119,7 +126,8 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
     return { name: spec, turn: (s, d, answer) => pick().turn(s, d, answer), answer: (s, d) => pick().answer(s, d) };
   }
   if (spec === 'base') return baseAgent(off[side], seed);
-  if (spec === 'mc') return chooserAgent('mc', monteCarloChooser({ guesses: 4, limit: 24, off }), seed);
+  // «Ложный флаг» 3 (window «Механики»): «Перебор» decides the flag by rollouts; without a flag nothing changes.
+  if (spec === 'mc') return chooserAgent('mc', monteCarloChooser({ guesses: 4, limit: 24, off }), seed, { guesses: 4, off });
   if (spec === 'w' || spec.startsWith('w:')) {
     const weights = spec === 'w' ? BASE_WEIGHTS : weightsFile(spec.slice(2)).weights;
     return chooserAgent(spec, weightedChooser({ weights, guesses: 2, limit: 24, off }), seed);

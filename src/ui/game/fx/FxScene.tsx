@@ -25,7 +25,9 @@ import { useTableBody } from '../tableBody';
 import { markN } from './misc';
 import {PerfPanel, usePerf} from '../perf/PerfPanel';
 import { clearScars, scar, setScarTestRate, type ScarLife } from './scars';
+import { loadTrace } from './trace';
 import { withDisplay } from './queue';
+import { teamColumns } from '../seaTable';
 
 interface SceneShip {
   pos: number;
@@ -239,6 +241,8 @@ function SceneTable({
   // FX-A (e2e): «&scarRate=20» runs the clock of the traces faster; window.__fxScars lets a test lay traces of its own.
   useEffect(() => {
     setScarTestRate(Number(new URLSearchParams(location.search).get('scarRate')) || 1);
+    // e2e: a scene that does not end tells which clip it stands in (the journal of ⚙ → «Журнал анимаций»)
+    (window as unknown as { __fxTrace: () => string[] }).__fxTrace = loadTrace;
     (window as unknown as { __fxScars: unknown }).__fxScars = {
       lay: (n: number, life: ScarLife = 'short') => {
         const host = document.querySelector('.fx-scars')!;
@@ -273,11 +277,7 @@ function SceneTable({
   }, [started, fx.busy, enabled]);
   const tableView = fx.display ? withDisplay(view, fx.display) : view;
   const columns = (side: Side) => {
-    const ships = Object.values(tableView.ships).filter((x) => x.side === side);
-    const cols: (typeof ships[number] | null)[] = [null, null];
-    for (const x of ships.filter((y) => !y.sunk)) cols[x.pos] = x;
-    for (const x of ships.filter((y) => y.sunk)) cols[cols[x.pos] ? 1 - x.pos : x.pos] = x;
-    return cols.filter((x): x is NonNullable<typeof x> => !!x);
+    return teamColumns(tableView, Object.values(tableView.ships).filter((x) => x.side === side));
   };
   const renderPlank = (x: GameState['ships'][string]) => (
     <Plank

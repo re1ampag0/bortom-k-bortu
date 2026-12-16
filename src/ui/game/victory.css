@@ -585,3 +585,23 @@
     animation: none !important;
   }
 }
+/* «Командная игра» and «Ключевые моменты» (src/engine/teamPlay.ts): plain lines under the ships. */
+.v-team-line {
+  margin: 4px 0;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.v-moments {
+  margin: 4px 0 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.v-moments li + li {
+  margin-top: 3px;
+}
+.v-links {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}

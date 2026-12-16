@@ -23,6 +23,7 @@ import {
 } from './state';
 import { discard, findCard, payCardCost, requireSeat, useCardPlay } from './turn';
 import { gainGlory, swordBlockCheck } from './rules2';
+import { heartRefusal, joinSquad, teamDeclare, teamJoint } from './team';
 import { l3AfterVolley, l3Aim, l3Declare, l3Fire, l3Hit, l3TargetRefusal } from './legend3';
 import { burningDamage, jointAllowed, payGuard, survAimed, survPrize, untargetable, survTerms, volleysAllowed } from './survival';
 import type { Fx } from './types';
@@ -36,6 +37,7 @@ export interface VolleyOrder {
   chargeFrom?: string;
   paid?: number;
   heart?: boolean;
+  squad?: boolean;
   /**
    * An extra Volley given by a card («Зомби у пушек», «Всплытие»): no Powder, no Charge (10.2), not counted
    * against the ship's Volleys; `bonus` is added damage, such a Volley with a bonus has no Reactions.
@@ -70,6 +72,8 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
     const commander = teamShips(s, shooter.side).find((x) => x.code !== shooter.code && hasAbility(data, x, ABILITY.heart));
     if (!commander) throw new RuleError('Дополнительный Залп по «Сердцу Дейви Джонса» отдаёт «Индевор» на плаву');
     if (s.turn.heartUsed) throw new RuleError('«Сердце Дейви Джонса» — раз в ход');
+    const teamHeart = s.redesign?.team ? heartRefusal(s, shooter.code) : null;
+    if (teamHeart) throw new RuleError(teamHeart);
     if (shooter.burning) throw new RuleError('Горящий корабль не платит Командой: «Сердце Дейви Джонса» ему не отдать');
   } else if (s.turn.volleys[shooter.code] >= (s.redesign?.survival ? volleysAllowed(s, data, shooter.code) : params.volleysPerTurn)) {
     throw new RuleError(`${name} уже дал Залп в этот ход`);
@@ -100,7 +104,9 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
       throw new RuleError(`Доплатить можно от 0 до ${data.rules.paidChargeMax} Пороха`);
     }
   }
-  const volleyCost = order.free ? 0 : params.volleyCost;
+  // Window «Механики»: «Сигнал цели», «Подносчики» (bot games only).
+  const declared = s.redesign?.team ? teamDeclare(ctx, shooter, targets[0], order.free ? 0 : params.volleyCost, !!order.free || !!order.heart) : null;
+  const volleyCost = declared ? declared.cost : order.free ? 0 : params.volleyCost;
   const need = volleyCost + (order.charge ? cardByCode(data, order.charge).cost : 0) + paid;
   if (s.teams[shooter.side].powder < need) {
     throw new RuleError(`Не хватает Пороха: нужно ${need}, в Трюме ${s.teams[shooter.side].powder}`);
@@ -116,6 +122,7 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
     s.turn.volleys[shooter.code]++;
   }
   pay(ctx, shooter.side, volleyCost, 'volley');
+  (s.turn.fired ??= []).push(shooter.code);
   // Runs 2, 3a: «Меч Тритона» may forbid the change of places when the first Volley of the turn is declared.
   if (s.redesign?.swordBlock && !order.free) swordBlockCheck(ctx, shooter.code, targets[0]);
   let voodoo: Step[] = [];
@@ -162,6 +169,12 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
     lineNoDiag: false,
     extra: order.free?.bonus ? { what: cardByCode(data, order.free.card).name, n: order.free.bonus, src: { kind: 'extra', card: order.free.card } } : null,
   };
+  if (declared?.signalFirst) v.signalFirst = true;
+  // Window «Механики»: «Залп эскадры» — the ally's Guns join the Volley (its own Volley is spent).
+  if (order.squad) {
+    if (order.free || order.heart || fx.no_react) throw new RuleError('Залп эскадры — только обычный Залп с Реакциями');
+    v.squad = joinSquad(ctx, shooter, targets[0]);
+  }
   s.volley = v;
   aim(ctx, v, targets[0]);
   // «Кукла вуду» for the Charge is a payment: a shooter sunk by it does not fire (18.19, Q51, as Q33).
@@ -279,6 +292,11 @@ function setJoint(ctx: Ctx, v: VolleyState): void {
   const { turn } = ctx.s;
   // D «Оборона»: no joint volley in the own turn.
   const defence = ctx.s.r2?.stance?.[getShip(ctx.s, v.shooter).side] === 'defence';
+  const team = teamJoint(ctx.s, v);
+  if (team !== undefined) {
+    v.joint = team;
+    return;
+  }
   v.joint = !v.both && !defence && jointAllowed(ctx.s) && !turn.jointUsed && turn.firstTarget === v.target && turn.firstShooter !== v.shooter;
   if (v.joint) turn.jointUsed = true;
 }
@@ -291,10 +309,12 @@ export function volleyTerms(ctx: Ctx, v: VolleyState): Term[] {
   const name = v.charge ? cardByCode(data, v.charge).name : '';
   const charge = { kind: 'charge', card: v.charge } as const;
   const terms: Term[] = [{ what: 'Пушки', n: v.guns, src: { kind: 'guns' } }];
+  if (v.squad) terms.push({ what: 'залп эскадры', n: v.squad, src: { kind: 'flags' } });
   // Both sides of «Залп с обоих бортов» ignore the diagonal (18.11); some cards and «Мальстрём» remove the penalty (10.6).
   if (v.diagonal && !v.both && !fx.no_diag && !v.seaNoDiag && !v.lineNoDiag) {
     const n = 'fixed' in params.diagDamage ? params.diagDamage.fixed - v.guns : params.diagDamage.offset;
-    terms.push({ what: 'диагональ', n, src: { kind: 'diag' } });
+    // Window «Поле и мир»: on the sea map the same −1 is «на дистанции» (another zone in reach).
+    terms.push({ what: isSea(ctx.s) ? 'дистанция' : 'диагональ', n, src: { kind: 'diag' } });
   }
   // Window «Поле и мир»: «с хода» — a ship that moved this turn fires weaker.
   const moveFire = isSea(ctx.s) ? (seaRulesOf(ctx.s)!.moveFire ?? 0) : 0;
