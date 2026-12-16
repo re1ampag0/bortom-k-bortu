@@ -151,3 +151,14 @@ test('the conveniences of «Фичи» switch and survive a reload (new and old 
     for (const k of keys) await expect(page.getByTestId(`comfort-${k}`), `${look}: ${k} kept`).toBeChecked({ checked: !before[k] });
   }
 });
+
+test('the menu leads to «Помощник за столом» and «Показ» (both looks)', async ({ page }) => {
+  for (const look of ['v3', 'classic']) {
+    await page.goto(`?look=${look}`);
+    await page.getByTestId('start-helper').click();
+    await expect(page).toHaveURL(/\?helper$/);
+    await page.goto(`?look=${look}`);
+    await page.getByTestId('start-show').click();
+    await expect(page).toHaveURL(/\?show/);
+  }
+});

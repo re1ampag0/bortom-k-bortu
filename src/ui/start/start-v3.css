@@ -927,8 +927,11 @@
     width: 28px;
     height: 28px;
   }
-  .v3-start[data-menu-layout='phone'] .v3-deck-props > .v3-prop {
+  .v3-start[data-menu-layout='phone'] .v3-deck-props {
     display: none;
+  }
+  .v3-start[data-menu-layout='phone'] .v3-desk {
+    padding-bottom: 46px;
   }
 }
 /* the old phone menu is at least 844px tall and scrolls (menus-fix2.css); the cabin is exactly the screen */
@@ -997,4 +1000,27 @@ body[data-menu-layout] .v3-start.v3-start.v3-start.v3-start[data-menu-layout='ph
   .v3-start[data-menu-layout='phone'] .v3-desk {
     gap: 22px;
   }
+}
+/* «Помощник за столом» and «Показ матча» (window «Фичи»): a line of links above the version */
+.v3-extra {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+.v3-start[data-menu-layout='scene'] .v3-extra {
+  margin-left: auto;
+}
+/* laptop: a column right of the chart, under the candle — one link per line, the chart stays clear */
+.v3-start[data-menu-layout='scene'] .v3-version {
+  width: 172px;
+  z-index: 4; /* above the row of medals, whose box spans the whole desk */
+}
+.v3-start[data-menu-layout='scene'] .v3-extra {
+  font-size: 0;
+  line-height: 1.5;
+}
+.v3-start[data-menu-layout='scene'] .v3-extra > .v3-admin-link {
+  display: block;
+  margin-left: auto;
+  font-size: 13px;
 }
