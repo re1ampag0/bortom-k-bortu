@@ -311,3 +311,6 @@
   (с CSS нового вида экранов и карты моря), порядок — из сборки без `React.lazy` плагином. `index.css` **побайтно равен**
   сборке без ленивых экранов (`cmp`), набор CSS-кусков тот же; `index.js` 281 КБ gzip. «Палуба» `--repeat-each 3` —
   **36 из 36**. Тесты 99/1050 ✓; sim 46,5 % ✓; build:server ✓; check-size 98 МБ. Идёт полный e2e.
+- e2e Chromium полностью на `7408eed1` (ленивый стол + `07d1ba19`) — **269 passed, 6 skipped, 0 failed** (38,0 мин).
+  Меню Slow 4G + CPU×4, 430×932 (`report/integraciya/measure-menu.mjs`, по 3, медиана): без ленивых экранов (`b21e2fda`)
+  6,3 с → с ними 4,0 с; `index.js` 606 → 281 КБ gzip. Сигнал `integraciya--osnova` → `7408eed1`.
