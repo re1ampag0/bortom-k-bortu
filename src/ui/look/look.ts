@@ -8,13 +8,17 @@ import { loadSettings, subscribeSettings } from '../storage';
 import './tokens.css';
 import './screens-v3.css';
 import './helper-v3.css';
+import './d1/d1.css';
 
-export type Look = 'classic' | 'v3';
+// Wave 4: the directions of the look, each behind its own key and only by the address — «?look=d1» «Ночная палуба»
+// (this branch). A direction is built over the current look's components (isLookV3() is false there) with its own CSS
+// under [data-look="d1"] and its own pieces (src/ui/look/d1/); the author chooses one, until then nothing else changes.
+export type Look = 'classic' | 'v3' | 'd1';
 
-/** What the address says: 'v3', 'classic' or nothing (then the setting decides). */
+/** What the address says: 'v3', 'd1', 'classic' or nothing (then the setting decides). */
 export function lookFromUrl(search: string = typeof location === 'undefined' ? '' : location.search): Look | null {
   const v = new URLSearchParams(search).get('look');
-  return v === 'v3' ? 'v3' : v === 'classic' || v === 'old' ? 'classic' : null;
+  return v === 'v3' ? 'v3' : v === 'd1' ? 'd1' : v === 'classic' || v === 'old' ? 'classic' : null;
 }
 
 /** The look now: the address first, then ⚙ «Новый вид (проба)». */
@@ -25,6 +29,11 @@ export function currentLook(): Look {
 /** True when the new look «Каюта капитана» is on. */
 export function isLookV3(): boolean {
   return currentLook() === 'v3';
+}
+
+/** True when the direction d1 «Ночная палуба» is on (only by the address «?look=d1»). */
+export function isLookD1(): boolean {
+  return currentLook() === 'd1';
 }
 
 /** Marks <html data-look>; called on import and when the settings change. */
@@ -61,5 +70,17 @@ export function useLookV3(): boolean {
     },
     isLookV3,
     () => false,
+  );
+}
+
+/** React: the look now ('classic' | 'v3' | 'd1'); re-renders when ⚙ «Новый вид (проба)» is switched. */
+export function useLook(): Look {
+  return useSyncExternalStore(
+    (fn) => {
+      listeners.add(fn);
+      return () => listeners.delete(fn);
+    },
+    currentLook,
+    () => 'classic' as Look,
   );
 }

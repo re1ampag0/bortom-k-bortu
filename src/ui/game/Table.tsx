@@ -25,6 +25,7 @@ import diveIcon from './art/icons/dive.svg';
 import soulIcon from './art/icons/soul.svg';
 import { TRACK_RULE } from './memo';
 import { Boat } from './v3/Boat';
+import { DeckShip } from '../look/d1/DeckShip';
 import './v3/table-v3.css';
 import { lookV3Now } from './v3/lookV3';
 
@@ -726,6 +727,10 @@ function PlankView({
       <div className="plank-scars" aria-hidden />
       {/* «Вид: стол» (?look=v3): the ship on the water by its plank — renders nothing in the current look */}
       <Boat code={ship.code} near={own} sunk={ship.sunk} submerged={!!ship.submerged} fires={ship.burning ? 3 : ship.fires} />
+      {/* d1 «Ночная палуба» (?look=d1): the big ship that replaces the plank — renders nothing in the other looks */}
+      <DeckShip code={ship.code} near={own} sunk={ship.sunk} submerged={!!ship.submerged} fires={ship.burning ? 3 : ship.fires}
+        hull={[ship.tracks.hull, startValue(data, ship.code, 'hull')]} sails={[ship.tracks.sails, startValue(data, ship.code, 'sails')]}
+        guns={[ship.tracks.guns, startValue(data, ship.code, 'guns')]} crew={[ship.tracks.crew, startValue(data, ship.code, 'crew')]} />
     </section>
   );
 
