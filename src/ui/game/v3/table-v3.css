@@ -705,3 +705,15 @@ html[data-look='v3'] .charge-sheet.cs-none .cs-empty .v3-still {
     text-align: center;
   }
 }
+
+/* ——— a laptop with one ship in the hand (no tabs): «Рука «…»» stands where the tabs stand — under the Hold, out of the
+   head of the hand — not on the corner of the first card of the fan (art director of Анимации, round 3) ——— */
+@media (min-width: 701px) {
+  html[data-look='v3'] .game .board-bottom .hand-head > .hand-label:not(.phone-hand-label) {
+    position: absolute;
+    left: 6px;
+    bottom: 4px;
+    z-index: 4;
+    margin-left: 0;
+  }
+}

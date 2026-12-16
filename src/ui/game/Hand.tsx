@@ -583,7 +583,7 @@ export function Hand({
             ))}
           </div>
         ) : (
-          <span className="hand-label">{label}</span>
+          <span className="hand-label" data-art-overlap-ok={lookV3Now() ? '' : undefined}>{label}</span>
         )}
         {/* a phone (A5Phone): «РУКА «ЖЕМЧУЖИНЫ»» instead of the tabs — a ship is chosen by a press on its plank */}
         <span className="hand-label narrow phone-hand-label">Рука «{shipData(data, seat).nickGenitive}»</span>
