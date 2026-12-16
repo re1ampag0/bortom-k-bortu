@@ -984,3 +984,9 @@ html[data-look='v3'] .lbook .log-list::after {
       2px 3px 5px rgba(0, 0, 0, 0.3);
   }
 }
+
+/* ——— «Индевор»: the gold head is old bronze, so its parchment name reads (Ревизор R-18: 3.24 against the norm 4.5; now
+   ≈ 5 by pixels). Only the head: the boat and the other marks keep the ship's colour ——— */
+html[data-look='v3'] .game .plank[data-ship='И'] .plank-head {
+  --ship: #6e5218;
+}
