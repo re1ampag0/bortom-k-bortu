@@ -742,6 +742,11 @@ html[data-look='v3'] .admin {
   --a-text: var(--v3-text-on-dark);
   --a-muted: var(--v3-text-soft-on-dark);
   --a-field: #1c110a;
+  --a-top: rgba(26, 15, 8, 0.96);
+  --a-btn: linear-gradient(180deg, #6a4527, #3e2614);
+  --a-btn-edge: #b08a3e;
+  --a-btn-text: var(--v3-title-on-dark);
+  --a-off: 0.72;
   background:
     var(--v3-lamp-light),
     var(--v3-tex-grain) 0 0 / 300px 300px,
