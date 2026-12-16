@@ -1,6 +1,6 @@
 # Статус: Свод рисунка
 
-Обновлено: 15.12 поздний вечер · **свободен** · PR #123 (art/library@c44c6c0d) · доска прочитана до: 77c575a8 · ветка: art/library (от integration/2026-12@2e7d891, влита @4990422d)
+Обновлено: 16.12 04:05 МСК · **третья волна: корабельная мастерская** · PR #123 влит (integration@21e312e9) · ветка: art/library (integration влита @bcdb402e)
 
 ## Мои файлы
 `docs/art/**` (MAP.md, RULES.md, REVIEWER.md, HISTORY.md), `scripts/art-*.mjs` (art-check, art-count, art-catalog, art-check.targets.json), `src/ui/art/library/**`; журнал `docs/progress/svod.md`.
@@ -22,7 +22,8 @@
 - **PR #123** `art/library` → `integration/2026-12` (integration влита дважды, typecheck и check-size проходят).
 
 ## Делаю
-- Ничего: пункты 1–5, ЗАПАС и сверка MAP.md — «проверено». Свободен; входящие: проверка 1 из 3 (21:22 UTC) — поручений нет, следующая ~22:55 UTC.
+- Третья волна (задание — `docs/progress/svod-wave3.md` в art/library): 1) корабли v3 — 4 корабля доработкой генератора кораблей стола и меню (shipgen3: выбленки, штаги, реи с тенью, объём парусов, обшивка, резьба кормы с бликом, флаги, тень, отражение, пена) → `src/ui/art/library/ships-v3/`, арт-директор вслепую, сигнал `svod--ships-v3`; 2) значки v3 → `icons-v3/`, сигнал `svod--icons-v3`; 3) art-check меню v3 и стола B.
+- Поручение круга 6 (арт-директор по меню «Каюта капитана» и столам A/B) беру в пункт 3 третьей волны.
 
 ## Нужно от других
 
