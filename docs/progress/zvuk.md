@@ -635,3 +635,4 @@ origin/claude/festive-cerf-bw7uut origin/integration/2026-12 && echo влит` �
 - Проверка входящих 1 из 3 (17.12 ~01:10 МСК): поручений и отзыва автора нет. Штурман (круг В4-2): PR #135 держать вместе
   с `look/d*`. `feat/fx-ships@818f1a74` не меняет `timing.ts`, `planFx.ts`, `cue.ts`, `sea.ts`, `seamap.ts`
   (`git diff --stat integration...feat/fx-ships` по ним пуст) — привязка звука не сдвигается.
+- Проверка входящих 2 из 3 (17.12 ~02:40 МСК): поручений и отзыва нет; новые сигналы звука не касаются.
