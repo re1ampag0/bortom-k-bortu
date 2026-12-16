@@ -955,3 +955,46 @@ body[data-menu-layout] .v3-start.v3-start.v3-start.v3-start[data-menu-layout='ph
     padding: 3px 8px 4px;
   }
 }
+
+/* ═════ Art round 2 notes (accepted with three remarks) ═════ */
+/* laptop: the sill cut the hulls at the waterline — the harbour sits higher, the reflections show above the sill */
+.v3-start[data-menu-layout='scene'] .v3-hero > .menu-scene {
+  top: -18px;
+  bottom: 18px;
+}
+/* the title rises with the harbour, so the motto stays above the fort */
+.v3-start[data-menu-layout='scene'] .v3-heading {
+  padding-top: 27px;
+}
+/* narrow phones: the plates are too short for their screws — no screws, the letters stay clear */
+@media (max-width: 400px) {
+  .v3-start[data-menu-layout='phone'] .v3-label,
+  .v3-start[data-menu-layout='phone'] .v3-links > button:is(:hover, :focus-visible) .v3-label {
+    padding: 3px 7px 4px;
+    background:
+      repeating-linear-gradient(100deg, rgba(255, 255, 255, 0) 0 3px, rgba(255, 255, 255, 0.07) 3px 4px),
+      var(--v3-brass-plate);
+  }
+}
+/* tall phones: the two smaller orders keep their one-line text, so the deck is not an empty strip */
+@media (min-height: 800px) {
+  .v3-start[data-menu-layout='phone'] .v3-mode:not([data-primary]):not(.v3-resume) {
+    height: 116px;
+  }
+  .v3-start[data-menu-layout='phone'] .v3-mode:not([data-primary]):not(.v3-resume) .v3-mode-face {
+    grid-template-columns: 40px minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    align-content: start;
+    row-gap: 6px;
+    padding-top: 16px;
+  }
+  .v3-start[data-menu-layout='phone'] .v3-mode:not([data-primary]):not(.v3-resume) .v3-mode-text {
+    display: flex;
+    grid-column: 1 / -1;
+    font-size: 12.5px;
+    line-height: 1.28;
+  }
+  .v3-start[data-menu-layout='phone'] .v3-desk {
+    gap: 22px;
+  }
+}
