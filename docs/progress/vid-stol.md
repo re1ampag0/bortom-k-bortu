@@ -344,7 +344,13 @@
 art-check (dev, «Лоция») после правок: 375×548, 430×932, 1366×660 — **0 находок** (`ac-b11`).
 
 Полный e2e нынешнего вида (сборка @3f016263): 210 passed, 0 failed из 232 — прогон остановлен по лимиту фоновой
-задачи (30 мин); оставшиеся 15 файлов и table/phone/ship-window гоняю отдельно на сборке @15290419.
+задачи (30 мин). Остаток — 15 файлов (helper, invite, lab-flags, ship-notes, signals, stage7b, tempo, turn-steps,
+u3-layout, ui-press, ui4-panels, weather-window, wx-composition) вместе с table/phone/ship-window на сборке @15290419:
+**82 passed (8.3m)**, `report/vid-stol/e2e-rest-w3.txt`. Итого весь набор e2e пройден, упавших нет.
+Новый вид, table/phone/ship-window @15290419: **46 passed (3.0m)**.
+
+Арт-директор, раунд 6 (вызов 6 из 6, последний): кадры `report/vid-stol/ad7raw` (dev @e87a4e2d), art-check `ac-b12` —
+0 находок на 3 размерах.
 
 **«Шаги хода» на 375×548 (R-01 после #126):** полоса (44 px) выше открытого моря (30 px) и закрывала шапки планшетов
 в обоих видах (`w3/steps-375.png`). Вид полосы в v3 — мой (`.turn-steps` в `table-v3.css`): на узком море чипы стоят
