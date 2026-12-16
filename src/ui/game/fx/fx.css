@@ -483,3 +483,5 @@ html[data-look] .v3-boat.under.fx-rising > img { translate: none; clip-path: non
 .fx-tear .flap { transform-box: fill-box; transform-origin: 50% 50%; animation: fx-flap 0.32s ease-in-out infinite alternate; }
 @keyframes fx-flap { from { transform: rotate(-9deg) scale(1, 0.92); } to { transform: rotate(7deg) scale(1, 1.05); } }
 @media (prefers-reduced-motion: reduce) { .fx-tear .flap { animation: none; } }
+/* a sailor thrown overboard is read at the size of the ship (blind review, round 3: «a tiny figure») */
+.fx-sailor > svg { width: 18px; height: 24px; margin: -4px 0 0 -3px; }

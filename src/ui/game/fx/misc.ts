@@ -853,7 +853,7 @@ async function playCard(c: CardClip, ctx: FxCtx, legend: boolean): Promise<void>
     else if (e.type === 'stolen' || e.type === 'passed' || e.type === 'discarded' || e.type === 'shown' || e.type === 'seaLooked' || e.type === 'dice') { const g = gapBox(ctx); tag(ctx, boardW(ctx) / 2, g.cy + 50, smallLabel(ctx, e), t, '', 1300); t = Math.max(t, 1000); }
     done.push(e);
   }
-  await wait(ctx, t + 350);
+  await wait(ctx, t + (BOAT_CARD ? 1300 : 350)); // on the ships the damage numbers must stay to be read: the clip's end takes them away (blind review, round 3)
   if (c.resolvedTo) { // resolved at once — the card goes to the discard (or is gone for good)
     FADING = fade.finished.then(() => el.remove(), () => {});
     CUR_CARD = null;
