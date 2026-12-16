@@ -137,14 +137,14 @@ html[data-look='d1'] .game .d1-ship {
   grid-area: ship;
   position: relative;
   display: block;
-  width: 100%;
+  width: calc(100% * var(--k, 1));
   aspect-ratio: 172 / 144;
   justify-self: center;
   pointer-events: none;
   z-index: 0;
 }
 html[data-look='d1'] .game .plank.enemy .d1-ship {
-  width: 75%;
+  width: calc(75% * var(--k, 1));
 }
 html[data-look='d1'] .game .d1-ship-body,
 html[data-look='d1'] .game .d1-ship-body > img,
@@ -219,7 +219,7 @@ html[data-look='d1'] .game .d1-ship[style*='mask-image'] .d1-ship-fire {
 /* the head: the brass name plaque at the waterline (the reflection shows under it) */
 html[data-look='d1'] .game .plank-head {
   grid-area: head;
-  margin: -14cqw 4px 0 !important;
+  margin: calc(-14cqw * var(--k, 1)) 4px 0 !important;
   background: none !important;
   border: 0 !important;
   box-shadow: none !important;
@@ -234,7 +234,7 @@ html[data-look='d1'] .game .plank-head {
   z-index: 1;
 }
 html[data-look='d1'] .game .plank.enemy .plank-head {
-  margin-top: -10.5cqw !important;
+  margin-top: calc(-10.5cqw * var(--k, 1)) !important;
 }
 html[data-look='d1'] .game .plank-head::before,
 html[data-look='d1'] .game .plank-head::after {
@@ -243,19 +243,19 @@ html[data-look='d1'] .game .plank-head::after {
 /* the little ship of the head is the anchor of some effects (fire): it lies over the hull of the big ship, unseen */
 html[data-look='d1'] .game .plank-head .ship-art {
   position: absolute !important;
-  left: 27% !important;
-  width: 60% !important;
-  top: 58.8cqw !important;
-  height: 7.5cqw !important;
+  left: calc(50% - 23% * var(--k, 1)) !important;
+  width: calc(60% * var(--k, 1)) !important;
+  top: calc(58.8cqw * var(--k, 1)) !important;
+  height: calc(7.5cqw * var(--k, 1)) !important;
   opacity: 0 !important;
   margin: 0 !important;
   pointer-events: none;
 }
 html[data-look='d1'] .game .plank.enemy .plank-head .ship-art {
-  left: 22% !important;
-  width: 45% !important;
-  top: 44cqw !important;
-  height: 5.6cqw !important;
+  left: calc(50% - 28% * var(--k, 1)) !important;
+  width: calc(45% * var(--k, 1)) !important;
+  top: calc(44cqw * var(--k, 1)) !important;
+  height: calc(5.6cqw * var(--k, 1)) !important;
 }
 html[data-look='d1'] .game .plank-name {
   background: var(--d1-brass-face) !important;
@@ -610,24 +610,55 @@ html[data-look='d1'] .game .head-tag {
 html[data-look='d1'] .game .hand-count {
   filter: sepia(1) saturate(1.4) brightness(1.3);
 }
+/* the medal of the legend keeps to the head: its picture follows the medal's size, the glint stays in the circle */
+html[data-look='d1'] .game .plank-head .legend-medal,
+html[data-look='d1'] .game .plank-head .star {
+  overflow: hidden;
+  border-radius: 50%;
+  align-self: center;
+  margin-block: 0 !important;
+  max-height: 100%;
+}
+html[data-look='d1'] .game .plank-head .legend-medal .medal-art,
+html[data-look='d1'] .game .plank-head .legend-medal .medal-art > svg,
+html[data-look='d1'] .game .plank-head .star .medal-art,
+html[data-look='d1'] .game .plank-head .star .medal-art > svg {
+  width: 100% !important;
+  height: 100% !important;
+}
 /* «Капитан на борту»: a small tag of glass with a brass rim above the bow, not a green pill */
-html[data-look='d1'] .game .polish-captain-tab {
-  position: absolute !important;
-  top: 0 !important;
-  left: 2px !important;
-  right: auto !important;
+/* round 1: it lives in the row of the name (a lantern dot and «+ капитан»), the full words stay in its title */
+html[data-look='d1'] .game .plank-head > .polish-captain-tab {
+  position: static !important;
+  order: 9;
+  flex: none;
+  display: inline-flex !important;
+  align-items: center;
+  gap: 3px;
+  width: auto !important;
+  height: 16px !important;
   transform: none !important;
   background: rgba(8, 16, 34, 0.82) !important;
   color: var(--d1-brass-lit) !important;
   border: 1px solid rgba(201, 160, 72, 0.7) !important;
-  border-radius: 2px !important;
-  font: 700 10.5px/16px var(--d1-sc) !important;
-  padding: 0 5px !important;
+  border-radius: 8px !important;
+  font-size: 0 !important;
+  padding: 0 5px 0 4px !important;
   z-index: 2;
 }
-html[data-look='d1'] .game .polish-captain-tab::before {
+html[data-look='d1'] .game .plank-head > .polish-captain-tab::before {
+  content: '' !important;
+  width: 6px !important;
+  height: 6px !important;
+  margin: 0 !important;
+  border-radius: 50%;
   background: var(--d1-warm) !important;
   box-shadow: 0 0 4px var(--d1-warm);
+}
+html[data-look='d1'] .game .plank-head > .polish-captain-tab::after {
+  content: '+ капитан';
+  font: 700 10px/14px var(--d1-sc);
+  white-space: nowrap;
 }
 
 /* ——— «Ход окончен»: a big brass tag with the engraved words and the anchor seal, on the night, not an oak board */
@@ -773,12 +804,16 @@ html[data-look='d1'] .game .track-icon {
     width: 300px !important;
     max-width: 100% !important;
   }
+  /* round 1: the buttons stand under the own ship, inside its column (they hung at the right edge, in the water) */
   html[data-look='d1'] .game .planks.bottom .plank.has-buttons {
-    width: min(100%, 470px) !important;
+    width: 300px !important;
     max-width: 100% !important;
-    grid-template-columns: 300px minmax(0, 1fr);
-    grid-template-areas: 'ship buttons' 'head buttons' 'body buttons' 'status buttons';
-    column-gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'ship' 'head' 'body' 'status' 'buttons';
+  }
+  /* the mast tops of the own ships may stand over the enemies' strips: room for the buttons under the ship */
+  html[data-look='d1'] .game .planks.bottom {
+    margin-top: -30px !important;
   }
   html[data-look='d1'] .game .planks.bottom .plank .d1-ship {
     width: 300px;
@@ -802,15 +837,22 @@ html[data-look='d1'] .game .track-icon {
     height: 17px !important;
   }
   html[data-look='d1'] .game .plank-buttons-wrap {
-    align-self: center;
-    padding: 0 !important;
+    padding: 4px 0 0 !important;
   }
   html[data-look='d1'] .game .plank-buttons {
     display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch;
-    gap: 8px !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    justify-content: center;
+    gap: 6px !important;
     width: auto !important;
+  }
+  html[data-look='d1'] .game .plank-buttons .btn {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    height: 30px !important;
+    padding: 0 8px !important;
+    font-size: 13px !important;
   }
   html[data-look='d1'] .game .log-list li,
   html[data-look='d1'] .game .log-list li > * {
@@ -893,4 +935,168 @@ html[data-look='d1'] .sheet[data-testid='ship-board'] .sheet-head .close {
 }
 html[data-look='d1'] .sheet[data-testid='ship-board'] .sheet-body {
   background: none !important;
+}
+
+/* ——— a low phone (375 × 548, 390 × 664…): the ships smaller by --k, so the hold and the top of the hand stay in sight */
+@media (max-width: 700px) and (max-height: 860px) {
+  html[data-look='d1'] .game .plank {
+    --k: 0.86;
+  }
+}
+@media (max-width: 700px) and (max-height: 760px) {
+  html[data-look='d1'] .game .plank {
+    --k: 0.7;
+  }
+}
+@media (max-width: 700px) and (max-height: 620px) {
+  html[data-look='d1'] .game .plank {
+    --k: 0.54;
+  }
+  /* the buttons of a ship and the header lower, so the top of the hand (the titles) shows over the bar */
+  html[data-look='d1'] .game .plank-buttons-wrap {
+    height: 38px !important;
+    min-height: 0 !important;
+    padding-top: 2px !important;
+  }
+  html[data-look='d1'] .game .plank-buttons-wrap .btn {
+    min-height: 32px !important;
+    height: 32px !important;
+  }
+  html[data-look='d1'] .game header.status {
+    grid-template-rows: 40px 22px 20px !important;
+  }
+  html[data-look='d1'] .game .hand-cards {
+    padding-top: 6px !important;
+  }
+}
+
+/* ——— round 1 of the art director: depth on the water and our own ships first */
+/* the water in layers: the haze of the far sea at the top (the far row stands in it), the moon's path from the top left,
+   the warm water round our stern lanterns, the dark near water at the bottom by our rail */
+html[data-look='d1'] .game .sea-table {
+  position: relative;
+}
+html[data-look='d1'] .game .sea-table::after {
+  content: '' !important;
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(150, 176, 214, 0.26) 0%, rgba(120, 150, 196, 0.1) 18%, transparent 34%),
+    linear-gradient(118deg, transparent 8%, rgba(200, 220, 255, 0.1) 16%, transparent 26%),
+    radial-gradient(34% 12% at 30% 77%, rgba(255, 184, 104, 0.16), transparent 70%),
+    radial-gradient(34% 12% at 80% 77%, rgba(255, 184, 104, 0.16), transparent 70%),
+    linear-gradient(0deg, rgba(3, 7, 16, 0.55) 0%, transparent 16%),
+    radial-gradient(130% 90% at 50% 45%, transparent 60%, rgba(3, 7, 16, 0.5) 100%) !important;
+}
+/* our ships are the brightest things on the table: lit, with the moon's cold rim round the silhouette */
+html[data-look='d1'] .game .plank.own .d1-ship-body > img {
+  filter: brightness(1.45) contrast(1.06) saturate(1.1) drop-shadow(0 0 1px rgba(196, 218, 255, 0.75))
+    drop-shadow(0 0 7px rgba(150, 180, 230, 0.28));
+}
+/* the far row sits in the haze of the open sea */
+html[data-look='d1'] .game .plank.enemy .d1-ship-body > img {
+  filter: brightness(1.15) drop-shadow(0 0 1px rgba(196, 218, 255, 0.55));
+}
+/* «Последнее: …» does not cross the open sea in d1: the status line under the header and the Journal tell it */
+html[data-look='d1'] .game .middle-info {
+  display: none !important;
+}
+/* the numbers strip reads at arm's length: bigger icons and figures */
+html[data-look='d1'] .game .plank-body {
+  height: 26px !important;
+}
+html[data-look='d1'] .game .track img,
+html[data-look='d1'] .game .track svg,
+html[data-look='d1'] .game .track .ic {
+  width: 14px !important;
+  height: 14px !important;
+}
+
+@media (max-width: 700px) {
+  /* the whole fan in the window: the overlap grows with the number of cards */
+  html[data-look='d1'] .game .hand-cards {
+    height: 200px !important;
+    overflow-x: visible !important;
+    justify-content: center;
+    gap: 0 !important;
+  }
+  html[data-look='d1'] .game .hand-cards > .hcard + .hcard {
+    margin-left: -48px !important;
+  }
+  html[data-look='d1'] .game .hand-cards:has(> .hcard:nth-child(6)) > .hcard + .hcard {
+    margin-left: -59px !important;
+  }
+  html[data-look='d1'] .game .hand-cards:has(> .hcard:nth-child(7)) > .hcard + .hcard {
+    margin-left: -68px !important;
+  }
+  html[data-look='d1'] .game .hand-cards:has(> .hcard:nth-child(8)) > .hcard + .hcard {
+    margin-left: -75px !important;
+  }
+  html[data-look='d1'] .game .hand-cards > .hcard {
+    translate: 0 calc(var(--pdy, 0px) * 1.1 + 4px);
+  }
+  /* a low phone: the medal of the legend stays in the head, the strip fits the narrow column */
+  html[data-look='d1'] .game .plank-head .star {
+    position: static !important;
+    inset: auto !important;
+    transform: none !important;
+  }
+}
+@media (max-width: 400px) {
+  html[data-look='d1'] .game .track.t-hull .bar {
+    width: 14px !important;
+    min-width: 0 !important;
+  }
+  html[data-look='d1'] .game .board-bottom .team-row .regroup .cost {
+    display: none !important;
+  }
+  /* «Перестроение» keeps its whole word: the row gives up the room of the lantern and the width of the hold dots */
+  html[data-look='d1'] .game .board-bottom > .team-row {
+    padding-left: 34px !important;
+    gap: 4px !important;
+  }
+  html[data-look='d1'] .game .board-bottom > .team-row .btn.regroup {
+    flex: none !important;
+  }
+  html[data-look='d1'] .game .board-bottom > .team-row .powder-dots {
+    flex: 1 1 auto !important;
+    min-width: 24px !important;
+    overflow: hidden;
+  }
+  html[data-look='d1'] .game .board-bottom > .team-row .hold-label {
+    letter-spacing: 0.04em !important;
+  }
+  html[data-look='d1'] .game .plank-head > .polish-captain-tab::after {
+    content: none;
+  }
+  html[data-look='d1'] .game .plank-head > .polish-captain-tab {
+    padding: 0 4px !important;
+  }
+  html[data-look='d1'] .game .plank-body {
+    gap: 3px;
+    padding: 0 4px !important;
+    font-size: 11px !important;
+  }
+  html[data-look='d1'] .game .track + .track,
+  html[data-look='d1'] .game .track-row2 > .track {
+    padding-left: 3px !important;
+  }
+}
+@media (max-width: 700px) {
+  /* the hold row never gives its height away to the water */
+  html[data-look='d1'] .game .board-bottom .team-row {
+    flex-shrink: 0 !important;
+  }
+  html[data-look='d1'] .game .board-bottom > .team-row .btn.regroup {
+    flex: none !important;
+    height: auto !important;
+    min-height: 28px !important;
+    padding-block: 2px !important;
+  }
+  html[data-look='d1'] .game .board-bottom > .team-row .btn.regroup .cmd-in {
+    line-height: 1.1 !important;
+  }
 }
