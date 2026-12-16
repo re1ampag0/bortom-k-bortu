@@ -177,3 +177,8 @@ html[data-look='d2'] .menu-placement-back {
   }
 }
 html[data-look='d2'] .menu-boat.d2-slot-ship { overflow: hidden; border-radius: 10px; }
+/* round 3: on the laptop the ship rides above its name label (the label covered the hull) */
+@media (min-width: 760px) {
+  html[data-look='d2'] .menu-own-slot .menu-boat.d2-slot-ship { top: 2px !important; height: 92px !important; }
+  html[data-look='d2'] .menu-own-slot .menu-slot-name.menu-slot-name.menu-slot-name { top: auto !important; bottom: 3px !important; padding-block: 2px !important; }
+}

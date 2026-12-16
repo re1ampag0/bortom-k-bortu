@@ -479,3 +479,36 @@ html[data-look='d2'] .menu-start-heading { z-index: 2; }
   html[data-look='d2'] .menu-start-hero::before { height: 22%; }
   html[data-look='d2'] .menu-mode-grid.menu-mode-grid::after { opacity: 0.2; }
 }
+
+/* ═══ round 3: the contents page reads as a printed index — a larger seal and title per line, the chart under it is
+   paler and fades out before the chevrons (they sat on the island) ═══ */
+@media (max-width: 759px) {
+  html[data-look='d2'] .menu-mode-card.menu-plaque { height: auto !important; min-height: 104px !important; justify-content: center !important; padding: 16px 40px 16px 112px !important; }
+  html[data-look='d2'] .menu-mode-card .menu-mode-head { height: auto !important; flex: 0 0 auto !important; }
+  html[data-look='d2'] .menu-mode-card .menu-medal { top: 50% !important; left: 18px !important; transform: translateY(-50%) !important; }
+  html[data-look='d2'] .menu-mode-card .menu-medal { width: 74px !important; height: 74px !important; flex: 0 0 74px !important; }
+  html[data-look='d2'] .menu-mode-card .menu-medal .menu-icon { width: 66px !important; height: 66px !important; }
+  html[data-look='d2'] .menu-mode-card h2 { font-size: 24px !important; }
+  html[data-look='d2'] .menu-mode-card p { font-size: 15px !important; line-height: 1.3 !important; }
+  html[data-look='d2'] .menu-mode-grid.menu-mode-grid::after {
+    opacity: 0.12;
+    -webkit-mask-image: linear-gradient(90deg, #000 45%, transparent 85%);
+    mask-image: linear-gradient(90deg, #000 45%, transparent 85%);
+  }
+}
+/* round 3, the laptop spread: four ships apart (they overlapped), the contents fill the page, the faint chart on the
+   right page fades out at the top edge (a cut inscription read as an accident) */
+@media (min-width: 760px) {
+  html[data-look='d2'] .menu-start-hero::after {
+    background:
+      url('../../art/d2/ship-pearl.webp') 0% 100% / 22% auto no-repeat,
+      url('../../art/d2/ship-revenge.webp') 33% 86% / 21% auto no-repeat,
+      url('../../art/d2/ship-endeavour.webp') 67% 98% / 22% auto no-repeat,
+      url('../../art/d2/ship-dutch.webp') 100% 84% / 22% auto no-repeat !important;
+  }
+  html[data-look='d2'] .menu-mode-card.menu-plaque { padding-block: 20px !important; }
+  html[data-look='d2'] .menu-mode-grid.menu-mode-grid::after {
+    -webkit-mask-image: linear-gradient(180deg, transparent 4%, #000 26%);
+    mask-image: linear-gradient(180deg, transparent 4%, #000 26%);
+  }
+}

@@ -209,3 +209,21 @@
   html[data-look='d2'] .d2-nest.up .d2-name { top: auto; bottom: 1px; left: 4px; translate: none; font-size: 11px; }
   html[data-look='d2'] .d2-nest .d2-name { font-size: 11px; }
 }
+
+/* round 3: the open card stands over a dimmed table (a dark wash of ink, the table stays readable); the veil takes no
+   taps, so a tap beside the card closes it as before */
+@media (max-width: 759px) {
+  html[data-look='d2'] .hand-lift > .hand-cards.lift-host::before {
+    content: '';
+    /* .hand-lift is moved by a transform, so it is the box of «fixed» too: the veil is spread from it over the screen */
+    position: fixed;
+    left: -150vw;
+    top: -150vh;
+    width: 300vw;
+    height: 300vh;
+    background: rgb(20 30 44 / 0.5);
+    pointer-events: none;
+    animation: d2-veil 0.18s ease-out;
+  }
+}
+@keyframes d2-veil { from { opacity: 0; } }

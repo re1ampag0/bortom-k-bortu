@@ -1559,5 +1559,6 @@ html[data-look='d2'] .log-col .undo .round-cap {
 html[data-look='d2'] .bottom-bar .undo .round-disc { border-radius: 50% !important; }
 html[data-look='d2'] .bottom-bar .undo:disabled .round-disc { opacity: 0.55; filter: grayscale(0.4); }
 /* «Огонь!»: the whole line of the shot is read (it was cut with «…» on a laptop): it may take two lines under the word */
-html[data-look='d2'] .fire-btn .oak-pan { height: auto !important; min-height: 40px; padding-block: 2px !important; }
+html[data-look='d2'] .fire-btn .oak-pan { height: auto !important; min-height: 40px; padding-block: 5px 4px !important; overflow: visible !important; }
+html[data-look='d2'] .fire-btn .oak-pan b { line-height: 1.05 !important; overflow: visible !important; }
 html[data-look='d2'] .fire-btn .oak-pan small { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.1 !important; font-size: 10px !important; text-align: center; }
