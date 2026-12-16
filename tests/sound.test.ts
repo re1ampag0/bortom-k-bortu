@@ -404,14 +404,24 @@ describe('sounds of the animation clips (onCue of «Анимации»)', () => 
     expect(ids(move('Ж', 5))).toEqual(['sea-sail', 'sea-fog']);
     expect(ids(move('Ж', 2, 'move', [{ ship: 'Ж', track: 'hull', amount: 1, toHull: 0 }]))).toEqual(['sea-sail', 'sea-reef']);
     expect(ids(move('Ж', 2, 'move', [], 2))).toEqual(['sea-sail', 'sea-loot']);
-    // the sail sound starts with the token (480 ms into the clip), scaled by the speed
-    expect(clipCues(move('Ж', 2) as never, { ...ctx, k: 0.5 })[0].delayMs).toBe(240);
-    expect(ids({ kind: 'fort', hits: [{ ship: 'Ж', track: 'hull', amount: 1, toHull: 0 }], ev: [] })).toEqual(['sea-fort', 'hit-hull']);
-    expect(ids({ kind: 'flag', side: 'ПИРАТЫ', ship: 'Ж', ev: [] })).toEqual(['turn-yours']);
+    // the sail sound starts with the token (780 ms into the clip, fx/seamap.ts), scaled by the speed
+    expect(clipCues(move('Ж', 2) as never, { ...ctx, k: 0.5 })[0].delayMs).toBe(390);
+    const hit = { ship: 'Ж', track: 'hull', amount: 1, toHull: 0 };
+    expect(ids({ kind: 'fort', hits: [hit], ev: [] })).toEqual(['sea-fort', 'hit-hull']);
+    // two ships hit: two shots 700 ms apart, each ball lands 700 ms after its flash
+    expect(clipCues({ kind: 'fort', hits: [hit, { ...hit, ship: 'М' }], ev: [] } as never, ctx).map((x) => `${x.id}+${x.delayMs}`))
+      .toEqual(['sea-fort+700', 'hit-hull+1400', 'sea-fort+1400', 'hit-hull+2100']);
+    expect(ids({ kind: 'flag', side: 'ПИРАТЫ', ship: 'Ж', ev: [] })).toEqual(['sea-flag']);
     expect(ids({ kind: 'burning', ship: 'Ж', ev: [] })).toEqual(['fire']);
     expect(ids({ kind: 'stand', what: 'prize', ship: 'Ж', other: null, side: null, cost: 0, ev: [] })).toEqual(['coins']);
-    expect(ids({ kind: 'teamLegend', side: 'ПИРАТЫ', ship: 'Ж', legend: 'boarding', full: true, target: null, cards: 0, fx: [], hits: [], ev: [] })).toEqual(['legend-armada', 'boarding']);
-    for (const c of [move('Ж', 5), { kind: 'fort', hits: [], ev: [] }, { kind: 'burning', ship: 'Ж', ev: [] }]) {
+    expect(ids({ kind: 'stand', what: 'struck', ship: 'Ж', other: null, side: null, cost: 0, ev: [] })).toEqual(['stand-struck']);
+    expect(ids({ kind: 'stand', what: 'towed', ship: 'Ж', other: 'М', side: null, cost: 0, ev: [] })).toEqual(['stand-tow']);
+    const team = { kind: 'teamLegend', side: 'ПИРАТЫ', ship: 'Ж', full: true, target: 'Г', cards: 0, fx: [], ev: [] };
+    expect(ids({ ...team, legend: 'boarding', hits: [] })).toEqual(['legend-team', 'boarding']);
+    expect(clipCues({ ...team, legend: 'boarding', hits: [hit] } as never, ctx).map((x) => `${x.id}+${x.delayMs}`))
+      .toEqual(['legend-team+0', 'boarding+1460', 'hit-hull+3080']);
+    expect(ids({ ...team, legend: 'depth', hits: [hit] })).toEqual(['legend-team', 'miss-water', 'volley-light', 'hit-hull']);
+    for (const c of [move('Ж', 5), { kind: 'fort', hits: [], ev: [] }, { kind: 'burning', ship: 'Ж', ev: [] }, { kind: 'flag', ev: [] }, { ...team, legend: 'depth', hits: [hit] }]) {
       for (const x of clipCues(c as never, ctx)) expect(catalog.cues.map((q) => q.id)).toContain(x.id);
     }
   });

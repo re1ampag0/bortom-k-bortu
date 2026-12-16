@@ -23,7 +23,7 @@ export interface SoundCtx {
 }
 
 /** The sounds of the sea map: they follow the events also with the animations on (no clips of their own yet). */
-export const SEA_CUES: ReadonlySet<string> = new Set(['sea-sail', 'sea-oars', 'sea-reef', 'sea-current', 'sea-fog', 'sea-fort', 'sea-loot']);
+export const SEA_CUES: ReadonlySet<string> = new Set(['sea-sail', 'sea-oars', 'sea-reef', 'sea-current', 'sea-fog', 'sea-fort', 'sea-loot', 'sea-flag']);
 
 /** The Legend cards are «<ship>-Л» (src/engine/data.ts, legendCards). */
 const LEGEND: Record<string, string> = { Ж: 'legend-jack', М: 'legend-bottle', И: 'legend-armada', Г: 'legend-kraken' };
@@ -120,14 +120,14 @@ export function cuesForEvents(events: readonly GameEvent[], ctx: SoundCtx): CueC
       case 'seaEffect':
         if (e.key === 'loot') add('sea-loot', 250);
         else if (e.key === 'fort') add('sea-fort', 0);
-        else if (e.key === 'fortTaken') add('turn-yours', 0);
+        else if (e.key === 'fortTaken') add('sea-flag', 0);
         break;
       // wave 2, «Последний бой» and the team Legend (the same sounds as their clips, clips.ts)
       case 'burning':
         add('fire', 0);
         break;
       case 'towed':
-        add('sea-oars', 0);
+        add('stand-tow', 0);
         break;
       case 'guarded':
         add('card-play', 0);
@@ -136,10 +136,10 @@ export function cuesForEvents(events: readonly GameEvent[], ctx: SoundCtx): CueC
         add('coins', 0);
         break;
       case 'struck':
-        add('turn-end', 0);
+        add('stand-struck', 0);
         break;
       case 'legend3':
-        add('legend-armada', 0);
+        add('legend-team', 0);
         break;
       default:
         break;

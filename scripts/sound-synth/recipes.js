@@ -418,9 +418,9 @@
       }
       for (const [t, a] of [[0.004, 1], [0.42, 0.8], [0.6, 0.7], [1.05, 0.9], [1.5, 0.6]]) {
         const f = K.r(1300, 1800);
-        K.modal(t, f, [[1, 1, 0.35], [1.34, 0.6, 0.25], [1.93, 0.45, 0.2], [2.66, 0.25, 0.14], [3.77, 0.15, 0.09]], a * 0.25, bus, 0.003);
-        const n = K.noise(t, 0.03); const g = K.gain(0);
-        K.adsr(g.gain, t, 0.45 * a, 0.002, 0.02);
+        K.modal(t, f, [[1, 1, 0.35], [1.34, 0.6, 0.25], [1.93, 0.45, 0.2], [2.66, 0.25, 0.14], [3.77, 0.15, 0.09]], a * 0.25, bus, 0.005);
+        const n = K.noise(t, 0.035); const g = K.gain(0);
+        K.adsr(g.gain, t, 0.45 * a, 0.005, 0.022);
         K.chain(n, K.filt('highpass', 2500), K.filt('lowpass', 6000), K.filt('lowpass', 7000), g, bus);
       }
     },
@@ -535,6 +535,52 @@
       const w = K.noise(0.2, 1.0); const wg = K.gain(0);
       K.ramp(wg.gain, [[0.2, 0], [0.6, 0.12], [1.2, 0]]); K.chain(w, K.filt('bandpass', 1600, 0.5), wg, K.out);
     },
+    // Wave 3: the scenes of the second wave of «Анимации» (a flag over a fort, «Последний бой», the team Legend)
+    'sea-flag': (K) => {
+      // the halyard: soft pulley ticks quickening, a rope squeak, then the cloth flutters in the wind
+      const bus = K.room(0.8, 0.18, 4500);
+      const lp = K.filt('lowpass', 4000); lp.connect(bus);
+      let t = 0.012;
+      for (let k = 0; k < 8; k++) { knock(K, t, K.r(850, 1050), 0.22, lp); t += 0.13 - k * 0.011; }
+      const sq = K.osc('sine', 1150, 0.08, 0.75); K.ramp(sq.frequency, [[0.08, 1150], [0.45, 1420], [0.8, 1300]]);
+      const sg = K.gain(0); K.ramp(sg.gain, [[0.08, 0], [0.2, 0.025], [0.6, 0.02], [0.82, 0]]);
+      K.chain(sq, K.filt('bandpass', 1300, 3), sg, lp);
+      const n = K.noise(0.7, 1.15, 'pink'); const bp = K.filt('bandpass', 900, 1);
+      const am = K.gain(0.55); const fl = K.osc('sine', 9, 0.7, 1.15); const fg = K.gain(0.4); fl.connect(fg).connect(am.gain);
+      const g = K.gain(0); K.ramp(g.gain, [[0.7, 0], [0.85, 0.5], [1.4, 0.4], [1.84, 0]]);
+      K.chain(n, bp, am, g, lp);
+    },
+    'stand-struck': (K) => {
+      // the flag comes down: slow pulley ticks falling in pitch, then one muffled toll of a low bell
+      const bus = K.room(1.6, 0.25, 3500);
+      const lp = K.filt('lowpass', 2500); lp.connect(bus);
+      let t = 0.012;
+      for (let k = 0; k < 6; k++) { knock(K, t, 1000 - k * 70, 0.2, lp); t += 0.12 + k * 0.012; }
+      const n = K.noise(0.05, 0.8, 'pink'); const ng = K.gain(0);
+      K.ramp(ng.gain, [[0.05, 0], [0.2, 0.08], [0.7, 0.05], [0.85, 0]]); K.chain(n, K.filt('bandpass', 700, 1), ng, lp);
+      bell(K, 0.95, 196, 0.32, lp);
+    },
+    'stand-tow': (K) => {
+      // a tow rope takes the strain: two long creaks of a hawser and the wash of water along the hull
+      const bus = K.room(0.9, 0.2, 3000);
+      for (const [t0, d, f] of [[0.012, 0.6, 140], [0.75, 0.75, 125]]) {
+        const o = K.osc('sawtooth', f, t0, d + 0.05); K.ramp(o.frequency, [[t0, f], [t0 + d * 0.5, f * 1.22], [t0 + d, f * 0.92]]);
+        const g = K.gain(0); K.ramp(g.gain, [[t0, 0], [t0 + 0.03, 0.1], [t0 + d * 0.4, 0.07], [t0 + d * 0.7, 0.11], [t0 + d, 0]]);
+        K.chain(o, K.filt('bandpass', 900, 4), K.filt('lowpass', 2200), g, bus);
+      }
+      const w = K.noise(0.15, 1.5, 'pink'); const wg = K.gain(0);
+      K.ramp(wg.gain, [[0.15, 0], [0.6, 0.3], [1.2, 0.25], [1.65, 0]]); K.chain(w, K.filt('lowpass', 1100), wg, bus);
+    },
+    'legend-team': (K) => {
+      // the plate of the team Legend: a seal pressed into wax (a low thump), then a dark swell of low brass
+      const bus = K.room(1.8, 0.28, 4500);
+      const th = K.osc('sine', 75, 0.012, 0.45); K.sweep(th.frequency, 0.012, 75, 48, 0.3);
+      const tg = K.gain(0); K.adsr(tg.gain, 0.012, 0.6, 0.006, 0.28); th.connect(tg).connect(bus);
+      knock(K, 0.014, 320, 0.35, bus);
+      [[43, 0.2], [50, 0.17], [55, 0.14]].forEach(([m, v]) => brass(K, 0.3, m, 1.5, v, bus));
+      const tim = K.osc('sine', 98, 0.3, 0.9); K.sweep(tim.frequency, 0.3, 104, 86, 0.7);
+      const tmg = K.gain(0); K.adsr(tmg.gain, 0.3, 0.3, 0.008, 0.7); tim.connect(tmg).connect(bus);
+    },
     'sea-oars': (K) => {
       const bus = K.room(0.6, 0.15, 4000);
       for (const t of [0.003, 0.6, 1.2]) {
@@ -643,17 +689,20 @@
           const t0 = p * len + ci * 2 * bar;
           // drone/bass: root an octave down, long and soft
           const f = mtof(root - 12);
+          // a chord change is a crossfade of equal length both ways (from 0.5 s before to 0.5 s after the bar line):
+          // the drone and the pad do not dip between chords, and the seam of the loop is one more chord change
+          const x0 = Math.max(0, t0 - 0.5), x1 = t0 + 2 * bar - 0.5;
           for (const [type, vol] of [['triangle', 0.16], ['sine', 0.2]]) {
-            const o = K.osc(type, f, t0, 2 * bar + 0.6);
+            const o = K.osc(type, f, x0, 2 * bar + 1.1);
             const g = K.gain(0);
-            K.ramp(g.gain, [[t0, 0], [t0 + 0.5, vol], [t0 + 2 * bar - 0.2, vol * 0.85], [t0 + 2 * bar + 0.5, 0]]);
+            K.ramp(g.gain, [[x0, 0], [t0 + 0.5, vol], [x1, vol], [x1 + 1.0, 0]]);
             K.chain(o, K.filt('lowpass', 500), g, bus);
           }
           // pad
           for (const m of tones) {
-            const o = K.osc('sawtooth', mtof(m), t0, 2 * bar + 0.8); o.detune.value = (m % 3) - 1;
+            const o = K.osc('sawtooth', mtof(m), x0, 2 * bar + 1.1); o.detune.value = (m % 3) - 1;
             const g = K.gain(0);
-            K.ramp(g.gain, [[t0, 0], [t0 + 1.0, 0.025], [t0 + 2 * bar - 0.3, 0.022], [t0 + 2 * bar + 0.7, 0]]);
+            K.ramp(g.gain, [[x0, 0], [t0 + 0.5, 0.024], [x1, 0.024], [x1 + 1.0, 0]]);
             K.chain(o, K.filt('lowpass', 900, 0.5), g, K.pan(((m % 5) - 2) * 0.2), bus);
           }
           // the arpeggio: chord tones + octave, two bars

@@ -33,6 +33,10 @@
     { "id": "sea-fog", "group": "sea", "channel": "fx", "variants": 1, "dur": 2.8, "load": "game", "shortMs": 700, "where": "Морская карта: туман, далёкий колокол" },
     { "id": "sea-fort", "group": "sea", "channel": "fx", "variants": 1, "dur": 2.8, "load": "game", "shortMs": 600, "where": "Морская карта: выстрел форта издалека" },
     { "id": "sea-loot", "group": "sea", "channel": "fx", "variants": 1, "dur": 1.1, "load": "game", "shortMs": 400, "where": "Морская карта: обломки, добыча Пороха" },
+    { "id": "sea-flag", "group": "sea", "channel": "fx", "variants": 1, "dur": 1.9, "load": "game", "shortMs": 500, "where": "Морская карта: флаг поднимают над фортом (фал, блок, полощется ткань)" },
+    { "id": "stand-struck", "group": "battle", "channel": "fx", "variants": 1, "dur": 2.4, "load": "game", "shortMs": 600, "where": "«Последний бой»: флаг спущен (блок, глухой удар колокола)" },
+    { "id": "stand-tow", "group": "battle", "channel": "fx", "variants": 1, "dur": 1.8, "load": "game", "shortMs": 500, "where": "«Последний бой»: корабль берут на буксир (скрип троса, вода)" },
+    { "id": "legend-team", "group": "legend", "channel": "fx", "variants": 1, "dur": 2.0, "load": "game", "shortMs": 600, "where": "Легенда команды: печать и низкая медь" },
 
     { "id": "amb-table", "group": "amb", "channel": "amb", "variants": 1, "dur": 30, "loop": true, "stereo": true, "load": "game", "where": "Фон под столом: море, ветер, скрип палубы, редкие чайки" },
     { "id": "amb-menu", "group": "amb", "channel": "amb", "variants": 1, "dur": 24, "loop": true, "stereo": true, "load": "menu", "where": "Фон в меню: море" },
