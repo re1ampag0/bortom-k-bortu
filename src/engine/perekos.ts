@@ -21,6 +21,10 @@ export interface PerekosRules {
   firstIncome?: number;
   /** Р2 «Сердце дороже»: the Powder of the extra Volley by «Сердце Дейви Джонса» (14.6; 1, as any Volley, by the rules). */
   heartCost?: number;
+  /** Р2а «Сердце без Заряда»: no Charge card (nor a paid Charge) on the extra Volley by «Сердце Дейви Джонса». */
+  heartNoCharge?: boolean;
+  /** Р2б «Сердце рвётся»: the Crew the Dutchman loses for «Сердце Дейви Джонса» (14.6; 1 by the rules). */
+  heartCrew?: number;
   /** Р3 «Казна дороже»: the Powder of «Казна Компании» (14.5; 2 by the rules). */
   treasuryCost?: number;
 }
@@ -62,4 +66,14 @@ export function treasuryCost(s: GameState, rulesValue: number): number {
 /** Powder of the Hold in the very first turn of the game (5.2), unless Р4. */
 export function firstIncome(s: GameState, rulesValue: number): number {
   return perekos(s)?.firstIncome ?? rulesValue;
+}
+
+/** No Charge on the extra Volley by «Сердце Дейви Джонса» (Р2а). */
+export function heartNoCharge(s: GameState): boolean {
+  return !!perekos(s)?.heartNoCharge;
+}
+
+/** Crew the Dutchman loses for «Сердце Дейви Джонса» (14.6), unless Р2б. */
+export function heartCrew(s: GameState, rulesValue: number): number {
+  return perekos(s)?.heartCrew ?? rulesValue;
 }

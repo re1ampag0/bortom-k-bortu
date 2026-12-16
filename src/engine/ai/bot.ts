@@ -34,7 +34,7 @@ import type { CardInstance, Fx, GameData, Op, Side, Track } from '../types';
 import { volleyDamage, volleyTerms } from '../volley';
 import { boardable, hookLock, inReach, isHook, isRange, partner, rangeOf } from '../field';
 import { fieldMoves, fieldSword, hookSwordMove } from './fieldBot';
-import { diveCost, heartCost, surfaceBonus, treasuryCost } from '../perekos';
+import { diveCost, heartCost, heartCrew, heartNoCharge, surfaceBonus, treasuryCost } from '../perekos';
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 const TRACK_W: Record<Track, number> = { hull: 1.0, guns: 1.3, crew: 0.9, sails: 0.5 };
@@ -1172,7 +1172,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     const d = i && bot.allyOf(i);
     if (!i || !d || d.submerged || bot.s.turn.heartUsed || off.has('heart')) return;
     if (bot.s.redesign?.team && heartRefusal(bot.s, d.code)) return;
-    if (d.tracks.guns === 0 || (d.tracks.crew <= 1 && d.souls === 0)) return;
+    if (d.tracks.guns === 0 || (d.tracks.crew <= heartCrew(bot.s, 1) && d.souls === 0)) return;
     if (bot.powder(side) < heartCost(bot.s, shipData(data, d.code).volleyCost) + bot.reactReserve()) return;
     yield* doVolley(d.code, true);
   }
@@ -1194,6 +1194,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
       const part = squadDamage(bot.ctx, s, v.target.code);
       if (part >= 2 || bot.powder(side) < 2 * cost) action.squad = true;
     }
+    if (v.card && heartVolley && heartNoCharge(bot.s)) v.card = null;
     if (v.card) Object.assign(action, { charge: v.card, chargeFrom: v.holder!.code, paid: v.paid || undefined });
     if (yield* act(action)) return;
     // The engine refused the Charge (e.g. «Залп с обоих бортов» at a diagonal target in «Туман»): fire without it.

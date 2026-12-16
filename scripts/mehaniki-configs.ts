@@ -59,6 +59,8 @@ export const MEH_CONFIGS: Record<string, MehConfig> = {
   mhR1: { name: 'Р1 + П2б: в Трюме Компании на старте 2 Пороха (вместо 4)', off: [], redesign: { perekos: { surfaceReact: true, secondStart: 2 } } },
   mhR1x: { name: 'Р1′ + П2б: в Трюме Компании на старте 3 Пороха', off: [], redesign: { perekos: { surfaceReact: true, secondStart: 3 } } },
   mhR2: { name: 'Р2 + П2б: Залп по «Сердцу Дейви Джонса» стоит 2 Пороха', off: [], redesign: { perekos: { surfaceReact: true, heartCost: 2 } } },
+  mhR2a: { name: 'Р2а + П2б: на Залп по «Сердцу Дейви Джонса» Заряд не играют', off: [], redesign: { perekos: { surfaceReact: true, heartNoCharge: true } } },
+  mhR2b: { name: 'Р2б + П2б: за «Сердце Дейви Джонса» «Голландец» теряет 2 Команды', off: [], redesign: { perekos: { surfaceReact: true, heartCrew: 2 } } },
   mhR3: { name: 'Р3 + П2б: «Казна Компании» стоит 3 Пороха', off: [], redesign: { perekos: { surfaceReact: true, treasuryCost: 3 } } },
   mhR4: { name: 'Р4 + П2б: в первый ход Пираты кладут 3 Пороха, как все (уходит исключение 5.2)', off: [], redesign: { perekos: { surfaceReact: true, firstIncome: 3 } } },
   mhR4only: { name: 'Р4 без П2б (замер)', off: [], redesign: { perekos: { firstIncome: 3 } } },

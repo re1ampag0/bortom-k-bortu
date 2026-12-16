@@ -29,7 +29,7 @@ import { burningDamage, jointAllowed, payGuard, survAimed, survPrize, untargetab
 import type { Fx } from './types';
 import { hookLock, inReach, isHook, isRange, partner, rangeOf } from './field';
 import { isSea, seaReach, seaRulesOf } from './seaPlay';
-import { heartCost, perekos, surfaceBonus, surfaceNoReact } from './perekos';
+import { heartCost, heartCrew, heartNoCharge, perekos, surfaceBonus, surfaceNoReact } from './perekos';
 
 export interface VolleyOrder {
   ship: string;
@@ -76,6 +76,7 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
     const teamHeart = s.redesign?.team ? heartRefusal(s, shooter.code) : null;
     if (teamHeart) throw new RuleError(teamHeart);
     if (shooter.burning) throw new RuleError('Горящий корабль не платит Командой: «Сердце Дейви Джонса» ему не отдать');
+    if (order.charge && heartNoCharge(s)) throw new RuleError('На Залп по «Сердцу Дейви Джонса» Заряд не играют');
   } else if (s.turn.volleys[shooter.code] >= (s.redesign?.survival ? volleysAllowed(s, data, shooter.code) : params.volleysPerTurn)) {
     throw new RuleError(`${name} уже дал Залп в этот ход`);
   }
@@ -117,7 +118,7 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
     // The Dutchman loses the Crew at once, before the extra Volley (Q33).
     s.turn.heartUsed = true;
     ctx.events.push({ type: 'heart', ship: shooter.code });
-    dealDamage(ctx, shooter.code, 'crew', data.rules.heartCrewLoss);
+    dealDamage(ctx, shooter.code, 'crew', heartCrew(s, data.rules.heartCrewLoss));
     if (shooter.sunk) return;
   } else if (!order.free) {
     s.turn.volleys[shooter.code]++;

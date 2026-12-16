@@ -118,6 +118,33 @@ describe('the second lever (wave 4)', () => {
     expect(() => act(poor, { type: 'volley', ship: 'Г', target: 'М', heart: true })).toThrow('Не хватает Пороха');
   });
 
+  it('Р2а: no Charge on the extra Volley by «Сердце»; the ordinary Volley keeps its Charge', () => {
+    const s = turnOf('КОМПАНИЯ', { perekos: { heartNoCharge: true } });
+    setHand(s, 'М', []);
+    setHand(s, 'Ж', []);
+    setHand(s, 'Г', ['Ядра']);
+    const charge = s.ships['Г'].hand[0];
+    expect(() => act(s, { type: 'volley', ship: 'Г', target: 'М', heart: true, charge })).toThrow('Заряд не играют');
+    expect(act(s, { type: 'volley', ship: 'Г', target: 'М', heart: true }).state.turn.heartUsed).toBe(true);
+    expect(act(s, { type: 'volley', ship: 'Г', target: 'М', charge }).state.ships['Г'].hand).toHaveLength(0);
+    const plain = turnOf('КОМПАНИЯ');
+    setHand(plain, 'М', []);
+    setHand(plain, 'Ж', []);
+    setHand(plain, 'Г', ['Ядра']);
+    expect(act(plain, { type: 'volley', ship: 'Г', target: 'М', heart: true, charge: plain.ships['Г'].hand[0] }).state.turn.heartUsed).toBe(true);
+  });
+
+  it('Р2б: for «Сердце» the Dutchman loses `heartCrew` Crew (1 by the rules)', () => {
+    const crew = (perekos: Redesign['perekos']) => {
+      const s = turnOf('КОМПАНИЯ', { perekos });
+      setHand(s, 'М', []);
+      setHand(s, 'Ж', []);
+      return act(s, { type: 'volley', ship: 'Г', target: 'М', heart: true }).state.ships['Г'].tracks.crew;
+    };
+    expect(crew({})).toBe(2);
+    expect(crew({ heartCrew: 2 })).toBe(1);
+  });
+
   it('Р3: «Казна Компании» costs `treasuryCost` Powder (2 by the rules)', () => {
     expect(act(turnOf('КОМПАНИЯ'), { type: 'treasury', ship: 'И' }).state.teams['КОМПАНИЯ'].powder).toBe(6);
     expect(act(turnOf('КОМПАНИЯ', { perekos: { treasuryCost: 3 } }), { type: 'treasury', ship: 'И' }).state.teams['КОМПАНИЯ'].powder).toBe(5);
