@@ -23,6 +23,8 @@ import { sideGenitive, turnSummary } from '../../engine/log';
 import type { MatchRecord, MatchSetup } from '../../engine/match';
 import { createRng } from '../../engine/rng';
 import { forgotten } from '../../engine/turnSteps';
+import { burnReminder } from '../../engine/comfort';
+import { loadComfort } from '../../net/comfort';
 import { SignalBar } from './Signals';
 import { regroupPreview } from '../../engine/regroupPreview';
 import { ABILITY, cardByCode, hasAbility, isCaptain, seaCardByCode, seatShip, seatsOf, shipData, type Action, type GameState } from '../../engine/state';
@@ -659,11 +661,13 @@ export function Game({
     if (!myTurn) return;
     if (step === 'start' && hints) {
       const unfired = unfiredShips(s, data, bottom);
-      if (unfired.length > 0) {
+      const comfort = loadComfort(); // «Фичи онлайн 2»: «Сгорит Порох» also asks before the end (src/net/comfort.ts)
+      if (unfired.length > 0 || (comfort.burn && burnReminder(s, data, bottom))) {
         // «Не забыли?» (src/engine/turnSteps.ts): the confirmation comes as before — a Volley not given — and lists
-        // everything the team may still do: cards, a Fire to put out, a Legend, the Regroup.
-        const rest = forgotten(s, data, bottom).filter((r) => r.key !== 'volley').map((r) => `${r.text}.`);
-        setMode({ k: 'confirmEnd', text: [`Залп не дан: ${unfired.map(nick).join(', ')}.`, ...rest, `В Трюме ${s.teams[bottom].powder} Пороха.`].join(' ') });
+        // everything the team may still do: cards, a Fire to put out, a Legend, the Regroup, the Powder that burns.
+        const rest = forgotten(s, data, bottom, comfort).filter((r) => r.key !== 'volley').map((r) => `${r.text}.`);
+        const volley = unfired.length > 0 ? [`Залп не дан: ${unfired.map(nick).join(', ')}.`] : [];
+        setMode({ k: 'confirmEnd', text: [...volley, ...rest, `В Трюме ${s.teams[bottom].powder} Пороха.`].join(' ') });
         return;
       }
     }
