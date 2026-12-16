@@ -645,102 +645,7 @@ html[data-look='d2'] .hold-glass {
   display: none !important;
 }
 
-/* the hand: printed faces (frame, the type's colour band, the picture, the glass with the name) — until the shared
-   print card of «Вид: стол» (CONTRACTS §8.4) replaces the face; here only the size, the place and the fan */
-html[data-look='d2'] .game .board .hcard.hcard { --t: #7a5c9c; --td: #4f3868; --tl: #b9a0d8; --tg: #2c1650; }
-html[data-look='d2'] .game .board .hcard.hcard.charge { --t: #c4602f; --td: #8a3c1c; --tl: #f0a070; --tg: #4a1a08; }
-html[data-look='d2'] .game .board .hcard.hcard.repair { --t: #4a8f56; --td: #2c5e35; --tl: #90d09a; --tg: #0c3416; }
-html[data-look='d2'] .game .board .hcard.hcard.reaction { --t: #3a7aa2; --td: #1f5070; --tl: #88c0e6; --tg: #082a4c; }
-html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard:not(.back) {
-  background: #1c1a17 !important;
-  padding: 3px !important;
-  border: 0 !important;
-}
-html[data-look='d2'] .game .board .hcard.hcard .polish-card-paper {
-  position: relative;
-  display: block !important;
-  height: 100%;
-  border-radius: 4px;
-  overflow: hidden;
-  background: linear-gradient(180deg, var(--t), var(--td)) !important;
-  box-shadow: inset 0 0 0 1px var(--tl) !important;
-}
-html[data-look='d2'] .game .board .hcard.hcard .polish-card-paper::before,
-html[data-look='d2'] .game .board .hcard.hcard .polish-card-paper::after {
-  display: none !important;
-}
-html[data-look='d2'] .game .board .hcard.hcard .card-art {
-  position: absolute !important;
-  inset: 0 !important;
-  height: auto !important;
-  margin: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-}
-html[data-look='d2'] .game .board .hcard.hcard .card-art img {
-  width: 100% !important;
-  height: 100% !important;
-  object-fit: cover !important;
-  filter: none !important;
-}
-html[data-look='d2'] .game .board .hcard.hcard .hcard-head {
-  position: absolute !important;
-  left: 0;
-  right: 0;
-  top: 0;
-  z-index: 2;
-  background: linear-gradient(180deg, rgb(0 0 0 / 0.45), transparent) !important;
-  color: #fff !important;
-  justify-content: space-between;
-}
-html[data-look='d2'] .game .board .hcard.hcard .hcard-type {
-  font: 700 8px/1 var(--d2-sans) !important;
-  letter-spacing: 0.16em;
-  color: #fff !important;
-  background: var(--td);
-  padding: 3px 5px 2px !important;
-  border-radius: 0 0 4px 0;
-  box-shadow: inset 0 0 0 0.7px var(--tl);
-}
-html[data-look='d2'] .game .board .hcard.hcard .cost {
-  width: 18px !important;
-  height: 18px !important;
-  border-radius: 50% !important;
-  font: 700 11px/18px var(--d2-sans) !important;
-  text-align: center;
-  color: #2a1d08 !important;
-  background: radial-gradient(circle at 36% 30%, var(--d2-brass-hi) 0 10%, #e3c272 30%, var(--d2-brass) 60%, var(--d2-brass-dk) 100%) !important;
-  box-shadow: 0 0 0 1px #3a2a10, 1px 1px 2px rgb(0 0 0 / 0.5) !important;
-  margin: 3px 3px 0 0;
-}
-html[data-look='d2'] .game .board .hcard.hcard .hcard-name,
-html[data-look='d2'] .game .board .hcard.hcard .hcard-big {
-  position: relative;
-  z-index: 2;
-}
-html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard:not(.lifted) .hcard-name {
-  position: absolute !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  margin: 0 !important;
-  padding: 16px 5px 5px !important;
-  font: 700 11px/1.08 var(--d2-sc) !important;
-  color: #fff8ea !important;
-  text-align: center;
-  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--tg) 78%, transparent) 30%, color-mix(in srgb, var(--tg) 94%, transparent)) !important;
-  border-top: 0 !important;
-  text-shadow: 0 1px 1px rgb(0 0 0 / 0.6) !important;
-}
-html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard:not(.lifted) .hcard-big,
-html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard:not(.lifted) .hcard-text {
-  display: none !important;
-}
-html[data-look='d2'] .game .board .hcard.hcard.legend .polish-card-paper {
-  background: linear-gradient(180deg, #2a2620, #0f0d0b) !important;
-  box-shadow: inset 0 0 0 1.5px #c9a048 !important;
-}
-
+/* the hand: the shared printed card of «Вид: стол» (feat/print-cards, CONTRACTS §8.4) — d2 sets only its size, place, fan */
 @media (max-width: 759px) {
   html[data-look='d2'] .status {
     padding-bottom: 2px !important;
@@ -839,7 +744,7 @@ html[data-look='d2'] .bottom-bar .undo .round-knot {
 }
 @media (max-width: 759px) {
   html[data-look='d2'] .game[data-game-scale] { --phone-card-h: 118px; }
-  html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard.has-card-art:not(.lifted):not(.lift-place) {
+  html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard:not(.lifted):not(.lift-place):not(.back) {
     width: 86px !important;
     flex: 0 0 86px !important;
   }
@@ -956,5 +861,14 @@ html[data-look='d2'] .bottom-bar .undo .round-knot {
 @media (max-width: 759px) {
   html[data-look='d2'] .game[data-game-scale] { --phone-card-h: 106px; }
   html[data-look='d2'] .game .board .hand-cards.hand-cards { padding-top: 8px !important; }
-  html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard.has-card-art:not(.lifted):not(.lift-place) { width: 80px !important; flex-basis: 80px !important; }
+  html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard:not(.lifted):not(.lift-place):not(.back) { width: 80px !important; flex-basis: 80px !important; }
+}
+@media (max-width: 759px) {
+  /* the printed card keeps 63 × 88: 78 × 109 on a phone, a fan of five on the lower edge of the chart */
+  html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard:not(.lifted):not(.lift-place):not(.back) {
+    width: 78px !important;
+    flex: 0 0 78px !important;
+    height: 109px !important;
+  }
+  html[data-look='d2'] .game .board .hand-cards > .hcard.hcard.hcard + .hcard { margin-left: -4px !important; }
 }
