@@ -4,25 +4,6 @@ import type { MatchRecord, MatchSetup } from '../engine/match';
 import type { Side } from '../engine/types';
 import { LocalGame } from '../net/local';
 import { showSeedOf } from '../engine/showMatch';
-// The CSS of the lazy screens stays in the main CSS, at the place their modules had before they became lazy: the order of
-// the rules (who wins a tie) is the same as before, and the table does not repaint when its chunk arrives.
-import './game/signals.css';
-import './menus/menus.css';
-import './menus/menus-fix2.css';
-import './menus/menus-fix3.css';
-import './menus/layout.css';
-import './look/tokens.css';
-import './game/v3/table-v3.css';
-import './game/ship-window/ship-window.css';
-import './game/scene-window/fonts.css';
-import './game/scene-window/scene.css';
-import './game/weather-window/weather-window.css';
-import './game/play-sheet.css';
-import './game/decision-sheet.css';
-import './game/fx/fx.css';
-import './game/turn-steps.css';
-import './game/perf/perf.css';
-import './seamap/chart.css';
 import { dataFor, loaded } from './data';
 import { normalizeCode } from '../net/protocol';
 import { seedFrom, urlSeaMap, urlSeedText } from './seed';
