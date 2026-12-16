@@ -19,6 +19,23 @@ export type CellType = 'sea' | 'island' | 'reef' | 'shoal' | 'current' | 'fog' |
  */
 export const CELL_TYPES: CellType[] = ['sea', 'island', 'reef', 'shoal', 'current', 'fog', 'fort', 'wreck', 'cove', 'deep', 'wind', 'bay'];
 
+/**
+ * New mechanics of the sea map (wave 3, behind flags: `SeaRules.mech`, off by default). Each is one line of rules and a
+ * mark on the chart (docs/rules-2/sea-map.md, «Новые механики»). Where a map puts them — `SeaMapFile.mech` (zone ids).
+ *   wind — «Ветер раунда»: in odd rounds it blows east, in even rounds west; a move downwind goes one zone farther;
+ *   shelter — «Бухта-укрытие»: a Volley «в упор» at a ship in a shelter counts as «на дистанции» (−1);
+ *   whirlpool — «Водоворот»: at the end of its team's turn a ship next to it is pulled in, a ship in it loses 1 Sail;
+ *   treasure — «Сокровище на мели»: a token on a shoal, 3 Powder to the first ship that comes by its own move;
+ *   storm — «Буря»: goes along the numbered zones, one a round; at the start of a round it deals 1 Hull to a ship in it;
+ *   lighthouse — «Маяк»: a ship in its zone or next to it fires into and out of fog as on open sea;
+ *   tide — «Прилив»: in even rounds any ship may enter a shoal;
+ *   convoy — «Строй»: a ship that starts its move in one zone with an ally goes one zone farther.
+ */
+export type SeaMech = 'wind' | 'shelter' | 'whirlpool' | 'treasure' | 'storm' | 'lighthouse' | 'tide' | 'convoy';
+export const SEA_MECHS: SeaMech[] = ['wind', 'shelter', 'whirlpool', 'treasure', 'storm', 'lighthouse', 'tide', 'convoy'];
+/** The mechanics a map places on its zones (the rest work on any map). `storm` — the storm's way, in order. */
+export type SeaMechPlaces = Partial<Record<'shelter' | 'whirlpool' | 'treasure' | 'storm' | 'lighthouse', number[]>>;
+
 /** One zone of a zone map: its type, the zones next to it, the centre for the screen and print. */
 export interface SeaZoneFile {
   id: string;
@@ -54,6 +71,8 @@ export interface SeaMapFile {
   /** Island shapes for the drawing of a zone map (SVG paths, not cells). */
   islands?: { path: string; label?: string }[];
   starts: Record<Side, (string | [number, number])[]>;
+  /** Where the new mechanics stand (zone ids); they work only with their flag in `SeaRules.mech`. */
+  mech?: Partial<Record<keyof SeaMechPlaces, string[]>>;
   notes?: string;
 }
 
@@ -86,6 +105,8 @@ export interface SeaMap {
   /** A zone map drawn on a fine hex grid: the hexes of each zone and the land hexes (for the screen and print). */
   hexes?: number[][][];
   land?: number[][];
+  /** Where the new mechanics stand (zone indexes). */
+  mech: SeaMechPlaces;
 }
 
 /** The numbers of the sea map (bot games; the concept's rules, not the map's). */
@@ -126,6 +147,28 @@ export interface SeaRules {
   swordToOwn?: boolean;
   /** The first round a flag may go up over a fort (default 1; the critic's «from round 2» cost the Pirates 2–4 points). */
   fortFrom?: number;
+  /** New mechanics switched on (wave 3; none by default). */
+  mech?: SeaMech[];
+  /** Powder of a treasure on a shoal (3). */
+  treasure?: number;
+}
+
+/** Whether a new mechanic is on. */
+export function hasMech(r: SeaRules, m: SeaMech): boolean {
+  return !!r.mech?.includes(m);
+}
+
+/** The zone of the storm in a round (its way repeats), or null with no storm. */
+export function stormZone(map: SeaMap, r: SeaRules, round: number): number | null {
+  const way = map.mech.storm;
+  if (!hasMech(r, 'storm') || !way?.length) return null;
+  return way[(Math.max(1, round) - 1) % way.length];
+}
+
+/** «Ветер раунда»: +1 — east (odd rounds), −1 — west (even rounds); 0 with the wind off. */
+export function windOf(r: SeaRules, round: number): -1 | 0 | 1 {
+  if (!hasMech(r, 'wind')) return 0;
+  return round % 2 === 1 ? 1 : -1;
 }
 
 const HEX_ODD = [[1, 0], [1, 1], [0, 1], [-1, 0], [0, -1], [1, -1]];
@@ -234,7 +277,7 @@ export function loadMap(file: SeaMapFile, opts: { partial?: boolean } = {}): Sea
     return d;
   });
   if (!opts.partial) checkStarts(file, cells, starts);
-  const out: SeaMap = { id: file.id, name: file.name, grid: file.grid, w: file.w, h: file.h, cells, adj, dist, starts, islands: file.islands ?? [], notes: file.notes };
+  const out: SeaMap = { id: file.id, name: file.name, grid: file.grid, w: file.w, h: file.h, cells, adj, dist, starts, islands: file.islands ?? [], notes: file.notes, mech: mechPlaces(file, zoneIndex(file, cells)) };
   if (file.grid === 'hex') {
     // «Клетки»: one cell — one zone; the screen draws each water cell as its own hex and the islands as land.
     out.hexes = cells.map((c) => (c.type === 'island' ? [] : [[c.x, c.y]]));
@@ -291,7 +334,22 @@ function loadDrawnZones(file: SeaMapFile, partial = false): SeaMap {
   });
   const starts = Object.fromEntries(Object.entries(file.starts).map(([side, list]) => [side, list.map((z) => at(z as string))])) as Record<Side, number[]>;
   if (!partial) checkStarts(file, cells, starts);
-  return { id: file.id, name: file.name, grid: file.grid, w: file.w, h: file.h, cells, adj, dist: distances(cells, adj), starts, islands: file.islands ?? [], notes: file.notes, hexes, land };
+  return { id: file.id, name: file.name, grid: file.grid, w: file.w, h: file.h, cells, adj, dist: distances(cells, adj), starts, islands: file.islands ?? [], notes: file.notes, hexes, land, mech: mechPlaces(file, zoneIndex(file, cells)) };
+}
+
+function zoneIndex(file: SeaMapFile, cells: SeaCell[]): (id: string) => number {
+  return (id) => {
+    const i = cells.findIndex((c) => c.id === id && c.type !== 'island');
+    if (i < 0) throw new Error(`Map ${file.id}: a mechanic stands on «${id}», no such water zone`);
+    return i;
+  };
+}
+
+/** The zone ids of `file.mech` as indexes (an unknown id stops the map with a plain message). */
+function mechPlaces(file: SeaMapFile, at: (id: string) => number): SeaMechPlaces {
+  const out: SeaMechPlaces = {};
+  for (const [k, ids] of Object.entries(file.mech ?? {})) out[k as keyof SeaMechPlaces] = (ids ?? []).map((id) => at(id));
+  return out;
 }
 
 /**
@@ -361,7 +419,9 @@ export function reachBetween(map: SeaMap, r: SeaRules, a: number, b: number): 0 
   const { near, far } = seaNumbers(r);
   const d = map.dist[a]?.[b] ?? Infinity;
   if (d <= near) return 0;
-  const fog = map.cells[a]?.type === 'fog' || map.cells[b]?.type === 'fog';
+  // «Маяк» (a new mechanic): a ship in its zone or next to it fires into and out of fog as on open sea.
+  const lit = hasMech(r, 'lighthouse') && (map.mech.lighthouse ?? []).some((l) => (map.dist[l]?.[a] ?? Infinity) <= 1);
+  const fog = !lit && (map.cells[a]?.type === 'fog' || map.cells[b]?.type === 'fog');
   return d <= (fog ? Math.min(far, near + (r.fogReach ?? 0)) : far) ? 1 : 2;
 }
 
@@ -371,7 +431,8 @@ export function reachBetween(map: SeaMap, r: SeaRules, a: number, b: number): 0 
  */
 export function fireReach(map: SeaMap, r: SeaRules, from: number, to: number): 0 | 1 | 2 {
   const reach = reachBetween(map, r, from, to);
-  return reach === 0 && map.cells[to]?.type === 'bay' ? 1 : reach;
+  const shelter = map.cells[to]?.type === 'bay' || (hasMech(r, 'shelter') && !!map.mech.shelter?.includes(to));
+  return reach === 0 && shelter ? 1 : reach;
 }
 
 /** Whether a ship with `sails` Sails now may stand in the cell. */

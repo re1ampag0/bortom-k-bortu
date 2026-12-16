@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import raw from '../data/game-data.json';
 import { loadGameData } from '../src/engine/data';
 import { inReach } from '../src/engine/field';
-import { mapOf, seaNumbers } from '../src/engine/seaMap';
+import { mapOf, SEA_MECHS, seaNumbers, type SeaMech } from '../src/engine/seaMap';
 import { labData, labSeeds } from '../src/engine/sim/lab';
 import { playGame, SIDES } from '../src/engine/sim/sim';
 import type { GameState } from '../src/engine/state';
@@ -25,6 +25,10 @@ const variant = arg('variant', 'zB');
 const mapId = arg('map', 'open-sea');
 if (mapId.endsWith('.json')) registerSeaMap({ ...JSON.parse(readFileSync(mapId, 'utf8')), id: mapId });
 const redesign = seaRedesign(variant, mapId, process.argv.includes('--main') ? {} : undefined);
+// --mech wind,storm — new mechanics of wave 3 (seaMap.ts, SeaMech), on top of the variant.
+const mech = arg('mech', '').split(',').filter(Boolean) as SeaMech[];
+for (const m of mech) if (!SEA_MECHS.includes(m)) throw new Error(`No mechanic ${m}: ${SEA_MECHS.join(', ')}`);
+if (mech.length) redesign.field!.sea!.mech = mech;
 const map = mapOf(seaMapFile(mapId));
 const data = labData(loadGameData(raw), []);
 const off = new Set(['trick:regroup']);
@@ -112,7 +116,7 @@ const lo = (p + (z * z) / (2 * games) - z * Math.sqrt((p * (1 - p)) / games + (z
 const hi = (p + (z * z) / (2 * games) + z * Math.sqrt((p * (1 - p)) / games + (z * z) / (4 * games * games))) / (1 + (z * z) / games);
 const f = (n: number, d = 1) => n.toFixed(d).replace('.', ',');
 const total = cellTurns.reduce((a, b) => a + b, 0);
-console.log(`${SEA_VARIANTS[variant].name} · карта «${map.name}» · ${games} партий, seed ${seed}${process.argv.includes('--main') ? ' · поверх основной игры' : ''} · ${f((Date.now() - t0) / 1000, 0)} с`);
+console.log(`${SEA_VARIANTS[variant].name}${mech.length ? ` + механики ${mech.join(', ')}` : ''} · карта «${map.name}» · ${games} партий, seed ${seed}${process.argv.includes('--main') ? ' · поверх основной игры' : ''} · ${f((Date.now() - t0) / 1000, 0)} с`);
 console.log(`Пираты ${f(p * 100)} % (${f(lo * 100)}–${f(hi * 100)}), Компания ${f((wins.КОМПАНИЯ / games) * 100)} %, ничьи ${f((wins.НИЧЬЯ / games) * 100)} %`);
 console.log(`Раундов ${f(rounds / games, 2)}; первое потопление в раунде ${f(sinkGames ? sinkSum / sinkGames : 0, 2)} (во 2-м или раньше ${f(sinkGames ? (sinkEarly / sinkGames) * 100 : 0, 0)} %); ходов одним кораблём ${f((lone / turns) * 100)} %`);
 console.log(`Корабль кончает ход без цели: ${f((noTarget / Math.max(1, shipTurns)) * 100)} % ходов; «стою в форте» (≥ 80 % ходов в клетке форта): ${f((fortCamp / Math.max(1, shipsSeen)) * 100)} % кораблей`);

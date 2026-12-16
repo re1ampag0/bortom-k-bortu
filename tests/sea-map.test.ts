@@ -6,8 +6,8 @@ import { MAPS, SEA_VARIANTS, seaRedesign } from '../scripts/pole-mir-configs';
 import { loadGameData } from '../src/engine/data';
 import { applyAction, createGame } from '../src/engine/engine';
 import { inReach } from '../src/engine/field';
-import { loadMap, reachBetween, type SeaRules } from '../src/engine/seaMap';
-import { HEX_GAME_RULES, seaGameRedesign, seaMapOf, seaMoves, seaReach, seaRulesOf, seaSwordRefusal } from '../src/engine/seaPlay';
+import { canEnter, fireReach, loadMap, reachBetween, stormZone, type SeaMech, type SeaRules } from '../src/engine/seaMap';
+import { HEX_GAME_RULES, seaGameRedesign, seaMapOf, seaMoves, seaReach, seaRoundStart, seaRulesOf, seaSwordRefusal } from '../src/engine/seaPlay';
 import { randomSeaMap } from '../src/engine/seaRandom';
 import { createRng } from '../src/engine/rng';
 import { labSeeds } from '../src/engine/sim/lab';
@@ -17,8 +17,10 @@ import { brokenInvariants } from './helpers';
 
 const data = loadGameData(raw);
 
-function game(map = 'archipelago', variant = 'zK'): GameState {
-  const s = structuredClone(createGame(data, { seed: 1, redesign: seaRedesign(variant, map) }).state);
+function game(map = 'archipelago', variant = 'zK', mech: SeaMech[] = []): GameState {
+  const redesign = seaRedesign(variant, map);
+  if (mech.length) redesign.field!.sea!.mech = mech;
+  const s = structuredClone(createGame(data, { seed: 1, redesign }).state);
   s.active = 'ПИРАТЫ';
   s.teams.ПИРАТЫ.powder = 6;
   s.teams.КОМПАНИЯ.powder = 6;
@@ -259,6 +261,91 @@ describe('sea map: «Клетки» (hex grid, window «Поле и мир 2»)'
     // Out of the bay the same cells are «в упор».
     const sea = at(s, 1, 3);
     expect(reachBetween(seaMapOf(s), seaRulesOf(s)!, sea, sea)).toBe(0);
+  });
+});
+
+describe('sea map: new mechanics behind flags (wave 3)', () => {
+  const moves = (s: GameState, code: string) => [...seaMoves({ s, data, events: [] } as never, code).keys()];
+
+  it('off by default: a real game on the sea map has no mechanic switched on', () => {
+    expect(seaGameRedesign('open-sea').field!.sea!.mech).toBeUndefined();
+    expect(seaRedesign('zK', 'open-sea').field!.sea!.mech).toBeUndefined();
+  });
+
+  it('«Ветер раунда»: downwind a move goes one zone farther — east in odd rounds, west in even', () => {
+    const plain = game('open-sea');
+    const s = game('open-sea', 'zK', ['wind']);
+    for (const x of [plain, s]) x.ships.М.pos = zone(x, 'f');
+    const from = seaMapOf(s).cells[zone(s, 'f')].x;
+    const base = moves(plain, 'М');
+    s.round = 1;
+    const east = moves(s, 'М');
+    expect(east.length).toBeGreaterThan(base.length);
+    for (const c of east) if (!base.includes(c)) expect(seaMapOf(s).cells[c].x).toBeGreaterThan(from);
+    s.round = 2;
+    const west = moves(s, 'М');
+    for (const c of west) if (!base.includes(c)) expect(seaMapOf(s).cells[c].x).toBeLessThan(from);
+  });
+
+  it('«Бухта-укрытие»: a Volley «в упор» at a ship in a shelter is «на дистанции»; only with the flag', () => {
+    const on = game('open-sea', 'zK', ['shelter']);
+    const off = game('open-sea');
+    const d = zone(on, 'd');
+    expect(fireReach(seaMapOf(on), seaRulesOf(on)!, d, d)).toBe(1);
+    expect(fireReach(seaMapOf(off), seaRulesOf(off)!, d, d)).toBe(0);
+  });
+
+  it('«Водоворот»: at the end of its team turn a ship in it loses 1 Sail, a ship next to it is pulled in', () => {
+    let s = game('open-sea', 'zK', ['whirlpool']);
+    const map = seaMapOf(s);
+    const pool = zone(s, 'm');
+    const next = map.adj[pool].find((c) => map.cells[c].type === 'sea')!;
+    s.ships.Ж.pos = pool;
+    s.ships.М.pos = next;
+    const sails = s.ships.Ж.tracks.sails;
+    s = act(s, { type: 'endTurn', side: 'ПИРАТЫ' } as Action);
+    expect(s.ships.Ж.tracks.sails).toBe(sails - 1);
+    expect(s.ships.М.pos).toBe(pool);
+  });
+
+  it('«Сокровище на мели»: a token on the treasure zones, 3 Powder to the first ship by its own move', () => {
+    const s = game('archipelago', 'zK', ['treasure']);
+    const t = seaMapOf(s).mech.treasure!;
+    expect(t.length).toBeGreaterThan(0);
+    for (const z of t) expect(s.seaCells!.loot).toContain(z);
+    expect(game('archipelago').seaCells!.loot.filter((z) => t.includes(z) && !seaMapOf(s).cells[z].loot)).toEqual([]);
+  });
+
+  it('«Буря»: goes along its way one zone a round and hurts a ship in it at the start of the round', () => {
+    const s = game('open-sea', 'zK', ['storm']);
+    const map = seaMapOf(s);
+    const way = map.mech.storm!;
+    expect(stormZone(map, seaRulesOf(s)!, 1)).toBe(way[0]);
+    expect(stormZone(map, seaRulesOf(s)!, way.length + 2)).toBe(way[1]);
+    expect(stormZone(map, seaRulesOf(game('open-sea'))!, 1)).toBeNull();
+    s.ships.И.pos = way[0];
+    s.round = 1;
+    s.queue = [];
+    seaRoundStart({ s, data, events: [] } as never);
+    expect(JSON.stringify(s.queue)).toMatch(/"ship":"И","track":"hull","n":1/);
+  });
+
+  it('«Прилив»: in even rounds a ship with Sails 1 may enter a shoal', () => {
+    const s = game('archipelago', 'zK', ['tide']);
+    const shoal = seaMapOf(s).cells.findIndex((c) => c.type === 'shoal');
+    s.round = 1;
+    expect(canEnter(seaMapOf(s), seaRulesOf(s)!, shoal, 1)).toBe(false);
+    s.round = 2;
+    expect(canEnter(seaMapOf(s), seaRulesOf(s)!, shoal, 1)).toBe(true);
+  });
+
+  it('«Строй»: a ship in one zone with an ally goes one zone farther', () => {
+    const s = game('open-sea', 'zK', ['convoy']);
+    s.ships.М.pos = zone(s, 'e');
+    s.ships.Ж.pos = zone(s, 'a');
+    const alone = moves(s, 'М').length;
+    s.ships.Ж.pos = zone(s, 'e');
+    expect(moves(s, 'М').length).toBeGreaterThan(alone);
   });
 });
 
