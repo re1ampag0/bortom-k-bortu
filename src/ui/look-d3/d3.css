@@ -27,6 +27,8 @@ html[data-look='d3'] {
   background: #0b2432;
   contain: strict;
 }
+.d3-sea { --d3-hz: 21.9%; }
+@media (orientation: landscape) { .d3-sea { --d3-hz: 27.9%; } }
 .d3-sea-base, .d3-sea-base img, .d3-glint, .d3-glint img {
   position: absolute;
   inset: 0;
@@ -35,9 +37,46 @@ html[data-look='d3'] {
   object-fit: cover;
   display: block;
 }
+/* the base picture keeps its horizon on the line --d3-hz of the screen whatever the screen's shape */
+.d3-sea.table .d3-sea-base img { object-position: 50% var(--d3-hz); }
+/* the live layers of the water: only under the horizon */
+.d3-water {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--d3-hz);
+  bottom: 0;
+  overflow: hidden;
+}
+/* the clouds drifting in the sky: a seamless strip over the horizon, slow, with the wind (to the right) */
+.d3-sky {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--d3-hz) * 0.42);
+  height: calc(var(--d3-hz) * 0.5);
+  overflow: hidden;
+  opacity: 0.8;
+}
+.d3-sky > i {
+  position: absolute;
+  left: -100%;
+  top: 0;
+  width: 200%;
+  height: 100%;
+  background-size: auto 100%;
+  background-repeat: repeat-x;
+  animation: d3-sky 160s linear infinite;
+  will-change: transform;
+}
+@keyframes d3-sky {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(50%, 0, 0); }
+}
+.d3-sea[data-wx='storm'] .d3-sky, .d3-sea[data-wx='wave'] .d3-sky, .d3-sea[data-wx='maelstrom'] .d3-sky, .d3-sea[data-wx='fog'] .d3-sky { display: none; }
 .d3-swell {
   position: absolute;
-  inset: -10% 0 22% 0;
+  inset: 0 0 18% 0;
   overflow: hidden;
   opacity: 0.85;
 }
@@ -68,8 +107,7 @@ html[data-look='d3'] {
   0%, 100% { opacity: 0.15; }
   50% { opacity: 0.95; }
 }
-.d3-sea[data-wx] .d3-glint { display: none; }
-.d3-sea[data-wx='clear'] .d3-glint, .d3-sea[data-wx='calm'] .d3-glint { display: block; }
+.d3-sea[data-wx='storm'] .d3-glint, .d3-sea[data-wx='wave'] .d3-glint, .d3-sea[data-wx='maelstrom'] .d3-glint { display: none; }
 .d3-cloudshade {
   position: absolute;
   left: -60%;
@@ -643,3 +681,170 @@ html[data-look='d3'] .menu-version, html[data-look='d3'] .menu-version * { color
 html[data-look='d3'] body:not(.on-game) { background: #07202a url('./art/menu-wide.webp') center / cover no-repeat fixed !important; }
 @media (orientation: portrait) { html[data-look='d3'] body:not(.on-game) { background-image: url('./art/menu-phone.webp') !important; } }
 html[data-look='d3'] body:not(.on-game) #root, html[data-look='d3'] body:not(.on-game) #stage { background: none !important; }
+
+/* ——— round 2, the phone table: a new skeleton over the sea with its horizon (the blind round 1: «the phone repeats the
+   old skeleton»). The top is one strip of glass over the sky (the turn, the sea card, the settings) and under it the hold
+   of the Company as a small pill in the sky; the far row (the Company) stands small on the horizon — perspective, not a row
+   of planks; the near row (the pirates) big in front, its numbers at the waterline and its orders as small pills under
+   them; the pirates' hold and «Перестроение» two pills over the water; the prompt of the turn sits right over the hand,
+   where the finger is; the hand a fan of printed cards all above the bottom glass. The horizon of the picture: 21.9 % of
+   the screen (D3Sea --d3-hz) = 204 px of 932, just over the waterline of the far row. ——— */
+@media (max-width: 700px) and (orientation: portrait) {
+  html[data-look='d3'] .game[data-game-scale] header.status {
+    position: static !important;
+    grid-template-rows: 44px 28px !important;
+    row-gap: 4px !important;
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 4px 8px 0 !important;
+  }
+  /* the prompt of the turn: over the hand (the board is the containing block, its bottom is the top of the bottom glass) */
+  html[data-look='d3'] .game[data-game-scale] header.status .status-text {
+    position: absolute !important;
+    left: 8px;
+    right: 8px;
+    bottom: calc(var(--d3-hand-h) + 44px);
+    z-index: 4;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 3px 12px !important;
+    font-size: 13px !important;
+    line-height: 1.15 !important;
+    text-align: center;
+    pointer-events: none;
+    color: var(--d3-gold) !important;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 10px rgba(3, 14, 20, 0.9) !important;
+  }
+  html[data-look='d3'] .game[data-game-scale] header.status .status-text * { color: inherit !important; }
+  /* the hold of the Company: a small pill in the sky, centred under the strip */
+  html[data-look='d3'] .game[data-game-scale] header.status .top-hold {
+    grid-row: 2 !important;
+    grid-column: 1 / -1 !important;
+    justify-self: center;
+    width: auto !important;
+    height: 26px !important;
+    padding: 0 12px !important;
+    gap: 6px;
+    border-radius: 13px !important;
+  }
+  html[data-look='d3'] .game[data-game-scale] .top-hold .hold-label { font-size: 11px !important; }
+  html[data-look='d3'] .game[data-game-scale] .top-hold .powder-dots { transform: scale(0.85); transform-origin: 50% 50%; }
+  html[data-look='d3'] .game[data-game-scale] .status .turn-plate,
+  html[data-look='d3'] .game[data-game-scale] .status .chip.sea { backdrop-filter: blur(4px); }
+
+  /* the two rows: the far small on the horizon, the near big in front */
+  html[data-look='d3'] .game[data-game-scale] { --d3-hand-h: 186px; }
+  html[data-look='d3'] .game[data-game-scale] .sea-table { grid-template-rows: 170px 70px 262px !important; margin-top: 4px !important; }
+  html[data-look='d3'] .game[data-game-scale] .planks.top .plank { height: 170px !important; }
+  html[data-look='d3'] .game[data-game-scale] .planks.bottom .plank { height: 262px !important; }
+  html[data-look='d3'] .game[data-game-scale] .planks.top .d3-ship { width: 86%; top: 10px; }
+  /* the waterline of a far ship: 84 (the table's top) + 10 + 0.659 × 0.9 × 0.86 × 207 ≈ 200 px, just under the horizon
+     (204) — the chips under it */
+  html[data-look='d3'] .game[data-game-scale] .planks.top .plank .plank-body { top: 120px !important; left: 9%; right: 9%; }
+  html[data-look='d3'] .game[data-game-scale] .planks.top .plank .plank-head { top: 0 !important; }
+  html[data-look='d3'] .game[data-game-scale] .planks.bottom .d3-ship { width: 128%; top: -14px; }
+  html[data-look='d3'] .game[data-game-scale] .planks.bottom .plank .plank-body { top: 158px !important; }
+  html[data-look='d3'] .game[data-game-scale] .planks.bottom .plank .plank-head { top: 0 !important; }
+  html[data-look='d3'] .game[data-game-scale] .planks.bottom .plank:nth-child(2) .plank-head { left: auto; right: 4%; }
+  /* the orders of a ship: small pills under its numbers, not a bar across the stage */
+  html[data-look='d3'] .game[data-game-scale] .plank .plank-buttons-wrap { top: 190px !important; bottom: auto !important; left: 0; right: 0; display: flex !important; justify-content: center; }
+  html[data-look='d3'] .game[data-game-scale] .plank .plank-buttons { display: flex !important; justify-content: center; gap: 6px; width: auto !important; }
+  html[data-look='d3'] .game[data-game-scale] .plank .plank-buttons .btn { width: auto !important; flex: none !important; min-width: 0 !important; height: 32px !important; padding: 0 14px !important; }
+
+  /* the pirates' hold and «Перестроение»: two pills over the water, not a bar */
+  html[data-look='d3'] .game[data-game-scale] .board-bottom > .team-row:not(.table-edge) {
+    background: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin-top: 6px !important;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  html[data-look='d3'] .game[data-game-scale] .board-bottom > .team-row:not(.table-edge) > .hold-label,
+  html[data-look='d3'] .game[data-game-scale] .board-bottom > .team-row:not(.table-edge) > .powder-dots,
+  html[data-look='d3'] .game[data-game-scale] .board-bottom > .team-row:not(.table-edge) > .hold-n { position: relative; z-index: 1; }
+  html[data-look='d3'] .game[data-game-scale] .board-bottom > .team-row:not(.table-edge)::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 220px;
+    border-radius: 15px;
+    background: var(--d3-glass);
+    border: 1px solid rgba(201, 160, 72, 0.55);
+    box-shadow: inset 0 1px 0 rgba(243, 217, 142, 0.22);
+    display: block !important;
+  }
+  html[data-look='d3'] .game[data-game-scale] .board-bottom > .team-row:not(.table-edge) { position: relative; height: 30px !important; padding-left: 12px !important; }
+  html[data-look='d3'] .game[data-game-scale] .board-bottom > .team-row .btn.regroup { margin-left: auto; height: 30px !important; }
+
+  /* the hand: printed cards in a fan, all of each card above the bottom glass; the overlap by the number of cards, so the
+     names show */
+  html[data-look='d3'] .game[data-game-scale] .board-bottom > .hand-row { margin-top: auto !important; height: var(--d3-hand-h) !important; }
+  html[data-look='d3'] .game[data-game-scale] .hand-head { margin-top: 0 !important; min-height: 18px !important; }
+  html[data-look='d3'] .game[data-game-scale] .hand-head .phone-hand-label { visibility: hidden; }
+  html[data-look='d3'] .game[data-game-scale] .hand-cards:not(.lift-host) {
+    height: 168px !important;
+    gap: 0 !important;
+    padding: 4px 6px 0 !important;
+    overflow: visible !important;
+    justify-content: center !important;
+    align-items: flex-end !important;
+  }
+  html[data-look='d3'] .game[data-game-scale] .hand-cards:not(.lift-host) > .hcard { flex: 0 0 108px !important; width: 108px !important; height: 151px !important; }
+  html[data-look='d3'] .game[data-game-scale] .hand-cards:not(.lift-host) > .hcard + .hcard { margin-left: 2px !important; }
+  html[data-look='d3'] .game[data-game-scale] .hand-cards:not(.lift-host):has(> .hcard:nth-child(4)) > .hcard + .hcard { margin-left: -10px !important; }
+  html[data-look='d3'] .game[data-game-scale] .hand-cards:not(.lift-host):has(> .hcard:nth-child(5)) > .hcard + .hcard { margin-left: -34px !important; }
+  html[data-look='d3'] .game[data-game-scale] .hand-cards:not(.lift-host):has(> .hcard:nth-child(6)) > .hcard + .hcard { margin-left: -49px !important; }
+  html[data-look='d3'] .game[data-game-scale] .hand-cards:not(.lift-host):has(> .hcard:nth-child(7)) > .hcard + .hcard { margin-left: -59px !important; }
+  html[data-look='d3'] .game[data-game-scale] .hand-cards:not(.lift-host):has(> .hcard:nth-child(8)) > .hcard + .hcard { margin-left: -66px !important; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  /* the fan of a held hand: the middle card highest, the outer ones lower and turned a little — all inside the screen */
+  html[data-look='d3'] .game[data-game-scale] .hand-cards:not(.lift-host) > .hcard { rotate: calc(var(--pr, 0deg) * 0.35); translate: 0 calc(var(--pdy, 0px) * 0.6 - 5px); }
+}
+
+/* ——— round 2, the laptop: bigger printed cards, all inside the screen (the blind round 1: «the cards are small and go
+   past the edge»): the rows of ships a little lower, the empty head of the hand gone, the cards 148 px side by side;
+   «Ваш ход» in the sky between the far ships, not over a name ——— */
+@media (min-width: 701px) and (min-height: 701px) {
+  html[data-look='d3'] .planks.top .plank { height: 196px !important; }
+  html[data-look='d3'] .planks.bottom .plank { height: 238px !important; }
+  html[data-look='d3'] .d3-ship.far { width: 260px; top: 18px; }
+  html[data-look='d3'] .d3-ship.near { width: 300px; top: 0; }
+  html[data-look='d3'] .planks.top .plank .plank-body { top: 174px; }
+  html[data-look='d3'] .planks.bottom .plank .plank-body { top: 180px; }
+  html[data-look='d3'] .game .hand-head { height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: visible; }
+  html[data-look='d3'] .game .hand-cards:not(.lift-host) { height: 222px !important; gap: 0 !important; padding: 6px 0 0 !important; align-items: flex-end !important; }
+  html[data-look='d3'] .game .hand-cards:not(.lift-host) > .hcard { flex: 0 0 148px !important; width: 148px !important; height: 207px !important; }
+  html[data-look='d3'] .game .hand-cards:not(.lift-host) > .hcard + .hcard { margin-left: -6px !important; }
+  html[data-look='d3'] .game .hand-cards:not(.lift-host):has(> .hcard:nth-child(6)) > .hcard + .hcard { margin-left: -16px !important; }
+  html[data-look='d3'] .game .hand-cards:not(.lift-host):has(> .hcard:nth-child(7)) > .hcard + .hcard { margin-left: -36px !important; }
+  html[data-look='d3'] .game .hand-cards:not(.lift-host):has(> .hcard:nth-child(8)) > .hcard + .hcard { margin-left: -50px !important; }
+  html[data-look='d3'] .game[data-game-scale] .hand-cards:not(.lift-host) > .hcard,
+  html[data-look='d3'] .game .hand-cards:not(.lift-host) > .hcard { rotate: calc(var(--pr, 0deg) * 0.45); translate: 0 calc(var(--pdy, 0px) * 0.25 - 6px); }
+}
+@media (min-width: 701px) {
+  html[data-look='d3'] .sea-table > .middle .table-banner { top: -118px !important; }
+}
+/* a laptop under 768 px high: the game draws its 1366 × 660 table smaller (data-game-downscaled) — the compact set */
+@media (min-width: 701px) {
+  html[data-look='d3'] .game[data-game-downscaled] .planks.top .plank { height: 176px !important; }
+  html[data-look='d3'] .game[data-game-downscaled] .planks.bottom .plank { height: 214px !important; }
+  html[data-look='d3'] .game[data-game-downscaled] .d3-ship.far { width: 230px; top: 14px; }
+  html[data-look='d3'] .game[data-game-downscaled] .d3-ship.near { width: 268px; top: 0; }
+  html[data-look='d3'] .game[data-game-downscaled] .planks.top .plank .plank-body { top: 152px; }
+  html[data-look='d3'] .game[data-game-downscaled] .planks.bottom .plank .plank-body { top: 161px; }
+  html[data-look='d3'] .game[data-game-downscaled] .plank .plank-buttons-wrap { bottom: -4px !important; }
+  html[data-look='d3'] .game[data-game-downscaled] .hand-head { height: 0 !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; overflow: visible; }
+  html[data-look='d3'] .game[data-game-downscaled] .hand-cards:not(.lift-host) { height: 188px !important; gap: 0 !important; padding: 4px 0 0 !important; align-items: flex-end !important; }
+  html[data-look='d3'] .game[data-game-downscaled] .hand-cards:not(.lift-host) > .hcard { flex: 0 0 128px !important; width: 128px !important; height: 179px !important; }
+  html[data-look='d3'] .game[data-game-downscaled] .hand-cards:not(.lift-host) > .hcard + .hcard { margin-left: -4px !important; }
+  html[data-look='d3'] .game[data-game-downscaled] .hand-cards:not(.lift-host) > .hcard { rotate: calc(var(--pr, 0deg) * 0.45); translate: 0 calc(var(--pdy, 0px) * 0.2 - 4px); }
+  html[data-look='d3'] .game[data-game-downscaled] .sea-table > .middle .table-banner { top: -104px !important; }
+}
+/* round the scaled table: the same sea, not a black band */
+html[data-look='d3'] body.on-game { background: linear-gradient(180deg, #8c9d9a 0, #2c5a62 30%, #0b2432 100%) !important; }

@@ -7,6 +7,7 @@ import { memo, useEffect, useRef, useState } from 'react';
 import { d3Art } from './d3';
 
 const STORMY = new Set(['storm', 'wave', 'maelstrom']);
+const MISTY = new Set(['fog']);
 
 /** The weather of the board, read once per change (MutationObserver on one attribute — no state on the root, RULES.md 9). */
 function useBoardWeather(host: React.RefObject<HTMLElement | null>): string | null {
@@ -28,7 +29,8 @@ export const D3Sea = memo(function D3Sea({ menu = false }: { menu?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const wx = useBoardWeather(ref);
   const storm = !menu && !!wx && STORMY.has(wx);
-  const base = menu ? 'menu' : storm ? 'storm' : 'sea';
+  const mist = !menu && !!wx && MISTY.has(wx);
+  const base = menu ? 'menu' : storm ? 'storm' : mist ? 'fog' : 'sea';
   return (
     <div className={`d3-sea ${menu ? 'menu' : 'table'}`} data-wx={wx ?? undefined} ref={ref} aria-hidden data-testid="d3-sea">
       <picture className="d3-sea-base">
@@ -37,20 +39,25 @@ export const D3Sea = memo(function D3Sea({ menu = false }: { menu?: boolean }) {
       </picture>
       {!menu && (
         <>
-          <span className="d3-cloudshade">
-            <img src={d3Art('cloud-shade')} alt="" draggable={false} />
+          <span className="d3-sky">
+            <i style={{ backgroundImage: `url(${d3Art('sky-clouds')})` }} />
           </span>
-          <span className="d3-swell">
-            <i style={{ backgroundImage: `url(${d3Art('swell-tile')})` }} />
+          <span className="d3-water">
+            <span className="d3-cloudshade">
+              <img src={d3Art('cloud-shade')} alt="" draggable={false} />
+            </span>
+            <span className="d3-swell">
+              <i style={{ backgroundImage: `url(${d3Art('swell-tile')})` }} />
+            </span>
+            <picture className="d3-glint a">
+              <source media="(orientation: portrait)" srcSet={d3Art('glint-phone-a')} />
+              <img src={d3Art('glint-wide-a')} alt="" draggable={false} />
+            </picture>
+            <picture className="d3-glint b">
+              <source media="(orientation: portrait)" srcSet={d3Art('glint-phone-b')} />
+              <img src={d3Art('glint-wide-b')} alt="" draggable={false} />
+            </picture>
           </span>
-          <picture className="d3-glint a">
-            <source media="(orientation: portrait)" srcSet={d3Art('glint-phone-a')} />
-            <img src={d3Art('glint-wide-a')} alt="" draggable={false} />
-          </picture>
-          <picture className="d3-glint b">
-            <source media="(orientation: portrait)" srcSet={d3Art('glint-phone-b')} />
-            <img src={d3Art('glint-wide-b')} alt="" draggable={false} />
-          </picture>
         </>
       )}
     </div>

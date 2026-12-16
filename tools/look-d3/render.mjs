@@ -17,6 +17,9 @@ const outDir = path.resolve('src/ui/look-d3/art');
 fs.mkdirSync(pngDir, { recursive: true });
 fs.mkdirSync(outDir, { recursive: true });
 
+// the horizon of the table in units (phone 215 × 466, laptop 683 × 384) and the x of the sun over it
+const HZ = { phone: 102, wide: 107 };
+const sunX = (w, hz) => S.d3Light('dusk', { horizon: hz, cx: w / 2, f: w * .45 }, S.TABLE_SUN).L.source.x;
 const SHIPS = { pearl: 'Ж', revenge: 'М', endeavour: 'И', dutch: 'Г' };
 // a ship sprite box: 300 × 270 units, the waterline at 178; the hull ~150 units long (scale 1.45); the ship is centred
 // by its own extent (bowsprit to ensign), so every kind sits in the middle of its box
@@ -28,16 +31,19 @@ const WORSE = { whole: 'torn', torn: 'rags', fringe: 'rags', strips: 'strips', m
 
 /** name → { w, h (units), px (output width), svg(), q (webp quality), alpha } */
 const JOBS = {
-  // the table: the horizon 880 px above the screen (docs/ui/look-d3/STYLE.md, «масштаб по глубине»)
-  'sea-phone': () => ({ w: 215, h: 466, px: 860, q: 78, svg: () => S.backdrop({ w: 215, h: 466, hz: -440, kind: 'dusk' }).svg }),
-  'sea-wide': () => ({ w: 683, h: 384, px: 1366, q: 78, svg: () => S.backdrop({ w: 683, h: 384, hz: -450, kind: 'dusk' }).svg }),
-  'storm-phone': () => ({ w: 215, h: 466, px: 860, q: 78, svg: () => S.backdrop({ w: 215, h: 466, hz: -440, kind: 'storm' }).svg }),
-  'storm-wide': () => ({ w: 683, h: 384, px: 1366, q: 78, svg: () => S.backdrop({ w: 683, h: 384, hz: -450, kind: 'storm' }).svg }),
-  // the live layers of the table (transparent): two sets of sun flecks, a seamless tile of swell, the shadows of clouds
-  'glint-phone-a': () => ({ w: 215, h: 466, px: 860, q: 75, alpha: true, svg: () => S.glints({ w: 215, h: 466, seed: 41, glitter: 215 * .12 }) }),
-  'glint-phone-b': () => ({ w: 215, h: 466, px: 860, q: 75, alpha: true, svg: () => S.glints({ w: 215, h: 466, seed: 42, glitter: 215 * .12 }) }),
-  'glint-wide-a': () => ({ w: 683, h: 384, px: 1366, q: 75, alpha: true, svg: () => S.glints({ w: 683, h: 384, seed: 43, glitter: 683 * .12 }) }),
-  'glint-wide-b': () => ({ w: 683, h: 384, px: 1366, q: 75, alpha: true, svg: () => S.glints({ w: 683, h: 384, seed: 44, glitter: 683 * .12 }) }),
+  // the table (round 2): the horizon in the picture just over the waterline of the far row — 21.9 % of the height on the
+  // phone, 27.9 % on the laptop (d3.css --d3-hz); the sea card picks the sky: sea (the sunset), storm, fog
+  ...Object.fromEntries(['sea', 'storm', 'fog'].flatMap((k) => [
+    [`${k}-phone`, () => ({ w: 215, h: 466, px: 860, q: 78, svg: () => S.tableScene({ w: 215, h: 466, hz: HZ.phone, kind: k === 'sea' ? 'dusk' : k }).svg })],
+    [`${k}-wide`, () => ({ w: 683, h: 384, px: 1366, q: 78, svg: () => S.tableScene({ w: 683, h: 384, hz: HZ.wide, kind: k === 'sea' ? 'dusk' : k }).svg })],
+  ])),
+  // the live layers of the table (transparent): two sets of sun flecks on the water under the horizon (the column under
+  // the sun), a seamless tile of swell, the shadows of clouds, a seamless strip of clouds drifting in the sky
+  'glint-phone-a': () => ({ w: 215, h: 466 - HZ.phone, px: 860, q: 75, alpha: true, svg: () => S.glints({ w: 215, h: 466 - HZ.phone, seed: 41, glitter: sunX(215, HZ.phone), column: true }) }),
+  'glint-phone-b': () => ({ w: 215, h: 466 - HZ.phone, px: 860, q: 75, alpha: true, svg: () => S.glints({ w: 215, h: 466 - HZ.phone, seed: 42, glitter: sunX(215, HZ.phone), column: true }) }),
+  'glint-wide-a': () => ({ w: 683, h: 384 - HZ.wide, px: 1366, q: 75, alpha: true, svg: () => S.glints({ w: 683, h: 384 - HZ.wide, seed: 43, glitter: sunX(683, HZ.wide), column: true }) }),
+  'glint-wide-b': () => ({ w: 683, h: 384 - HZ.wide, px: 1366, q: 75, alpha: true, svg: () => S.glints({ w: 683, h: 384 - HZ.wide, seed: 44, glitter: sunX(683, HZ.wide), column: true }) }),
+  'sky-clouds': () => ({ w: 400, h: 70, px: 1000, q: 75, alpha: true, svg: () => S.skyClouds({ w: 400, h: 70, seed: 9 }) }),
   'swell-tile': () => ({ w: 400, h: 300, px: 800, q: 75, alpha: true, svg: () => S.swellTile({ w: 400, h: 300, seed: 51 }) }),
   'cloud-shade': () => ({ w: 400, h: 300, px: 600, q: 70, alpha: true, svg: () => S.cloudShade({ w: 400, h: 300, seed: 61 }) }),
   // the menu: the sky of the sunset and the sea under it
