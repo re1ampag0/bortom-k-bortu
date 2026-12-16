@@ -72,6 +72,9 @@
 
 ### Сильные боты (прогоны окна «Боты», «Наперёд», 400 партий, сид 1)
 
+Команда (ветка Ботов `claude/smart-bots-2-sea`): `node scripts/strong-runs.mjs --config "pole-mir:seaRedesign(zK,open-sea)"`
+(карты `open-sea`, `fort-strait`, `archipelago`; «Клетки» — `seaRedesign(hK,hex-windward)`).
+
 | Карта | Сильные Пираты против обычной К | Обычные П против сильной К | Оба сильные |
 |---|---|---|---|
 | Открытое море v4 | 98,0 ±1,4 % | 1,8 ±1,3 % | 20,5 ±4,0 % (форма до v4) |
