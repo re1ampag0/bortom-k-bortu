@@ -466,3 +466,15 @@
 .flyc .fcard > .hcard.has-print, .fx-layer .hcard.has-print { border: 0; height: auto; min-height: 0; padding: 0; }
 .fx-layer .hcard.has-print > .polish-card-paper { position: relative !important; inset: auto !important; display: block !important; }
 .flyc .fcard:has(> .hcard.has-print) > .fcard-foot { margin-top: 3px; border-radius: 6px; background: var(--by); color: #fff; }
+/* wave 4, amendment №1: with the ships on the water the plate of the Volley is no window over them — the top strip of the
+   table says the same line («Индевор» → «Месть»: 3 по Корпусу); the plate stays in the layer for the logic of the clip */
+.plate.on-boats { display: none !important; }
+/* the number of the damage over a ship */
+.pill.boat { white-space: nowrap; font-size: 19px; z-index: 4; box-shadow: inset 0 0 0 1px rgba(255, 220, 160, 0.45), 0 0 0 2px rgba(10, 8, 6, 0.55), 0 3px 10px rgba(0, 0, 0, 0.6); }
+.pill.boat.huge { font-size: 25px; }
+.fx-sailor, .fx-tear, .fx-barrel { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 3; will-change: transform, opacity; }
+/* a ship coming up (boatFx.ts boatUnder 'rise'): the clip moves the picture itself, the steady «under» look steps aside */
+html[data-look] .d3-ship.under.fx-rising { -webkit-mask-image: none; mask-image: none; }
+html[data-look] .d3-ship.under.fx-rising .d3-bob { translate: none; opacity: 1; }
+html[data-look] .v3-boat.under.fx-rising > img { translate: none; clip-path: none; opacity: 1; }
+

@@ -21,9 +21,11 @@ import { dropPlates, hitMark, scar, seaScars } from './scars';
 import { SMOKE_LIFE, T } from './timing';
 import type { ClipPlayer, FxScene } from './FxLayer';
 import { curCard } from './misc';
+import { boatPart, boatPt, hitPoint, onBoats, overBoat, portPoint, PART_OF } from './boatPoints';
+import { boatImpact, boatPill, boatFire, boatRecoil, boatShake, anyBoats } from './boatFx';
 import {
   boardW, boardH, A, at, particleHTML, ballFly, boom, bubbles, burst, bx, capFirst, cardHTML, fallBoard, flashBoard, fuseSparks, fxSvg, gunFire, hitBlast, missSplash, smokeJet, type Pt, cardOrigin, curve, dirOf, facingY, FLAME_SVG, flash, fly, flyCard, fxPoint, gapBox, hint, holdEl, isTop,
-  mk, moveTo, overlayAt, payKegs, pillAt, plank, projectile, puff, setTrack, shake, shownTrack, sideOf, soulsFly, splash,
+  mk, moveTo, overlayAt, payKegs, pillAt, plank, projectile, puff, ring, setTrack, shake, shownTrack, sideOf, soulsFly, splash,
   tag, trackEl, visible as isShown, wait, whirlpool, type FlyCard, type FxCtx,
 } from './primitives';
 import {
@@ -87,6 +89,12 @@ function seaBox(ctx: FxCtx): { x: number; r: number } {
 }
 function placePlate(ctx: FxCtx, shooter: string): PlateBox {
   const g = gapBox(ctx), sea = seaBox(ctx), w = Math.min(236, sea.r - sea.x);
+  // wave 4 (amendment №1): with the ships on the water the plate is no window over them — a short caption along the top of the
+  // sea (the full breakdown is in the log)
+  if (anyBoats(ctx)) {
+    const el = ctx.board.querySelector('.sea-table'), top = el ? bx(ctx, el).y : 0, cw = Math.min(340, sea.r - sea.x);
+    return { x: (sea.x + sea.r - cw) / 2, y: top + 4, w: cw };
+  }
   // step 3 of wave 2: on the new table (?look=v3) the ships stand on the water by their planks ([data-fx-boat]); the plate
   // takes the place that covers the shooter's and the target's boats least, then the others; the middle first
   const boats = [...ctx.board.querySelectorAll<HTMLElement>('[data-fx-boat]')].filter((el) => isShown(el) && !el.classList.contains('wreck'));
@@ -100,8 +108,13 @@ function placePlate(ctx: FxCtx, shooter: string): PlateBox {
   return { x, y: g.cy, w };
 }
 
-function cardSlot(ctx: FxCtx, p: PlateBox, idx: number) {
+function cardSlot(ctx: FxCtx, p: PlateBox, idx: number, ship?: string) {
   const W = boardW(ctx), sea = seaBox(ctx);
+  const by = ship && boatPart(ctx, ship, 'sails');
+  if (by) {
+    const cw = W < 701 ? 64 : 82;
+    return { x: Math.min(Math.max(by.cx - cw / 2 + idx * 14, sea.x), sea.r - cw), y: by.y - 10 + idx * 6, r: idx ? 5 : -5, s: W < 701 ? 0.6 : 0.7 };
+  }
   const cw = W < 701 ? 64 : 82;
   const left = p.x > W / 2;
   const x = left ? p.x - (cw + 8) * (idx + 1) : p.x + p.w + 8 + (cw + 8) * idx;
@@ -128,7 +141,7 @@ export function plateHTML(ctx: FxCtx, { shooter, declared, target, track, damage
 }
 /** A hidden plate is prepared off-document, never briefly inserted into the layer. */
 function makePlate(ctx: FxCtx, box: PlateBox): HTMLElement {
-  if (ctx.showDamage !== false) return mk(ctx, 'plate', box.x, box.y);
+  if (ctx.showDamage !== false) return mk(ctx, anyBoats(ctx) ? 'plate on-boats' : 'plate', box.x, box.y);
   const el = document.createElement('div');
   el.className = 'plate';
   Object.assign(el.style, { left: box.x + 'px', top: box.y + 'px', opacity: '1' });
@@ -156,6 +169,12 @@ export function setDamagePlateVisibility(ctx: FxCtx, visible: boolean): void {
 /** The damage breakdown always stays in the gap; a short gap uses a compact two-line layout. */
 function fitPlate(ctx: FxCtx) {
   if (!VS?.plate || ctx.showDamage === false) return;
+  if (VS.plate.classList.contains('on-boats')) {
+    const pb = placePlate(ctx, VS.shooter);
+    Object.assign(VS.plate.style, { left: pb.x + 'px', top: pb.y + 'px', width: pb.w + 'px' });
+    if (VS.plateBox) Object.assign(VS.plateBox, pb);
+    return;
+  }
   const g = gapBox(ctx), plate = VS.plate, original = placePlate(ctx, VS.shooter);
   plate.classList.remove('compact');
   plate.style.width = original.w + 'px';
@@ -199,6 +218,15 @@ function absorb(ctx: FxCtx, el: FlyCard, code: string, delay: number) {
       return;
     }
     if (!plate || !plate.isConnected) return;
+    const into = plate.classList.contains('on-boats') ? (el.dataset.ship && boatPt(ctx, el.dataset.ship, 'deck')) : null;
+    if (into) {
+      // amendment №1: the card goes into its ship — it shrinks to the deck, a gleam on the ship
+      const f = el._pos!, w = el.offsetWidth, h = el.offsetHeight;
+      A(ctx, el, [{ opacity: 1, transform: `translate(${f.x}px,${f.y}px) rotate(${f.r || 0}deg) scale(${f.s || 0.72})` }, { opacity: 0, transform: `translate(${into.x - w / 2}px,${into.y - h / 2}px) rotate(0deg) scale(.1)` }], 320, 0, 'ease-in', 'forwards');
+      at(ctx, 300, () => { ring(ctx, into.x, into.y, 0, 0.8, '#ffd27a'); });
+      at(ctx, 340, () => el.remove());
+      return;
+    }
     let row = plate.querySelector<HTMLElement>(`[data-card="${CSS.escape(code)}"]`);
     if (!row) {
       let terms = plate.querySelector('.terms');
@@ -356,7 +384,8 @@ PLAY.announce = async (c, ctx) => {
   if (gap) { plateWatch = new ResizeObserver(() => fitPlate(ctx)); plateWatch.observe(gap); }
   if (c.charge && !part2) {
     const from = cardOrigin(ctx, c.charge, c.chargeFrom || c.shooter);
-    const card = flyCard(ctx, c.charge, from, cardSlot(ctx, pp, 0), 150, 450, { ship: c.chargeFrom || c.shooter });
+    const card = flyCard(ctx, c.charge, from, cardSlot(ctx, pp, 0, c.shooter), 150, 450, { ship: c.chargeFrom || c.shooter });
+    card.dataset.ship = c.shooter;
     VS.cards.push(card);
     absorb(ctx, card, c.charge, 650);
   }
@@ -388,9 +417,10 @@ PLAY.reaction = async (c, ctx) => {
   if (c.cost) payKegs(ctx, sideOf(ctx, c.ship), c.cost, 100);
   const from = c.fromPlan ? (() => { const s = bx(ctx, plank(ctx, c.ship)); return { x: s.x + 8, y: isTop(ctx, c.ship) ? s.b - 40 : s.y - 60, s: 0.7 }; })() : cardOrigin(ctx, c.card, c.seat);
   let to;
-  if (VS && VS.plate && VS.plateBox && c.phase === 'before') to = cardSlot(ctx, VS.plateBox, VS.cards.length);
+  if (VS && VS.plate && VS.plateBox && c.phase === 'before') to = cardSlot(ctx, VS.plateBox, VS.cards.length, anyBoats(ctx) ? c.ship : undefined);
   else { const s = bx(ctx, plank(ctx, c.ship)); to = { x: s.cx - 40, y: isTop(ctx, c.ship) ? s.b + 6 : s.y - 110, r: 3, s: 0.72 }; }
   const card = flyCard(ctx, c.card, from, to, 0, 500, { ship: c.seat });
+  card.dataset.ship = c.ship;
   if (VS) {
     VS.cards.push(card);
     VS.reactions.push({ card: c.card, ship: c.ship, r: c.r });
@@ -502,7 +532,11 @@ PLAY.shot = async (c, ctx) => {
   const svg = fxSvg(ctx);
   const sea = seaScars(ctx);
   const smoke = (ctx.rich && !perfOff('particles')) && sea ? scar(fxSvg(ctx, sea), 'short', c.shooter) : null;
-  const tb0 = bx(ctx, tPl), aimAt = { x: tb0.cx, y: facingY(ctx, c.target) };
+  // amendment №1: both ships on the water — the guns of the shooter's ports fire at the target's ship, the balls hit its places
+  const BOATS = onBoats(ctx, c.shooter, c.target);
+  const aimPart = BOATS ? boatPart(ctx, c.target, PART_OF[c.track]) : null;
+  const tb0 = bx(ctx, tPl), aimAt = aimPart ? { x: aimPart.cx, y: aimPart.cy } : { x: tb0.cx, y: facingY(ctx, c.target) };
+  let kBall = 0;
   let fallen = false, hits = 0, skipped = false;
   let mi = 0, kTrack = 0, kHull = 0, lastHit = 0, firstHit = true, kegI = 0;
   const cur = { track: shownTrack(ctx, c.target, c.track), hull: shownTrack(ctx, c.target, 'hull') };
@@ -512,24 +546,34 @@ PLAY.shot = async (c, ctx) => {
     let p0;
     if (b.kind === 'under') { p0 = { x: s.cx + s.w * 0.32, y: sy + down * 22 }; bubbles(ctx, p0.x - 10, p0.y + 6, 20, t0 - 260, 8, 18); splash(ctx, p0.x, p0.y, t0 - 40); }
     else if (b.kind === 'keg') { const kids = holdEl(ctx, sideOf(ctx, c.shooter)).querySelectorAll('[data-fx-keg]'); const kb = bx(ctx, kids[Math.max(0, ctx.display.powder[sideOf(ctx, c.shooter)] + kegI++)] || kids[0]); p0 = { x: kb.cx, y: kb.cy }; flash(ctx, p0.x, p0.y, t0, 0.8); }
-    else if (b.kind === 'joint') { const ally = ships(ctx).find((x) => sideOf(ctx, x) === sideOf(ctx, c.shooter) && x !== c.shooter)!; const ab = bx(ctx, plank(ctx, ally)); p0 = { x: ab.cx, y: facingY(ctx, ally) }; flash(ctx, p0.x, p0.y, t0, 1.2); puff(ctx, p0.x, p0.y + down * 4, t0 + 20); if (b.label) tag(ctx, p0.x, p0.y + down * 18, b.label, t0, 'plus', 1500); }
+    else if (b.kind === 'joint') {
+      // amendment №1: on the water the ally's ball leaves a port of the ally's ship, the label stands over that ship
+      const ally = ships(ctx).find((x) => sideOf(ctx, x) === sideOf(ctx, c.shooter) && x !== c.shooter)!;
+      const ab = bx(ctx, plank(ctx, ally)), ap = BOATS ? portPoint(ctx, ally, 0, 1, aimAt) : null, ob = ap ? overBoat(ctx, ally) : null;
+      p0 = ap ?? { x: ab.cx, y: facingY(ctx, ally) };
+      flash(ctx, p0.x, p0.y, t0, 1.2); puff(ctx, p0.x, p0.y + down * 4, t0 + 20);
+      if (b.label) tag(ctx, ob ? ob.x : p0.x, ob ? ob.y : p0.y + down * 18, b.label, t0, 'plus', 1500);
+    }
     else {
       const g = mi++;
       // rig, г: a «Залп с планшета» — the shot leaves a gun of the Guns track of the plank (an icon or an open port; the live guns
       // fire in turn); a plank without cells (a phone) keeps the muzzles along its edge
-      const cell = gunCell(ctx, shooterEl, g);
-      p0 = cell ? { x: cell.r-0.5, y: cell.y+cell.h*5/14 } : { x: s.cx - (sp * (muzzle.length - 1)) / 2 + sp * g, y: sy };
+      const port = BOATS ? portPoint(ctx, c.shooter, g, muzzle.length, aimAt) : null;
+      const cell = port ? null : gunCell(ctx, shooterEl, g);
+      p0 = port ?? (cell ? { x: cell.r-0.5, y: cell.y+cell.h*5/14 } : { x: s.cx - (sp * (muzzle.length - 1)) / 2 + sp * g, y: sy });
       if (cell) {
         A(ctx, cell.el, [{ transform: 'none' }, { transform: 'translateX(-3px) rotate(-6deg)', offset: 0.15 }, { transform: 'none' }], 380, t0, 'ease-out', 'none');
       }
       // the fuse spits sparks, then the gun goes off; after the third gun the shots are lighter (the budget of the layer)
       fuseSparks(ctx, svg, p0.x, p0.y, -down, t0, Math.min(100,FUSE * 0.62));
       const full = g < 3;
-      gunFire(ctx, svg, full ? smoke : null, p0.x, p0.y + (cell?0:down*4), Math.atan2(aimAt.y - p0.y, aimAt.x - p0.x), gunScale, t0, { grains: full ? 9 : 3, puffs: full ? 11 : 4, wads: full ? 4 : 0, life: SMOKE_LIFE, flash: T.volley.flash });
+      // on the ships the smoke stays light and leaves no trace on the sea: it would lie over the shooter's numbers at its waterline
+      gunFire(ctx, svg, full && !BOATS ? smoke : null, p0.x, p0.y + (cell||port?0:down*4), Math.atan2(aimAt.y - p0.y, aimAt.x - p0.x), gunScale, t0, { grains: full ? 9 : 3, puffs: BOATS ? (full ? 4 : 2) : full ? 11 : 4, wads: full ? 4 : 0, life: SMOKE_LIFE, flash: T.volley.flash });
       // A11 (c): a short breath of powder smoke over the planks (in the top layer), gone within T.volley.smokeOver ≤ 800 ms; the long
       // smoke of the Volley lies under the planks (the trace of the sea)
       if (full && g < 2) smokeJet(ctx, svg, p0.x, p0.y + down * 4, Math.atan2(aimAt.y - p0.y, aimAt.x - p0.x), gunScale * 0.8, 5, T.volley.smokeOver, t0);
-      A(ctx, shooterEl, [{ translate: '0 0' }, { translate: `0 ${-down * 6}px`, offset: 0.15 }, { translate: '0 0' }], T.volley.flash, t0, 'ease-out', 'none');
+      if (BOATS) { if (g === 0) boatRecoil(ctx, c.shooter, aimAt, t0, 420 + muzzle.length * STEP); }
+      else A(ctx, shooterEl, [{ translate: '0 0' }, { translate: `0 ${-down * 6}px`, offset: 0.15 }, { translate: '0 0' }], T.volley.flash, t0, 'ease-out', 'none');
       boom(ctx, Math.max(1, 4 - g), 260, t0);
       if (g === 0) flashBoard(ctx, '#ffcf8a', 0.12, 200, t0);
     }
@@ -539,7 +583,7 @@ PLAY.shot = async (c, ctx) => {
     const ball = () => (ballEl ??= projectile(ctx, b.kind, b.big));
     const flyBall = (pts: Pt[], d: number, delay: number, opt: Parameters<typeof fly>[5] = {}) => {
       // drawn when its shot comes, as in the Armada: ballFly fills backwards, a delayed ball would wait at the muzzle, seen
-      if (b.kind === 'core') at(ctx, delay, () => ballFly(ctx, svg, pts[0], pts[pts.length - 1], d, 0, 18));
+      if (b.kind === 'core') at(ctx, delay, () => ballFly(ctx, svg, pts[0], pts[pts.length - 1], d, 0, 18, BOATS));
       else fly(ctx, ball(), pts, d, delay, opt);
     };
     const spin = b.kind === 'chain' ? 720 : 0;
@@ -549,7 +593,8 @@ PLAY.shot = async (c, ctx) => {
       const k = b.to === 'hull' ? kHull : kTrack;
       const now = b.to === 'hull' ? cur.hull : cur.track;
       const markEl = b.kind === 'mark' && (tPl.querySelector('[data-fx-mark] svg') || tPl.querySelector('[data-fx-statuses]'));
-      const p1 = markEl ? (() => { const m = bx(ctx, markEl); return { x: m.cx, y: m.cy }; })() : fxPoint(ctx, c.target, tr, now - 1 - k); // «в метку» — the ball hits the blot on the chip
+      const onShip = BOATS && !markEl ? hitPoint(ctx, c.target, tr, kBall++) : null;
+      const p1 = markEl ? (() => { const m = bx(ctx, markEl); return { x: m.cx, y: m.cy }; })() : onShip ?? fxPoint(ctx, c.target, tr, now - 1 - k); // «в метку» — the ball hits the blot on the chip
       if (b.to === 'hull') kHull += b.units; else kTrack += b.units;
       const pts = curve(p0, p1, (i % 2 ? 0.06 : -0.06) * down);
       flyBall(pts, FLY_HIT, t0, { spin });
@@ -564,11 +609,12 @@ PLAY.shot = async (c, ctx) => {
       // the first board of the Hull broken off falls into the sea and stays afloat a while (a long trace)
       if (tr === 'hull' && !fallen && !markEl) { fallen = true; fallBoard(impactCtx, svg, c.target, p1, th); }
       // FX-A: the soot of the hit stays on the plank for a while (a short trace, fx/scars.ts)
-      if (!markEl) at(ctx, th, () => hitMark(ctx, c.target, p1.x, p1.y));
+      if (onShip) boatImpact(impactCtx, svg, c.target, tr, p1, th, hits - 1);
+      else if (!markEl) at(ctx, th, () => hitMark(ctx, c.target, p1.x, p1.y));
       if (b.kind === 'chain') burst(impactCtx, 'shred', p1.x, p1.y, th, 8, 14, 32, 650);
       else if (b.kind === 'grape') burst(impactCtx, 'dust', p1.x, p1.y, th, 5, 6, 20, 700);
-      if (b.label && !labelled.has(b.label) && b.kind !== 'joint') { labelled.add(b.label); tag(ctx, p1.x, facingY(ctx, c.target) - 14 * down, b.label, th - 120, 'plus', 1500); }
-      if (firstHit) { firstHit = false; at(ctx, th, () => tPl.classList.add('hitframe')); shake(ctx, tPl, th, 3); }
+      if (b.label && !labelled.has(b.label) && b.kind !== 'joint') { labelled.add(b.label); const ob = BOATS ? overBoat(ctx, c.target) : null; tag(ctx, ob ? ob.x : p1.x, ob ? ob.y - 22 * labelled.size + 22 : facingY(ctx, c.target) - 14 * down, b.label, th - 120, 'plus', 1500); }
+      if (firstHit) { firstHit = false; if (BOATS) boatShake(ctx, c.target, th, 3); else { at(ctx, th, () => tPl.classList.add('hitframe')); shake(ctx, tPl, th, 3); } }
     } else if (b.out === 'overkill' || b.out === 'moon') {
       const p1 = b.out === 'moon' ? fxPoint(ctx, c.target, 'crew', 0) : { x: tb.x + tb.w * (0.3 + 0.4 * Math.random()), y: tb.cy };
       flyBall(curve(p0, p1, 0.05 * down), FLY, t0);
@@ -577,7 +623,8 @@ PLAY.shot = async (c, ctx) => {
       lastHit = Math.max(lastHit, t0 + FLY);
     } else if (b.out === 'water' || b.out === 'wind' || b.out === 'past') {
       const g2 = gapBox(ctx);
-      const aim = { x: tb.x + tb.w * 0.4, y: facingY(ctx, c.target) };
+      const wl = BOATS ? boatPart(ctx, c.target, 'waterline') : null;
+      const aim = wl ? { x: wl.x + wl.w * 0.4, y: wl.y + 14 } : { x: tb.x + tb.w * 0.4, y: facingY(ctx, c.target) };
       const mid = { x: p0.x + (aim.x - p0.x) * 0.45, y: p0.y + (aim.y - p0.y) * 0.45 };
       const narrow = boardW(ctx) < 701 ? 0.6 : 1;
       let pts, end, d = FLY * 0.85;
@@ -593,7 +640,9 @@ PLAY.shot = async (c, ctx) => {
         at(ctx, t0 + d, () => ballFly(ctx, svg, end, hop, T.volley.skip, 0, 16));
         missSplash(ctx, svg, hop.x, hop.y, 0.45 * gunScale, t0 + d + T.volley.skip, T.volley.splash * 0.7);
       }
-      if (VS && VS.dust) { burst(ctx, 'dust', end.x, end.y, t0 + d * 0.6, 8, 6, 22, 700); } else if (b.out === 'past') splash(ctx, end.x, end.y, t0 + d); else missSplash(ctx, svg, end.x, end.y, 0.85 * gunScale, t0 + d, T.volley.splash);
+      if (VS && VS.dust) { burst(ctx, 'dust', end.x, end.y, t0 + d * 0.6, 8, 6, 22, 700); } else if (b.out === 'past') splash(ctx, end.x, end.y, t0 + d); else missSplash(ctx, svg, end.x, end.y, (BOATS ? 1.35 : 0.85) * gunScale, t0 + d, T.volley.splash);
+      // on the ships a miss is a big column of water in the open sea, and the word says it
+      if (BOATS && !b.label && b.out === 'water') tag(ctx, end.x, end.y - 34, 'Мимо', t0 + d + 60, 'mod', 1100);
       if (b.label) besidePlate(ctx, tag(ctx, end.x + (end.x > boardW(ctx) / 2 ? -10 : 10), end.y - 26 * down, b.label, t0 + d + 40, 'mod', 1700));
     } else if (b.out === 'bounce') {
       const edge = { x: tb.x + tb.w * (0.25 + 0.18 * (i % 3)), y: facingY(ctx, c.target) - down * 6 };
@@ -623,9 +672,13 @@ PLAY.shot = async (c, ctx) => {
   });
   const endShots = FUSE + c.shots.length * STEP + FLY_HIT * 1.2;
   if (c.damage >= 4) at(ctx, lastHit, () => shake(ctx, ctx.board, 0, c.damage >= 6 ? 8 : 4, 320));
-  if (c.amount > 0) pillAt(ctx, c.target, c.track, c.amount, lastHit + 60);
-  if (c.toHull > 0) pillAt(ctx, c.target, 'hull', c.toHull, lastHit + 160);
-  if (c.fire) {
+  // amendment №1: the number of the damage rises over the ship, not at the plank
+  if (!(BOATS && boatPill(ctx, c.target, c.track, c.amount, c.toHull, lastHit + 60))) {
+    if (c.amount > 0) pillAt(ctx, c.target, c.track, c.amount, lastHit + 60);
+    if (c.toHull > 0) pillAt(ctx, c.target, 'hull', c.toHull, lastHit + 160);
+  }
+  if (c.fire && BOATS && boatFire(ctx, c.target, lastHit + 250)) { /* the fire is on the ship's deck */ }
+  else if (c.fire) {
     const hd = bx(ctx, tPl.querySelector('.plank-head')!);
     const fl = mk(ctx, 'flame', 0, 0, FLAME_SVG);
     A(ctx, fl, [{ opacity: 0, transform: `translate(${hd.cx}px,${bx(ctx, tPl).cy}px) scale(.4)` }, { opacity: 1, transform: `translate(${hd.cx}px,${bx(ctx, tPl).cy}px) scale(1.5)`, offset: 0.3 }, { opacity: 1, transform: `translate(${hd.r - 24}px,${hd.cy}px) scale(1)` }, { opacity: 0, transform: `translate(${hd.r - 24}px,${hd.cy}px) scale(1)` }], 900, lastHit + 250, 'ease-in-out', 'forwards');
@@ -676,28 +729,34 @@ PLAY.counter = async (c, ctx) => {
   const fireCard = cardFx(ctx, c.card).fire;
   // FX-D: the answer fires with the same guns and hits as the Volley (smaller, no smoke left behind)
   const svg = fxSvg(ctx), tb = bx(ctx, plank(ctx, c.to));
+  // amendment №1: with ships on the water the answer fires from the defender's ports into the shooter's ship
+  const BOATS = onBoats(ctx, c.from, c.to), aim = BOATS ? boatPt(ctx, c.to, 'hull') ?? { x: tb.cx, y: tb.cy } : { x: tb.cx, y: tb.cy };
+  if (BOATS) boatRecoil(ctx, c.from, aim, 120);
   for (const h of c.hits) {
     for (const [tr, units] of [[h.track, h.amount], ['hull', h.toHull]] as [Track, number][]) {
       const now = shownTrack(ctx, c.to, tr);
       for (let j = 0; j < units; j++, n++) {
         const t0 = 120 + n * 170;
-        const cell=gunCell(ctx,from,n);
-        const p0 = cell?{x:cell.r-.5,y:cell.y+cell.h*5/14}:{ x: fb.cx + ((n % 3) - 1) * 22, y: fy };
-        gunFire(ctx, svg, null, p0.x, p0.y + (cell?0:down*4), Math.atan2(tb.cy - p0.y, tb.cx - p0.x), 0.7, t0, { grains: 4, wads: 0, flash: T.volley.flash });
-        const p1 = fxPoint(ctx, c.to, tr, now - 1 - j);
+        const cell=BOATS?null:gunCell(ctx,from,n);
+        const port = BOATS ? portPoint(ctx, c.from, n % 4, 4, aim) : null;
+        const p0 = port ?? (cell?{x:cell.r-.5,y:cell.y+cell.h*5/14}:{ x: fb.cx + ((n % 3) - 1) * 22, y: fy });
+        gunFire(ctx, svg, null, p0.x, p0.y + (cell||port?0:down*4), Math.atan2(aim.y - p0.y, aim.x - p0.x), 0.7, t0, { grains: 4, wads: 0, flash: T.volley.flash });
+        const p1 = (BOATS ? hitPoint(ctx, c.to, tr, n) : null) ?? fxPoint(ctx, c.to, tr, now - 1 - j);
         const kind = fireCard ? 'fire' : KIND_BY_TRACK[tr];
         fly(ctx, projectile(ctx, kind), curve(p0, p1, 0.08), 440, t0, { spin: tr === 'sails' ? 720 : 0 });
         const v = Math.max(0, now - 1 - j);
         at(ctx, t0 + 440, () => setTrack(ctx, c.to, tr, v, '#c0392b'));
         hitBlast(impactCtx, svg, p1.x, p1.y, 0.8, t0 + 440, T.volley.blast, n > 0);
-        if (tr !== 'hull') burst(impactCtx, tr === 'sails' ? 'shred' : 'dust', p1.x, p1.y, t0 + 440, 7, 14, 32, 600);
-        if (n === 0) shake(ctx, plank(ctx, c.to), t0 + 440, 3);
+        if (BOATS) boatImpact(impactCtx, svg, c.to, tr, p1, t0 + 440, n);
+        else if (tr !== 'hull') burst(impactCtx, tr === 'sails' ? 'shred' : 'dust', p1.x, p1.y, t0 + 440, 7, 14, 32, 600);
+        if (n === 0) { if (BOATS) boatShake(ctx, c.to, t0 + 440, 3); else shake(ctx, plank(ctx, c.to), t0 + 440, 3); }
         lastHit = t0 + 440;
       }
-      if (units) pillAt(ctx, c.to, tr, units, lastHit + 60);
+      if (units && !(BOATS && boatPill(ctx, c.to, tr, units, 0, lastHit + 60))) pillAt(ctx, c.to, tr, units, lastHit + 60);
     }
   }
-  if (c.fire) { const hd = bx(ctx, plank(ctx, c.to).querySelector('.plank-head')!); const fl = mk(ctx, 'flame', 0, 0, FLAME_SVG); A(ctx, fl, [{ opacity: 0, transform: `translate(${hd.cx}px,${hd.cy + 20}px) scale(.4)` }, { opacity: 1, transform: `translate(${hd.r - 24}px,${hd.cy}px) scale(1.3)` }, { opacity: 0, transform: `translate(${hd.r - 24}px,${hd.cy}px) scale(1)` }], 900, lastHit + 200, 'ease-in-out', 'forwards'); tag(ctx, hd.cx, hd.b + 10, 'Пожар', lastHit + 400, 'plus', 1200); }
+  if (c.fire && BOATS) boatFire(ctx, c.to, lastHit + 200);
+  else if (c.fire) { const hd = bx(ctx, plank(ctx, c.to).querySelector('.plank-head')!); const fl = mk(ctx, 'flame', 0, 0, FLAME_SVG); A(ctx, fl, [{ opacity: 0, transform: `translate(${hd.cx}px,${hd.cy + 20}px) scale(.4)` }, { opacity: 1, transform: `translate(${hd.r - 24}px,${hd.cy}px) scale(1.3)` }, { opacity: 0, transform: `translate(${hd.r - 24}px,${hd.cy}px) scale(1)` }], 900, lastHit + 200, 'ease-in-out', 'forwards'); tag(ctx, hd.cx, hd.b + 10, 'Пожар', lastHit + 400, 'plus', 1200); }
   const soulsEnd = c.souls ? soulsFly(ctx, c.to, c.souls, lastHit + 300) : 0;
   await wait(ctx, Math.max(lastHit + 1000, soulsEnd + 100));
 };

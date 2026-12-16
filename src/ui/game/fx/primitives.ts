@@ -25,6 +25,7 @@ import {reactionWhirl} from './reactionWhirl';
 import { plainText } from '../text';
 import { faceHtml, specOf } from '../../print-card/face';
 import { ensurePrintCardCss } from '../../print-card/css';
+import { printCardsOn } from '../../print-card/PrintCard';
 
 /** Everything an effect needs: the reference's globals, for one run of the queue. */
 export interface FxCtx {
@@ -499,7 +500,7 @@ export function cardHTML(data: GameData, code: string): string {
   const c = cardByCode(data, code);
   // wave 4 (the author's requirement: no white cards): a flying, lying or shown card wears the printed face, as in the hand
   // (?cards=old keeps the white card for a comparison, as the hand does)
-  if (typeof location === 'undefined' || new URLSearchParams(location.search).get('cards') !== 'old') {
+  if (printCardsOn()) {
     ensurePrintCardCss();
     return `<button class="hcard ${cardClass(c)} has-print" tabindex="-1" data-fx-card="${esc(code)}"><span class="polish-card-paper"><div class="pc-host">${faceHtml(specOf(data, c), { mode: 'hand' })}</div></span></button>`;
   }
@@ -557,6 +558,14 @@ export function handCardPos(ctx: FxCtx, el: HTMLElement): CardPos {
   const r = parseFloat(cs.rotate) || 0, s = parseFloat(cs.scale) || 1;
   return { x: b.cx - el.offsetWidth / 2, y: b.cy - el.offsetHeight / 2, r, s };
 }
+/** The hand row holds the hand of the ship whose deck the card is from (most of its cards are of that deck). */
+function handIsOf(ctx: FxCtx, code: string): boolean {
+  const deckOf = (c: string) => { try { return cardByCode(ctx.data, c).deck; } catch { return null; } };
+  const deck = code === HIDDEN ? null : deckOf(code);
+  if (!deck) return true;
+  const decks = Array.from(ctx.board.querySelectorAll<HTMLElement>('[data-fx-hand] [data-fx-card]'), (e) => e.dataset.fxCard || '').filter((c) => c && c !== HIDDEN).map(deckOf);
+  return !decks.length || decks.filter((d) => d === deck).length * 2 >= decks.length;
+}
 /** Where a card flies from: an own one — from the hand (the card in the hand hides), another's — from beyond the edge over its ship. */
 export function cardOrigin(ctx: FxCtx, code: string, ship: string): CardPos {
   const h = handCardEl(ctx, code);
@@ -565,11 +574,17 @@ export function cardOrigin(ctx: FxCtx, code: string, ship: string): CardPos {
     h.style.visibility = 'hidden';
     return pos;
   }
-  // game: the hand is the real one — an own card just played is out of it already: it flies from the hand row.
+  // game: the hand is the real one — an own card just played is out of it already: it flies from the hand row. The hand
+  // row shows one ship's hand: a teammate's card (another deck than most of the hand) comes from its own ship instead.
   const row = ctx.board.querySelector('[data-fx-hand] .hand-cards');
-  if (sideOf(ctx, ship) === ctx.bottom && visible(row)) {
+  if (sideOf(ctx, ship) === ctx.bottom && visible(row) && handIsOf(ctx, code)) {
     const b = bx(ctx, row);
     return { x: b.cx - 55, y: b.y, s: 1 };
+  }
+  const boat = ctx.board.querySelector(`[data-fx-boat="${ship}"]:not(.wreck)`);
+  if (boat && visible(boat)) {
+    const b = bx(ctx, boat);
+    return { x: b.cx - 22, y: b.cy - 30, r: isTop(ctx, ship) ? -8 : 8, s: 0.4 };
   }
   const s = bx(ctx, plank(ctx, ship));
   return isTop(ctx, ship) ? { x: s.cx - 55, y: -150, r: -8, s: 1 } : { x: s.cx - 55, y: boardH(ctx) + 20, r: 8, s: 1 };
@@ -882,9 +897,11 @@ export function fuseSparks(ctx: FxCtx, svg: Element, x: number, y: number, up: n
  * The cannonball: a dark iron ball with a highlight, a thin smoke trail, its shadow on the sea; it flies almost straight
  * (a light arc, `lift` px up on the screen). It goes out at the end. The ball is `.ball` (e2e waits for one in the layer).
  */
-export function ballFly(ctx: FxCtx, svg: Element, p0: Pt, p1: Pt, d = 700, delay = 0, lift = 20): void {
+export function ballFly(ctx: FxCtx, svg: Element, p0: Pt, p1: Pt, d = 700, delay = 0, lift = 20, glow = false): void {
   const N = 28, pts = qpts(p0.x, p0.y, (p0.x + p1.x) / 2, Math.min(p0.y, p1.y) - lift, p1.x, p1.y, N);
   const path = (sc: (i: number) => string) => pts.map((p, i) => ({ transform: `translate(${R1(p.x)}px,${R1(p.y)}px)${sc(i)}`, opacity: i === N ? 0 : 1 }));
+  // the ships on the water (amendment №1): over the dark sea the iron ball carries a hot glow, so the eye follows it
+  if (glow) A(ctx, particleCircle(ctx, svg, 7, '#ffd9a0', 'trail', 0.5), path(() => ''), d, delay, 'linear');
   for (let i = 1, m = room(ctx, 7); i <= m; i++) {
     const t = particleCircle(ctx, svg, R1(3.6 - i * 0.35), '#cfc8bc', 'trail', R1(0.5 - i * 0.06));
     A(ctx, t, path(() => ''), d, delay + i * 22, 'linear');
