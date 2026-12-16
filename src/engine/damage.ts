@@ -18,6 +18,7 @@ import {
 } from './state';
 import type { Side, Track } from './types';
 import { hullRoom, noteHullLost, noteSunk } from './rules2';
+import { survSink } from './survival';
 
 /**
  * Deals n damage to a track. Damage the track cannot take (it is at its minimum) goes to the Hull
@@ -28,6 +29,8 @@ import { hullRoom, noteHullLost, noteSunk } from './rules2';
 export function dealDamage(ctx: Ctx, code: string, track: Track, n: number, src: string | null = null): number {
   const ship = getShip(ctx.s, code);
   if (track === 'crew' && seaKey(ctx) === 'moon') n -= ctx.data.rules.seaMoon;
+  // The window «Живучесть», «Последний бой» (bot games only): a burning ship takes damage on its Guns only, or none.
+  if (ship.burning && !ship.sunk) return 0;
   if (n <= 0 || ship.sunk || ship.tracks.hull <= 0) return 0;
   // Runs of December 2026, B1: a ship loses at most `hullCap` Hull in one enemy turn (bot games only).
   const room = hullRoom(ctx.s, ship);
@@ -77,6 +80,8 @@ export function sinkOrJack(ctx: Ctx, code: string): void {
 /** B3 «Пробоина» (bot games only): at Hull 0 the ship drifts instead of sinking; otherwise it sinks. */
 export function sinkOrDrift(ctx: Ctx, code: string): void {
   const ship = getShip(ctx.s, code);
+  // The window «Живучесть»: «Взять на буксир», «Последний бой» (bot games only).
+  if (ctx.s.redesign?.survival && survSink(ctx, code)) return;
   if (ctx.s.redesign?.breach && !ship.adrift && !ship.sunk) {
     ship.adrift = true;
     ship.tracks.hull = 0;
@@ -97,7 +102,7 @@ function canEscape(ctx: Ctx, code: string): boolean {
 /** Restores up to n on a track, never above the starting value (RULES.md 3.7, 11.3). Returns what was restored. */
 export function restore(ctx: Ctx, code: string, track: Track, n: number): number {
   const ship = getShip(ctx.s, code);
-  if (n <= 0 || ship.sunk) return 0;
+  if (n <= 0 || ship.sunk || ship.burning) return 0;
   const got = Math.min(n, startValue(ctx.data, code, track) - ship.tracks[track]);
   if (got <= 0) return 0;
   ship.tracks[track] += got;
@@ -134,7 +139,8 @@ export function losePowder(ctx: Ctx, side: Side, n: number): void {
 /** Adds Fires to a ship, no more than the cap (RULES.md 13.1). */
 export function addFire(ctx: Ctx, code: string, n: number): void {
   const ship = getShip(ctx.s, code);
-  if (ship.sunk || n <= 0) return;
+  // The window «Живучесть», «Последний бой» (bot games only): a burning ship takes no Fires.
+  if (ship.sunk || ship.burning || n <= 0) return;
   const fires = Math.min(ctx.data.rules.maxFires, ship.fires + n);
   if (fires === ship.fires) return;
   ship.fires = fires;

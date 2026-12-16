@@ -229,6 +229,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         push(`${name(e.ship)} играет командную Легенду${e.full ? ' в полную силу' : ''}.`, 'action');
         break;
       case 'legend3fx':
+      case 'teamFx':
         break;
       case 'swordBlock':
         push(`${name(e.ship)}: Меч Тритона — противник не меняется местами до конца хода.`, 'action');
@@ -238,6 +239,21 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         break;
       case 'pumped':
         push(`С ${name(e.ship)} откачали воду.`, 'action');
+        break;
+      // The window «Живучесть» (bot games only).
+      case 'burning':
+        push(`${name(e.ship)} горит и тонет: последний бой до конца хода своей команды.`);
+        break;
+      case 'towed':
+        push(`${name(e.by)} берёт ${name(e.ship)} на буксир: корабль остаётся на плаву.`, 'action');
+        break;
+      case 'struck':
+        push(`${SIDE_NAME[e.side]} спускают флаг.`, 'end');
+        break;
+      case 'prize':
+        break;
+      case 'guarded':
+        push(`${name(e.ship)} прикрывает огнём ${name(e.target)}: Залп −1.`, 'action');
         break;
       case 'covered':
         push(`${name(e.seat)} прикрывает союзника: Залп по ${name(e.target)} попадёт в него.`, 'action');

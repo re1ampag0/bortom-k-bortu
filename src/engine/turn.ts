@@ -1,6 +1,11 @@
 // Round and turn order, drawing, card limits and free actions (RULES.md 4, 5, 7, 8).
-import { addPowder, dealDamage, pay } from './damage';
+import { hookTurn } from './field';
+import { isSea, seaEndTurn, seaRoundStart } from './seaPlay';
+import { holesSellRefusal } from './holes';
+import { addPowder, dealDamage, pay, sinkShip } from './damage';
+import { survEndTurn } from './survival';
 import { l3EndTurn, l3SwapRefusal } from './legend3';
+import { sharedShipLeft } from './team';
 import { captainCan, cardLimit, finalRoundOver, gainGlory, revengeShot, spendFlag, startTurn2 } from './rules2';
 import { seaAtOnce, swapPlaces } from './sea';
 import {
@@ -45,6 +50,8 @@ export function startRound(ctx: Ctx): void {
   ctx.events.push({ type: 'roundStarted', round: s.round });
   pushSteps(s, { k: 'startTurn', side: firstSide(s) });
   if (s.sea) revealSea(ctx);
+  // Window «Поле и мир»: the forts fire.
+  if (isSea(s)) seaRoundStart(ctx);
 }
 
 /** The previous card goes to the discard; an empty deck is made again from all 17 cards (RULES.md 4.2, 4.3). */
@@ -79,6 +86,7 @@ export function startTurn(ctx: Ctx, side: Side): void {
   ctx.events.push({ type: 'turnStarted', side });
   // «Правила 2.0» (bot games only): the flag is raised, «Сомкнуть строй» ends.
   if (s.redesign) startTurn2(ctx, side);
+  if (s.redesign?.field?.kind === 'hook') hookTurn(ctx, side);
 
   const firstTurn = s.round === 1 && side === firstSide(s);
   addPowder(ctx, side, firstTurn ? data.econ.first_income : data.econ.income, 'hold');
@@ -173,8 +181,12 @@ export function endTurn(ctx: Ctx, side: Side, plans: string[] = []): void {
   }
   // Runs 3, item A: «Всё или ничего» is settled (bot games only).
   if (s.redesign?.legend3) l3EndTurn(ctx, side);
+  // The window «Живучесть» (bot games only): burning ships sink, «Спустить флаг».
+  if (s.redesign?.survival) survEndTurn(ctx, side, (code) => sinkShip(ctx, code));
   ctx.events.push({ type: 'turnEnded', side });
   pushSteps(s, side === firstSide(s) ? { k: 'startTurn', side: otherSide(side) } : { k: 'startRound' });
+  // Window «Поле и мир»: the currents carry the team's ships (their reef damage comes before the next turn).
+  if (isSea(s)) seaEndTurn(ctx, side);
 }
 
 export function requireActive(ctx: Ctx, side: Side): void {
@@ -202,7 +214,9 @@ export function discard(ctx: Ctx, card: string): void {
 export function useCardPlay(ctx: Ctx, seat: string, forShip: string): Step[] {
   const { turn } = ctx.s;
   if (seat === forShip) {
-    if (turn.played[forShip] >= cardLimit(ctx, forShip)) {
+    // Window «Механики»: «Одна команда на двоих» — the limit is the team's (bot games only).
+    const shared = sharedShipLeft(ctx.s, getShip(ctx.s, forShip));
+    if (shared !== null ? shared <= 0 : turn.played[forShip] >= cardLimit(ctx, forShip)) {
       throw new RuleError(`${shipName(ctx.data, forShip)} уже разыграл ${turn.limit[forShip]} карт(ы) — это лимит Команды`);
     }
     turn.played[forShip]++;
@@ -261,6 +275,8 @@ export function findCard(ctx: Ctx, seat: string, card: string): { list: string[]
 export function sell(ctx: Ctx, seat: string, card: string): void {
   const holder = requireSeat(ctx, seat);
   if (ctx.s.turn.sold.includes(seat)) throw new RuleError('Продать карту можно один раз за ход');
+  const hole = holesSellRefusal(ctx.s, seat);
+  if (hole) throw new RuleError(hole);
   takeCard(holder.hand, card, 'Этой карты нет на руке');
   ctx.s.turn.sold.push(seat);
   discard(ctx, card);
@@ -321,6 +337,8 @@ export function regroupPrice(ctx: Ctx, side: Side): number {
 export function regroupRefusal(ctx: Ctx, side: Side): string | null {
   const { s } = ctx;
   if (s.redesign?.noRegroup || s.redesign?.cover) return 'В этом варианте нет Перестроения';
+  // Window «Поле боя»: the Manoeuvre on the field replaces the Regroup.
+  if (s.redesign?.field) return 'На поле — Манёвр по клеткам';
   // Runs of December 2026, C: «Подставить борт» replaces the Regroup in the own turn (except «Попутный ветер»);
   // D «Манёвр»: one free change of places.
   const maneuver = s.r2?.stance?.[side] === 'manoeuvre' && !s.turn.maneuverUsed;

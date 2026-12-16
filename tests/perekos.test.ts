@@ -1,0 +1,86 @@
+// Window «Механики», wave 3 (docs/rules-2/perekos-pravki.md): the edits of «Погружение» (14.8) behind Redesign.perekos.
+import { describe, expect, it } from 'vitest';
+import type { GameState, Redesign } from '../src/engine/state';
+import { previewVolley } from '../src/engine/hints';
+import { act, data, newGame, passTo, setHand } from './helpers';
+
+function turnOf(side: GameState['active'], redesign?: Redesign): GameState {
+  const s = passTo(newGame(redesign ? { redesign } : {}), side);
+  s.teams['ПИРАТЫ'].powder = 8;
+  s.teams['КОМПАНИЯ'].powder = 8;
+  for (const ship of Object.values(s.ships)) if (ship.side !== side) setHand(s, ship.code, []);
+  return s;
+}
+const nextCompanyTurn = (s: GameState) => passTo(passTo(s, 'ПИРАТЫ'), 'КОМПАНИЯ');
+
+describe('«Погружение» edits (wave 3)', () => {
+  it('off by default: the dive is free and puts out the Fires', () => {
+    const s = turnOf('КОМПАНИЯ');
+    s.ships['Г'].fires = 2;
+    const after = act(s, { type: 'dive', ship: 'Г' }).state;
+    expect(after.teams['КОМПАНИЯ'].powder).toBe(8);
+    expect(after.ships['Г'].fires).toBe(0);
+  });
+
+  it('П1: the dive costs 1 Powder; without it there is no dive', () => {
+    const s = turnOf('КОМПАНИЯ', { perekos: { diveCost: 1 } });
+    expect(act(s, { type: 'dive', ship: 'Г' }).state.teams['КОМПАНИЯ'].powder).toBe(7);
+    s.teams['КОМПАНИЯ'].powder = 0;
+    expect(() => act(s, { type: 'dive', ship: 'Г' })).toThrow('Не хватает Пороха');
+  });
+
+  it('П2: the first Volley after surfacing is an ordinary one (no +1, Reactions allowed)', () => {
+    let s = nextCompanyTurn(act(turnOf('КОМПАНИЯ', { perekos: { surfaceFlat: true } }), { type: 'dive', ship: 'Г' }).state);
+    expect(s.ships['Г']).toMatchObject({ submerged: false, surfaced: true });
+    s.teams['КОМПАНИЯ'].powder = 8;
+    setHand(s, 'М', ['Тяжёлый борт']);
+    setHand(s, 'Ж', []);
+    s = act(s, { type: 'volley', ship: 'Г', target: 'М' }).state;
+    expect(s.pending).toMatchObject({ kind: 'reactions', waiting: ['М'] });
+  });
+
+  it('П2а: no +1 after surfacing, still no Reactions; П2б: +1, but Reactions allowed', () => {
+    const surface = (perekos: Redesign['perekos']) => {
+      const s = nextCompanyTurn(act(turnOf('КОМПАНИЯ', { perekos }), { type: 'dive', ship: 'Г' }).state);
+      s.teams['КОМПАНИЯ'].powder = 8;
+      setHand(s, 'М', ['Тяжёлый борт']);
+      setHand(s, 'Ж', []);
+      return act(s, { type: 'volley', ship: 'Г', target: 'М' }).state;
+    };
+    const a = surface({ surfaceNoBonus: true });
+    expect(a.pending).toBeNull();
+    const plain = surface({});
+    expect(plain.pending).toBeNull();
+    expect(a.ships['М'].tracks.hull).toBe(plain.ships['М'].tracks.hull + 1);
+    expect(surface({ surfaceReact: true }).pending).toMatchObject({ kind: 'reactions', waiting: ['М'] });
+  });
+
+  it('the hull damage of the first Volley after rising: +1 by the rules and П2б, none with П2 / П2а; the hint agrees', () => {
+    const rise = (perekos: Redesign['perekos']) => {
+      const s = nextCompanyTurn(act(turnOf('КОМПАНИЯ', { perekos }), { type: 'dive', ship: 'Г' }).state);
+      s.teams['КОМПАНИЯ'].powder = 8;
+      setHand(s, 'М', []);
+      setHand(s, 'Ж', []);
+      return s;
+    };
+    const hull = (perekos: Redesign['perekos']) => act(rise(perekos), { type: 'volley', ship: 'Г', target: 'М' }).state.ships['М'].tracks.hull;
+    const plain = hull({});
+    expect(hull({ surfaceReact: true })).toBe(plain);
+    expect(hull({ surfaceFlat: true })).toBe(plain + 1);
+    expect(hull({ surfaceNoBonus: true })).toBe(plain + 1);
+    const hint = (perekos: Redesign['perekos']) => previewVolley(rise(perekos), data, { ship: 'Г', target: 'М' });
+    expect(hint({})).toMatchObject({ ok: true, noReact: true });
+    expect(hint({ surfaceReact: true })).toMatchObject({ ok: true, noReact: false });
+    expect(hint({ surfaceFlat: true })).toMatchObject({ ok: true, noReact: false });
+    expect(hint({ surfaceNoBonus: true })).toMatchObject({ ok: true, noReact: true });
+    const dmg = (perekos: Redesign['perekos']) => (hint(perekos) as { damage: number }).damage;
+    expect(dmg({ surfaceFlat: true })).toBe(dmg({}) - 1);
+  });
+
+  it('П3: diving does not put out the Fires', () => {
+    const s = turnOf('КОМПАНИЯ', { perekos: { diveKeepsFires: true } });
+    s.ships['Г'].fires = 2;
+    const after = act(s, { type: 'dive', ship: 'Г' }).state;
+    expect(after.ships['Г']).toMatchObject({ submerged: true, fires: 2 });
+  });
+});

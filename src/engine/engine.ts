@@ -5,7 +5,8 @@ import { choose, playCard } from './cards';
 import { checkGameOver } from './damage';
 import { jack, playLegend } from './legends';
 import { runQueue } from './queue';
-import { legend3 } from './legend3';
+import { legend3, openFlag } from './legend3';
+import { aid } from './team';
 import { crewMove, hold, holdShot, legend2, setStance, signal, spot, teamUlt } from './rules2';
 import { closeWindow, cover, noReaction, react } from './reactions';
 import { createRng } from './rng';
@@ -14,12 +15,14 @@ import { RuleError, otherSide, type Action, type Ctx, type GameEvent, type GameS
 import { endTurn, extinguish, passCard, regroup, sell } from './turn';
 import type { GameData, Side } from './types';
 import { volley } from './volley';
+import { hookAct, isRange, move, rangeMove } from './field';
+import { takeFort } from './seaPlay';
 
 export { createGame, type GameOptions } from './setup';
 
 /** Actions that answer each kind of pending decision; nothing else is allowed meanwhile. */
 const ANSWERS: Record<Pending['kind'], Action['type'][]> = {
-  reactions: ['react', 'cover', 'holdShot', 'noReaction', 'closeWindow'],
+  reactions: ['react', 'cover', 'holdShot', 'openFlag', 'noReaction', 'closeWindow'],
   jack: ['jack'],
   tortuga: ['tortuga'],
   choice: ['choose'],
@@ -87,7 +90,17 @@ export function applyAction(
       dive(ctx, action.ship);
       break;
     case 'sword':
-      sword(ctx, action.ship);
+      sword(ctx, action.ship, action.target, action.to);
+      break;
+    case 'bfHook':
+      hookAct(ctx, action.side, action.ship, action.target);
+      break;
+    case 'seaFort':
+      takeFort(ctx, action.side, action.ship);
+      break;
+    case 'bfMove':
+      if (isRange(ctx.s)) rangeMove(ctx, action.side, action.to);
+      else move(ctx, action.side, action.ship, action.to, action.pearl);
       break;
     case 'treasury':
       treasury(ctx, action.ship);
@@ -127,6 +140,12 @@ export function applyAction(
       break;
     case 'holdShot':
       holdShot(ctx, action.seat);
+      break;
+    case 'openFlag':
+      openFlag(ctx, action.seat);
+      break;
+    case 'aid':
+      aid(ctx, action.ship);
       break;
     case 'stance':
       setStance(ctx, action.side, action.stance);

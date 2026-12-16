@@ -1,0 +1,95 @@
+{
+  "id": "open-sea",
+  "name": "Открытое море",
+  "version": 3,
+  "grid": "zones",
+  "w": 14,
+  "h": 9,
+  "cells": [
+    "aaaabbbcccdddd",
+    "aaaabbbcccdddd",
+    "aaaabbbbccdddd",
+    "eeeeffmmgghhhh",
+    "eeefffmmggghhh",
+    "eeeeffmmgghhhh",
+    "iiiijjkkkkllll",
+    "iiiijjjkkkllll",
+    "iiiijjjkkkllll"
+  ],
+  "zones": [
+    {
+      "id": "a",
+      "type": "sea",
+      "label": "Северо-запад"
+    },
+    {
+      "id": "b",
+      "type": "current",
+      "to": "c",
+      "label": "Северное течение"
+    },
+    {
+      "id": "c",
+      "type": "sea"
+    },
+    {
+      "id": "d",
+      "type": "sea",
+      "label": "Северо-восток"
+    },
+    {
+      "id": "e",
+      "type": "sea",
+      "label": "Запад"
+    },
+    {
+      "id": "f",
+      "type": "sea"
+    },
+    {
+      "id": "g",
+      "type": "sea"
+    },
+    {
+      "id": "h",
+      "type": "sea",
+      "label": "Восток"
+    },
+    {
+      "id": "i",
+      "type": "sea",
+      "label": "Юго-запад"
+    },
+    {
+      "id": "j",
+      "type": "sea"
+    },
+    {
+      "id": "k",
+      "type": "current",
+      "to": "j",
+      "label": "Южное течение"
+    },
+    {
+      "id": "l",
+      "type": "sea",
+      "label": "Юго-восток"
+    },
+    {
+      "id": "m",
+      "type": "fog",
+      "label": "Туманная банка"
+    }
+  ],
+  "starts": {
+    "ПИРАТЫ": [
+      "a",
+      "i"
+    ],
+    "КОМПАНИЯ": [
+      "d",
+      "l"
+    ]
+  },
+  "notes": "Простор: туманная банка в центре и два течения навстречу друг другу."
+}
