@@ -117,11 +117,12 @@ export function Start({
               <button className="v3-admin-link" data-testid="start-show" onClick={() => location.assign('?show')}>
                 Показ матча
               </button>
+              {' · '}
+              <button className="v3-admin-link" data-testid="start-admin" onClick={onAdmin}>
+                Админка
+              </button>
             </span>
-            Версия {__APP_COMMIT__} · сборка {built} ·{' '}
-            <button className="v3-admin-link" data-testid="start-admin" onClick={onAdmin}>
-              Админка
-            </button>
+            Версия {__APP_COMMIT__} · сборка {built}
           </>
         }
         sheets={sheets}

@@ -1024,3 +1024,17 @@ body[data-menu-layout] .v3-start.v3-start.v3-start.v3-start[data-menu-layout='ph
   margin-left: auto;
   font-size: 13px;
 }
+/* phone: the three links in one row, each with a touch zone of 44 px (docs/ui/RULES.md 3; Ревизор R-18: «Админка»
+   was 40×14); the zone is a transparent pseudo-element, so the line keeps its size */
+.v3-start[data-menu-layout='phone'] .v3-extra > .v3-admin-link {
+  position: relative;
+}
+.v3-start[data-menu-layout='phone'] .v3-extra > .v3-admin-link::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: 50%;
+  height: 44px;
+  transform: translateY(-50%);
+}
