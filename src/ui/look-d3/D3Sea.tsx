@@ -25,9 +25,27 @@ function useBoardWeather(host: React.RefObject<HTMLElement | null>): string | nu
   return wx;
 }
 
+/** The phone table of d3 is drawn for 430 × 932 (the board 859 high); a smaller phone gets it whole, zoomed down
+ *  (--d3-z on .game, d3.css zooms the board): min(width / 430, board height / 859), never above 1. */
+function useBoardZoom(host: React.RefObject<HTMLElement | null>, on: boolean): void {
+  useEffect(() => {
+    const game = host.current?.closest<HTMLElement>('.game');
+    if (!on || !game) return;
+    const set = () => {
+      const bar = game.querySelector<HTMLElement>(':scope > .bottom-bar')?.offsetHeight ?? 73;
+      const z = Math.min(1, window.innerWidth / 430, (window.innerHeight - bar) / 859);
+      game.style.setProperty('--d3-z', z.toFixed(4));
+    };
+    set();
+    window.addEventListener('resize', set);
+    return () => { window.removeEventListener('resize', set); game.style.removeProperty('--d3-z'); };
+  }, [host, on]);
+}
+
 export const D3Sea = memo(function D3Sea({ menu = false }: { menu?: boolean }) {
   const ref = useRef<HTMLDivElement>(null);
   const wx = useBoardWeather(ref);
+  useBoardZoom(ref, !menu);
   const storm = !menu && !!wx && STORMY.has(wx);
   const mist = !menu && !!wx && MISTY.has(wx);
   const base = menu ? 'menu' : storm ? 'storm' : mist ? 'fog' : 'sea';

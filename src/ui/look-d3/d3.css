@@ -963,3 +963,63 @@ html[data-look='d3'] header:has(> .menu-kicker) > .menu-title { text-shadow: 0 1
     font-size: 10px !important;
   }
 }
+
+/* ——— round 2b, away from D1 (the inbox of 16.12 23:59: «D1 and D3 almost the same layout — four ships in the corners, a
+   strip of numbers under each»): each side sails as a line ahead going away to the right — the left ship nearer (lower,
+   bigger), the right one farther (higher, smaller), the far line just under the horizon, so the four ships make two
+   diagonals in depth, not a grid; the numbers of a ship are one small glass tag of 2 × 2 by its stern, not a strip ——— */
+@media (max-width: 700px) and (orientation: portrait) {
+  html[data-look='d3'] .game[data-game-scale] .planks.top .plank:nth-child(1) { translate: 0 18px; }
+  html[data-look='d3'] .game[data-game-scale] .planks.top .plank:nth-child(2) { translate: 0 4px; }
+  html[data-look='d3'] .game[data-game-scale] .planks.top .plank:nth-child(2) .d3-ship { width: 74%; top: 22px; }
+  html[data-look='d3'] .game[data-game-scale] .planks.bottom .plank:nth-child(1) { translate: 0 18px; }
+  html[data-look='d3'] .game[data-game-scale] .planks.bottom .plank:nth-child(2) { translate: 0 -34px; }
+  html[data-look='d3'] .game[data-game-scale] .planks.bottom .plank:nth-child(2) .d3-ship { width: 106%; top: 10px; }
+  /* the tag of numbers: 2 × 2, by the stern (the outer side), under the waterline */
+  html[data-look='d3'] .game[data-game-scale] .plank .plank-body { left: auto !important; right: auto !important; justify-content: flex-start; }
+  html[data-look='d3'] .game[data-game-scale] .plank:nth-child(1) .plank-body { left: 2% !important; }
+  html[data-look='d3'] .game[data-game-scale] .plank:nth-child(2) .plank-body { right: 2% !important; }
+  html[data-look='d3'] .game[data-game-scale] .plank .tracks {
+    display: grid !important;
+    grid-template-columns: auto auto !important;
+    grid-auto-flow: row !important;
+    gap: 2px 10px !important;
+    padding: 4px 8px 4px 6px !important;
+    border-radius: 10px;
+    background: var(--d3-glass) !important;
+    border: 1px solid rgba(201, 160, 72, 0.5) !important;
+    box-shadow: inset 0 1px 0 rgba(243, 217, 142, 0.2), 0 2px 8px rgba(2, 12, 18, 0.4) !important;
+    backdrop-filter: blur(3px);
+  }
+  html[data-look='d3'] .game[data-game-scale] .plank .track { background: none !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; height: 18px; grid-column: auto !important; grid-row: auto !important; }
+  html[data-look='d3'] .game[data-game-scale] .plank .track.t-hull { order: -1; }
+  html[data-look='d3'] .game[data-game-scale] .plank .track .track-num { font-size: 13px !important; }
+  html[data-look='d3'] .game[data-game-scale] .plank .track.is-low .track-num { color: #ffb09c !important; }
+  /* the far line: the tags sit lower, under the reflection; the orders of the near line under its own tag */
+  html[data-look='d3'] .game[data-game-scale] .planks.top .plank .plank-body { top: 118px !important; }
+  html[data-look='d3'] .game[data-game-scale] .planks.top .plank:nth-child(2) .plank-body { top: 112px !important; }
+  html[data-look='d3'] .game[data-game-scale] .planks.bottom .plank .plank-body { top: 150px !important; }
+  html[data-look='d3'] .game[data-game-scale] .planks.bottom .plank:nth-child(2) .plank-body { top: 128px !important; }
+  html[data-look='d3'] .game[data-game-scale] .planks.bottom .plank:nth-child(2) .plank-buttons-wrap { top: 176px !important; }
+  html[data-look='d3'] .game[data-game-scale] .planks.bottom .plank .plank-buttons-wrap { justify-content: flex-end; padding-right: 4% !important; }
+  html[data-look='d3'] .game[data-game-scale] .planks.bottom .plank:nth-child(2) .plank-buttons-wrap { justify-content: flex-start; padding-left: 2% !important; padding-right: 0 !important; }
+  html[data-look='d3'] .game[data-game-scale] .planks.bottom .plank:nth-child(1) .plank-buttons-wrap { top: 158px !important; padding-right: 1% !important; }
+}
+/* a smaller phone: the whole board of 430 × 859, zoomed down (D3Sea sets --d3-z) */
+@media (max-width: 700px) and (orientation: portrait) {
+  html[data-look='d3'] .game[data-game-scale] > main.board { zoom: var(--d3-z, 1); }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  html[data-look='d3'] .game[data-game-scale] .planks.top .plank .plank-head,
+  html[data-look='d3'] .game[data-game-scale] .planks.bottom .plank:nth-child(1) .plank-head { right: auto !important; max-width: none !important; }
+}
+/* phone-fix.css squeezes a ship with souls under 400 px; the d3 board is zoomed whole instead, so undo it */
+@media (max-width: 400px) {
+  html[data-look='d3'] .game[data-game-scale] .plank[data-has-souls] .plank-head { padding-right: 4px !important; }
+  html[data-look='d3'] .game[data-game-scale] .plank[data-has-souls] .plank-head .star,
+  html[data-look='d3'] .game[data-game-scale] .plank[data-has-souls] .plank-role { position: static !important; margin: 0 !important; }
+}
+/* the d3 board is zoomed whole on a narrow phone: keep the button names that phone-fix.css hides at 360 px */
+@media (max-width: 360px) {
+  html[data-look='d3'] .game[data-game-scale] .plank-buttons.n2 .cmd-name { display: inline !important; }
+}
