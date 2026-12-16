@@ -6,8 +6,10 @@ import { shipData } from '../../../engine/state';
 import type { ClipPlayer } from './FxLayer';
 import type { BurningClip, StandClip, TeamLegendClip } from './planFx';
 import { weatherHit } from './misc';
+import { smSplash } from './seamap';
+import { currentVolley } from './volley';
 import {
-  A, bubbles, burst, bx, curve, flash, fly, gapBox, boardW, hint, isTop, mk, payKegs, plank, ring, sideOf, splash, tag, visible, wait,
+  A, bubbles, burst, bx, curve, flash, fly, gapBox, boardW, hint, isTop, mk, payKegs, plank, ring, sideOf, tag, visible, wait,
   type FxCtx,
 } from './primitives';
 
@@ -77,28 +79,72 @@ const TEAM_LEGEND: Record<string, string> = { boarding: 'На абордаж в�
 const TEAM_FX: Record<string, string> = { boardWon: 'Абордаж удался', boardLost: 'Абордаж отбит', boardDraw: 'Абордаж: ничья', depth: 'Удар из глубины', ambush: 'Засада', ambushFull: 'Засада', crossfire: 'Перекрёстный огонь', smoke: 'Дымовая завеса', ransomPaid: 'Выкуп уплачен', ransomFight: 'Выкупа нет — бой', dealTaken: 'Сделка', dealRefused: 'Сделки нет', dealShot: 'Выстрел за отказ', reserve: 'Резерв', frigate: 'Фрегат', ranks: 'Строй', wagerWon: 'Пари выиграно', wagerLost: 'Пари проиграно' };
 
 
-/** Boarding: hooks fly from the ship to the target, boarding sabres cross at the target. */
+const STAND_HOOK = '<svg viewBox="0 0 32 32" width="32" height="32"><ellipse cx="18" cy="27" rx="9" ry="2.6" fill="#1d1a16" opacity=".3"/><g fill="none" stroke-linecap="round"><path d="M16 3 V20" stroke="#2a241d" stroke-width="3.2"/><path d="M16 20 C7 20 5 11 9 8 M16 20 C25 20 27 11 23 8 M16 20 C16 24 13 26 11 25" stroke="#2a241d" stroke-width="3"/><path d="M15.4 4 V19 M15 19.5 C8 19 6.5 12 9 9" stroke="#c9b89a" stroke-width=".9" opacity=".85"/></g><circle cx="16" cy="3.5" r="2.6" fill="none" stroke="#2a241d" stroke-width="1.8"/><path d="M5 6.5 l3 2.5 M27 6.5 l-3 2.5" stroke="#2a241d" stroke-width="2.4" stroke-linecap="round"/></svg>';
+const STAND_SABRES = '<svg viewBox="0 0 72 72" width="72" height="72"><ellipse cx="38" cy="66" rx="20" ry="3.5" fill="#1d1a16" opacity=".28"/><g stroke-linecap="round" fill="none"><path d="M14 58 Q30 36 58 10" stroke="#5b6066" stroke-width="5.4"/><path d="M14 58 Q30 36 58 10" stroke="#e4e8ea" stroke-width="3.6"/><path d="M17 53 Q31 35 55 13" stroke="#ffffff" stroke-width="1" opacity=".9"/><path d="M58 58 Q42 36 14 10" stroke="#5b6066" stroke-width="5.4"/><path d="M58 58 Q42 36 14 10" stroke="#d3d8db" stroke-width="3.6"/><path d="M8 51 Q13 50 21 59 M64 51 Q59 50 51 59" stroke="#6b4f1f" stroke-width="5"/><path d="M8 51 Q13 50 21 59 M64 51 Q59 50 51 59" stroke="#e0bd62" stroke-width="2.6"/><path d="M11 61 l-4 4 M61 61 l4 4" stroke="#3b2414" stroke-width="4.4"/></g></svg>';
+/** Boarding: grappling hooks fly from the attacker's side, ropes trail after them; the ropes tighten, sabres cross over the target, sparks. */
 function boardingFx(ctx: FxCtx, from: string, to: string, t0: number) {
   const a = bx(ctx, plank(ctx, from)), b = bx(ctx, plank(ctx, to));
-  const p0 = { x: a.cx, y: isTop(ctx, from) ? a.b : a.y }, p1 = { x: b.cx, y: isTop(ctx, to) ? b.b - 8 : b.y + 8 };
-  for (let i = 0; i < (ctx.rich ? 3 : 1); i++) {
-    const hk = mk(ctx, 'shook', 0, 0, '<svg viewBox="0 0 20 20" width="20" height="20"><path d="M10 2 V12 M10 12 C4 12 3 6 6 4 M10 12 C16 12 17 6 14 4" fill="none" stroke="#3b2e22" stroke-width="2.2" stroke-linecap="round"/><path d="M10 2 V12" stroke="#c9b89a" stroke-width=".8"/></svg>');
-    fly(ctx, hk, curve({ x: p0.x + (i - 1) * 16, y: p0.y }, { x: p1.x + (i - 1) * 20, y: p1.y }, 0.3, 16), 520, t0 + i * 90, { lift: 0.4, fadeEnd: false, spin: 180 });
+  const p0 = { x: a.cx, y: isTop(ctx, from) ? a.b - 4 : a.y + 4 }, p1 = { x: b.cx, y: isTop(ctx, to) ? b.b - 10 : b.y + 10 };
+  const n = ctx.rich ? 3 : 1, FLY = 560, HOLD = 1900;
+  for (let i = 0; i < n; i++) {
+    const off = n === 1 ? 0 : (i - 1), s = { x: p0.x + off * 26, y: p0.y }, e = { x: p1.x + off * 46, y: p1.y + Math.abs(off) * 4 }, d0 = t0 + i * 110;
+    const len = Math.hypot(e.x - s.x, e.y - s.y), ang = Math.atan2(e.y - s.y, e.x - s.x) * 180 / Math.PI;
+    // the rope: it trails the hook (grows from the side to the target), tightens and holds till the sabres
+    const rope = mk(ctx, 'srope', 0, 0); rope.style.width = len + 'px';
+    A(ctx, rope, [{ opacity: 0, transform: `translate(${s.x}px,${s.y}px) rotate(${ang}deg) scaleX(.02)` }, { opacity: 1, transform: `translate(${s.x}px,${s.y}px) rotate(${ang}deg) scaleX(.04)`, offset: 0.02 }, { opacity: 1, transform: `translate(${s.x}px,${s.y}px) rotate(${ang}deg) scaleX(1)`, offset: FLY / HOLD }, { opacity: 1, transform: `translate(${s.x}px,${s.y}px) rotate(${ang}deg) scaleX(.97)`, offset: (FLY + 160) / HOLD }, { opacity: 1, offset: 0.85 }, { opacity: 0, transform: `translate(${s.x}px,${s.y}px) rotate(${ang}deg) scaleX(.97)` }], HOLD, d0, 'cubic-bezier(.3,0,.4,1)');
+    const hk = mk(ctx, 'shook', 0, 0, STAND_HOOK);
+    A(ctx, hk, [{ opacity: 0, transform: `translate(${s.x}px,${s.y}px) rotate(${ang - 90}deg) scale(.7)` }, { opacity: 1, offset: 0.02 }, { opacity: 1, transform: `translate(${e.x}px,${e.y}px) rotate(${ang + 90}deg) scale(1)`, offset: FLY / HOLD }, { opacity: 1, offset: 0.85 }, { opacity: 0, transform: `translate(${e.x}px,${e.y}px) rotate(${ang + 90}deg) scale(1)` }], HOLD, d0, 'cubic-bezier(.3,0,.4,1)');
+    flash(ctx, e.x, e.y, d0 + FLY, 0.5);
+    if (ctx.rich) burst(ctx, 'splinter', e.x, e.y, d0 + FLY, 4, 4, 16, 420);
   }
-  const sw = mk(ctx, 'ssabres', 0, 0, '<svg viewBox="0 0 44 44" width="44" height="44"><g stroke-linecap="round"><path d="M8 36 L34 8" stroke="#d9dde0" stroke-width="3"/><path d="M8 36 L34 8" stroke="#ffffff" stroke-width="1" opacity=".8"/><path d="M36 36 L10 8" stroke="#d9dde0" stroke-width="3"/><path d="M5 31 L13 39 M31 39 L39 31" stroke="#a8812e" stroke-width="3.2"/></g></svg>');
-  A(ctx, sw, [{ opacity: 0, transform: `translate(${p1.x - 22}px,${p1.y - 22}px) scale(.6) rotate(-20deg)` }, { opacity: 1, transform: `translate(${p1.x - 22}px,${p1.y - 22}px) scale(1.1) rotate(0deg)`, offset: 0.35 }, { opacity: 1, offset: 0.75 }, { opacity: 0, transform: `translate(${p1.x - 22}px,${p1.y - 22}px) scale(1) rotate(0deg)` }], 1000, t0 + 560, 'cubic-bezier(.2,.9,.3,1.3)');
-  flash(ctx, p1.x, p1.y, t0 + 620, 0.9);
-  if (ctx.rich) burst(ctx, 'spark', p1.x, p1.y, t0 + 640, 10, 6, 26, 420);
-  return t0 + 1300;
+  // the ropes are tight — the target is pulled towards the attacker
+  const pull = isTop(ctx, to) ? 4 : -4;
+  A(ctx, plank(ctx, to), [{ transform: 'none' }, { transform: `translateY(${pull}px) rotate(${pull > 0 ? 0.6 : -0.6}deg)`, offset: 0.35 }, { transform: 'none' }], 520, t0 + FLY + 200, 'ease-out', 'none');
+  const t1 = t0 + FLY + 420;
+  const sw = mk(ctx, 'ssabres', 0, 0, STAND_SABRES);
+  A(ctx, sw, [{ opacity: 0, transform: `translate(${p1.x - 36}px,${p1.y - 46}px) scale(.5) rotate(-25deg)` }, { opacity: 1, transform: `translate(${p1.x - 36}px,${p1.y - 46}px) scale(1.12) rotate(0deg)`, offset: 0.3 }, { opacity: 1, transform: `translate(${p1.x - 36}px,${p1.y - 46}px) scale(1) rotate(3deg)`, offset: 0.8 }, { opacity: 0, transform: `translate(${p1.x - 36}px,${p1.y - 46}px) scale(1) rotate(3deg)` }], 1300, t1, 'cubic-bezier(.2,.9,.3,1.3)');
+  flash(ctx, p1.x, p1.y - 10, t1 + 300, 1.1);
+  if (ctx.rich) { burst(ctx, 'spark', p1.x, p1.y - 10, t1 + 300, 14, 8, 40, 480); burst(ctx, 'spark', p1.x, p1.y - 10, t1 + 700, 8, 6, 30, 420); }
+  return t1 + 1200;
 }
-/** A blow from the deep: rings and bubbles under the target, a column of water from below. */
-function depthFx(ctx: FxCtx, to: string, t0: number) {
+/** A blow from the deep: rings and bubbles under the ship «under water», it surfaces (the plank jumps), a ball flies from the water at the shooter; at the target — a column of water and a flash. */
+function depthFx(ctx: FxCtx, from: string | null, to: string, t0: number) {
   const el = plank(ctx, to), b = bx(ctx, el), x = b.cx, y = isTop(ctx, to) ? b.b - 6 : b.y + 6;
-  for (let i = 0; i < 3; i++) ring(ctx, x, y, t0 + i * 160, 1.2 + i * 0.35, '#9cc3da');
-  bubbles(ctx, x - 30, y, 60, t0 + 100, ctx.rich ? 12 : 4, 50);
-  splash(ctx, x, y, t0 + 600); splash(ctx, x - 18, y + 2, t0 + 680); splash(ctx, x + 18, y + 2, t0 + 720);
-  A(ctx, el, [{ transform: 'none' }, { transform: 'translateY(-3px) rotate(.8deg)', offset: 0.3 }, { transform: 'none' }], 500, t0 + 600, 'ease-out', 'none');
-  return t0 + 1200;
+  let t = t0;
+  const fe = from ? plankOf(ctx, from) : null;
+  if (from && fe) {
+    const a = bx(ctx, fe), sx = a.cx, sy = isTop(ctx, from) ? a.b - 6 : a.y + 6;
+    for (let i = 0; i < 3; i++) ring(ctx, sx, sy, t + i * 150, 1.1 + i * 0.35, '#5f8fa6');
+    bubbles(ctx, sx - 40, sy, 80, t + 60, ctx.rich ? 14 : 4, 46);
+    smSplash(ctx, sx, sy, t + 420, 1.4); smGeyser(ctx, sx, sy, t + 360, isTop(ctx, from), 0.9);
+    A(ctx, fe, [{ transform: 'translateY(6px) scale(.98)' }, { transform: 'translateY(-4px) scale(1.01)', offset: 0.55 }, { transform: 'none' }], 700, t + 300, 'cubic-bezier(.2,.9,.3,1.2)', 'none');
+    t += 820;
+    flash(ctx, sx, sy - 4, t, 1);
+    const ball = mk(ctx, 'ball big wet', 0, 0);
+    fly(ctx, ball, curve({ x: sx, y: sy }, { x, y }, 0.25, 16), 520, t + 40, { lift: 0.3 });
+    t += 560;
+  } else for (let i = 0; i < 3; i++) ring(ctx, x, y, t + i * 160, 1.2 + i * 0.35, '#5f8fa6');
+  bubbles(ctx, x - 30, y, 60, t, ctx.rich ? 10 : 3, 40);
+  smSplash(ctx, x, y, t, 1.4); smSplash(ctx, x - 22, y + 2, t + 90, 1.1); smSplash(ctx, x + 22, y + 2, t + 140, 1.1);
+  smGeyser(ctx, x, y, t + 20, !isTop(ctx, to), 1.1);
+  flash(ctx, x, y, t + 20, 1);
+  A(ctx, el, [{ transform: 'none' }, { transform: 'translateY(-3px) rotate(.8deg)', offset: 0.3 }, { transform: 'none' }], 500, t, 'ease-out', 'none');
+  return t + 900;
+}
+/** A column of water from below: a white column with a dark outline rises from under the plank and falls. */
+function smGeyser(ctx: FxCtx, x: number, y: number, delay: number, up = true, size = 1) {
+  const g = mk(ctx, 'smfx-geyser', 0, 0, '<svg viewBox="0 0 40 90" width="40" height="90"><path d="M20 2 C14 10 16 18 12 26 C8 36 11 50 7 62 C5 72 3 82 2 89 L38 89 C37 82 35 72 33 62 C29 50 32 36 28 26 C24 18 26 10 20 2Z" fill="#fbfdf8" stroke="#2f5e68" stroke-width="1.4" stroke-linejoin="round"/><path d="M17 20 C15 32 16 48 13 66 M24 26 C25 40 23 56 26 74" fill="none" stroke="#9cc3c8" stroke-width="1.3"/><circle cx="9" cy="18" r="2.6" fill="#fbfdf8" stroke="#2f5e68"/><circle cx="31" cy="12" r="2.2" fill="#fbfdf8" stroke="#2f5e68"/><circle cx="27" cy="4" r="1.6" fill="#fbfdf8" stroke="#2f5e68"/></svg>');
+  const tr = (sy: number) => `translate(${x - 20 * size}px,${y - (up ? 90 : 0) * size}px) scale(${size},${up ? sy : -sy})`;
+  A(ctx, g, [{ opacity: 0, transform: tr(0.15) }, { opacity: 1, transform: tr(1.05), offset: 0.3 }, { opacity: 1, transform: tr(0.95), offset: 0.6 }, { opacity: 0, transform: tr(0.4) }], 1100, delay, 'cubic-bezier(.2,.9,.3,1)');
+}
+/** On a narrow screen the Volley's plate covers the gap and the planks: for the team Legend it steps away and then comes back. */
+function plateAside(ctx: FxCtx, boxes: { x: number; r: number; y: number; b: number }[]) {
+  const pl = currentVolley()?.plate;
+  if (!pl || !visible(pl)) return null;
+  const p = bx(ctx, pl), hit = (q: { x: number; r: number; y: number; b: number }) => p.x < q.r && p.r > q.x && p.y < q.b && p.b > q.y;
+  if (!boxes.some(hit)) return null;
+  const out = A(ctx, pl, [{ opacity: 1 }, { opacity: 0 }], 220, 0, 'ease-in', 'forwards');
+  return (at: number) => { const back = A(ctx, pl, [{ opacity: 0 }, { opacity: 1 }], 260, at, 'ease-out', 'forwards'); back.finished.then(() => out.cancel(), () => {}); };
 }
 
 /** The team Legend: a plate with its name, then what it does by the events (boarding, a blow from the deep, else a mark), the damage. */
@@ -109,18 +155,24 @@ async function playTeamLegend(c: TeamLegendClip, ctx: FxCtx): Promise<void> {
   const title = kindName || (what && TEAM_FX[what]) || 'Легенда команды';
   const pir = c.side === 'ПИРАТЫ';
   const bn = mk(ctx, `tlegend ${pir ? 'p' : 'c'}`, W / 2, g.cy, `<span class="k">Легенда команды${c.full ? ' · в полную силу' : ''}</span><span class="t">${esc(title)}</span>`);
-  A(ctx, bn, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.85)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.2 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.8 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1)' }], 1700, 0, 'ease-out');
+  A(ctx, bn, [{ opacity: 0, transform: 'translate(-50%,-50%) scale(.85)' }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.12 }, { opacity: 1, transform: 'translate(-50%,-50%) scale(1)', offset: 0.88 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(1)' }], g.h < 140 ? 1500 : 2600, 0, 'ease-out'); // a low gap: the plate goes before the action, it would cover it
   hint(ctx, `${c.ship ? nick(ctx, c.ship) + ': ' : ''}${title}`);
   let t = 900;
-  const target = c.target || (c.hits[0] && c.hits[0].ship) || null;
+  // «Удар из глубины» hits the shooter of the Volley on; the team's ship «under water» surfaces
+  const depth = c.legend === 'depth' || what === 'depth', ships = ctx.display.ships;
+  const target = c.target || (c.hits[0] && c.hits[0].ship) || (depth ? currentVolley()?.shooter ?? null : null);
+  const diver = depth ? c.ship || Object.keys(ships).find((k) => sideOf(ctx, k) === c.side && ships[k].submerged && !ships[k].sunk) || null : null;
+  const actor = depth ? diver : c.ship || Object.keys(ships).find((k) => sideOf(ctx, k) === c.side && !ships[k].sunk) || null;
+  const boxOf = (k: string | null) => { const el = k ? plankOf(ctx, k) : null; return el ? bx(ctx, el) : null; };
+  const back = plateAside(ctx, [{ x: W / 2 - 140, r: W / 2 + 140, y: g.cy - 34, b: g.cy + 34 }, ...[boxOf(target), boxOf(actor)].filter((q): q is NonNullable<typeof q> => !!q)]);
   if (target && plankOf(ctx, target)) {
-    const from = c.ship || Object.keys(ctx.display.ships).find((k) => sideOf(ctx, k) === c.side && !ctx.display.ships[k].sunk);
-    if ((c.legend === 'boarding' || (what && what.startsWith('board'))) && from && plankOf(ctx, from)) t = boardingFx(ctx, from, target, t);
-    else if (c.legend === 'depth' || what === 'depth') t = depthFx(ctx, target, t);
+    if ((c.legend === 'boarding' || (what && what.startsWith('board'))) && actor && plankOf(ctx, actor)) t = boardingFx(ctx, actor, target, t);
+    else if (depth) t = depthFx(ctx, diver, target, t);
   }
   if (what && TEAM_FX[what] && kindName) { const tp = target ? plankOf(ctx, target) : null; const tb = tp ? bx(ctx, tp) : { cx: W / 2, y: g.cy }; tag(ctx, tb.cx, tb.y - 12, TEAM_FX[what], t - 300, what.endsWith('Lost') || what.endsWith('Refused') ? '' : 'plus', 1300); }
   let end = t;
   c.hits.forEach((h, i) => { end = Math.max(end, weatherHit(ctx, h, t + i * 200, '#a3341f') + 700); });
+  if (back) back(Math.max(end, 1800) - 280);
   await wait(ctx, Math.max(end, 1800));
 }
 

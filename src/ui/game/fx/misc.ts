@@ -202,8 +202,10 @@ PLAY.sink = async (c, ctx) => {
   // the fire takes hold, black smoke goes up, the plank browns
   const tFire = 3 * S.hit;
   const bed=sinkSticker(ctx,'sink-bed-'+c.ship+'-'+small+'-'+(b.w-16));
-  bed.style.transform=`translate(${b.x+8}px,${b.b+2}px)`;
-  fireWall(ctx, svg, b.x + 8, b.r - 8, b.b + 2, small ? 20 : 30, { bed, delay: tFire, spread: 22, embers: 16, life: S.take + S.blast + 900, host: group });
+  // the flames stand on the plank's top edge and rise above it: on the bottom edge they hid the plank's numbers
+  const fireY = b.y - 8;
+  bed.style.transform=`translate(${b.x+8}px,${fireY}px)`;
+  fireWall(ctx, svg, b.x + 8, b.r - 8, fireY, small ? 20 : 30, { bed, delay: tFire, spread: 22, embers: 16, life: S.take + S.blast + 900, host: group });
   smokeColumn(ctx, svg, b.cx - b.w * 0.2, b.y + 8, small ? 0.8 : 1.3, 6, 600, tFire);
   smokeColumn(ctx, svg, b.cx + b.w * 0.18, b.y + 8, small ? 0.8 : 1.2, 6, 650, tFire);
   const browning = A(ctx, el, [{ filter: 'none' }, { filter: 'sepia(.6) saturate(1.6) brightness(1.05)' }], 900, tFire, 'ease-out', 'forwards');

@@ -144,7 +144,9 @@ async function play() {
         if (c.kind === 'turn' && PERSIST.whirl) { A(PERSIST.whirl, [{ opacity: 1 }, { opacity: 0 }], 300, 0, 'ease-in', 'forwards'); PERSIST.whirl = null; }
         // точка для звука (вторая волна): window.FX_CUE(name, atMs) — до первого кадра клипа, не ждёт ответа
         if (typeof window.FX_CUE === 'function') { try { window.FX_CUE(FX.cueName(c), performance.now() - T0, c); } catch (e) { console.error(e); } }
-        await (PLAY[c.kind] || PLAY.fallback)(c, run);
+        // ?only=fort,seaMove — показать только эти клипы (для кадров длинных сцен), остальные проходят без анимации
+        document.body.dataset.clip = c.kind;
+        if (!ONLY || ONLY.includes(c.kind)) { await (PLAY[c.kind] || PLAY.fallback)(c, run); }
         // отображаемое состояние догоняет настоящее: события клипа в их исходном порядке
         for (const i of [...c.ev].sort((x, y) => x - y)) { FX.applyVisible(D, a.ev[i], RULES); applyExtra(D, a.ev[i]); }
         const line = logLine(c);
@@ -234,6 +236,7 @@ new ResizeObserver(() => { if (D) { weatherKey = null; renderWeather(); } }).obs
 // режим съёмки (?cap=<сцена>), скорость (?speed=), спецэффекты (?rich=0), ссылка на сцену (#id)
 const params = new URLSearchParams(location.search);
 if (params.get('cap')) document.body.classList.add('cap');
+const ONLY = params.get('only') ? params.get('only').split(',') : null;
 if (params.get('rich') === '0') { RICH = false; $('#rich').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === '0'))); }
 if (params.get('speed')) { SPEED = Number(params.get('speed')); $('#speed').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(Number(x.dataset.v) === SPEED))); }
 let reduced = false;
