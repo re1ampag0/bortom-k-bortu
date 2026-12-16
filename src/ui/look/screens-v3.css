@@ -883,3 +883,37 @@ html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-net.room > p.mu
   max-width: 200px;
   text-align: right;
 }
+
+/* rules after art director r3: the menu's links showed from under the book; on a computer all 22 chapters fit the
+   spine (the last one, «Варианты», was cut by the fade); on a phone the chapter tabs fade at the right edge; the memo
+   cards are parchment with a double ink rule instead of light plaques */
+html[data-look='v3'] #stage .menu-window-backdrop:has(.menu-rules-window) {
+  background: rgba(14, 7, 3, 0.95);
+}
+html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-rules-window .menu-rules-layout > nav {
+  padding: 6px 8px;
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+html[data-look='v3'] body[data-menu-layout='scene'] #stage .menu-rules-window .menu-rules-layout > nav > button {
+  height: 23px;
+  min-height: 23px;
+  padding-block: 2px;
+}
+html[data-look='v3'] body[data-menu-layout='phone'] #stage .menu-rules-window .menu-rules-layout > nav {
+  -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent);
+}
+html[data-look='v3'] #stage .menu-rules-window .menu-rules-content .menu-memo > * {
+  border: 0;
+  background:
+    radial-gradient(ellipse 120% 90% at 50% 50%, transparent 60%, rgba(150, 100, 40, 0.18)),
+    var(--v3-tex-parch) 0 0 / var(--v3-tex-parch-size),
+    var(--v3-parch-hi);
+  box-shadow:
+    inset 0 0 0 3px var(--v3-parch-hi),
+    inset 0 0 0 4px var(--v3-line-on-light),
+    inset 0 0 0 6px var(--v3-parch-hi),
+    inset 0 0 0 7px rgba(110, 70, 30, 0.35),
+    3px 5px 0 rgba(60, 36, 12, 0.3);
+}
