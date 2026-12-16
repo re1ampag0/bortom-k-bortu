@@ -531,7 +531,7 @@ describe('wave 4: the sounds of the look directions (?look=d1|d2|d3)', () => {
     expect(cuesForEvents([{ type: 'seaRevealed', card: 'С-03', reshuffled: false }], { ...ctx, seaKey: undefined })).toEqual([]);
     const { clipCues } = await import('../src/ui/sound/clips');
     const { T } = await import('../src/ui/game/fx/timing');
-    const flash = T.round.cardWait + T.round.show + T.round.flyWait + T.round.after + 200;
+    const flash = T.round.cardWait + T.round.show + T.round.flyWait + T.round.after + 200 + 150;
     const sea = (key: string, round: number | null) => ({ kind: 'sea', round, card: 'С-03', key, reshuffled: false, effects: [], ev: [] }) as never;
     expect(clipCues(sea('storm', null), { k: 1, mine: [] })).toEqual([{ id: 'storm', delayMs: Math.round(flash) }]);
     expect(clipCues(sea('storm', 2), { k: 0.5, mine: [] })).toEqual([{ id: 'storm', delayMs: Math.round((T.round.bannerWait + flash) * 0.5) }]);
