@@ -44,7 +44,9 @@ export function boatImpact(ctx: FxCtx, svg: Element, code: string, t: Track, p: 
   } else if (t === 'sails') {
     burst(ctx, 'shred', p.x, p.y, delay, 9, 16, 40, 800, -Math.PI / 2, Math.PI);
     const tear = mk(ctx, 'fx-tear', 0, 0, TEAR);
-    A(ctx, tear, [{ opacity: 0, transform: `translate(${p.x - 10}px,${p.y - 12}px) scale(.3)` }, { opacity: 1, transform: `translate(${p.x - 10}px,${p.y - 12}px) scale(1)`, offset: 0.12 }, { opacity: 1, offset: 0.85 }, { opacity: 0, transform: `translate(${p.x - 10}px,${p.y - 12}px) scale(1)` }], 2200, delay, 'ease-out');
+    // the hole in the sail: big enough to read at the size of the ship, it stays while the ragged edges flap in the wind
+    const k = 1.9;
+    A(ctx, tear, [{ opacity: 0, transform: `translate(${p.x - 10}px,${p.y - 12}px) scale(.3)` }, { opacity: 1, transform: `translate(${p.x - 10}px,${p.y - 12}px) scale(${k})`, offset: 0.1 }, { opacity: 1, transform: `translate(${p.x - 10}px,${p.y - 12}px) scale(${k * 0.94},${k * 1.04})`, offset: 0.3 }, { opacity: 1, transform: `translate(${p.x - 10}px,${p.y - 12}px) scale(${k})`, offset: 0.5 }, { opacity: 1, transform: `translate(${p.x - 10}px,${p.y - 12}px) scale(${k * 0.95},${k * 1.03})`, offset: 0.8 }, { opacity: 0, transform: `translate(${p.x - 10}px,${p.y - 12}px) scale(${k})` }], 2600, delay, 'ease-out');
   } else if (t === 'crew') {
     puff(ctx, p.x, p.y - 6, delay);
     puff(ctx, p.x + 8, p.y - 10, delay + 90);
@@ -112,7 +114,8 @@ type Under = 'sink' | 'dive' | 'rise';
  */
 export function boatUnder(ctx: FxCtx, code: string, delay: number, d: number, how: Under): () => void {
   const el = boatEl(ctx, code), wl = boatPart(ctx, code, 'waterline');
-  const inner = el?.querySelector<HTMLElement>('.d3-bob') ?? el?.querySelector<HTMLElement>('img');
+  // the part that goes under: [data-fx-bob] (any look: the picture with its holes and fire), else d3's bob, else the picture
+  const inner = el?.querySelector<HTMLElement>('[data-fx-bob]') ?? el?.querySelector<HTMLElement>('.d3-bob') ?? el?.querySelector<HTMLElement>('img');
   if (!el || !wl || !inner) return () => {};
   const bb = bx(ctx, el), share = Math.min(0.98, Math.max(0.3, (wl.y - bb.y) / Math.max(1, bb.h)));
   const pct = +(share * 100).toFixed(1);
@@ -172,7 +175,7 @@ export function boatDive(ctx: FxCtx, code: string, delay: number, up: boolean): 
     const plankEl = boatEl(ctx, code)?.closest('[data-fx-ship]');
     const fb = plankEl?.querySelector('[data-fx-fires]');
     if (fb || (boatEl(ctx, code)?.querySelector('.d3-fire, .v3-boat-fire'))) { steam(ctx, deck.cx, deck.y, delay + 450); tag(ctx, deck.cx, deck.y - 26, 'Пожары гаснут', delay + 550, 'good', 1200); }
-    tag(ctx, top.x, top.y, 'Под водой', delay + 500, '', 1400);
+    tag(ctx, top.x, top.y - 26, 'Под водой', delay + 500, '', 1400);
     const end = delay + Math.max(D.hold, D.down + 400);
     at(ctx, end, undo);
     return end;
@@ -185,7 +188,7 @@ export function boatDive(ctx: FxCtx, code: string, delay: number, up: boolean): 
   waterColumn(ctx, svg, wl.x + wl.w * 0.12, wl.y, 36, delay + 500);
   waterColumn(ctx, svg, wl.r - wl.w * 0.12, wl.y, 30, delay + 580);
   ringSvg(ctx, svg, wl.cx, wl.y + 2, 20, Math.min(180, wl.w * 0.7), '#7fd59a', D.glow, delay + 1300, 3);
-  tag(ctx, top.x, top.y, 'Всплытие: первый Залп +1 и без Реакций', delay + 500, 'plus', 1600);
+  tag(ctx, top.x, top.y - 26, 'Всплытие: первый Залп +1 и без Реакций', delay + 500, 'plus', 1600);
   const end = delay + 1300 + D.glow;
   at(ctx, delay + 200 + D.rise + 320, undo);
   return end;

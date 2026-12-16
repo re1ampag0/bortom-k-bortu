@@ -874,9 +874,11 @@ export function fuseSparks(ctx: FxCtx, svg: Element, x: number, y: number, up: n
  * The cannonball: a dark iron ball with a highlight, a thin smoke trail, its shadow on the sea; it flies almost straight
  * (a light arc, `lift` px up on the screen). It goes out at the end. The ball is `.ball` (e2e waits for one in the layer).
  */
-export function ballFly(ctx: FxCtx, svg: Element, p0: Pt, p1: Pt, d = 700, delay = 0, lift = 20): void {
+export function ballFly(ctx: FxCtx, svg: Element, p0: Pt, p1: Pt, d = 700, delay = 0, lift = 20, glow = false): void {
   const N = 28, pts = qpts(p0.x, p0.y, (p0.x + p1.x) / 2, Math.min(p0.y, p1.y) - lift, p1.x, p1.y, N);
   const path = (sc: (i: number) => string) => pts.map((p, i) => ({ transform: `translate(${R1(p.x)}px,${R1(p.y)}px)${sc(i)}`, opacity: i === N ? 0 : 1 }));
+  // the ships on the water (amendment №1): over the dark sea the iron ball carries a hot glow, so the eye follows it
+  if (glow) A(ctx, particleCircle(ctx, svg, 7, '#ffd9a0', 'trail', 0.5), path(() => ''), d, delay, 'linear');
   for (let i = 1, m = room(ctx, 7); i <= m; i++) {
     const t = particleCircle(ctx, svg, R1(3.6 - i * 0.35), '#cfc8bc', 'trail', R1(0.5 - i * 0.06));
     A(ctx, t, path(() => ''), d, delay + i * 22, 'linear');
