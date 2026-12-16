@@ -231,9 +231,10 @@ test.describe('tutorial', () => {
     await page.screenshot({ path: `${SHOTS}/sea-2-kinds.png` });
     await page.getByTestId('coach-ack').click();
     await waitStep(page, 'sea-zones');
-    await page.screenshot({ path: `${SHOTS}/sea-3-zones.png` });
-    // Only the zones from which an enemy is in reach are outlined: one of them.
+    // Only the zones from which an enemy is in reach are outlined, in one colour: one of them.
     await expect.poll(async () => (await page.locator('[data-testid="coach-zones"] .coach-zone').count()) < (await page.locator('[data-testid="sea-map"] .sm-hex.sm-can').count())).toBe(true);
+    await expect(page.locator('[data-testid="coach-zones"] .coach-zone:not([data-kind="can"])')).toHaveCount(0);
+    await page.screenshot({ path: `${SHOTS}/sea-3-zones.png` });
     const zone = await page.locator('[data-testid="coach-zones"] .coach-zone').first().getAttribute('data-zone');
     const all = await page.locator('[data-testid="sea-map"] .sm-hex.sm-can').count();
     expect(await page.locator('[data-testid="coach-zones"] .coach-zone').count()).toBeLessThan(all);

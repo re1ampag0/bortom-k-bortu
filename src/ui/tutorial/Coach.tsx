@@ -102,7 +102,7 @@ function anchorSelector(a: Anchor, side: Side, enemies: string[], chart: boolean
 const ZONES = new Set(['zones', 'reef', 'current', 'fort', 'kinds']);
 
 /** The hexes of a zone anchor in screen points, with the kind of their zone (for the colour). */
-function zoneShapes(sel: string): { points: string; kind: string; zone: string }[] {
+function zoneShapes(sel: string, byKind = true): { points: string; kind: string; zone: string }[] {
   const out: { points: string; kind: string; zone: string }[] = [];
   for (const e of visible(sel)) {
     if (!(e instanceof SVGPolygonElement)) continue;
@@ -113,7 +113,8 @@ function zoneShapes(sel: string): { points: string; kind: string; zone: string }
       const q = new DOMPoint(p.x, p.y).matrixTransform(m);
       return `${Math.round(q.x * 10) / 10},${Math.round(q.y * 10) / 10}`;
     });
-    const kind = ['reef', 'current', 'fort'].find((k) => e.classList.contains(`sm-${k}`)) ?? 'can';
+    // The zones of a move are one colour: a reef zone in red read as «danger» (17.12).
+    const kind = (byKind && ['reef', 'current', 'fort'].find((k) => e.classList.contains(`sm-${k}`))) || 'can';
     out.push({ points: pts.join(' '), kind, zone: e.getAttribute('data-zone') ?? '' });
   }
   return out;
@@ -255,7 +256,7 @@ export default function Coach({ game, lesson, onEnd }: { game: LocalGame; lesson
       const zoneAnchor = !!next && ZONES.has(next.anchor.kind);
       const found = next ? anchorRings(sel, SINGLE.has(next.anchor.kind)) : [];
       // The zones: their hexes are outlined; the bubble keeps out of all of them.
-      const zones = zoneAnchor ? ((Array.isArray(sel) ? sel : [sel]).map(zoneShapes).find((x) => x.length > 0) ?? []) : [];
+      const zones = zoneAnchor ? ((Array.isArray(sel) ? sel : [sel]).map((x) => zoneShapes(x, next!.anchor.kind !== 'zones')).find((x) => x.length > 0) ?? []) : [];
       const boxes = zoneAnchor && zones.length > 0 ? [] : found;
       const aroundSel = next ? AROUND[next.anchor.kind] : undefined;
       const around = zoneAnchor ? union(found) : aroundSel ? union(anchorRings(aroundSel, false)) : null;
