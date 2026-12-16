@@ -203,3 +203,27 @@ body{font-family:'Alegreya Sans',serif;color:var(--ink);-webkit-font-smoothing:a
 .bd-hull .kn{width:66px}.bd-hull .kn b{font-size:20px}
 .lt{color:#f3e6c4;text-shadow:0 1px 2px #000}.cap.lt{color:#d9c79e;font-size:12px}
 `;
+
+// ——— PC (1366×768): the field on the left, one side column on the right (hand, sea card, log, the bar) ———
+const LOG: [string, string][] = [['phaseSea', 'Раунд I окончен.'], ['phaseSea', 'Раунд II. Карта моря — «Туман»: весь раунд бьют только напротив.'], ['phaseCompany', 'Ход Компании окончен.'],
+  ['phasePirates', 'Ход Пиратов: «Жемчужина» выбирает карту или действие.']];
+export function pcSide() {
+  return `<div class="pcs-hd"><span class="lbl lt">Рука «Жемчужины»</span><span class="cap lt">${DECK_INFO}</span></div>
+  <div class="pcs-hand hand">${fan(440, 146, 2, 2)}</div>
+  <div class="pcs-info kp">
+    <div class="pcs-sea">${card(SEA, 150, 'table')}<span class="cap">Море · весь раунд</span></div>
+    <div class="pcs-log"><div class="title">Журнал</div>${LOG.map(([i, t]) => `<div class="lg">${icon(i, 18)}<span>${t}</span></div>`).join('')}<div class="lg-more cap">весь журнал — кнопка внизу</div></div>
+  </div>
+  ${bottomBar('pcs-bar')}`;
+}
+export const PCS = `
+.pcv .top{right:auto;width:818px;left:16px}.pcv .hint{left:16px;right:auto;width:818px}
+.pcs-hd{left:872px;width:478px;top:14px;height:16px;display:flex;justify-content:space-between;align-items:center}.pcs-hd span{line-height:16px}
+.scr.pcv .pcs-hand{left:888px;top:40px;width:440px;height:236px}
+.pcs-info{left:860px;width:494px;top:292px;height:398px;display:flex;gap:14px;padding:16px}
+.pcs-sea{display:flex;flex-direction:column;align-items:center;gap:8px;flex:none}.pcs-sea .kc{transform:rotate(-1.5deg)}
+.pcs-log{display:flex;flex-direction:column;gap:10px;min-width:0}.pcs-log .title{margin-bottom:2px}
+.lg{display:flex;gap:8px;align-items:flex-start;text-align:left;font:500 14px/1.25 'Alegreya Sans',serif;color:var(--ink)}.lg .ki{margin-top:1px}
+.lg-more{margin-top:auto}
+.pcs-bar{left:860px;width:494px;top:704px;height:56px}
+`;

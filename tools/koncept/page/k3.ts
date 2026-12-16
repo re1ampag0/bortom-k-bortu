@@ -1,6 +1,6 @@
 // K3 «Корабли-карты»: every ship is a big upright card in the print manner — the kit scene in a window, the numbers in
 // the frame (like heroes of digital card games), the ship's own actions on the foot of its card; the battle shakes the card.
-import { A, CSS, SHIPS, ROW_K, ROW_P, DECK_INFO, HINT, type Code, btn, bottomBar, cells, fan, flag, hold, icon, plaque, ship, topBar, TRACK_ICON, TRACK_NAME } from './common';
+import { A, CSS, pcSide, PCS, SHIPS, ROW_K, ROW_P, DECK_INFO, HINT, type Code, btn, bottomBar, cells, fan, flag, hold, icon, plaque, ship, topBar, TRACK_ICON, TRACK_NAME } from './common';
 
 const FRAME: Record<string, [string, string]> = { pearl: ['#2c3550', '#141a2c'], revenge: ['#8a2a1c', '#4a120c'], endeavour: ['#23456e', '#102644'], dutch: ['#2f5a4c', '#132a22'] };
 const gem = (t: keyof typeof TRACK_ICON, v: [number, number]) => `<span class="gem" title="${TRACK_NAME[t]}">${icon(TRACK_ICON[t], 22)}<b>${v[0]}</b><small>${TRACK_NAME[t]}</small></span>`;
@@ -32,9 +32,9 @@ export function k3(pc: boolean) {
   <div class="cpt" data-art-overlap-ok>Капитан на борту</div>
   <div class="row rp">${ROW_P.map((c) => shipCard(c, { active: c === 'Ж' })).join('')}</div>
   <div class="hp">${plaque(hold('П'), 'holdp flat')}<button class="kb swap">${icon('swap', 24)}<span class="kb-l">Перестроение<small>бесплатно</small></span></button></div>
-  <div class="tray"><span class="tray-t">Рука «Жемчужины» · ${DECK_INFO}</span><div class="hand">${fan(388, 100, 2, 2)}</div></div>
-  ${bottomBar('bar')}`;
-  return `<style>${CSS}${STYLE}</style><div class="scr k3 ${pc ? 'pc' : ''}" style="--W:${W}px;--H:${H}px">${body}</div>`;
+  ${pc ? pcSide() : `<div class="tray"><span class="tray-t">Рука «Жемчужины» · ${DECK_INFO}</span><div class="hand">${fan(388, 100, 2, 2)}</div></div>
+  ${bottomBar('bar')}`}`;
+  return `<style>${CSS}${STYLE}${pc ? PCS + PC : ''}</style><div class="scr k3 ${pc ? 'pcv' : ''}" style="--W:${W}px;--H:${H}px">${body}</div>`;
 }
 
 const STYLE = `
@@ -61,7 +61,7 @@ const STYLE = `
 .sc-stats{margin-top:7px;height:44px;display:flex;align-items:stretch;gap:3px}
 .gem{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;border-radius:4px;position:relative;
   background:url(${A}/paper.png) 0 0/200px,#efe0bb;box-shadow:inset 0 0 0 1px #8b6634,inset 0 0 6px rgba(110,70,20,.3)}
-.gem .ki{width:18px;height:18px;margin-top:2px}.gem b{font:800 17px/1 'Alegreya Sans',serif;margin-top:-1px}.gem small{font:600 8.5px/1 'Alegreya Sans',serif;color:var(--ink2);letter-spacing:.02em;margin-top:1px}
+.gem .ki{width:18px;height:18px;margin-top:1px}.gem b{font:800 17px/1 'Alegreya Sans',serif;margin-top:0}.gem small{font:600 8.5px/1 'Alegreya Sans',serif;color:var(--ink2);letter-spacing:.02em;margin-top:1px}
 .shield{flex:none;width:54px;display:flex;align-items:center;justify-content:center;gap:1px;flex-wrap:wrap;border-radius:4px 4px 18px 18px;
   background:radial-gradient(circle at 35% 25%,#fff2c0,#e2b75c 35%,#a87428 75%,#6e4a17);box-shadow:inset 0 0 0 1px #4a300c,inset 0 0 0 3px rgba(255,236,180,.5)}
 .shield .ki{width:17px;height:17px}.shield b{font:800 19px/1 'Alegreya Sans',serif;color:#2a1708}.shield small{font:700 11px/1 'Alegreya Sans',serif;color:#3a220e}
@@ -78,4 +78,13 @@ const STYLE = `
 .k3 .tray-t{position:absolute;left:10px;top:4px;font:italic 400 11.5px/1 Alegreya,serif;color:#d9c79e}
 .k3 .hand{position:absolute;left:9px;top:6px;width:400px;height:150px}
 .k3 .bar{left:12px;right:12px;bottom:10px;height:56px}
+`;
+
+const PC = `
+.k3.pcv .felt{background-image:radial-gradient(ellipse 80% 50% at 25% 15%,rgba(90,120,130,.35),rgba(0,0,0,0) 70%),url(${A}/chart-pc.jpg)}
+.k3.pcv .holdk{left:194px;right:auto;width:462px}
+.k3.pcv .row{left:194px;right:auto;width:420px;gap:22px;transform:scale(1.1);transform-origin:0 0}
+.k3.pcv .rk{top:134px}.k3.pcv .rp{top:429px}
+.k3.pcv .cpt{left:202px;top:411px}
+.k3.pcv .hp{left:194px;right:auto;width:462px;top:714px}
 `;

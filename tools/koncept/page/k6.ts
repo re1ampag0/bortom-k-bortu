@@ -48,7 +48,7 @@ export function k6(pc: boolean) {
   <div class="hp"><button class="kb swap">${icon('swap', 22)}<span class="kb-l">Перестроение<small>бесплатно</small></span></button><span class="cap">Рука «Жемчужины»<br>${DECK_INFO}</span></div>
   <div class="hand">${fan(390, 100, 2, 3)}</div>
   ${bottomBar('bar')}`;
-  return `<style>${CSS}${STYLE}</style><div class="scr k6 ${pc ? 'pc' : ''}" style="--W:${W}px;--H:${H}px">${body}</div>`;
+  return `<style>${CSS}${STYLE}</style><div class="scr k6 ${pc ? 'pcv' : ''}" style="--W:${W}px;--H:${H}px">${body}</div>`;
 }
 
 const STYLE = `

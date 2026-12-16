@@ -1,11 +1,11 @@
 // K1 «Возврат+»: the layout of today's site (plates of the ships), all in the print manner; the battle plays on the
 // portrait of a ship inside its plate; behind the field — a sea scene in the weather of the round.
-import { board, topBar, GEAR, A, G, CSS, SHIPS, ROW_K, ROW_P, HINT, DECK_INFO, ROUND, SEA, type Code, btn, btnMain, bottomBar, card, cells, coin, fan, flag, hold, icon, num, plaque, ship } from './common';
+import { board, topBar, pcSide, PCS, GEAR, A, G, CSS, SHIPS, ROW_K, ROW_P, HINT, DECK_INFO, ROUND, SEA, type Code, btn, btnMain, bottomBar, card, cells, coin, fan, flag, hold, icon, num, plaque, ship } from './common';
 
 
 export function k1(pc: boolean) {
   const W = pc ? 1366 : 430, H = pc ? 768 : 932;
-  const bw = pc ? 300 : 199, bh = pc ? 196 : 172;
+  const bw = 199, bh = 172, gap = pc ? 23 : 8, Z = 1.3;
   const top = topBar();
   const phone = `
   <div class="scene"></div>
@@ -13,21 +13,21 @@ export function k1(pc: boolean) {
   ${plaque(`<span>${HINT}</span>`, 'hint flat')}
   ${plaque(hold('К'), 'holdk flat')}
   <div class="row rk">${ROW_K.map((c) => board(c, { w: bw, h: bh, hit: c === 'И' })).join('')}</div>
-  <div class="lane" data-art-overlap-ok>${LANE}<span class="lane-t cap">«Туман»: бьют только напротив</span></div>
+  <div class="lane" data-art-overlap-ok>${pc ? lane(Math.round((2 * bw + gap) * Z), bw / 2 * Z, (bw + gap + bw / 2) * Z) : lane(406, 99, 307)}<span class="lane-t cap">«Туман»: бьют только напротив</span></div>
   <div class="cpt" data-art-overlap-ok>Капитан «Жемчужины» на борту</div>
   <div class="row rp">${ROW_P.map((c) => board(c, { w: bw, h: bh, active: c === 'Ж' })).join('')}</div>
   <div class="rail"><div class="rail-s" style="width:${bw}px">${btn('guns', 'Залп', '1', 'hot tight')}</div><div class="rail-s" style="width:${bw}px">${btn('guns', 'Залп', '1', 'tight')}${btn('tritonSword', 'Меч', '1', 'tight')}</div></div>
   <div class="hp">${plaque(hold('П'), 'holdp flat')}<button class="kb swap">${icon('swap', 24)}<span class="kb-l">Перестроение<small>бесплатно</small></span></button></div>
-  <div class="handhd"><span class="lbl lt">Рука «Жемчужины»</span><span class="cap lt">${DECK_INFO}</span></div>
-  <div class="hand">${fan(pc ? 560 : 390, pc ? 118 : 114, 2, 3)}</div>
-  ${bottomBar('bar')}`;
-  return `<style>${CSS}${STYLE}${pc ? PC : ''}</style><div class="scr k1 ${pc ? 'pc' : ''}" style="--W:${W}px;--H:${H}px">${phone}</div>`;
+  ${pc ? pcSide() : `<div class="handhd"><span class="lbl lt">Рука «Жемчужины»</span><span class="cap lt">${DECK_INFO}</span></div>
+  <div class="hand">${fan(390, 114, 2, 3)}</div>
+  ${bottomBar('bar')}`}`;
+  return `<style>${CSS}${STYLE}${pc ? PCS + PC : ''}</style><div class="scr k1 ${pc ? 'pcv' : ''}" style="--W:${W}px;--H:${H}px">${phone}</div>`;
 }
 
 // course lines on the water: opposite (solid, both ends darted), the diagonals faint (the fog forbids them this round)
-const LANE = `<svg class="course" viewBox="0 0 406 56" width="406" height="56"><defs><marker id="dt" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8L2 4Z" fill="#f3e6c4" stroke="#2a1c0c" stroke-width=".8"/></marker></defs>
-<g fill="none" stroke-linecap="round"><path d="M99 6V50M307 6V50" stroke="#2a1c0c" stroke-width="4" opacity=".55"/><path d="M99 6V50" stroke="#f3e6c4" stroke-width="2" marker-start="url(#dt)" marker-end="url(#dt)"/><path d="M307 6V50" stroke="#f3e6c4" stroke-width="2" marker-start="url(#dt)" marker-end="url(#dt)"/>
-<path d="M120 8L286 48M286 8L120 48" stroke="#f3e6c4" stroke-width="1.4" stroke-dasharray="5 5" opacity=".45"/></g></svg>`;
+const lane = (w: number, a: number, b: number) => `<svg class="course" viewBox="0 0 ${w} 56" width="${w}" height="56"><defs><marker id="dt" viewBox="0 0 8 8" refX="4" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8L2 4Z" fill="#f3e6c4" stroke="#2a1c0c" stroke-width=".8"/></marker></defs>
+<g fill="none" stroke-linecap="round"><path d="M${a} 6V50M${b} 6V50" stroke="#2a1c0c" stroke-width="4" opacity=".55"/><path d="M${a} 6V50" stroke="#f3e6c4" stroke-width="2" marker-start="url(#dt)" marker-end="url(#dt)"/><path d="M${b} 6V50" stroke="#f3e6c4" stroke-width="2" marker-start="url(#dt)" marker-end="url(#dt)"/>
+<path d="M${a + 21} 8L${b - 21} 48M${b - 21} 8L${a + 21} 48" stroke="#f3e6c4" stroke-width="1.4" stroke-dasharray="5 5" opacity=".45"/></g></svg>`;
 const STYLE = `
 .k1 .course{position:absolute;left:0;top:0}
 .k1 .lane-t{position:relative}
@@ -52,4 +52,13 @@ const STYLE = `
 .k1 .hand{left:20px;top:666px;width:390px;height:200px}
 .k1 .bar{left:12px;right:12px;bottom:10px;height:56px;padding:0;z-index:20}
 `;
-const PC = ``;
+const PC = `
+.k1.pcv .scene{background-position:center 40%}
+.k1.pcv .holdk{left:151px;right:auto;width:547px}
+.k1.pcv .row,.k1.pcv .rail,.k1.pcv .hp{left:151px;right:auto;width:421px;gap:23px;transform:scale(1.3);transform-origin:0 0}
+.k1.pcv .rk{top:134px}.k1.pcv .rp{top:414px}
+.k1.pcv .lane{left:151px;right:auto;width:547px;top:358px}
+.k1.pcv .cpt{left:161px;top:394px}
+.k1.pcv .rail{top:646px}
+.k1.pcv .hp{top:710px}
+`;

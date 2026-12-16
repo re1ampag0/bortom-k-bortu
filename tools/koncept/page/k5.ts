@@ -50,7 +50,7 @@ export function k5(pc: boolean) {
   <div class="hand">${fan(390, 100, 2, 3)}</div>
   <span class="deck cap">${DECK_INFO}</span>
   ${bottomBar('bar')}`;
-  return `<style>${CSS}${STYLE}</style><div class="scr k5 ${pc ? 'pc' : ''}" style="--W:${W}px;--H:${H}px">${body}</div>`;
+  return `<style>${CSS}${STYLE}</style><div class="scr k5 ${pc ? 'pcv' : ''}" style="--W:${W}px;--H:${H}px">${body}</div>`;
 }
 
 const STYLE = `

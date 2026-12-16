@@ -28,7 +28,7 @@ export function k4(pc: boolean) {
   </div>
   <div class="hand">${fan(390, 100, 2, 3)}</div>
   ${bottomBar('bar')}`;
-  return `<style>${CSS}${STYLE}</style><div class="scr k4 ${pc ? 'pc' : ''}" style="--W:${W}px;--H:${H}px">${body}</div>`;
+  return `<style>${CSS}${STYLE}</style><div class="scr k4 ${pc ? 'pcv' : ''}" style="--W:${W}px;--H:${H}px">${body}</div>`;
 }
 
 const STYLE = `
