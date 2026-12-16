@@ -299,7 +299,14 @@ describe('sea map: new mechanics behind flags (wave 3)', () => {
     let s = game('open-sea', 'zK', ['whirlpool']);
     const map = seaMapOf(s);
     const pool = zone(s, 'm');
-    const next = map.adj[pool].find((c) => map.cells[c].type === 'sea')!;
+    // A ship next to the pool after the currents have carried it (they act first at the end of the turn): a neighbour
+    // with no current, or one whose current runs to another neighbour of the pool.
+    const next = map.adj[pool].find((c) => {
+      const { type, to } = map.cells[c];
+      if (type === 'sea' || type === 'shoal') return true;
+      return type === 'current' && to != null && to !== pool && map.adj[pool].includes(to);
+    })!;
+    expect(next).toBeDefined();
     s.ships.Ж.pos = pool;
     s.ships.М.pos = next;
     const sails = s.ships.Ж.tracks.sails;

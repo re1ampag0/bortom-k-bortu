@@ -1,7 +1,7 @@
 {
   "id": "open-sea",
   "name": "Открытое море",
-  "version": 3,
+  "version": 4,
   "grid": "zones",
   "w": 14,
   "h": 9,
@@ -19,61 +19,73 @@
   "zones": [
     {
       "id": "a",
-      "type": "sea",
-      "label": "Северо-запад"
+      "type": "current",
+      "label": "Северо-запад",
+      "to": "b"
     },
     {
       "id": "b",
       "type": "current",
-      "to": "c",
-      "label": "Северное течение"
+      "label": "Северное течение",
+      "to": "c"
     },
     {
       "id": "c",
-      "type": "sea"
+      "type": "current",
+      "to": "d"
     },
     {
       "id": "d",
-      "type": "sea",
-      "label": "Северо-восток"
+      "type": "shoal",
+      "label": "Северо-восток",
+      "loot": true
     },
     {
       "id": "e",
-      "type": "sea",
-      "label": "Запад"
+      "type": "current",
+      "label": "Запад",
+      "to": "a",
+      "loot": true
     },
     {
       "id": "f",
-      "type": "sea"
+      "type": "current",
+      "to": "m"
     },
     {
       "id": "g",
-      "type": "sea"
+      "type": "current",
+      "to": "m"
     },
     {
       "id": "h",
-      "type": "sea",
-      "label": "Восток"
+      "type": "current",
+      "label": "Восток",
+      "to": "l",
+      "loot": true
     },
     {
       "id": "i",
-      "type": "sea",
-      "label": "Юго-запад"
+      "type": "shoal",
+      "label": "Юго-запад",
+      "loot": true
     },
     {
       "id": "j",
-      "type": "sea"
+      "type": "current",
+      "to": "i"
     },
     {
       "id": "k",
       "type": "current",
-      "to": "j",
-      "label": "Южное течение"
+      "label": "Южное течение",
+      "to": "j"
     },
     {
       "id": "l",
-      "type": "sea",
-      "label": "Юго-восток"
+      "type": "current",
+      "label": "Юго-восток",
+      "to": "k"
     },
     {
       "id": "m",
@@ -110,5 +122,5 @@
       "g"
     ]
   },
-  "notes": "Простор: туманная банка в центре и два течения навстречу друг другу."
+  "notes": "Простор: туманная банка в центре, течения кольцом, две отмели с обломками (северо-восток, юго-запад). Форма третьей волны: Пираты 49,3 / 47,8 %, без цели 4,7 %, заходы ≥ 0,51 (3000 × сиды 1, 2)."
 }
