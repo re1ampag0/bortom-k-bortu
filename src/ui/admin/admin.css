@@ -846,3 +846,41 @@
 .admin-lab-common .admin-grow input {
   width: 100%;
 }
+
+/* Вид: экраны, 16.12 (window «Фичи онлайн 2»): on a phone the row of preset buttons went past the edge with no sign of
+   more (scroll + fade); it wraps now — two buttons in a row, every one seen. */
+@media (max-width: 700px) {
+  .admin-actions {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+  .admin-actions > .admin-btn,
+  .admin-actions > .admin-btn.admin-wide {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+    white-space: normal;
+  }
+}
+/* the closed select in the look of the admin page: its own gold arrow instead of the system one (the list of options
+   stays the phone's own — a browser draws it); «.admin-field.changed select» sets the whole background, hence its line */
+.admin select,
+.admin .admin-field.changed select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 30px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23e0bd62' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 12px 8px;
+  cursor: pointer;
+}
+.admin select option {
+  background: #0e1820;
+  color: #f1e6c8;
+}
+/* the table of the decks fills its panel (on a laptop it stood in a third of it) */
+.admin-decks table {
+  width: 100%;
+}

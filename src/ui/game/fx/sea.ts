@@ -325,6 +325,9 @@ function seaLeftovers(t: TableCtx, effects: GameEvent[], used: Set<GameEvent>, t
   return tm - t0;
 }
 
+/** A small cross in the corner of a shown sea card: a tap on the card closes it (FxLayer.tsx, onSeaCard). */
+const SC_CLOSE = `<svg class="sc-x" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8"/><path d="M5.6 5.6 12.4 12.4M12.4 5.6 5.6 12.4"/></svg>`;
+
 /** The back of a sea card: a compass rose and «Море» (the pg-back of playRound). */
 const SEA_BACK = `<svg width="112" height="112" viewBox="-20 -20 40 40" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => { const a = (i * Math.PI) / 8 - Math.PI / 2, r = i % 4 === 0 ? 17 : i % 2 === 0 ? 11 : 6; return `<path d="M0 0 L${(Math.cos(a - 0.14) * 3).toFixed(1)} ${(Math.sin(a - 0.14) * 3).toFixed(1)} L${(Math.cos(a) * r).toFixed(1)} ${(Math.sin(a) * r).toFixed(1)} Z" fill="${i % 2 ? '#c9a048' : '#e9d29a'}"/>`; }).join('')}<circle r="13" fill="none" stroke="#c9a048" stroke-width=".8"/><circle r="18.6" fill="none" stroke="#c9a048" stroke-width=".5"/></svg><b>Море</b>`;
 
@@ -351,7 +354,7 @@ const playSea = async (c: SeaClip & { events: GameEvent[] }, ctx: FxCtx) => {
   // A3: the drawing of the card is the weather icon of the prototype (art/wx.ts) on the paper of the card; its parts move (.wx-live) with the rich effects
   const face = `<div class="art"><span class="kind">Море · ${S.when.toLowerCase()}</span><div class="artmain">${wxSvg(key, 150, 128)}</div><div class="fl"></div></div>
       <div class="body"><div class="t">${esc(S.name)}</div><div class="fxl">${esc(S.big)}</div><span class="dur">${S.when === 'Сразу' ? 'действует сразу' : 'до следующей карты моря'}</span></div>`;
-  const card = mk(ctx, 'seacard', W / 2, Rb / 2 - 8, `<div class="sc-face${ctx.rich ? ' wx-live' : ''}" data-k="${key}">${face}</div><div class="sc-back">${SEA_BACK}</div>`);
+  const card = mk(ctx, 'seacard', W / 2, Rb / 2 - 8, `<div class="sc-face${ctx.rich ? ' wx-live' : ''}" data-k="${key}">${face}${SC_CLOSE}</div><div class="sc-back">${SEA_BACK}</div>`);
   const sc = Math.min(1, (W - 32) / 250);
   // the card comes up on its back
   A(ctx, card, [{ opacity: 0, transform: `translate(-50%,-30%) scale(${R1(0.6 * sc * 100) / 100})` }, { opacity: 1, transform: `translate(-50%,-50%) scale(${sc})` }], R.cardIn, 0, 'cubic-bezier(.2,.8,.3,1.1)', 'forwards');

@@ -13,6 +13,8 @@ import {PlaySheet,PLAN_LOCK} from './PlaySheet';
 import { HandCard } from './Hand';
 import { OakButton } from './Table';
 import { DecisionSheet, DecisionActions, DecisionStepper } from './DecisionSheet';
+import { lookV3Now } from './v3/lookV3';
+import { STILL_POWDER } from './v3/stillLife';
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 const nick = (data: GameData, code: string) => `«${shipData(data, code).nick}»`;
@@ -144,7 +146,7 @@ export function ChargeSheet({
         ? 'можно без Заряда'
         : '';
   return (
-    <section className="panel charge-sheet oak-sheet" data-testid="volley-panel">
+    <section className={`panel charge-sheet oak-sheet${charges.length === 0 && !mode.heart ? ' cs-none' : ''}`} data-testid="volley-panel">
       <div className="cs-head">
         <span className="cs-title">Заряд</span>
         <span className="cs-note">
@@ -158,7 +160,10 @@ export function ChargeSheet({
         {/* fix-ui: no Charges — the words in the middle of the sheet (the head line kept only the Hold) */}
         {charges.length === 0 && !mode.heart && (
           <p className="cs-empty" data-testid="no-charges">
-            Зарядов в руке нет: Залп без Заряда
+            {/* the new look: a powder keg and cannonballs fill the empty sheet (art director, round 3) */}
+            {lookV3Now() && <span className="v3-still" aria-hidden dangerouslySetInnerHTML={{ __html: STILL_POWDER }} />}
+            {/* «Залп без Заряда» is one term: it does not break across lines (art director, round 5) */}
+            <span>Зарядов в руке нет: <span style={{ whiteSpace: 'nowrap' }}>Залп без Заряда</span></span>
           </p>
         )}
         {charges.map((o) => {

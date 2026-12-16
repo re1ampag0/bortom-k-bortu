@@ -149,3 +149,24 @@ test.describe('wave 2 through ?fxScene', () => {
     await page.close();
   });
 });
+
+// Wave 3 (inbox, round 3): the sea card stands over the middle of the table for ~3 s; a newcomer on a phone had nothing
+// to close it with. A finger on the card closes it (the show ends) even with «Пропуск анимации касанием» off; a finger
+// beside it does not, as before.
+test.describe('the sea card closes with a tap on it (phone 430×932)', () => {
+  test.use({ viewport: { width: 430, height: 932 }, hasTouch: true, isMobile: true });
+  const CARD_UP = () => { const c = document.querySelector('.fx-layer > .seacard'); return !!c && Number(getComputedStyle(c).opacity) > 0.98; };
+
+  test('a tap beside the card does not end the show; a tap on it does, and it shows a cross', async ({ page }) => {
+    await open(page, 'sea-fog', 'slow');
+    await playing(page);
+    await page.waitForFunction(CARD_UP, null, { polling: 'raf' });
+    await expect(page.locator('.fx-layer > .seacard .sc-x')).toBeVisible();
+    const box = (await page.locator('.fx-layer > .seacard').boundingBox())!;
+    await page.touchscreen.tap(Math.max(4, box.x - 4 - 1), box.y + box.height + 30);
+    await page.waitForTimeout(150);
+    expect(await page.evaluate(() => !document.body.dataset.fxDone)).toBe(true);
+    await page.touchscreen.tap(box.x + box.width / 2, box.y + box.height / 2);
+    await page.waitForFunction(() => document.body.dataset.fxDone === '1', null, { timeout: 3000 });
+  });
+});

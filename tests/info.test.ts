@@ -21,6 +21,14 @@ describe('the windows of the status chips', () => {
     expect(under.info).toBeUndefined();
     expect(under.hint).toContain('нельзя выбрать целью');
   });
+  it('«Последний бой»: a burning ship carries a lasting «Горит» chip, an ordinary one does not', () => {
+    const s = newGame();
+    expect(statuses(s, data, s.ships['Г']).some((x) => x.label === 'Горит')).toBe(false);
+    s.ships['Г'].burning = true;
+    const burning = statuses(s, data, s.ships['Г']).find((x) => x.label === 'Горит')!;
+    expect(burning.icon).toBe('fire');
+    expect(burning.hint).toContain('потом тонет');
+  });
 });
 
 describe('a press on a badge is not a press on the table', () => {
