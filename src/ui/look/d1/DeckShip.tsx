@@ -4,15 +4,16 @@
 // The drawing is the art kit of the print (tools/look-d1/render.mjs → art/*.webp), one <img> per state: nothing inside
 // it moves, the table only swaps or moves it (docs/mockups/anim/RULES.md 2).
 //
-// Anchors of the effects (proposal to the contract of «Анимации», CONTRACTS through «Штурман»): the root carries
-// data-fx-boat=<code>; inside, empty boxes with data-fx-part = hull | ports | sails | deck | waterline | stern mark where a
-// shot lands, where the guns fire from, where the sails are, where men stand, where the ship meets the water.
+// Anchors of the effects — CONTRACTS §8.3 (draft of «Анимации»): the root carries data-fx-boat=<code>; inside, empty
+// boxes with data-fx-part = hull | ports (+ data-fx-side left|right) | sails | deck | waterline (and stern — the lantern)
+// mark where a shot lands, where the guns fire from, where the sails are, where men stand, where the ship meets the water;
+// data-fx-caption=<code> — where a short caption of a Volley stands by the ship.
 import { memo, useMemo } from 'react';
 import { FLAME } from '../../game/art/fire';
 import { useLook } from '../look';
-import geo from './art/ships.json';
+import geo from '../../art/d1/ships.json';
 
-const ART = import.meta.glob('./art/ship-*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
+const ART = import.meta.glob('../../art/d1/ship-*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>;
 const KIND: Record<string, string> = { Ж: 'pearl', М: 'revenge', И: 'endeavour', Г: 'dutch' };
 type Frame = { x0: number; x1: number; top: number; bottom: number };
 const FRAMES = geo.frames as Record<'near' | 'far', Frame>;
@@ -83,7 +84,7 @@ export const DeckShip = memo(function DeckShip(p: DeckShipProps) {
   const kind = KIND[p.code];
   const row = p.near ? 'near' : 'far';
   const set = sailSet(p.sails[0], p.sails[1]);
-  const url = kind ? ART[`./art/ship-${kind}-${row}-${set}.webp`] : undefined;
+  const url = kind ? ART[`../../art/d1/ship-${kind}-${row}-${set}.webp`] : undefined;
   const marks = useMemo(() => (look === 'd1' && kind ? damageSvg(kind, row, p) : ''), [look, kind, row, p.hull[0], p.hull[1], p.guns[0], p.guns[1], p.crew[0]]); // eslint-disable-line react-hooks/exhaustive-deps
   const burning = p.fires > 0 && !p.sunk;
   const flames = useMemo(() => (look === 'd1' && burning ? Array.from({ length: Math.min(3, p.fires) }, () => FLAME(18, true)).join('') : ''), [look, burning, p.fires]);
@@ -109,7 +110,11 @@ export const DeckShip = memo(function DeckShip(p: DeckShipProps) {
       </span>
       {p.near && !p.sunk && <i className="d1-lamp-pool" style={{ left: px(g.hb * 0.95), top: py(2) }} />}
       {part('hull', 0, -g.Bh * 0.5, g.hb * 1.6, g.Bh * 0.9)}
-      {part('ports', -g.hb * 0.1 * dir, -g.Bh * 0.52, g.hb * 1.3, 3)}
+      {/* the ports of the side, its halves by the screen (CONTRACTS §8.3: data-fx-side — the Volley takes the one towards the target) */}
+      <i className="d1-part" data-fx-part="ports" data-fx-side="left" style={{ left: px(-g.hb * 0.8), top: py(-g.Bh * 0.52 - 1.5), width: `${((g.hb * 0.8 / fw(F)) * 100).toFixed(2)}%`, height: `${((3 / FH) * 100).toFixed(2)}%` }} />
+      <i className="d1-part" data-fx-part="ports" data-fx-side="right" style={{ left: px(0), top: py(-g.Bh * 0.52 - 1.5), width: `${((g.hb * 0.8 / fw(F)) * 100).toFixed(2)}%`, height: `${((3 / FH) * 100).toFixed(2)}%` }} />
+      {/* the place of a short caption of the Volley by the ship (CONTRACTS §8.3: data-fx-caption) — over the masts */}
+      <i className="d1-part d1-caption" data-fx-caption={p.code} style={{ left: px(main.x - 40), top: py(Math.min(...g.masts.map((m) => m.top)) - 6), width: `${((80 / fw(F)) * 100).toFixed(2)}%`, height: '0' }} />
       {part('sails', main.x, main.top * 0.55, 46, main.top * -0.55)}
       {part('deck', 0, -g.Bh - 2, g.hb * 1.4, 4)}
       {part('waterline', 0, 0, g.hb * 2, 3)}

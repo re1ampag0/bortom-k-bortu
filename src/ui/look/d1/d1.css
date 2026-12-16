@@ -92,7 +92,7 @@ html[data-look='d1'] .game .chip.sea * {
 
 /* ——— the field: the sea seen from high on the quarterdeck (kit render), no frame of boards */
 html[data-look='d1'] .game .sea-table {
-  background: url('./art/sea-phone.webp') center top / cover no-repeat, var(--d1-deep) !important;
+  background: url('../../art/d1/sea-phone.webp') center top / cover no-repeat, var(--d1-deep) !important;
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -415,7 +415,7 @@ html[data-look='d1'] .game .board-bottom {
   position: relative;
 }
 html[data-look='d1'] .game .board-bottom .team-row {
-  background: url('./art/rail-phone.webp') center bottom / 100% auto no-repeat !important;
+  background: url('../../art/d1/rail-phone.webp') center bottom / 100% auto no-repeat !important;
   border: 0 !important;
   box-shadow: none !important;
 }
@@ -447,7 +447,7 @@ html[data-look='d1'] .game .btn.tile {
   /* the rail of our ship and the deck under the hand: one picture behind the hold row and the hand, over the bar */
   html[data-look='d1'] .game {
     background:
-      url('./art/rail-phone.webp') center bottom 72px / 100% auto no-repeat,
+      url('../../art/d1/rail-phone.webp') center bottom 72px / 100% auto no-repeat,
       radial-gradient(120% 60% at 18% 0%, #1b2c4c 0%, #0c1830 45%, #07101f 100%);
   }
   html[data-look='d1'] .game header.status {
@@ -688,7 +688,7 @@ html[data-look='d1'] .game .track-icon {
     height: 22px !important;
   }
   html[data-look='d1'] .game .board-bottom {
-    background: url('./art/rail-wide.webp') center top / 100% auto no-repeat !important;
+    background: url('../../art/d1/rail-wide.webp') center top / 100% auto no-repeat !important;
     border-radius: 0 0 4px 4px;
   }
   html[data-look='d1'] .game .log-col .log-paper {

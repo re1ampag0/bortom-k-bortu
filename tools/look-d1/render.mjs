@@ -12,7 +12,7 @@ const K = require('../card-art/scenes/kit/index.cjs');
 const { chromium } = require('playwright');
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
-const OUT = path.join(ROOT, 'src/ui/look/d1/art');
+const OUT = path.join(ROOT, 'src/ui/art/d1');
 const TMP = path.join(ROOT, 'report/vid-ekrany-d1/render');
 fs.mkdirSync(OUT, { recursive: true });
 fs.mkdirSync(TMP, { recursive: true });
