@@ -561,6 +561,15 @@ html[data-look='v3'] .sea-table[data-vt-steps] {
 html[data-look='v3'] .sea-table[data-vt-room='open'] .turn-steps {
   top: calc(var(--vt-mid) * 0.3 + 2px);
 }
+/* a narrow sea (375×548: 30 px between the rows of planks): the chips stand in the middle of the band, not 9 px below
+   its top — they went 13 px over the heads of the near planks. The 34 px chip stays (docs/ui/RULES.md §3) */
+html[data-look='v3'] .sea-table:not([data-vt-room='open']) .turn-steps {
+  top: calc(var(--vt-mid) / 2 - 22px);
+}
+/* its line («Не забыли?…») lies on the numbers of the near planks, under their names, not on the names */
+html[data-look='v3'] .sea-table:not([data-vt-room='open']) .turn-steps > .ts-line {
+  margin-top: 22px;
+}
 html[data-look='v3'] .turn-steps .ts-row {
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent);
   mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 22px), transparent);
