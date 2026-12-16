@@ -677,9 +677,10 @@
     },
     'd1-draw': (K, v) => {
       const t = 0.003, d = [0.2, 0.18][v], f = [1500, 1700][v];
-      const n = K.noise(t, d); const bp = K.filt('bandpass', f, 0.8);
+      const n = K.noise(t, d + 0.25); const bp = K.filt('bandpass', f, 0.8);
       K.sweep(bp.frequency, t, f * 0.8, f * 1.25, d);
-      const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.04, 0.35], [t + d * 0.7, 0.45], [t + d, 0]]);
+      // a soft release (60 ms), not a cut
+      const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.04, 0.35], [t + d * 0.7, 0.45], [t + d, 0.12]]); g.gain.setTargetAtTime(0, t + d, 0.022);
       K.chain(n, bp, K.filt('lowpass', 2600), g, K.out);
     },
     'd1-play': (K, v) => {
@@ -797,9 +798,9 @@
     },
     'd3-draw': (K, v) => {
       const t = 0.004, d = [0.3, 0.26][v];
-      const n = K.noise(t, d, 'pink'); const bp = K.filt('bandpass', 500, 2.2);
+      const n = K.noise(t, d + 0.25, 'pink'); const bp = K.filt('bandpass', 500, 2.2);
       K.ramp(bp.frequency, [[t, 450], [t + d * 0.5, [1200, 1400][v]], [t + d, 700]]);
-      const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + d * 0.45, 0.8], [t + d, 0]]);
+      const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + d * 0.45, 0.8], [t + d, 0.15]]); g.gain.setTargetAtTime(0, t + d, 0.022);
       K.chain(n, bp, K.filt('lowpass', 4500), K.filt('lowpass', 5000), g, K.out);
     },
     'd3-play': (K, v) => {
@@ -811,7 +812,7 @@
       for (const [t, p, n] of [[0.004, -0.2, 2], [0.42, 0.25, 1]]) {
         for (let k = 0; k < n; k++) {
           const tt = t + k * 0.2, f = K.r(1500, 1750);
-          const o = K.osc('sawtooth', f, tt, 0.22);
+          const o = K.osc('triangle', f, tt, 0.22);
           K.ramp(o.frequency, [[tt, f * 0.85], [tt + 0.04, f * 1.12], [tt + 0.2, f * 0.78]]);
           const g = K.gain(0); K.ramp(g.gain, [[tt, 0], [tt + 0.025, 0.1], [tt + 0.16, 0.07], [tt + 0.22, 0]]);
           K.chain(o, K.filt('bandpass', 1900, 2), K.filt('lowpass', 3500), K.filt('lowpass', 3800), g, K.pan(p), bus);
@@ -848,8 +849,8 @@
       }
       // crickets on the far shore: three of them, each its own pitch, chirp and rhythm
       const far = K.room(1.2, 0.5, 6000, 2);
-      const crick = K.filt('lowpass', 5500); crick.connect(far);
-      for (const [f, p, every, vol] of [[4300, -0.55, 0.62, 0.05], [4650, 0.5, 0.81, 0.04], [3900, 0.05, 1.07, 0.03]]) {
+      const crick = K.filt('lowpass', 4500); const crick2 = K.filt('lowpass', 4800); crick.connect(crick2).connect(far);
+      for (const [f, p, every, vol] of [[3700, -0.55, 0.62, 0.05], [3950, 0.5, 0.81, 0.04], [3350, 0.05, 1.07, 0.03]]) {
         const o = K.noise(0, len); const am = K.gain(0);
         let c = K.r(0, every);
         while (c < len - 0.3) {
@@ -868,7 +869,7 @@
         K.chain(c, K.filt('bandpass', 800, 5), K.filt('lowpass', 2200), g, K.pan(p), K.out);
       }
       const lantern = K.room(0.6, 0.25, 5000, 2);
-      for (const t of [10.3, 20.8]) K.modal(t, 2400, [[1, 1, 0.12], [1.55, 0.4, 0.08], [2.6, 0.15, 0.05]], 0.02, lantern, 0.004);
+      for (const t of [10.3, 20.8]) K.modal(t, 2400, [[1, 1, 0.12], [1.55, 0.4, 0.08]], 0.02, lantern, 0.008);
     },
     'd2-amb': (K, v, len) => {
       // the sea heard through the hull: dull, low
@@ -908,7 +909,7 @@
       while (t < len - 1.5) {
         const d = K.r(1.0, 1.8), p = K.r(-0.7, 0.7);
         const n = K.noise(t, d + 0.05, 'white', 2); const bp = K.filt('bandpass', K.r(2500, 3500), 0.6);
-        const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.25, K.r(0.02, 0.04)], [t + d, 0]]);
+        const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.25, K.r(0.015, 0.025)], [t + d, 0]]);
         K.chain(n, bp, K.filt('lowpass', 5000), K.filt('lowpass', 5500), g, K.pan(p), K.out);
         t += K.r(3, 6);
       }
