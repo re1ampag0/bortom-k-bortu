@@ -1,6 +1,8 @@
 import {logText} from './logText';
 import {ShipPending} from './ship-window/ShipPending';
 import {CardArt} from '../CardArt';
+import {lookV3Now} from './v3/lookV3';
+import {STILL_DISCARD} from './v3/stillLife';
 import {uiWords} from '../uiWords';
 import {WeatherWindow} from './weather-window/WeatherWindow';
 // Things that appear when needed and go away after (docs/TZ.md, «Принципы стола», п. 1, 8): a card in full,
@@ -166,7 +168,7 @@ export function DiscardSheet({ s, data, seat, onClose }: { s: GameState; data: G
   return (
     <Sheet title={`Сброс «${({Ж:'Жемчужины',М:'Мести',И:'Индевора',Г:'Голландца'} as Record<string,string>)[seat]??shipData(data, seat).nick}» · ${ship.discard.length}`} onClose={onClose} wide testid="discard">
       <div className="choice-cards">
-        {ship.discard.length === 0 && <div className="discard-empty"><span className="discard-placeholder" aria-hidden="true"/><p>Сброс пуст: сыгранные карты лягут сюда</p></div>}
+        {ship.discard.length === 0 && <div className="discard-empty">{lookV3Now() ? <span className="v3-still" aria-hidden dangerouslySetInnerHTML={{__html:STILL_DISCARD}}/> : <span className="discard-placeholder" aria-hidden="true"/>}<p>Сброс пуст: сыгранные карты лягут сюда</p></div>}
         {[...ship.discard].reverse().map((code, i) => (
           <HandCard key={`${code}-${i}`} data={data} code={code} off={null} />
         ))}
