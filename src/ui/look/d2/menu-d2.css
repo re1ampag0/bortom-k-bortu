@@ -378,3 +378,28 @@ html[data-look='d2'] .menu-version button {
     font-size: 13px !important;
   }
 }
+
+/* the phone contents page is not a flat light field (Штурман, round 2; the author 16.12 «белое не надо»): the chart
+   goes on under the contents faintly printed, with the rhumb lines of a wind rose, foxing and a darker deckle edge */
+@media (max-width: 759px) {
+  html[data-look='d2'] .menu-mode-grid.menu-mode-grid {
+    isolation: isolate;
+    background:
+      radial-gradient(ellipse 18% 9% at 16% 74%, rgb(150 104 52 / 0.1), transparent 70%),
+      radial-gradient(ellipse 10% 6% at 86% 30%, rgb(150 104 52 / 0.09), transparent 70%),
+      radial-gradient(ellipse 7% 4% at 62% 92%, rgb(150 104 52 / 0.1), transparent 70%),
+      radial-gradient(circle at 84% 62%, transparent 0 46px, rgb(31 47 69 / 0.16) 46px 47px, transparent 47px 52px, rgb(31 47 69 / 0.12) 52px 53px, transparent 53px),
+      repeating-conic-gradient(from 0deg at 84% 62%, rgb(31 47 69 / 0.075) 0 0.22deg, transparent 0.22deg 11.25deg),
+      radial-gradient(120% 90% at 50% 45%, transparent 55%, rgb(150 112 60 / 0.16) 100%),
+      linear-gradient(180deg, rgb(246 238 219 / 0), #f3e9d2 18px, #eadcba) !important;
+  }
+  html[data-look='d2'] .menu-mode-grid.menu-mode-grid::after {
+    content: '';
+    position: absolute;
+    inset: 22px 0 0;
+    z-index: -1;
+    background: url('../../art/d2/chart-phone.webp') center 70% / 160% auto no-repeat;
+    opacity: 0.13;
+    pointer-events: none;
+  }
+}

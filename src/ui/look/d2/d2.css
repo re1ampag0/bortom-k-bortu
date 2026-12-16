@@ -1355,3 +1355,14 @@ html[data-look='d2'] .game .team-row .btn.cmd.cmd svg { margin: 0 !important; fl
 /* the name labels sit on the inner edge of the nest's frame (inside the nest, not over it) */
 .d2-nest .d2-name { bottom: 1px; }
 .d2-nest.up .d2-name { top: 1px; bottom: auto; }
+
+/* the tutorial hints of «Фичи» (src/ui/tutorial/coach.css, only its --coach-* variables): a printed paper slip, ink, cinnabar */
+html[data-look='d2'] .coach {
+  --coach-paper: #fbf4e2;
+  --coach-ink: var(--d2-ink);
+  --coach-edge: var(--d2-ink);
+  --coach-accent: var(--d2-cinnabar);
+  --coach-ring: var(--d2-cinnabar);
+  --coach-font-title: var(--d2-sc);
+  --coach-font-text: var(--d2-serif);
+}
