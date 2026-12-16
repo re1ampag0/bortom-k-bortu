@@ -657,16 +657,16 @@
       knock(K, 0.003, [540, 600][v], 0.9, lp);
     },
     'd1-open': (K) => {
-      const bus = K.room(0.5, 0.15, 4000);
+      const room = K.room(0.5, 0.15, 4000); const bus = K.filt('lowpass', 5000); bus.connect(room);
       // the hinge of the lantern's door: a short creak of tin (a buzzy tone through a narrow band, with friction)
       const t = 0.004, d = 0.22;
       const o = K.osc('sawtooth', 620, t, d); K.ramp(o.frequency, [[t, 600], [t + 0.08, 700], [t + 0.15, 660], [t + d, 760]]);
-      const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.03, 0.05], [t + 0.12, 0.07], [t + d, 0]]);
+      const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.008, 0.05], [t + 0.12, 0.07], [t + d - 0.06, 0.04], [t + d, 0]]);
       K.chain(o, K.filt('bandpass', 1500, 5), K.filt('lowpass', 3500), g, bus);
-      const n = K.noise(t, d, 'pink'); const ng = K.gain(0); K.ramp(ng.gain, [[t, 0], [t + 0.05, 0.12], [t + d, 0]]);
+      const n = K.noise(t, d, 'pink'); const ng = K.gain(0); K.ramp(ng.gain, [[t, 0], [t + 0.01, 0.08], [t + 0.05, 0.12], [t + d, 0]]);
       K.chain(n, K.filt('bandpass', 1300, 3), ng, bus);
       // the glass rings softly as the door swings open
-      K.modal(t + 0.2, 2650, [[1, 1, 0.16], [1.62, 0.4, 0.1], [2.71, 0.15, 0.06]], 0.13, bus, 0.003);
+      K.modal(t + 0.17, 2650, [[1, 1, 0.16], [1.62, 0.4, 0.1]], 0.09, bus, 0.008);
     },
     'd1-close': (K) => {
       const bus = K.room(0.4, 0.14, 4000); const lp = K.filt('lowpass', 5000); lp.connect(bus);
@@ -696,7 +696,7 @@
       K.chain(w, bp, K.filt('lowpass', 2500), wg, bus);
     },
     'd1-creak': (K) => {
-      const bus = K.room(0.8, 0.2, 2500);
+      const room = K.room(0.8, 0.2, 2500); const bus = K.filt('lowpass', 2600); bus.connect(room);
       // the rigging at night: a rope pulls on a block, twice, slow
       for (const [t, f, d, vol] of [[0.004, 210, 0.34, 1], [0.38, 235, 0.3, 0.75]]) {
         const o = K.osc('sawtooth', f, t, d);
@@ -713,9 +713,9 @@
     'd2-tap': (K, v) => {
       const t = 0.003;
       // the nib touches the paper: a tiny scratch and the paper's soft tap
-      const n = K.noise(t, 0.03); const g = K.gain(0); K.adsr(g.gain, t, 0.5, 0.002, 0.025);
-      K.chain(n, K.filt('bandpass', [3600, 4200][v], 2), K.filt('lowpass', 6000), g, K.out);
-      const n2 = K.noise(t, 0.04, 'pink'); const g2 = K.gain(0); K.adsr(g2.gain, t, 0.6, 0.002, 0.035);
+      const n = K.noise(t, 0.03); const g = K.gain(0); K.adsr(g.gain, t, 0.5, 0.007, 0.025);
+      K.chain(n, K.filt('bandpass', [2600, 3000][v], 2), K.filt('lowpass', 4000), K.filt('lowpass', 4500), g, K.out);
+      const n2 = K.noise(t, 0.04, 'pink'); const g2 = K.gain(0); K.adsr(g2.gain, t, 0.6, 0.006, 0.035);
       K.chain(n2, K.filt('bandpass', 900, 1.2), g2, K.out);
     },
     'd2-open': (K) => {
@@ -741,9 +741,9 @@
       // a stroke of the quill: the nib catches the fibres (grains), rising and falling across the stroke
       const t = 0.004, d = [0.24, 0.2][v];
       const s = K.clicks(d + 0.05, 140, (k) => t + (k / 140) * d + K.r(-0.002, 0.002), { amp: (tt) => Math.sin(Math.PI * Math.min(1, Math.max(0, (tt - t) / d))) * K.r(0.4, 1), tau: () => K.r(3, 7) });
-      K.chain(s, K.filt('bandpass', [3800, 4400][v], 1.1), K.filt('lowpass', 7000), K.gain(0.5), K.out); s.start(0);
+      K.chain(s, K.filt('bandpass', [2500, 2900][v], 1.4), K.filt('lowpass', 3800), K.filt('lowpass', 4200), K.gain(0.5), K.out); s.start(0);
       const n = K.noise(t, d); const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + d * 0.4, 0.12], [t + d, 0]]);
-      K.chain(n, K.filt('bandpass', 3200, 1.5), g, K.out);
+      K.chain(n, K.filt('bandpass', 2200, 1.5), K.filt('lowpass', 4000), g, K.out);
     },
     'd2-play': (K) => {
       const t = 0.004, bus = K.room(0.35, 0.12, 4000);
@@ -754,16 +754,16 @@
       K.chain(n, K.filt('lowpass', 700), ng, bus);
       knock(K, t + 0.002, 300, 0.4, bus);
       const s = K.clicks(0.5, 9, () => t + 0.14 + K.rnd() * 0.3, { amp: () => K.r(0.15, 0.4), tau: () => K.r(4, 9) });
-      K.chain(s, K.filt('bandpass', 2200, 1), K.filt('lowpass', 5000), K.gain(0.3), bus); s.start(0);
+      K.chain(s, K.filt('bandpass', 1800, 1), K.filt('lowpass', 3200), K.filt('lowpass', 3600), K.gain(0.3), bus); s.start(0);
     },
     'd2-compass': (K) => {
-      const bus = K.room(0.4, 0.12, 6000); const lp = K.filt('lowpass', 6000); lp.connect(bus);
+      const bus = K.room(0.4, 0.12, 5000); const lp = K.filt('lowpass', 4500); const lp2 = K.filt('lowpass', 5000); lp.connect(lp2).connect(bus);
       // brass dividers step across the chart: tick — a faint scrape — tick
-      K.modal(0.004, 3100, [[1, 1, 0.04], [1.38, 0.5, 0.03], [2.2, 0.25, 0.02]], 0.28, lp, 0.002);
+      K.modal(0.004, 2300, [[1, 1, 0.04], [1.38, 0.4, 0.03]], 0.28, lp, 0.004);
       knock(K, 0.004, 900, 0.25, lp);
       const n = K.noise(0.06, 0.16); const g = K.gain(0); K.ramp(g.gain, [[0.06, 0], [0.12, 0.05], [0.2, 0]]);
-      K.chain(n, K.filt('bandpass', 4500, 2), g, lp);
-      K.modal(0.23, 2900, [[1, 1, 0.045], [1.41, 0.5, 0.03], [2.25, 0.25, 0.02]], 0.26, lp, 0.002);
+      K.chain(n, K.filt('bandpass', 3200, 2), g, lp);
+      K.modal(0.23, 2150, [[1, 1, 0.045], [1.41, 0.4, 0.03]], 0.26, lp, 0.004);
       knock(K, 0.23, 850, 0.22, lp);
     },
 
@@ -779,8 +779,8 @@
     'd3-open': (K) => {
       const t = 0.004, d = 0.42;
       const n = K.noise(t, d, 'pink', 1); const lp = K.filt('lowpass', 300, 0.7);
-      K.ramp(lp.frequency, [[t, 300], [t + 0.28, 2600], [t + d, 1200]]);
-      const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.25, 0.7], [t + d, 0]]);
+      K.ramp(lp.frequency, [[t, 700], [t + 0.28, 2600], [t + d, 1200]]);
+      const g = K.gain(0); K.ramp(g.gain, [[t, 0], [t + 0.02, 0.25], [t + 0.25, 0.7], [t + d, 0]]);
       K.chain(n, lp, g, K.out);
       const h = K.noise(t + 0.15, d - 0.15); const hg = K.gain(0); K.ramp(hg.gain, [[t + 0.15, 0], [t + 0.28, 0.06], [t + d, 0]]);
       K.chain(h, K.filt('bandpass', 4000, 0.7), hg, K.out);
@@ -803,7 +803,7 @@
       K.chain(n, bp, g, K.out);
     },
     'd3-play': (K, v) => {
-      const lp = K.filt('lowpass', 7000); lp.connect(K.out);
+      const lp = K.filt('lowpass', 2800); const lp2 = K.filt('lowpass', 3200); lp.connect(lp2).connect(K.out);
       splash(K, 0.004, lp, [0.45, 0.4][v], 7);
     },
     'd3-gull': (K) => {
@@ -822,13 +822,13 @@
       const bus = K.room(2.5, 0.45, 2500);
       // the crack: a few close bursts of bright noise, then the rumble rolling away (brown noise, slow swells)
       for (const [dt, a] of [[0.004, 0.5], [0.05, 0.8], [0.11, 0.45], [0.2, 0.3]]) {
-        const n = K.noise(dt, 0.12); const g = K.gain(0); K.adsr(g.gain, dt, a, 0.004, 0.1);
-        K.chain(n, K.filt('highpass', 300), K.filt('lowpass', 4500), g, bus);
+        const n = K.noise(dt, 0.12); const g = K.gain(0); K.adsr(g.gain, dt, a, 0.015, 0.1);
+        K.chain(n, K.filt('highpass', 300), K.filt('lowpass', 2600), K.filt('lowpass', 3000), g, bus);
       }
       const r = K.noise(0.05, 3.1, 'brown'); const lp = K.filt('lowpass', 900, 0.6);
       K.ramp(lp.frequency, [[0.05, 900], [0.6, 350], [3.1, 160]]);
       const g = K.gain(0);
-      K.ramp(g.gain, [[0.05, 0], [0.18, 1], [0.5, 0.6], [0.9, 0.85], [1.4, 0.45], [1.9, 0.55], [2.5, 0.2], [3.1, 0]]);
+      K.ramp(g.gain, [[0.05, 0], [0.18, 1], [0.5, 0.5], [0.9, 0.55], [1.4, 0.28], [1.9, 0.3], [2.5, 0.1], [3.1, 0]]);
       K.chain(r, lp, g, bus);
     },
 
@@ -848,14 +848,17 @@
       }
       // crickets on the far shore: three of them, each its own pitch, chirp and rhythm
       const far = K.room(1.2, 0.5, 6000, 2);
-      for (const [f, p, every, vol] of [[4300, -0.55, 0.62, 0.011], [4700, 0.5, 0.81, 0.009], [3900, 0.05, 1.07, 0.007]]) {
-        const o = K.osc('sine', f, 0, len); const am = K.gain(0);
+      const crick = K.filt('lowpass', 5500); crick.connect(far);
+      for (const [f, p, every, vol] of [[4300, -0.55, 0.62, 0.05], [4650, 0.5, 0.81, 0.04], [3900, 0.05, 1.07, 0.03]]) {
+        const o = K.noise(0, len); const am = K.gain(0);
         let c = K.r(0, every);
-        while (c < len - 0.2) {
-          for (let k = 0; k < 3; k++) { const tt = c + k * 0.032; K.ramp(am.gain, [[tt, 0], [tt + 0.006, vol], [tt + 0.016, vol], [tt + 0.022, 0]]); }
-          c += every * K.r(0.92, 1.08);
+        while (c < len - 0.3) {
+          const n = K.rnd() < 0.3 ? 2 : 3;
+          for (let k = 0; k < n; k++) { const tt = c + k * 0.034; K.ramp(am.gain, [[tt, 0], [tt + 0.01, vol], [tt + 0.016, vol], [tt + 0.028, 0]]); }
+          // now and then a cricket rests
+          c += every * (K.rnd() < 0.15 ? K.r(2, 4) : K.r(0.7, 1.35));
         }
-        K.chain(o, am, K.pan(p), far);
+        K.chain(o, K.filt('bandpass', f, 6), K.filt('bandpass', f, 3), am, K.pan(p), crick);
       }
       // the rigging creaks now and then, and the lantern's tin knocks on its hook (away from the seam)
       for (const [t, p, f] of [[6.5, -0.4, 200], [16.2, 0.35, 225], [24.4, 0, 185]]) {
