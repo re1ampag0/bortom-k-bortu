@@ -34,7 +34,7 @@ import type { CardInstance, Fx, GameData, Op, Side, Track } from '../types';
 import { volleyDamage, volleyTerms } from '../volley';
 import { boardable, hookLock, inReach, isHook, isRange, partner, rangeOf } from '../field';
 import { fieldMoves, fieldSword, hookSwordMove } from './fieldBot';
-import { diveCost, surfaceBonus } from '../perekos';
+import { diveCost, heartCost, surfaceBonus, treasuryCost } from '../perekos';
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 const TRACK_W: Record<Track, number> = { hull: 1.0, guns: 1.3, crew: 0.9, sails: 0.5 };
@@ -1116,7 +1116,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
       if (!best) {
         // «Казна Компании»: the Endeavour buys one more card play for 2 Powder.
         const ship = bot.alive(side).find((x) => hasAbility(data, x, ABILITY.treasury));
-        const cost = data.rules.treasuryCost;
+        const cost = treasuryCost(bot.s, data.rules.treasuryCost);
         if (ship && !off.has('treasury') && bot.playsLeft(ship) <= 0 && !bot.s.turn.treasuryUsed && powder >= cost + res) {
           const scores = ship.hand
             .map((code) => bot.card(code))
@@ -1173,14 +1173,14 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     if (!i || !d || d.submerged || bot.s.turn.heartUsed || off.has('heart')) return;
     if (bot.s.redesign?.team && heartRefusal(bot.s, d.code)) return;
     if (d.tracks.guns === 0 || (d.tracks.crew <= 1 && d.souls === 0)) return;
-    if (bot.powder(side) < shipData(data, d.code).volleyCost + bot.reactReserve()) return;
+    if (bot.powder(side) < heartCost(bot.s, shipData(data, d.code).volleyCost) + bot.reactReserve()) return;
     yield* doVolley(d.code, true);
   }
 
   function* doVolley(code: string, heartVolley: boolean): Generator<Action, void, BotFeedback> {
     const s = bot.ship(code);
     if (s.tracks.guns <= 0 || s.submerged || s.parley || s.sunk) return;
-    const cost = shipData(data, code).volleyCost;
+    const cost = heartVolley ? heartCost(bot.s, shipData(data, code).volleyCost) : shipData(data, code).volleyCost;
     if (bot.powder(side) < cost) {
       yield* sellOne(true);
       if (bot.powder(side) < cost) return;

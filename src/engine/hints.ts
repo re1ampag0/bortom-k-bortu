@@ -29,7 +29,7 @@ import {
 import type { GameData, Side, Track } from './types';
 import { HIDDEN } from './view';
 import { volleyDamage, volleyTerms } from './volley';
-import { perekos, surfaceNoReact } from './perekos';
+import { perekos, surfaceNoReact, treasuryCost } from './perekos';
 
 export type Tried = { ok: true; state: GameState; events: GameEvent[] } | { ok: false; reason: string };
 
@@ -470,7 +470,8 @@ export function abilityButtons(s: GameState, data: GameData, code: string): Abil
     if (tryAction(s, action, data).ok) out.push({ key, label, short, action });
   };
   if (hasAbility(data, ship, ABILITY.sword)) add('sword', `Меч Тритона · ${r.swordCost} П`, `Меч · ${r.swordCost}`, { type: 'sword', ship: code });
-  if (hasAbility(data, ship, ABILITY.treasury)) add('treasury', `Казна · ${r.treasuryCost} П`, `Казна · ${r.treasuryCost}`, { type: 'treasury', ship: code });
+  const tc = treasuryCost(s, r.treasuryCost);
+  if (hasAbility(data, ship, ABILITY.treasury)) add('treasury', `Казна · ${tc} П`, `Казна · ${tc}`, { type: 'treasury', ship: code });
   if (hasAbility(data, ship, ABILITY.dive)) add('dive', 'Погружение', 'Нырок', { type: 'dive', ship: code });
   if (hasAbility(data, ship, ABILITY.eternalService)) {
     add('soulHull', 'Душа → +1 Корпус', 'Душа→Корп', { type: 'souls', ship: code, track: 'hull' });

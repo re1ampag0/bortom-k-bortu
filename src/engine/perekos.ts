@@ -14,6 +14,13 @@ export interface PerekosRules {
   surfaceReact?: boolean;
   /** П3 «Пожары под водой не гаснут»: diving does not put out the Fires. */
   diveKeepsFires?: boolean;
+  // ---- Wave 4, «Второй рычаг»: what else gives the strong Company its edge (docs/rules-2/perekos-pravki.md).
+  /** Р1 «Плата за второй ход»: the Powder of the second team at the start (RULES 2.6; 4 by the rules). */
+  secondStart?: number;
+  /** Р2 «Сердце дороже»: the Powder of the extra Volley by «Сердце Дейви Джонса» (14.6; 1, as any Volley, by the rules). */
+  heartCost?: number;
+  /** Р3 «Казна дороже»: the Powder of «Казна Компании» (14.5; 2 by the rules). */
+  treasuryCost?: number;
 }
 
 export const perekos = (s: GameState): PerekosRules | undefined => s.redesign?.perekos;
@@ -33,4 +40,19 @@ export function diveCost(s: GameState): number {
 export function surfaceNoReact(s: GameState): boolean {
   const p = perekos(s);
   return !(p?.surfaceFlat || p?.surfaceReact);
+}
+
+/** Powder of the second team at the start (2.6), unless Р1. */
+export function secondStart(redesign: { perekos?: PerekosRules } | undefined, rulesValue: number): number {
+  return redesign?.perekos?.secondStart ?? rulesValue;
+}
+
+/** Powder of the extra Volley by «Сердце Дейви Джонса» (14.6): the Volley's own cost unless Р2. */
+export function heartCost(s: GameState, volleyCost: number): number {
+  return perekos(s)?.heartCost ?? volleyCost;
+}
+
+/** Powder of «Казна Компании» (14.5), unless Р3. */
+export function treasuryCost(s: GameState, rulesValue: number): number {
+  return perekos(s)?.treasuryCost ?? rulesValue;
 }

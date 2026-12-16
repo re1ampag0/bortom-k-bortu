@@ -50,6 +50,11 @@ export const MEH_CONFIGS: Record<string, MehConfig> = {
   mhP3: { name: 'П3: под водой Пожары не гаснут', off: [], redesign: { perekos: { diveKeepsFires: true } } },
   mhP12: { name: 'П1 + П2', off: [], redesign: { perekos: { diveCost: 1, surfaceFlat: true } } },
   mhNoDive: { name: 'Замер: основная игра, боты не ныряют', off: ['dive'], redesign: {} },
+  // ---- Wave 4 (docs/rules-2/perekos-pravki.md, «Второй рычаг»): what else gives the strong Company its edge, with no dive.
+  // Each switches one Company trick off for the base bot (and so for the rollouts); the strong bot is banned it by «^<kind>».
+  mhND_Heart: { name: 'Замер без нырка: и без «Сердца Дейви Джонса»', off: ['dive', 'heart'], redesign: {} },
+  mhND_Treas: { name: 'Замер без нырка: и без «Казны Компании»', off: ['dive', 'treasury'], redesign: {} },
+  mhND_Leg: { name: 'Замер без нырка: и без Легенд Компании («Армада», «Кракен»)', off: ['dive', 'legend:И', 'legend:Г'], redesign: {} },
   // ---- Task 5: the recommended set of the window.
   mhRec: { name: 'Набор окна: FULL, «Ложный флаг» 3 + «Удар из глубины» («Голландец»), «Залп эскадры»', off: OFF, redesign: { ...FULL, legend3: { p: 'ambush', c: 'depth', n: { ...FF3_NUMBERS, depthDutch: 1 } }, team: { squadron: true } } },
   mhRecNoLb: { name: 'Набор окна без «Последнего боя» (для мерки 58,0 / 44,2)', off: OFF, redesign: { ...SET_0912, legend3: { p: 'ambush', c: 'depth', n: { ...FF3_NUMBERS, depthDutch: 1 } }, team: { squadron: true } } },

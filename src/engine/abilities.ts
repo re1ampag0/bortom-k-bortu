@@ -23,7 +23,7 @@ import { l3SwapRefusal } from './legend3';
 import { isSea, seaSwordMove, seaSwordRefusal } from './seaPlay';
 import { hookSword, isGrid, isHook, isRange, rangeMove, swordMove, swordRefusal } from './field';
 import type { Track } from './types';
-import { diveCost, perekos } from './perekos';
+import { diveCost, perekos, treasuryCost } from './perekos';
 
 /** The ship of the active team that has the ability and is afloat; the action is made in its own turn. */
 function abilityShip(ctx: Ctx, code: string, ability: string): ShipState {
@@ -155,7 +155,7 @@ export function treasury(ctx: Ctx, code: string): void {
   if (s.turn.treasuryUsed) throw new RuleError('Казна Компании — раз в ход');
   // Runs of December 2026, C: extra card plays do not stack above the starting Crew + 1.
   if (s.redesign?.crewMove && s.turn.limit[code] >= shipData(data, code).crew + 1) throw new RuleError('Лишние карты не складываются');
-  pay(ctx, ship.side, data.rules.treasuryCost, 'ability');
+  pay(ctx, ship.side, treasuryCost(s, data.rules.treasuryCost), 'ability');
   s.turn.treasuryUsed = true;
   s.turn.limit[code] += data.rules.treasuryPlays;
   ctx.events.push({ type: 'treasury', ship: code });

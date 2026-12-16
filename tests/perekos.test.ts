@@ -84,3 +84,35 @@ describe('«Погружение» edits (wave 3)', () => {
     expect(after.ships['Г']).toMatchObject({ submerged: true, fires: 2 });
   });
 });
+
+// Wave 4, «Второй рычаг» (docs/rules-2/perekos-pravki.md): what else gives the strong Company its edge.
+describe('the second lever (wave 4)', () => {
+  it('Р1: the Company starts with `secondStart` Powder (4 by the rules, 2.6)', () => {
+    expect(newGame({}).teams['КОМПАНИЯ'].powder).toBe(4);
+    expect(newGame({ redesign: { perekos: { secondStart: 2 } } }).teams['КОМПАНИЯ'].powder).toBe(2);
+    expect(newGame({ redesign: { perekos: { secondStart: 2 } } }).teams['ПИРАТЫ'].powder).toBe(newGame({}).teams['ПИРАТЫ'].powder);
+  });
+
+  it('Р2: the extra Volley by «Сердце Дейви Джонса» costs `heartCost` Powder; the ordinary Volley does not change', () => {
+    const heart = (perekos: Redesign['perekos']) => {
+      const s = turnOf('КОМПАНИЯ', { perekos });
+      setHand(s, 'М', []);
+      setHand(s, 'Ж', []);
+      return act(s, { type: 'volley', ship: 'Г', target: 'М', heart: true }).state.teams['КОМПАНИЯ'].powder;
+    };
+    expect(heart({})).toBe(7);
+    expect(heart({ heartCost: 2 })).toBe(6);
+    const plain = turnOf('КОМПАНИЯ', { perekos: { heartCost: 2 } });
+    setHand(plain, 'М', []);
+    setHand(plain, 'Ж', []);
+    expect(act(plain, { type: 'volley', ship: 'Г', target: 'М' }).state.teams['КОМПАНИЯ'].powder).toBe(7);
+    const poor = turnOf('КОМПАНИЯ', { perekos: { heartCost: 2 } });
+    poor.teams['КОМПАНИЯ'].powder = 1;
+    expect(() => act(poor, { type: 'volley', ship: 'Г', target: 'М', heart: true })).toThrow('Не хватает Пороха');
+  });
+
+  it('Р3: «Казна Компании» costs `treasuryCost` Powder (2 by the rules)', () => {
+    expect(act(turnOf('КОМПАНИЯ'), { type: 'treasury', ship: 'И' }).state.teams['КОМПАНИЯ'].powder).toBe(6);
+    expect(act(turnOf('КОМПАНИЯ', { perekos: { treasuryCost: 3 } }), { type: 'treasury', ship: 'И' }).state.teams['КОМПАНИЯ'].powder).toBe(5);
+  });
+});

@@ -29,7 +29,7 @@ import { burningDamage, jointAllowed, payGuard, survAimed, survPrize, untargetab
 import type { Fx } from './types';
 import { hookLock, inReach, isHook, isRange, partner, rangeOf } from './field';
 import { isSea, seaReach, seaRulesOf } from './seaPlay';
-import { perekos, surfaceBonus, surfaceNoReact } from './perekos';
+import { heartCost, perekos, surfaceBonus, surfaceNoReact } from './perekos';
 
 export interface VolleyOrder {
   ship: string;
@@ -107,7 +107,7 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
   }
   // Window «Механики»: «Сигнал цели», «Подносчики» (bot games only).
   const declared = s.redesign?.team ? teamDeclare(ctx, shooter, targets[0], order.free ? 0 : params.volleyCost, !!order.free || !!order.heart) : null;
-  const volleyCost = declared ? declared.cost : order.free ? 0 : params.volleyCost;
+  const volleyCost = declared ? declared.cost : order.free ? 0 : order.heart ? heartCost(s, params.volleyCost) : params.volleyCost;
   const need = volleyCost + (order.charge ? cardByCode(data, order.charge).cost : 0) + paid;
   if (s.teams[shooter.side].powder < need) {
     throw new RuleError(`Не хватает Пороха: нужно ${need}, в Трюме ${s.teams[shooter.side].powder}`);
