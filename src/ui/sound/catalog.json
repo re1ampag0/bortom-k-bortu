@@ -1,5 +1,5 @@
 {
-  "about": "The sounds of the site: one entry per cue. Files: public/sfx/<id>-<n>.mp3, n = 1..variants. Made by scripts/sound-build.mjs from the recipes in scripts/sound-synth/recipes.js. group: ui | battle | legend | sea | amb | music; channel: fx | amb | music. shortMs: how long the cue plays when its animation is skipped (then a quick fade, no tail). load: menu (at once) or game (after the menu, lazily).",
+  "about": "The sounds of the site: one entry per cue. look: a sound of one look direction (looks.ts), used only when ?look=<it>; looks: the sets of the directions (alias: a common cue → the own one; amb: its background). Files: public/sfx/<id>-<n>.mp3, n = 1..variants. Made by scripts/sound-build.mjs from the recipes in scripts/sound-synth/recipes.js. group: ui | battle | legend | sea | amb | music; channel: fx | amb | music. shortMs: how long the cue plays when its animation is skipped (then a quick fade, no tail). load: menu (at once) or game (after the menu, lazily).",
   "cues": [
     { "id": "ui-tap", "group": "ui", "channel": "fx", "variants": 3, "dur": 0.12, "load": "menu", "where": "Нажатие кнопки: щелчок латуни" },
     { "id": "ui-open", "group": "ui", "channel": "fx", "variants": 1, "dur": 0.32, "load": "menu", "where": "Открыть лист (карта, корабль, журнал, настройки)" },
@@ -43,6 +43,35 @@
     { "id": "amb-table", "group": "amb", "channel": "amb", "variants": 1, "dur": 30, "loop": true, "stereo": true, "load": "game", "where": "Фон под столом: море, ветер, скрип палубы, редкие чайки" },
     { "id": "amb-menu", "group": "amb", "channel": "amb", "variants": 1, "dur": 24, "loop": true, "stereo": true, "load": "menu", "where": "Фон в меню: море" },
 
-    { "id": "music-menu", "group": "music", "channel": "music", "variants": 1, "dur": 32, "barSec": 2, "loop": true, "stereo": true, "load": "menu", "where": "Музыка меню (проба): своя петля, щипковые и тихий гул" }
-  ]
+    { "id": "music-menu", "group": "music", "channel": "music", "variants": 1, "dur": 32, "barSec": 2, "loop": true, "stereo": true, "load": "menu", "where": "Музыка меню (проба): своя петля, щипковые и тихий гул" },
+    { "id": "d1-amb", "look": "d1", "group": "amb", "channel": "amb", "variants": 1, "dur": 30, "loop": true, "stereo": true, "load": "menu", "where": "«Ночная палуба» — фон меню и стола: тихий плеск у борта, сверчки с берега, скрип снастей, качается фонарь" },
+    { "id": "d1-tap", "look": "d1", "group": "ui", "channel": "fx", "variants": 2, "dur": 0.15, "load": "menu", "where": "«Ночная палуба» — нажатие кнопки: глухой стук по поручню" },
+    { "id": "d1-open", "look": "d1", "group": "ui", "channel": "fx", "variants": 1, "dur": 0.4, "load": "menu", "where": "«Ночная палуба» — открыть лист: дверца фонаря на петле, звякнуло стекло" },
+    { "id": "d1-close", "look": "d1", "group": "ui", "channel": "fx", "variants": 1, "dur": 0.25, "load": "menu", "where": "«Ночная палуба» — закрыть лист: щеколда фонаря" },
+    { "id": "d1-draw", "look": "d1", "group": "ui", "channel": "fx", "variants": 2, "dur": 0.26, "load": "game", "where": "«Ночная палуба» — взять карту: тихий шорох" },
+    { "id": "d1-play", "look": "d1", "group": "ui", "channel": "fx", "variants": 2, "dur": 0.5, "load": "game", "where": "«Ночная палуба» — сыграть карту: карта на мокрые доски, плеснуло у борта" },
+    { "id": "d1-creak", "look": "d1", "group": "ui", "channel": "fx", "variants": 1, "dur": 0.75, "load": "game", "where": "«Ночная палуба» — «Ход окончен»: скрип снастей" },
+
+    { "id": "d2-amb", "look": "d2", "group": "amb", "channel": "amb", "variants": 1, "dur": 30, "loop": true, "stereo": true, "load": "menu", "where": "«Морская карта» — фон меню и стола: штурманская каюта, море за бортом глухо, иногда скрипит перо и шуршит лист" },
+    { "id": "d2-tap", "look": "d2", "group": "ui", "channel": "fx", "variants": 2, "dur": 0.1, "load": "menu", "where": "«Морская карта» — нажатие кнопки: перо коснулось бумаги" },
+    { "id": "d2-open", "look": "d2", "group": "ui", "channel": "fx", "variants": 1, "dur": 0.45, "load": "menu", "where": "«Морская карта» — открыть лист: разворачивают пергамент" },
+    { "id": "d2-close", "look": "d2", "group": "ui", "channel": "fx", "variants": 1, "dur": 0.4, "load": "menu", "where": "«Морская карта» — закрыть лист: пергамент сворачивают" },
+    { "id": "d2-draw", "look": "d2", "group": "ui", "channel": "fx", "variants": 2, "dur": 0.32, "load": "game", "where": "«Морская карта» — взять карту: росчерк пера" },
+    { "id": "d2-play", "look": "d2", "group": "ui", "channel": "fx", "variants": 1, "dur": 0.55, "load": "game", "where": "«Морская карта» — сыграть карту: сургучная печать" },
+    { "id": "d2-compass", "look": "d2", "group": "ui", "channel": "fx", "variants": 1, "dur": 0.55, "load": "game", "where": "«Морская карта» — «Ход окончен»: циркуль шагнул по карте" },
+
+    { "id": "d3-amb", "look": "d3", "group": "amb", "channel": "amb", "variants": 1, "dur": 30, "loop": true, "stereo": true, "load": "menu", "where": "«Живое море» — фон меню и стола: ветер и волны во весь простор, брызги, чайки" },
+    { "id": "d3-tap", "look": "d3", "group": "ui", "channel": "fx", "variants": 3, "dur": 0.12, "load": "menu", "where": "«Живое море» — нажатие кнопки: капля" },
+    { "id": "d3-open", "look": "d3", "group": "ui", "channel": "fx", "variants": 1, "dur": 0.45, "load": "menu", "where": "«Живое море» — открыть лист: накат волны" },
+    { "id": "d3-close", "look": "d3", "group": "ui", "channel": "fx", "variants": 1, "dur": 0.45, "load": "menu", "where": "«Живое море» — закрыть лист: волна откатывает" },
+    { "id": "d3-draw", "look": "d3", "group": "ui", "channel": "fx", "variants": 2, "dur": 0.35, "load": "game", "where": "«Живое море» — взять карту: порыв ветра" },
+    { "id": "d3-play", "look": "d3", "group": "ui", "channel": "fx", "variants": 2, "dur": 0.55, "load": "game", "where": "«Живое море» — сыграть карту: брызги" },
+    { "id": "d3-gull", "look": "d3", "group": "ui", "channel": "fx", "variants": 1, "dur": 0.9, "load": "game", "where": "«Живое море» — «Ход окончен»: крикнули чайки" },
+    { "id": "d3-thunder", "look": "d3", "group": "sea", "channel": "fx", "variants": 1, "dur": 3.2, "load": "game", "shortMs": 900, "where": "«Живое море» — карта моря «Буря»: гром со вспышкой" }
+  ],
+  "looks": {
+    "d1": { "name": "Ночная палуба", "amb": "d1-amb", "alias": { "ui-tap": "d1-tap", "ui-open": "d1-open", "ui-close": "d1-close", "card-draw": "d1-draw", "card-play": "d1-play", "turn-end": "d1-creak" } },
+    "d2": { "name": "Морская карта", "amb": "d2-amb", "alias": { "ui-tap": "d2-tap", "ui-open": "d2-open", "ui-close": "d2-close", "card-draw": "d2-draw", "card-play": "d2-play", "turn-end": "d2-compass" } },
+    "d3": { "name": "Живое море", "amb": "d3-amb", "alias": { "ui-tap": "d3-tap", "ui-open": "d3-open", "ui-close": "d3-close", "card-draw": "d3-draw", "card-play": "d3-play", "turn-end": "d3-gull", "storm": "d3-thunder" } }
+  }
 }
