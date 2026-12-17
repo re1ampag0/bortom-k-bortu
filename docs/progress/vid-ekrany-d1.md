@@ -211,3 +211,9 @@ art-check (`scripts/art-check.mjs`, цели `report/vid-ekrany-d1/targets-*.jso
   «Вида: стол» (`table.spec.ts:666`).
 CSS d1 весь под `html[data-look="d1"]`; в общих файлах — одна строка в `Overlays.tsx` (только при d1) и атрибут
 `data-art-overlap-ok` в `PlacementBoard.tsx` (только при d1).
+
+## Входящие 1/3 (17.12 03:40 МСК)
+- Выбора автора нет; концепты стола готовы (`koncept--gotovo`), отчёт Штурмана к 12:00 несёт D1 как есть.
+- Влил `feat/print-cards@bbed33ea` (99798337) — исправление «Вида: стол» для `table.spec.ts:345/:365`: теперь **2 passed**
+  (`report/vid-ekrany-d1/e2e-345-365.log`); typecheck ✓; рука d1 на 430×932 без изменений (кадр `report/…/r3/stol-phone-after-pc.png`).
+- Короткие классы лица карты (`.bd`, `.nm`…) в CSS d1 не используются (grep пуст).
