@@ -6,7 +6,9 @@ import { expect, test, type Page } from '@playwright/test';
 const SHOTS = 'e2e-shots/card-play';
 const byId = (page: Page, id: string) => page.locator(`[data-testid="${id}"]:visible`).first();
 const visible = (page: Page, id: string) => byId(page, id).isVisible();
-const enabled = async (page: Page, id: string) => (await visible(page, id)) && (await byId(page, id).getAttribute('aria-disabled')) !== 'true';
+// the element may go between the two reads (the end of a turn, the end screen): then it is not pressable now
+const enabled = async (page: Page, id: string) =>
+  (await visible(page, id)) && (await byId(page, id).getAttribute('aria-disabled', { timeout: 1500 }).catch(() => 'true')) !== 'true';
 type How = 'drag' | 'tap' | 'window';
 
 /** «Колода N · Сброс M»: the discard of the hand shown (a played card goes there). */
