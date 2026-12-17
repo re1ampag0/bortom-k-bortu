@@ -165,7 +165,8 @@ test('«Коснуться»: a tap picks the card, a tap again puts it back; Es
   await card.click();
   await expect(card).toHaveClass(/cp-picked/);
   await expect(page.locator('[data-testid^="plate-"]')).toHaveCount(2);
-  await expect(page.locator('.cp-glow')).toHaveCount(2);
+  // the planks; a look that draws the ship apart from its plank (d2 chart) lights it too, as `.cp-boat`
+  await expect(page.locator('.cp-glow:not(.cp-boat)')).toHaveCount(2);
   await card.click();
   await expect(card).not.toHaveClass(/cp-picked/);
   await expect(page.locator('[data-testid^="plate-"]')).toHaveCount(0);

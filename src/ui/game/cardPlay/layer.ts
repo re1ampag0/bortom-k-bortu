@@ -146,6 +146,9 @@ export interface Marks {
   boxes: { code: string; box: Box; el: HTMLElement }[];
   hot: string | null;
 }
+const overlap = (a: Box, b: Box) =>
+  Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+
 export function markTargets(f: Frame, targets: readonly string[], middle: boolean): Marks {
   const root = document.createElement('div');
   root.className = 'cp-marks';
@@ -172,6 +175,9 @@ export function markTargets(f: Frame, targets: readonly string[], middle: boolea
     if (!targets.includes(code)) continue;
     const box = boxIn(f, p);
     if (box.w < 4 || box.h < 4) continue;
+    // drawn inside its own plank (d1): the plank's glow already covers it, a second frame would only clutter
+    const plank = boxes.find((b) => b.code === code && !b.el.classList.contains('cp-boat'));
+    if (plank && overlap(plank.box, box) >= 0.8 * box.w * box.h) continue;
     add(code, box, 'cp-glow cp-boat');
   }
   if (middle) {
