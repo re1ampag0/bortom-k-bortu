@@ -110,23 +110,25 @@ describe('sea map: play', () => {
   it('a shoal lets in only a ship with Sails 2 or more', () => {
     let s = game('archipelago');
     s.active = 'КОМПАНИЯ';
-    s.ships.И.pos = zone(s, 'd');
-    expect(() => act(s, { type: 'bfMove', side: 'КОМПАНИЯ', ship: 'И', to: zone(s, 'c') })).toThrow(/Парусами 2/);
-    s.ships.Г.pos = zone(s, 'd');
-    s = act(s, { type: 'bfMove', side: 'КОМПАНИЯ', ship: 'Г', to: zone(s, 'c') });
-    expect(s.ships.Г.pos).toBe(zone(s, 'c'));
+    // «Архипелаг» v6 (wave 4): the shoals are the start corners d and i.
+    s.ships.И.pos = zone(s, 'c');
+    expect(() => act(s, { type: 'bfMove', side: 'КОМПАНИЯ', ship: 'И', to: zone(s, 'd') })).toThrow(/Парусами 2/);
+    s.ships.Г.pos = zone(s, 'c');
+    s = act(s, { type: 'bfMove', side: 'КОМПАНИЯ', ship: 'Г', to: zone(s, 'd') });
+    expect(s.ships.Г.pos).toBe(zone(s, 'd'));
   });
 
   it('a reef hurts the ship that enters it, at most once a round', () => {
     let s = game('archipelago');
-    s.ships.М.pos = zone(s, 'i');
+    // «Архипелаг» v6 (wave 4): the reefs are the corners a and l.
+    s.ships.М.pos = zone(s, 'e');
     const hull = s.ships.М.tracks.hull;
-    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: zone(s, 'j') });
+    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: zone(s, 'a') });
     expect(s.ships.М.tracks.hull).toBe(hull - 1);
     s.turn.seaMoved = [];
-    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: zone(s, 'f') });
+    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: zone(s, 'e') });
     s.turn.seaMoved = [];
-    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: zone(s, 'j') });
+    s = act(s, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'М', to: zone(s, 'a') });
     expect(s.ships.М.tracks.hull).toBe(hull - 1);
   });
 
@@ -296,7 +298,7 @@ describe('sea map: new mechanics behind flags (wave 3)', () => {
     expect(fireReach(seaMapOf(off), seaRulesOf(off)!, d, d)).toBe(0);
   });
 
-  it('«Водоворот»: at the end of its team turn a ship in it loses 1 Sail, a ship next to it is pulled in', () => {
+  it('«Водоворот»: at the end of a turn ships next to it are pulled in (both teams), a ship of the team in it loses 1 Sail', () => {
     let s = game('open-sea', 'zK', ['whirlpool']);
     const map = seaMapOf(s);
     const pool = zone(s, 'm');
@@ -310,10 +312,16 @@ describe('sea map: new mechanics behind flags (wave 3)', () => {
     expect(next).toBeDefined();
     s.ships.Ж.pos = pool;
     s.ships.М.pos = next;
+    // Wave 4: it pulls the ships of both teams at the end of every turn; the Sail is lost only at the end of one's own.
+    s.ships.И.pos = next;
+    s.ships.Г.pos = pool;
     const sails = s.ships.Ж.tracks.sails;
+    const gSails = s.ships.Г.tracks.sails;
     s = act(s, { type: 'endTurn', side: 'ПИРАТЫ' } as Action);
     expect(s.ships.Ж.tracks.sails).toBe(sails - 1);
     expect(s.ships.М.pos).toBe(pool);
+    expect(s.ships.И.pos).toBe(pool);
+    expect(s.ships.Г.tracks.sails).toBe(gSails);
   });
 
   it('«Сокровище на мели»: a token on the treasure zones, 3 Powder to the first ship by its own move', () => {
