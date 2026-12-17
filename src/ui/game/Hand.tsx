@@ -1,3 +1,5 @@
+import { PrintCard, printCardsOn } from '../print-card/PrintCard';
+import '../print-card/hand.css';
 import {CardArt,useWarmCardDeck} from '../CardArt';
 import {uiWords} from '../uiWords';
 // The hand strip: tabs of the ships one person leads, «Колода 14 · Сброс 6», the cards and, after a divider,
@@ -16,6 +18,7 @@ import {InfoTip} from './InfoTip';
 import {stageK} from '../stage';
 import {gameScaleEnabled} from './layout';
 import { lookV3Now } from './v3/lookV3';
+import { useCardGestures, type CardPlayApi } from './cardPlay/gestures';
 
 // Before the paint in the browser; the tests render the cards to markup, where only useEffect is quiet.
 const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -266,9 +269,17 @@ export interface AlarmCard {
  * with the reason when it cannot be played) and, under it, the other actions that can be pressed now (Продать, Передать,
  * Потушить). null — the card is only read (not this player's move).
  */
+/** «Коснуться и выбрать цель»: what the picked card offers — «Сыграть» (onPlay), or only a hint («Коснитесь цели»). */
+export interface PickAction {
+  label: string;
+  onPlay: (() => void) | null;
+}
+
 export interface LiftActions {
   play: Btn | null;
   more: Btn[];
+  /** «Перетащить на цель»: the line under the buttons — the card can also be dragged. */
+  note?: string;
 }
 
 export function HandCard({
@@ -286,6 +297,7 @@ export function HandCard({
   actions,
   onDrop,
   beforeLift,
+  pick,
 }: {
   data: GameData;
   code: string;
@@ -306,12 +318,15 @@ export function HandCard({
   onDrop?: () => void;
   /** A phone: the next card of the strip is lifted into its layer (the reduced motion keeps this one straight, game.css). */
   beforeLift?: boolean;
+  /** «Коснуться и выбрать цель» (laptop): this card is picked — it stands up; «Сыграть» on it, or the hint to tap a target. */
+  pick?: PickAction | null;
 }) {
   const textRef = useWholeLines(`${code}|${note ?? ''}|${plan ? 1 : 0}|${lifted ? 1 : 0}|${alarm?.kind ?? ''}|${alarm?.why ?? ''}|${alarm?.strip?.top ?? ''}`);
   if (code === HIDDEN) {
     return <div className={`hcard back ${plan ? 'plan' : ''}`} style={style} data-lift={liftKey} aria-label="Закрытая карта" data-fx-card={HIDDEN} />;
   }
   const c = cardByCode(data, code);
+  const print = printCardsOn();
   if (lifted && actions !== undefined) {
     // a5-phone (A5Phone, frame 6): the lifted card is a group with buttons of its own (not a button in a button)
     const run = (b: Btn) => (e: { stopPropagation: () => void }) => {
@@ -323,7 +338,7 @@ export function HandCard({
     const play = actions?.play ?? null;
     return (
       <div
-        className={`hcard ${cardClass(c)} ${!c.legend?'has-card-art':''} ${plan ? 'plan' : ''} ${off ? 'off' : ''} ${chosen ? 'chosen' : ''} lifted lift-open`}
+        className={`hcard ${cardClass(c)} ${print ? 'has-print' : !c.legend?'has-card-art':''} ${plan ? 'plan' : ''} ${off ? 'off' : ''} ${chosen ? 'chosen' : ''} lifted lift-open`}
         style={style}
         data-lift={liftKey}
         onClick={onClick}
@@ -333,6 +348,10 @@ export function HandCard({
         data-card={code}
         data-fx-card={code}
       >
+        {print ? <>
+        <button type="button" className="lift-close" data-testid="lift-close" aria-label="Закрыть поднятую карту" onClick={e=>{e.stopPropagation();onDrop?.();}}>×</button>
+        <PrintCard data={data} card={c} mode="full" plan={plan} note={note} className="pc-lift" />
+        </> : <>
         <span className="hcard-head">
           <span className="hcard-type">{plan ? 'План' : c.type}</span>
           <CostBadge c={c} />
@@ -342,8 +361,13 @@ export function HandCard({
         <span className="hcard-name">{c.name}</span>
         <span className="hcard-big">{uiWords(note ?? c.big)}</span>
         <span className="hcard-text">{plainText(c.text)}</span>
+        </>}
         {play &&
-          (play.disabled ? (
+          (play.key === 'aim-hint' ? (
+            <span className="lift-strip hint" data-testid="lift-aim-hint">
+              {play.label}
+            </span>
+          ) : play.disabled ? (
             <span className="lift-strip no" data-testid="lift-why">
               {play.disabled}
             </span>
@@ -352,6 +376,11 @@ export function HandCard({
               {play.label}
             </button>
           ))}
+        {actions?.note && (
+          <span className="lift-note" data-testid="lift-drag-note">
+            {actions.note}
+          </span>
+        )}
         {actions && actions.more.length > 0 && (
           <span className="lift-more">
             {actions.more.map((b) => (
@@ -366,7 +395,7 @@ export function HandCard({
   }
   return (
     <button
-      className={`hcard ${cardClass(c)} ${!c.legend?'has-card-art':''} ${plan ? 'plan' : ''} ${off ? 'off' : ''} ${chosen ? 'chosen' : ''} ${lifted ? 'lifted' : ''} ${beforeLift ? 'lift-prev' : ''} ${alarm ? `al-${alarm.kind}` : ''} ${(alarm?.kind === 'ok' && alarm.strip) || alarm?.kind === 'no' ? 'with-strip' : ''}`}
+      className={`hcard ${cardClass(c)} ${print ? 'has-print' : !c.legend?'has-card-art':''} ${plan ? 'plan' : ''} ${off ? 'off' : ''} ${chosen ? 'chosen' : ''} ${lifted ? 'lifted' : ''} ${beforeLift ? 'lift-prev' : ''} ${alarm ? `al-${alarm.kind}` : ''} ${(alarm?.kind === 'ok' && alarm.strip) || alarm?.kind === 'no' ? 'with-strip' : ''}${pick ? ' cp-picked' : ''}`}
       style={style}
       data-lift={liftKey}
       onClick={onClick}
@@ -374,8 +403,32 @@ export function HandCard({
       data-testid="hand-card"
       data-card={code}
       data-fx-card={code}
+      aria-pressed={pick ? true : undefined}
     >
       <span className="polish-card-paper">
+      {pick && (pick.onPlay ? (
+          <span
+            role="button"
+            tabIndex={0}
+            className="cp-play"
+            data-testid="pick-play"
+            onClick={(e) => {
+              e.stopPropagation();
+              pick.onPlay!();
+            }}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' && e.key !== ' ') return;
+              e.preventDefault();
+              e.stopPropagation();
+              pick.onPlay!();
+            }}
+          >
+            {pick.label}
+          </span>
+        ) : (
+          <span className="cp-play hint" data-testid="pick-hint">{pick.label}</span>
+        ))}
+      {print ? <PrintCard data={data} card={c} mode="hand" plan={plan} note={note} /> : <>
       <span className="hcard-head">
         <span className="hcard-type">{plan ? 'План' : c.type}</span>
         <CostBadge c={c} />
@@ -384,6 +437,7 @@ export function HandCard({
         <span className="hcard-name">{c.name}</span>
       <span className="hcard-big">{uiWords(note ?? c.big)}</span>
       <span className="hcard-text" ref={textRef}>{plainText(c.text)}</span>
+      </>}
       {alarm?.kind === 'ok' && alarm.strip && (
         <span className="hcard-strip ok" data-testid="hcard-strip">
           <b>{alarm.strip.top}</b>
@@ -445,6 +499,10 @@ export function Hand({
   alarmOf,
   folded = false,
   actionsOf,
+  play,
+  picked = null,
+  pickAction = null,
+  onPick,
 }: {
   s: GameState;
   data: GameData;
@@ -467,6 +525,13 @@ export function Hand({
   folded?: boolean;
   /** A phone: the actions of the lifted card (a5-phone); without it the second tap opens the window of the card. */
   actionsOf?: (seat: string, code: string) => LiftActions | null;
+  /** «Как играть карту» (wave 4): the gestures of the cards (drag, long press) and what a card can do now. */
+  play?: CardPlayApi | null;
+  /** «Коснуться»: the card picked at the table (its code) and what it offers. */
+  picked?: string | null;
+  pickAction?: PickAction | null;
+  /** «Коснуться» on a phone: a card lifted (or put back) — the table lights its targets. */
+  onPick?: (seat: string, code: string | null) => void;
 }) {
   const holder = s.ships[seat];
   const n = holder.hand.length + holder.plans.length;
@@ -479,6 +544,8 @@ export function Hand({
   const [lifted, setLifted] = useState<string | null>(null);
   useEffect(() => setLifted(null), [seat, n, s.round, s.active]);
   const [game, layerRef] = useLiftLayer(rowRef, lifted);
+  useCardGestures(rowRef, seat, data, play);
+  const tapMode = play?.how === 'tap';
   /** The lifted card of a phone, drawn in its layer (its place in the strip stays empty). */
   let floating: ReactNode = null;
   // the lifted card to the middle of the strip (after it has grown: its neighbours stepped aside) — only the strip scrolls, not the
@@ -502,12 +569,17 @@ export function Hand({
     if (!lifted) return;
     const drop = (e: Event) => {
       const t = e.target as Element | null;
-      if (t?.closest?.('[data-lift]')?.getAttribute('data-lift') !== lifted) setLifted(null);
+      if (tapMode && t?.closest?.('.plank.aimable, .cp-play')) return;
+      if (t?.closest?.('[data-lift]')?.getAttribute('data-lift') !== lifted) {
+        setLifted(null);
+        if (tapMode) onPick?.(seat, null);
+      }
     };
     addEventListener('pointerdown', drop, true);
     addEventListener('click',drop,true);
     return () => {removeEventListener('pointerdown', drop, true);removeEventListener('click',drop,true);};
-  }, [lifted]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lifted, tapMode]);
   // the press of each card keeps its identity (FanCard skips a render that changes nothing it shows) and runs the newest press
   const presses = useRef(new Map<string, { fn: () => void; call: () => void }>());
   const pressOf = (key: string, fn: () => void) => {
@@ -519,10 +591,29 @@ export function Hand({
     p.fn = fn;
     return p.call;
   };
-  const drop = pressOf('drop', () => setLifted(null));
+  const drop = pressOf('drop', () => {
+    setLifted(null);
+    if (tapMode) onPick?.(seat, null);
+  });
+  // «Коснуться» on a phone: the table took the card back (played, or another choice) — it goes down
+  useEffect(() => {
+    if (tapMode && isPhone() && !picked) setLifted(null);
+  }, [tapMode, picked]);
+  const pickedKey = picked ? [...holder.hand.map((c, i) => [c, `${c}-${i}`]), ...holder.plans.map((c, i) => [c, `p-${c}-${i}`])].find(([c]) => c === picked)?.[1] ?? null : null;
   const card = (code: string, k: number, key: string, plan = false, next: string | null = null) => {
     const f = fanOf(k, n, wideFan);
     const press = () => {
+      // «Коснуться» on a phone: the first tap lifts the card and lights its targets, the second puts it back
+      if (tapMode && isPhone() && code !== HIDDEN && !direct?.(seat, code) && play?.info(seat, code)) {
+        if (lifted === key) {
+          setLifted(null);
+          onPick?.(seat, null);
+        } else {
+          setLifted(key);
+          onPick?.(seat, code);
+        }
+        return;
+      }
       // a5-phone: a press on the lifted card itself keeps it up (its strip plays it); no window of the card
       if (lifted === key && actionsOf && isPhone()) return;
       if (!isPhone() || lifted === key || code === HIDDEN || direct?.(seat, code)) {
@@ -548,6 +639,7 @@ export function Hand({
         actions={lifted === key && actionsOf && isPhone() ? actionsOf(seat, code) : undefined}
         onDrop={drop}
         beforeLift={next !== null && next === lifted && !!game && isPhone()}
+        pick={!isPhone() && pickedKey === key ? pickAction : null}
         style={{ ['--r' as string]: `${f.r}deg`, ['--dy' as string]: `${f.dy}px` } as CSSProperties}
       />
     );
@@ -565,7 +657,7 @@ export function Hand({
   },[holder.hand.length,holder.plans.length]);
   const hasLifted = lifted !== null && [...holder.hand.map((c, i) => [c, `${c}-${i}`]), ...holder.plans.map((c, i) => [c, `p-${c}-${i}`])].some(([c, k]) => c !== HIDDEN && k === lifted);
   return (
-    <div className={`hand ${alarmOf ? 'alarm' : ''} ${alarmOf && folded ? 'folded' : ''}`} data-testid="hand" data-captain={note ? '' : undefined}>
+    <div className={`hand ${alarmOf ? 'alarm' : ''} ${alarmOf && folded ? 'folded' : ''}`} data-testid="hand" data-captain={note ? '' : undefined} data-play-how={play?.how}>
       <div className="hand-head">
         {tabs.length > 1 ? (
           <div className="tabs" role="tablist" data-art-overlap-ok={lookV3Now() ? '' : undefined}>

@@ -1,3 +1,9 @@
+import { PrintCard, printCardsOn } from '../print-card/PrintCard';
+import { PlayHowSwitch } from './cardPlay/PlayHowSwitch';
+import './cardPlay/card-play.css';
+import { PrintBoard } from '../print-board/PrintBoard';
+/** `?board=print`: the window of a ship shows its printed board (wave 4; the directions place it themselves). */
+const printBoardInUrl = () => typeof location !== 'undefined' && new URLSearchParams(location.search).get('board') === 'print';
 import {logText} from './logText';
 import {ShipPending} from './ship-window/ShipPending';
 import {CardArt} from '../CardArt';
@@ -130,6 +136,8 @@ export function CardDetail({
         </div>
       )}
       </>}>
+      {printCardsOn() ? <><div className={`card-full pc-detail ${cardClass(c)}`}><PrintCard data={data} card={c} mode="full" /></div>
+        <p className="muted small pc-detail-note">Цена: {c.cost} <span aria-label="Порох" dangerouslySetInnerHTML={{__html:CELLS.KEG_S}}/>{c.soul ? `, ${c.soul} Души` : ''} · {shipData(data, c.deck).nick}</p></> :
       <article className={`card-full ${cardClass(c)}`}>
         <header className="card-full-head">
           <span>{c.legend ? `Легенда, одна на партию` : c.type}</span>
@@ -144,8 +152,8 @@ export function CardDetail({
         <p className="muted small">
           Цена: {c.cost} <span aria-label="Порох" dangerouslySetInnerHTML={{__html:CELLS.KEG_S}}/>{c.soul ? `, ${c.soul} Души` : ''} · {shipData(data, c.deck).nick}
         </p>
-      </article>
-
+      </article>}
+      <PlayHowSwitch />
     </Sheet>
   );
 }
@@ -154,6 +162,7 @@ export function ShipSheet({s,data,code,store,onClose,onDiscard,log=[]}:{s:GameSt
   useEscape(onClose);
   const [showFull,setShowFull]=useState(false);
   useEffect(()=>{setShowFull(false);let frame=requestAnimationFrame(()=>{frame=requestAnimationFrame(()=>setShowFull(true));});return()=>cancelAnimationFrame(frame);},[code]);
+  if(printBoardInUrl())return <Sheet title={shipData(data,code).name} onClose={onClose} wide testid="ship-board"><div className="pb-sheet" data-testid="print-board-scroll"><PrintBoard s={s} data={data} code={code}/></div></Sheet>;
   if(!showFull)return <ShipPending s={s} data={data} code={code} onClose={onClose}/>;
   return <Suspense fallback={<ShipPending s={s} data={data} code={code} onClose={onClose}/>}><ShipWindow log={log} s={s} data={data} code={code} store={store} onClose={onClose} onDiscard={onDiscard}/></Suspense>;
 }
