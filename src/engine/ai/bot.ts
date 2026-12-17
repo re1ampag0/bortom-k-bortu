@@ -34,7 +34,7 @@ import type { CardInstance, Fx, GameData, Op, Side, Track } from '../types';
 import { volleyDamage, volleyTerms } from '../volley';
 import { boardable, hookLock, inReach, isHook, isRange, partner, rangeOf } from '../field';
 import { fieldMoves, fieldSword, hookSwordMove } from './fieldBot';
-import { diveCost, heartCost, heartCrew, heartNoCharge, soulsCrewOnly, surfaceBonus, treasuryCost } from '../perekos';
+import { diveCost, heartCost, heartCrew, heartNoCharge, legendTooEarly, soulsCrewOnly, surfaceBonus, treasuryCost } from '../perekos';
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 const TRACK_W: Record<Track, number> = { hull: 1.0, guns: 1.3, crew: 0.9, sails: 0.5 };
@@ -1058,7 +1058,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
       if (bot.s.redesign?.teamLegend && !bot.alive(side).some((x) => x.code !== code && bot.playsLeft(x) > 0)) continue;
       const L = bot.card(`${code}-Л`);
       if (L.type !== 'ПРИКАЗ') continue;
-      if (legendRefusal(bot.s)) continue;
+      if (legendRefusal(bot.s) ?? legendTooEarly(bot.s)) continue;
       if (L.soul && s.souls < L.soul) continue;
       if (bot.powder(side) < L.cost) continue;
       const [sc] = bot.cardScore(s, L, 'main');

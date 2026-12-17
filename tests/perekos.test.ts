@@ -167,6 +167,19 @@ describe('the second lever (wave 4)', () => {
     expect(act(later, { type: 'playLegend', seat: 'И' }).state.ships['И'].legend).toBe(false);
   });
 
+  it('Р7 holds every Legend-Order («Кракен» too) but not «Джек ускользает», a Reaction', () => {
+    const s = turnOf('КОМПАНИЯ', { perekos: { legendFrom: 2 } });
+    s.ships['Г'].souls = 3;
+    expect(() => act(s, { type: 'playLegend', seat: 'Г', target: 'М' })).toThrow('не раньше 2-го раунда');
+    s.ships['Ж'].tracks.hull = 1;
+    let after = act(s, { type: 'volley', ship: 'Г', target: 'Ж' }).state;
+    expect(after.round).toBe(1);
+    expect(after.pending).toEqual({ kind: 'jack', ship: 'Ж' });
+    after = act(after, { type: 'jack', play: true }).state;
+    expect(after.ships['Ж']).toMatchObject({ sunk: false, legend: false });
+    expect(after.ships['Ж'].tracks.hull).toBe(2);
+  });
+
   it('Р8: the Legend costs `legendExtra` more — Powder for «Армада», Souls for «Кракен»', () => {
     expect(act(turnOf('КОМПАНИЯ'), { type: 'playLegend', seat: 'И' }).state.teams['КОМПАНИЯ'].powder).toBe(6);
     expect(act(turnOf('КОМПАНИЯ', { perekos: { legendExtra: { И: 1 } } }), { type: 'playLegend', seat: 'И' }).state.teams['КОМПАНИЯ'].powder).toBe(5);
