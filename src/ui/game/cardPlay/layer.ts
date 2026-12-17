@@ -166,6 +166,14 @@ export function markTargets(f: Frame, targets: readonly string[], middle: boolea
     if (box.w < 4 || box.h < 4) continue;
     add(code, box, targets.includes(code) ? 'cp-glow' : 'cp-veil', targets.includes(code) ? 'цель' : '');
   }
+  // the ship itself where a look draws it (on the water, on the chart — `data-fx-boat`): a target too
+  for (const p of f.board.querySelectorAll<HTMLElement>('[data-fx-boat]')) {
+    const code = p.dataset.fxBoat!;
+    if (!targets.includes(code)) continue;
+    const box = boxIn(f, p);
+    if (box.w < 4 || box.h < 4) continue;
+    add(code, box, 'cp-glow cp-boat');
+  }
   if (middle) {
     const gap = f.board.querySelector('[data-fx-gap]');
     if (gap) {
