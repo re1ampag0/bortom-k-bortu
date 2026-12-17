@@ -48,6 +48,8 @@ const MEDAL = k(`.pc .m2{position:absolute;left:0;top:0;display:block;width:44px
 
 export const PRINT_CARD_CSS = `
 .pc-host{display:block;width:100%}
+.pc-host.pc-at-print{position:relative;aspect-ratio:${CARD.w}/${CARD.h}}
+.pc-host.pc-at-print>.pc{position:absolute;left:0;top:0;width:${n((CARD.w * 96) / 25.4)}px;transform:scale(var(--pk,1));transform-origin:0 0}
 .pc{position:relative;display:block;width:100%;aspect-ratio:${CARD.w}/${CARD.h};container-type:inline-size;
   font-family:Alegreya,serif;font-variant-numeric:lining-nums;text-rendering:geometricPrecision;text-align:center;line-height:1.2;color:#fff;-webkit-user-select:none;user-select:none}
 .pc .pc-in{--mm:calc(100cqw/${CARD.w});position:absolute;inset:0;overflow:hidden;border-radius:${m(1.4)};background:#1c120a;isolation:isolate}
