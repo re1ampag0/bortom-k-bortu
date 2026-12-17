@@ -15,6 +15,7 @@
 import { applyAction } from '../engine';
 import { legalReactions } from '../reactions';
 import { flagRefusal } from '../legend3';
+import { seaMapOf } from '../seaPlay';
 import { createRng, type Rng } from '../rng';
 import {
   ABILITY,
@@ -332,7 +333,7 @@ export function turnCandidates(state: GameState, data: GameData, off: BotOff): C
       }
     }
     // The ship's own Legend card.
-    if (!captain && p.legend) {
+    if (!captain && p.legend && !off.has(`legend:${p.code}`)) {
       const L = bot.card(`${p.code}-Л`);
       if (L.type === 'ПРИКАЗ' && L.cost <= powder) {
         const t = bot.cardParams(p, L).target;
@@ -406,6 +407,7 @@ export function turnCandidates(state: GameState, data: GameData, off: BotOff): C
 function fieldCandidates(s: GameState, data: GameData, side: Side, al: ShipState[], enemies: ShipState[], add: (label: string, a: Action) => void): void {
   const f = s.redesign?.field;
   if (!f || f.kind === 'open') return;
+  if (f.kind === 'sea') return seaCandidates(s, data, side, al, enemies, add);
   const cells = [0, 1, 2];
   if (f.kind === 'range' && al[0]) for (const to of cells) add(`дистанция → ${to}`, { type: 'bfMove', side, ship: al[0].code, to });
   for (const x of al) {
@@ -424,6 +426,27 @@ function fieldCandidates(s: GameState, data: GameData, side: Side, al: ShipState
     if (f.kind === 'grid3') for (const e of enemies) for (const to of cells) add(`Меч ${x.code}: ${e.code} → ${to}`, { type: 'sword', ship: x.code, target: e.code, to });
     if (f.kind === 'hook') for (const e of enemies) add(`Меч ${x.code}: ${e.code}`, { type: 'sword', ship: x.code, target: e.code });
     if (f.kind === 'range') for (const to of cells) add(`Меч ${x.code}: дистанция → ${to}`, { type: 'sword', ship: x.code, to });
+  }
+}
+
+/**
+ * Window «Боты и баланс»: the sea map of the window «Поле и мир» (seaPlay.ts, field kind 'sea'): a move of each ship
+ * to every zone up to 3 steps by water, taking the fort instead of the Volley, and the Sword moving an enemy to a zone
+ * next to it. Refused ones (too far, reefs, shoals, the team's limit) are dropped by the search.
+ */
+function seaCandidates(s: GameState, data: GameData, side: Side, al: ShipState[], enemies: ShipState[], add: (label: string, a: Action) => void): void {
+  const map = seaMapOf(s);
+  for (const x of al) {
+    map.dist[x.pos]?.forEach((d, to) => {
+      if (d >= 1 && d <= 3) add(`ход ${x.code} → зона ${to}`, { type: 'bfMove', side, ship: x.code, to });
+    });
+    add(`форт ${x.code}`, { type: 'seaFort', side, ship: x.code });
+    if (!hasAbility(data, x, ABILITY.sword)) continue;
+    for (const e of enemies) {
+      map.dist[e.pos]?.forEach((d, to) => {
+        if (d === 1) add(`Меч ${x.code}: ${e.code} → зона ${to}`, { type: 'sword', ship: x.code, target: e.code, to });
+      });
+    }
   }
 }
 
@@ -517,6 +540,10 @@ export interface AheadOptions {
    * 'treasury', 'legend', 'bfHook', …: kindOf of the action). Empty by default — the bot as it is.
    */
   ban?: string[];
+  /** Window «Боты и баланс», the critic's checks (off by default): skip a guess where the candidate is refused instead of
+   *  scoring it −1; the margin the base bot's choice must be beaten by (1e-6 — only ties). */
+  skipRefused?: boolean;
+  baseMargin?: number;
   /** Statistics for the report. */
   stats?: AheadStats;
 }
@@ -563,13 +590,15 @@ export function choose(state: GameState, data: GameData, side: Side, cands: Cand
       for (let k = 0; k < per; k++) {
         const w = world(n[i]);
         const after = apply(clone(w.s), cands[i].action, data);
+        // Refused in this guess (its legality hangs on hidden cards): −1 by default; with `skipRefused` the guess is skipped.
+        if (!after && o.skipRefused) continue;
         const v = after ? value(rolloutFrom(after, data, w.seed, o.off, o.horizon), data, side, o.weights, o.scale) : -1;
         sum[i] += v;
         n[i]++;
         if (o.stats) o.stats.rollouts++;
       }
     }
-    const mean = (i: number) => sum[i] / n[i] + (i === 0 ? 1e-6 : 0);
+    const mean = (i: number) => (n[i] ? sum[i] / n[i] : -2) + (i === 0 ? (o.baseMargin ?? 1e-6) : 0);
     alive.sort((a, b) => mean(b) - mean(a));
     if (deadline !== undefined && Date.now() > deadline) return alive[0];
     alive = alive.slice(0, Math.ceil(alive.length / 2));
@@ -595,6 +624,23 @@ export function prune(state: GameState, data: GameData, cands: Cand[], max: numb
 
 const kindOf = (a: Action) => (a.type === 'legend2' || a.type === 'legend3' ? 'legend' : a.type);
 
+/**
+ * Window «Боты и баланс», the search for levers: is the action banned — by its kind (`sell`, `dive`, …) or, for a card
+ * played or answered with (`playCard`, `react`), by the card's name (`card:Жатва`). Card bans also act on answers.
+ */
+function isBanned(o: AheadOptions, data: GameData, a: Action, answers = false): boolean {
+  if (!o.ban?.length) return false;
+  if (!answers && o.ban.includes(kindOf(a))) return true;
+  if ((a.type === 'playCard' || a.type === 'react') && o.ban.some((b) => b.startsWith('card:'))) {
+    try {
+      return o.ban.includes(`card:${cardByCode(data, a.card).name}`);
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
 function note(o: AheadOptions, state: GameState, side: Side, picked: Cand, base: Cand | undefined): void {
   const st = o.stats;
   if (!st) return;
@@ -613,7 +659,7 @@ export function turnDecision(s: GameState, data: GameData, o: AheadOptions, rng:
   // The candidates come from a guess, not the real state: the base bot reads the enemy hands for some targets.
   const guess = determinizeFor(s, side, rng, data);
   const base = baseNext(guess, data, o.off[side]);
-  const all = [...(base ? [{ label: 'база', action: base }] : []), ...turnCandidates(guess, data, o.off[side])].filter((c) => !o.ban?.includes(kindOf(c.action)));
+  const all = [...(base ? [{ label: 'база', action: base }] : []), ...turnCandidates(guess, data, o.off[side])].filter((c) => !isBanned(o, data, c.action));
   // Checked on the guess, not the real state: what is allowed must not tell anything hidden.
   const cands = prune(guess, data, all, o.maxCandidates, rng);
   if (cands.length === 0) return null;
@@ -648,7 +694,7 @@ export function aheadAgent(o: AheadOptions, seed: number, name = 'ahead'): Agent
       if (!o.answers) return botAnswer(s, data, mem);
       const side = pendingSide(s);
       const guess = determinizeFor(s, side, rng, data);
-      const cands = prune(guess, data, answerCandidates(guess, data, mem), o.maxCandidates, rng);
+      const cands = prune(guess, data, answerCandidates(guess, data, mem).filter((c) => !isBanned(o, data, c.action, true)), o.maxCandidates, rng);
       if (cands.length === 0) return botAnswer(s, data, mem);
       const out = choose(s, data, side, cands, o, rng);
       note(o, s, side, cands[out], cands[0]);

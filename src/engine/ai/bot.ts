@@ -1200,6 +1200,8 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
   }
 
   function* sellOne(force: boolean): Generator<Action, boolean, BotFeedback> {
+    // «sell» (window «Боты и баланс», clean bans of the strong bot's rollouts): this side never sells a card.
+    if (off.has('sell')) return false;
     for (const code of bot.players(side).map((x) => x.code)) {
       const p = bot.ship(code);
       if (bot.s.turn.sold.includes(code) || p.hand.length === 0) continue;
