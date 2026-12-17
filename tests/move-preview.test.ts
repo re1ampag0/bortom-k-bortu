@@ -10,6 +10,9 @@ import { applyAction, createGame } from '../src/engine/engine';
 import { manoeuvreName, movePreview, shipMoveLines } from '../src/engine/movePreview';
 import { regroupPreview } from '../src/engine/regroupPreview';
 import { seaMapOf } from '../src/engine/seaPlay';
+import { registerSeaMap } from '../src/engine/seaMaps';
+import type { SeaMapFile } from '../src/engine/seaMap';
+import archipelagoFile from '../data/maps/archipelago.json';
 import type { GameState, Redesign } from '../src/engine/state';
 import { forgotten, turnSteps } from '../src/engine/turnSteps';
 import { viewFor } from '../src/engine/view';
@@ -31,6 +34,25 @@ function game(redesign: Redesign): GameState {
 
 const sea = (variant = 'zK', map = 'archipelago') => game(seaRedesign(variant, map));
 
+/**
+ * A map of the test's own (the request of «Поле и мир», 17.12: the built-in maps change — archipelago v6 has no open
+ * sea): the zones of the built-in archipelago, all open sea but its first reef. The rule under test stays the same.
+ */
+function plainMap(): string {
+  const f = structuredClone(archipelagoFile) as unknown as SeaMapFile;
+  let reef = false;
+  f.zones = f.zones!.map((z) => {
+    if (!reef && z.type === 'reef') {
+      reef = true;
+      return z;
+    }
+    return { id: z.id, type: 'sea' as const, label: z.label } as typeof z;
+  });
+  f.id = 'test-open-reef';
+  registerSeaMap(f);
+  return f.id;
+}
+
 describe('«Что даст Манёвр»: the sea map', () => {
   it('lists every legal move, the best first, each a real move of the engine', () => {
     const s = sea();
@@ -47,9 +69,9 @@ describe('«Что даст Манёвр»: the sea map', () => {
   });
 
   it('a reef on the way shows the Hull lost; wreckage — the Powder taken', () => {
-    const s = sea();
+    const s = sea('zK', plainMap());
     const map = seaMapOf(s);
-    const reef = map.cells.findIndex((c) => c.type === 'reef');
+    const reef = map.cells.findIndex((c, i) => c.type === 'reef' && map.adj[i].some((n) => map.cells[n].type === 'sea'));
     expect(reef).toBeGreaterThanOrEqual(0);
     const from = map.adj[reef].find((c) => map.cells[c].type === 'sea')!;
     s.ships.М.pos = from;
@@ -60,7 +82,7 @@ describe('«Что даст Манёвр»: the sea map', () => {
     expect(intoReef.lines).toContain('Корпус −1 (риф)');
 
     // No map of «Поле и мир» has wreckage yet: a token is put by hand.
-    const t = sea();
+    const t = sea('zK', plainMap());
     const tm = seaMapOf(t);
     const wreck = tm.cells.findIndex((c, i) => c.type === 'sea' && tm.adj[i].some((n) => tm.cells[n].type === 'sea'));
     t.seaCells!.loot = [wreck];
@@ -74,7 +96,7 @@ describe('«Что даст Манёвр»: the sea map', () => {
   });
 
   it('the enemy threat counts the enemy move: out of reach now, in reach after one enemy step', () => {
-    const s = sea('zA');
+    const s = sea('zA', plainMap());
     const map = seaMapOf(s);
     // Our ships together in one zone; each enemy ship two zones away: out of reach where it stands (zA: far 1).
     const home = s.ships.Ж.pos;
