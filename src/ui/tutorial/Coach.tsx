@@ -89,13 +89,25 @@ function anchorSelector(a: Anchor, side: Side, enemies: string[], chart: boolean
     case 'fort':
       return `[data-testid="sea-map"] .sm-hex.sm-${a.kind}`;
     case 'back':
-      // The ✕ of the chart, not «К столу»: with «Флаг над фортом» in the foot «К столу» stands off a phone's screen (17.12).
-      return '[data-testid="sea-map"] .close';
+      // «К столу» when it is whole on the screen, else the ✕ of the chart: with «Флаг над фортом» in the foot «К столу»
+      // stood off a phone's screen (17.12; «Поле и мир 2» pinned it to the right in PR #136).
+      return [...(wholeOnScreen(BACK) ? [BACK] : []), '[data-testid="sea-map"] .close'];
     case 'none':
       return '';
     case 'kinds':
       return ['reef', 'current', 'fort'].map((k) => `[data-testid="sea-map"] .sm-hex.sm-${k}`).join(', ');
   }
+}
+
+/** «К столу» of the sea chart. */
+const BACK = '[data-testid="sea-map"] .sheet-foot .btn.primary';
+
+/** The first element of a selector is on screen whole (not cut by its edge). */
+function wholeOnScreen(sel: string): boolean {
+  const e = visible(sel)[0];
+  if (!e) return false;
+  const r = e.getBoundingClientRect();
+  return r.left >= 0 && r.top >= 0 && r.right <= window.innerWidth && r.bottom <= window.innerHeight;
 }
 
 /** Anchors on the zones of the sea chart: drawn as the outlines of their hexes, not as rings. */

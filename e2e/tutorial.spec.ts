@@ -267,7 +267,12 @@ test.describe('tutorial', () => {
     expect(far).toBeTruthy();
     await page.locator(`[data-testid="sea-map"] .sm-hex.sm-can[data-zone="${far}"]`).first().click({ force: true });
     await waitStep(page, 'sea-back');
-    const back = page.locator('[data-testid="sea-map"] .close');
+    // «К столу» when it is whole on the screen, else the ✕ (with «Флаг над фортом» «К столу» could stand off a phone's screen).
+    const toTable = page.locator('[data-testid="sea-map"] .sheet-foot .btn.primary');
+    const tb = await toTable.boundingBox();
+    const vp = page.viewportSize()!;
+    const whole = !!tb && tb.x >= 0 && tb.y >= 0 && tb.x + tb.width <= vp.width && tb.y + tb.height <= vp.height;
+    const back = whole ? toTable : page.locator('[data-testid="sea-map"] .close');
     await expectPointsAt(page, back);
     await keepsClear(page);
     await page.screenshot({ path: `${SHOTS}/sea-5-far.png` });

@@ -327,7 +327,7 @@ const SEA: StepDef[] = [
     id: 'sea-back',
     show: (c) => c.myTurn && c.f.seaChart && hasMoved(c.s) && !c.f.aiming && !canFire(c) && !c.anyVolley,
     done: (c) => c.anyVolley || c.mem.turnsEnded > 0 || (seen(c, 'sea-back') && !c.f.seaChart),
-    step: () => ({ anchor: { kind: 'back' }, title: 'Враги далеко', text: 'Отсюда Залпа нет. Закрой карту — ✕, потом «Ход окончен».' }),
+    step: () => ({ anchor: { kind: 'back' }, title: 'Враги далеко', text: 'Отсюда Залпа нет. Закрой карту, потом «Ход окончен».' }),
   },
   ...volleySteps.map((x) => (x.id === 'volley' ? { ...x, show: (c: Ctx) => x.show(c) && hasMoved(c.s) } : x)),
   endStep,
