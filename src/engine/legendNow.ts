@@ -2,6 +2,7 @@
 // its charge (the Powder of the team or the Souls) and what it would do to the ships on the table. Counted from the
 // numbers of the card and the open tracks only, so it is the same for the enemy's ship and tells nothing hidden.
 import { cardByCode, seaCardByCode, shipData, TRACK_MIN, TRACK_NAME, type GameState } from './state';
+import { LEGENDY_TEXT } from './legendy';
 import type { GameData, Side, Track } from './types';
 
 export interface LegendNow {
@@ -38,7 +39,8 @@ const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 /** The Legend of the ship as things stand. Null — the game is played without Legends or the ship never had one. */
 export function legendNow(s: GameState, data: GameData, code: string, played = false): LegendNow | null {
   const ship = s.ships[code];
-  if (!data.legends[code]) return null;
+  // with the Legends of the teams the ships have none of their own
+  if (!data.legends[code] || s.leg) return null;
   const card = cardByCode(data, `${code}-Л`);
   const nick = (x: string) => `«${shipData(data, x).nick}»`;
   const base = { kind: 'ship' as const, name: card.name };
@@ -92,6 +94,12 @@ function genitive(data: GameData, code: string): string {
  * Null — the main game, where every ship has its own.
  */
 export function teamLegendNow(s: GameState, side: Side): LegendNow | null {
+  if (s.leg) {
+    // the proba «Командные Легенды» (legendy.ts): one Legend of the team, its scale, what it does in one line
+    const text = LEGENDY_TEXT[s.leg.pick[side]];
+    const [n, need] = [s.leg.scale[side], s.leg.need[side]];
+    return { kind: 'team', name: `Легенда команды «${text.name}»`, charge: { have: n, need, what: 'Заряд' }, ready: n >= need, status: 'Готова', now: [`${text.big}. ${text.who}`] };
+  }
   const r = s.redesign?.legend2;
   if (!r) return null;
   const have = s.r2?.charges?.[side] ?? 0;
