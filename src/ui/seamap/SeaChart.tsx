@@ -218,8 +218,8 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
     const known = p.shots?.get(z);
     if (!p.shots) return zoneGain(map, rulesNow, z, cells?.loot, aimAt(z), p.round);
     const list = zoneGain(map, rulesNow, z, cells?.loot, false, p.round);
-    const at = (known ?? []).map((x) => `${x.code} −${x.damage}`).join(map.grid === 'hex' ? ' ' : ', ');
-    return at ? [{ text: map.grid === 'hex' ? at : `Залп: ${at}`, warm: true, harm: false }, ...list].slice(0, 2) : list;
+    const at = (known ?? []).map((x) => `${x.code} ${x.damage}`).join(map.grid === 'hex' ? ' ' : ', ');
+    return at ? [{ text: map.grid === 'hex' ? at : `Урон: ${at}`, warm: true, harm: false }, ...list].slice(0, 2) : list;
   };
   // With a move planned the plaques of the other zones give way to its line.
   const gaining = picking && !p.way;
@@ -477,7 +477,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
                 {r && (
                   // A hex cell is small: the badge lies on the token's lower half, not on the cell below.
                   <g className={`sm-reach${r.ok ? '' : ' sm-reach-no'}`} transform={grid ? `translate(0 ${rulesNow.bow ? 16 : 9}) scale(0.8)` : v3 ? 'translate(0 31)' : 'translate(0 25)'}>
-                    <rect x={-17} y={-8} width={34} height={13} rx={3} />
+                    <rect x={-19} y={-8} width={38} height={13} rx={3} />
                     <text y={2.5}>{r.text}</text>
                   </g>
                 )}
@@ -554,14 +554,14 @@ export function SeaLegend({ map, mech = [], bow = false }: { map: SeaMap; mech?:
             <rect x={-13} y={-7} width={26} height={14} rx={7} />
           </g>
         </svg>
-        Плашка на зоне — что даст ход туда; «Залп» — оттуда достанете врага
+        Плашка на зоне — что даст ход туда; «Урон» — кого и на сколько достанет Залп оттуда
       </li>
       {bow && (
         <li>
           <svg viewBox="-32 -22 64 44" aria-hidden>
             <HullMark axis="h" pir />
           </svg>
-          Борт бьёт всеми Пушками, нос и корма — одной
+          Борт бьёт всеми Пушками, нос и корма — одной. Залп в нос или корму врага: +1 урон
         </li>
       )}
       {mech.map((m) => (

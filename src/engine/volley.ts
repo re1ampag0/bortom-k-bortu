@@ -320,8 +320,8 @@ export function volleyTerms(ctx: Ctx, v: VolleyState): Term[] {
     terms.push({ what: isSea(ctx.s) ? 'дистанция' : 'диагональ', n, src: { kind: 'diag' } });
   }
   // «Борт и нос» (the proba «pole»): the target shows its bow or stern — the balls go along its deck.
-  if (v.chase !== undefined && v.guns > v.chase) terms.push({ what: 'носовые пушки', n: v.chase - v.guns, src: { kind: 'field' } });
-  if (v.rake) terms.push({ what: 'вдоль палубы', n: v.rake, src: { kind: 'field' } });
+  if (v.chase !== undefined && v.guns > v.chase) terms.push({ what: 'с носа', n: v.chase - v.guns, src: { kind: 'field' } });
+  if (v.rake) terms.push({ what: 'в нос', n: v.rake, src: { kind: 'field' } });
   // Window «Поле и мир»: «с хода» — a ship that moved this turn fires weaker.
   const moveFire = isSea(ctx.s) ? (seaRulesOf(ctx.s)!.moveFire ?? 0) : 0;
   if (moveFire && (ctx.s.turn.seaMoved ?? []).includes(v.shooter) && !(seaRulesOf(ctx.s)!.moveFireClose && v.diagonal)) terms.push({ what: 'с хода', n: -moveFire, src: { kind: 'field' } });

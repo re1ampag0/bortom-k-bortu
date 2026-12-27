@@ -337,9 +337,10 @@ describe('log lines name only the cards the reader sees', () => {
 
 describe('the sea map in a real game (window «Поле и мир»): nothing new to hide, the moves are public', () => {
   it('in 6 bot games on each map no team view holds an enemy card; every seaMoved reaches both teams whole', () => {
-    for (const seaMap of ['open-sea', 'archipelago', 'fort-strait', 'random-15']) {
+    // with the proba «pole» too: how the ships lie, the turns, the flag over the galleon — all on the table
+    for (const [seaMap, proby] of [['open-sea', []], ['archipelago', []], ['fort-strait', []], ['random-15', []], ['open-sea', ['pole']], ['archipelago', ['pole']]] as [string, string[]][]) {
       for (let seed = 1; seed <= 6; seed++) {
-        const g = new LocalGame(data, { game: { seed, seaMap }, players: { ПИРАТЫ: 'bot', КОМПАНИЯ: 'bot' }, openHands: true });
+        const g = new LocalGame(data, { game: { seed, seaMap, ...(proby.length ? { proby } : {}) }, players: { ПИРАТЫ: 'bot', КОМПАНИЯ: 'bot' }, openHands: true });
         expect(g.state.redesign?.field?.sea?.map).toBe(seaMap);
         for (let i = 0; i < 20000 && !g.state.winner; i++) if (!g.botStep()) throw new Error(`${seaMap} ${seed}: the game waits for nobody`);
         expect(g.state.winner).toBeTruthy();
@@ -354,8 +355,10 @@ describe('the sea map in a real game (window «Поле и мир»): nothing ne
             if (leaked.length > 0) throw new Error(`${seaMap} ${seed}: ${mine.join('')} sees ${leaked.join(', ')}`);
             // The card events are the ordinary ones (checked above in this file); the sea map adds only seaMoved, with no card.
             const evs = eventsFor(r.state, mine, r.events);
-            const sea = r.events.filter((e) => e.type === 'seaMoved');
-            expect(evs.filter((e) => e.type === 'seaMoved')).toEqual(sea);
+            const own = ['seaMoved', 'seaTurned', 'seaEffect'];
+            const sea = r.events.filter((e) => own.includes(e.type));
+            expect(evs.filter((e) => own.includes(e.type))).toEqual(sea);
+            expect(v.seaCells).toEqual(r.state.seaCells);
             moved += sea.length;
           }
           s = r.state;

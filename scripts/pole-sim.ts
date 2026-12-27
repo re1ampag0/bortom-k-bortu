@@ -84,7 +84,7 @@ for (const s of labSeeds(seed, games)) {
           else if (e.type === 'seaTurned') add('разворот');
           else if (e.type === 'hit') {
             add('залп');
-            if (e.terms.some((t) => t.what === 'вдоль палубы')) add('вдоль палубы');
+            if (e.terms.some((t) => t.what === 'в нос')) add('в нос');
             if (!e.terms.some((t) => t.src?.kind === 'diag')) add('в упор');
           } else if (e.type === 'seaEffect' && e.key === 'galleonTaken') add(`флаг галеона ${action && 'side' in action ? action.side : ''}`);
           else if (e.type === 'seaEffect' && e.key === 'fortTaken') add('флаг форта');
@@ -104,5 +104,5 @@ const flags = process.argv.slice(process.argv.findIndex((a) => a === '--map')).f
 console.log(
   `${flags} | П ${f(p * 100)} ±${f(err * 100)} % | ничьи ${f(((n['победа НИЧЬЯ'] ?? 0) / games) * 100)} | раундов ${f(n['раунд'] / games, 2)} | 1-е потопление ${f((n['раунд потопления'] ?? 0) / (n['потоплений'] || 1), 2)} | без цели ${f((n['без цели'] / n['ходов']) * 100)} % | впустую ${f((n['впустую'] / n['ходов']) * 100)} % (${Object.keys(n).filter((k) => k.startsWith('впустую:')).sort().map((k) => `${k.slice(9)} ${f((n[k] / n['ходов']) * 100)}`).join(', ')})`,
 );
-console.log(`   за партию: ${['ход', 'разворот', 'залп', 'в упор', 'вдоль палубы', 'флаг галеона ПИРАТЫ', 'флаг галеона КОМПАНИЯ', 'whirl', 'флаг форта', 'sword'].filter((k) => n[k]).map((k) => `${k} ${f(n[k] / games, 2)}`).join(' · ')}`);
+console.log(`   за партию: ${['ход', 'разворот', 'залп', 'в упор', 'в нос', 'флаг галеона ПИРАТЫ', 'флаг галеона КОМПАНИЯ', 'whirl', 'флаг форта', 'sword'].filter((k) => n[k]).map((k) => `${k} ${f(n[k] / games, 2)}`).join(' · ')}`);
 if (!isHexMap(id)) console.log(`   где стоят, %: ${map.cells.map((c, i) => `${c.id} ${f((zoneTurns[i] / turnsSeen) * 100, 0)}`).join(' · ')}`);

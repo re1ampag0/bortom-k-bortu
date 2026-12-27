@@ -1,17 +1,19 @@
-// The setup choice «Морская карта» (hand-off of «Удобство и красота», section 4): off by default; a map chosen under
-// «Ещё» starts the game on that map — locally (GameOptions.seaMap) and in a room (RoomSettings.seaMap).
+// The setup choice «Поле битвы» (docs/tasks/pole.md, 1): «Борт к борту» by default; a map chosen under «Морская карта»
+// starts the game on that map — locally (GameOptions.seaMap) and in a room (RoomSettings.seaMap).
 import { expect, test } from '@playwright/test';
 
 const SERVER = 'http://localhost:8090/bortom-k-bortu/';
 const SHOTS = 'e2e-shots/sea-map-setup';
 
-test('local game: off by default, «Архипелаг» under «Ещё» starts on the sea map', async ({ page }) => {
+test('local game: off by default, «Архипелаг» starts on the sea map', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 660 });
   await page.goto('?seed=1&speed=instant');
   await page.getByTestId('quick-duo').click();
-  await page.getByRole('button', { name: /Ещё/ }).click();
   const pick = page.getByTestId('prep-sea-map');
-  await expect(pick).toHaveValue('');
+  await expect(page.getByTestId('prep-sea-map-off')).toHaveAttribute('aria-checked', 'true');
+  await expect(pick).toHaveCount(0);
+  await page.getByTestId('prep-sea-map-on').click();
+  await expect(pick).toHaveValue('open-sea');
   await pick.selectOption('archipelago');
   await page.screenshot({ path: `${SHOTS}/prep.png` });
   for (const id of ['prep-start', 'placement-done', 'curtain-ready', 'placement-done', 'curtain-ready']) await page.getByTestId(id).click();
@@ -34,9 +36,10 @@ test('room: the creator picks «Пролив с фортом», the game starts 
   await a.getByTestId('net-name').fill('Аня');
   await a.getByTestId('net-create').click();
   await expect(a.getByTestId('room')).toBeVisible();
-  await a.getByText('Ещё', { exact: true }).click();
   const pick = a.getByTestId('room-sea-map');
-  await expect(pick).toHaveValue('');
+  await expect(pick).toHaveCount(0);
+  await a.getByTestId('room-sea-map-on').click();
+  await expect(pick).toHaveValue('open-sea');
   await pick.selectOption('fort-strait');
   await expect(pick).toHaveValue('fort-strait');
   await a.screenshot({ path: `${SHOTS}/room.png` });

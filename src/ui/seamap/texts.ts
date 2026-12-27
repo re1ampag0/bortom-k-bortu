@@ -66,7 +66,7 @@ export function whyVolley(s: GameState, data: GameData, map: SeaMap, r: SeaRules
   const text: string[] = [];
   if (e.submerged) return { can: false, text: [`${SHORT[e.code]} под водой — его нельзя выбрать целью.`], dmg: 0 };
   if (reach === 2) {
-    text.push(fog && steps <= seaNumbers(r).far ? `Туман: ${r.fogReach ? `бьют в упор и из соседней ${hex ? 'клетки' : 'зоны'}` : 'бьют только в упор'}, а до цели ${steps} ${zones(steps)}.` : `Вне выстрела: до цели ${steps} ${zones(steps)}, достают на 1–2.`);
+    text.push(fog && steps <= seaNumbers(r).far ? `Туман: ${r.fogReach ? `бьют в упор и из соседней ${hex ? 'клетки' : 'зоны'}` : 'бьют только в упор'}, а до цели ${steps} ${zones(steps)}.` : `Вне выстрела: до цели ${steps} ${zones(steps)}, а Пушки бьют не дальше 2.`);
     return { can: false, text, dmg: 0 };
   }
   if (seaKey === 'fog' && reach > 0) return { can: false, text: ['Карта моря «Туман»: всё море — туман, бьют только в упор.'], dmg: 0 };

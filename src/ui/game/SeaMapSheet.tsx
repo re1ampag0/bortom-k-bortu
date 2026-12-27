@@ -7,9 +7,9 @@
 // (tryAction); the picture is the player's view. Everything on the map is public: nothing here needs hiding.
 import { useMemo, useState } from 'react';
 import { ABILITY, hasAbility, seaCardByCode, shipData, type Action, type GameState } from '../../engine/state';
-import { formatTerms, tryAction, volleyTargets } from '../../engine/hints';
+import { formatTerms, tryAction, volleyTargets, type VolleyPreview } from '../../engine/hints';
 import { seaPlan, seaShots, type SeaPlan, type SeaStep } from '../../engine/seaPlan';
-import { galleonFor, seaMapOf, seaRulesOf, seaZoneName } from '../../engine/seaPlay';
+import { axisOf, galleonFor, seaMapOf, seaRulesOf, seaZoneName } from '../../engine/seaPlay';
 import { galleonZone } from '../../engine/seaMap';
 
 import type { GameData, Side } from '../../engine/types';
@@ -106,7 +106,7 @@ export function SeaMapSheet({
     for (const e of ships) {
       if (e.side === selected.side || e.sunk) continue;
       const p = shots.get(e.code);
-      out[e.code] = p?.damage ? { text: `−${p.damage}`, ok: true } : { text: p ? '0' : 'нет', ok: false };
+      out[e.code] = p?.damage ? { text: `урон ${p.damage}`, ok: true } : { text: p ? 'урон 0' : 'нет', ok: false };
     }
     return out;
   }, [shots, fired]);
@@ -176,6 +176,8 @@ export function SeaMapSheet({
     choose({ k: 'ship', code });
   };
 
+  /** «2 Пушки − 1 дистанция»: a term does not break between two lines. */
+  const sum = (p: VolleyPreview) => formatTerms(p.terms).replace(/([−+]) (\d+) /g, '$1\u00a0$2\u00a0');
   const lines: string[] = [];
   let title = 'Морская карта';
   /** «Голландцу»: whom a Volley hits. */
@@ -193,33 +195,44 @@ export function SeaMapSheet({
   } else if (selected && plan) {
     title = SHORT[selected.code] ?? selected.code;
     const at = (z: number) => `«${seaZoneName(view, z)}»`;
-    lines.push(plan.action.type === 'seaTurn' ? `Намечено: ${title} разворачивается на месте вместо хода.` : `Намечено: ${title} идёт: ${at(plan.to)}.`);
-    if (!fired) lines.push(plan.shots.size ? `Ваш Залп отсюда: ${[...plan.shots].map(([code, p]) => `по ${to(code)} ${p.damage ? '−' : ''}${p.damage} (${formatTerms(p.terms)})`).join('; ')}.` : 'Отсюда Залпом никого не достать.');
+    const lies = rules.bow ? ` Борта — на ${axisOf(plan.after, selected.code) === 'h' ? 'север и юг' : 'запад и восток'}.` : '';
+    lines.push(`Ещё не сделано. ${plan.action.type === 'seaTurn' ? `${title} развернётся на месте вместо хода.` : `${title} пойдёт сюда: ${at(plan.to)}.`}${lies}`);
+    if (!fired) {
+      for (const [code, p] of plan.shots) lines.push(`Залп отсюда по ${to(code)}: урон ${p.damage} (${sum(p)}).`);
+      if (!plan.shots.size) lines.push('Отсюда Залпом никого не достать.');
+    }
     const answers = [...plan.answers].filter(([, n]) => n > 0);
-    lines.push(answers.length ? `Ответ врага, если он не сдвинется: ${answers.map(([code, n]) => `${SHORT[code]} −${n}`).join(', ')}.` : 'Со своих мест враг вас там не достанет.');
+    lines.push(answers.length ? `Враг ответит со своих мест: ${answers.map(([code, n]) => `${SHORT[code]} — урон ${n}`).join(', ')}. Он может и подойти ближе.` : 'Со своих мест враг вас там не достанет, но может подойти.');
     const cost: string[] = [];
     if (plan.hull) cost.push(`Корпус −${-plan.hull}`);
     if (plan.sails) cost.push(`Паруса −${-plan.sails}`);
     if (plan.powder) cost.push(`Порох ${plan.powder > 0 ? '+' : '−'}${Math.abs(plan.powder)}`);
     if (plan.flag) cost.push(plan.flag === 'fort' ? 'можно поднять флаг над фортом' : 'можно поднять флаг над галеоном');
     if (cost.length) lines.push(`Ещё этот ход: ${cost.join(', ')}.`);
-    if (plan.end !== null) lines.push(`В конце вашего хода корабль снесёт: ${at(plan.end)}.`);
+    if (plan.end !== null) {
+      const there = ships.filter((x) => x.side !== selected.side && !x.sunk && x.pos === plan.end).map((x) => SHORT[x.code]);
+      lines.push(`В конце вашего хода корабль унесёт дальше: ${at(plan.end)}.${there.length ? ` Там ${there.join(' и ')}: вы окажетесь в упор.` : ''}`);
+    }
+    const type = map.cells[plan.to].type;
+    if (plan.action.type === 'bfMove' && type !== 'sea' && type !== 'current') lines.push(`${ZONE_NAME[type]}: ${ZONE_RULE[type]}`);
   } else if (selected) {
     title = SHORT[selected.code] ?? selected.code;
     lines.push(`Корпус ${selected.tracks.hull} · Паруса ${selected.tracks.sails} · Пушки ${selected.tracks.guns}. Стоит: ${seaZoneName(view, selected.pos)}.`);
     const mine = leads(selected.code) && myTurn && !selected.sunk;
     if (mine) {
-      if (legal.moves.size) lines.push('Нажмите обведённую зону: увидите ход целиком и решите, плыть или отменить.');
+      if (legal.moves.size) lines.push('Нажмите обведённую зону: увидите, что выйдет, и решите, плыть или отменить.');
       else if ((s.turn.seaMoved ?? []).includes(selected.code)) lines.push('Этот корабль уже ходил в этот ход.');
-      if (legal.targets.size) lines.push('Нажмите обведённого врага — откроется Залп по нему.');
+      if (legal.targets.size) lines.push('Враг в красном пунктире — его можно обстрелять: нажмите на него.');
+      const other = ships.find((x) => x.code !== selected.code && leads(x.code) && !x.sunk && !(s.turn.seaMoved ?? []).includes(x.code));
+      if (!legal.moves.size && other && !legal.targets.size) lines.push(`Ещё может проплыть ${SHORT[other.code]}: нажмите на этот корабль.`);
     }
     if (!fired && !selected.sunk) {
-      for (const [code, p] of shots ?? []) lines.push(`${mine ? 'Залп' : 'Его Залп'} по ${to(code)}: ${p.damage ? '−' : ''}${p.damage} (${formatTerms(p.terms)}).`);
+      for (const [code, p] of shots ?? []) lines.push(`${mine ? 'Залп' : 'Его Залп'} по ${to(code)}: урон ${p.damage} (${sum(p)}).`);
       const far = ships.filter((x) => x.side !== selected.side && !x.sunk && !shots?.has(x.code));
       for (const e of far) lines.push(`По ${to(e.code)} Залпа нет. ${whyVolley(view, data, map, rules, selected, e, seaKey).text.join(' ')}`);
     }
   } else {
-    lines.push(myTurn ? 'Нажмите свой корабль: на обведённых зонах написано, что даст ход туда. Нажмите зону — что она делает.' : `Ход ${SIDE_LABEL[s.active].gen}. Нажмите зону или корабль — что это.`);
+    lines.push(myTurn ? 'Каждый ваш корабль за ход может один раз проплыть и потом дать Залп. Нажмите свой корабль: на зонах появится, что даст ход туда. Нажмите зону — прочтёте, что она делает.' : `Ход ${SIDE_LABEL[s.active].gen}. Нажмите зону или корабль — что это.`);
   }
   if (seaKey && SEA_ON_MAP[seaKey]) lines.push(`Карта моря: ${SEA_ON_MAP[seaKey]}`);
 
