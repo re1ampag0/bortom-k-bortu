@@ -38,7 +38,9 @@ import { AlarmArrow, AlarmBar, ReactionSheet, usePhoneLayout } from './Alarm';
 import { alarmInfo, lossOf, reactionStrip } from './alarm';
 import { Hand, type AlarmCard, type HandTab, type LiftActions } from './Hand';
 import { LogBook } from './LogBook';
-import { CardDetail, ConfirmSheet, DiscardSheet, LogList, RulesSheet, Sheet as SheetBox, SeaSheet, SettingsSheet, ShipSheet } from './Overlays';
+import { CardDetail, DiscardSheet, LogList, SeaSheet, ShipSheet } from './Overlays';
+import { ConfirmSheet, Sheet as SheetBox } from '../Sheet';
+import { RulesSheet, SettingsSheet } from '../settings';
 import {
   CardParamsPanel,
   ChoicePanel,
