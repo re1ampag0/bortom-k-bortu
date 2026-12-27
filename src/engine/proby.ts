@@ -4,6 +4,7 @@
 //
 // To add a proba, add one line to PROBY. Pure functions, no React and no Node API: the browser, the server and the
 // simulations play the same proby (GameOptions.proby).
+import { BALANS_CARDS, balansCards } from './balansCards';
 import type { Redesign } from './state';
 import type { Card, Econ, GameData, Rules, SeaCard, Ship } from './types';
 
@@ -13,6 +14,8 @@ export interface DataPatch {
   rules?: Partial<Rules>;
   /** By ship code. */
   ships?: Record<string, Partial<Ship>>;
+  /** New texts of the ship's abilities: by ship code, then by the name of the ability. */
+  abilities?: Record<string, Record<string, string>>;
   /** By ship code, then by the name of the card in data/game-data.json (all its copies change). */
   decks?: Record<string, Record<string, Partial<Card>>>;
   /** Legends of the ships, by ship code. */
@@ -28,6 +31,8 @@ export interface Proba {
   name: string;
   /** What is new for the player, one short sentence. */
   note: string;
+  /** Every change, a line each: stands first in «Памятка» of the rules during the game. Without it — the note. */
+  rules?: string[];
   /** Rules the engine turns on for the game. */
   redesign?: Redesign;
   /** Cards and numbers changed for the game. */
@@ -71,6 +76,49 @@ export const PROBY: readonly Proba[] = [
   { id: 'sayt', name: 'Фишки сайта', note: 'В ход врага угадываете, куда он ударит. После партии: «Свежие газеты» и «Играть отсюда» в повторе.' },
   { id: 'zhurnal', name: 'Журнал одной строкой', note: 'На столе только последнее событие и почему бот так сходил. Весь журнал по нажатию, море шире.' },
   { id: 'legenda-ryadom', name: 'Легенда рядом', note: 'Нажали на корабль: видно заряд Легенды и что она сделает прямо сейчас.' },
+  // The flow «Баланс» (docs/rules-2/balans-27-12.md)
+  {
+    id: 'balans',
+    name: 'Баланс: стороны и карты',
+    note: 'Пираты меняются местами в ход врага, под его Залпом. Компания объявляет Легенду за ход до удара. Девять карт, которые почти не играют, стали сильнее.',
+    rules: [
+      'Пираты перестраиваются не в свой ход, а под вражеским Залпом. Раз за ход Компании, когда она объявила Залп, пиратские корабли могут бесплатно поменяться местами: Залп примет тот, кто встал на место цели. Это не Реакция, Паруса не тратятся.',
+      'Остался один корабль: раз за ход Компании он может за 1 Порох уйти из-под борта на пустое место, и этот Залп слабее на 1.',
+      'Поменяться нельзя при «Штиле», под «Блокадой», если у кого-то из ваших кораблей Паруса 0 и когда Реакции запрещены. При «Рифах» каждый корабль теряет 1 Корпус. При «Попутном ветре» можно перестроиться и в свой ход.',
+      '«Армада Компании» и «Кракен» сначала только объявляются. Легенда сработает в начале следующего хода Компании. Если её корабль или цель утонет раньше, она пропадёт.',
+      'Первый Залп «Голландца» после всплытия по-прежнему +1, но на него можно ответить Реакцией.',
+      '«Жемчужина»: «Книппели» бьют по Корпусу и ещё ломают 2 Паруса; «Залп с обоих бортов» бесплатный.',
+      '«Месть»: «Калёные ядра» дают +1 и ещё +1 за каждый Пожар на цели, потом её Пожары гаснут; «Картечь» и «Огонь по орудиям» бьют по Корпусу и ещё на 2 по Команде или на 1 по Пушкам; «Прикрыть бортом» снимает 2 урона.',
+      '«Индевор»: «Картечь» берёт до 3 Пороха, +1 урон за каждый; «Морская пехота» ещё и ослабляет на 1 любой Залп по вашим кораблям.',
+      '«Голландец»: «Картечь» сильнее на 1, если цель в этот ход уже ранена.',
+    ],
+    redesign: {
+      sideCover: { cost: 0, pearlFree: true, lone: 1, side: 'ПИРАТЫ', free: true },
+      perekos: { surfaceReact: true },
+      balans: { signal: 'always' },
+    },
+    data: {
+      ...balansCards(Object.keys(BALANS_CARDS)),
+      abilities: {
+        Ж: { 'Быстрее ветра': 'Раз за ход противника, когда он объявил Залп, ваши корабли могут <b>бесплатно поменяться местами</b>: Залп примет тот, кто встал на место цели.' },
+        Г: {
+          Погружение:
+            'Вместо своего Залпа уйдите под воду (жетон «Под водой»), все ваши Пожары гаснут. До вашего следующего хода вас <b>нельзя выбрать целью</b> Залпа или карты противника, а вы не играете Реакции. Всплыв, первый Залп в ход: <b>+1 урон</b>. Ответить на него можно.',
+        },
+      },
+    },
+  },
+  {
+    id: 'mech',
+    name: 'Меч Тритона: столкнуть корабли',
+    note: 'Вместо Залпа «Мести» за 1 Порох: вражеские корабли меняются местами и каждый теряет 2 Корпуса. Вместе с «Балансом» Пираты слишком сильны.',
+    rules: [
+      '«Меч Тритона» теперь вместо Залпа «Мести», за 1 Порох: вражеские корабли сталкиваются, меняются местами и каждый теряет 2 Корпуса. Ответить на это нельзя.',
+      'Нужны два вражеских корабля на воде: одного сталкивать не с кем, под водой не достать.',
+    ],
+    redesign: { balans: { swordRam: 2 } },
+    data: { abilities: { М: { 'Меч Тритона': 'Раз в ход <b>вместо своего Залпа</b> за <b>1 Порох</b> столкните вражеские корабли: они меняются местами и каждый теряет <b>2 Корпуса</b>. Ответить на это нельзя. Нужны два вражеских корабля на воде.' } } },
+  },
 ];
 
 /** Only the known ids, each once, in the order of the list: for the address, the settings of a room, old storage. */
@@ -100,7 +148,14 @@ export const probyNames = (ids: readonly string[] | undefined, list: readonly Pr
 /** The rules of the game with its proby over `base` (the sea map, a run of the simulations); undefined — the main game. */
 export function probyRedesign(ids: readonly string[] | undefined, base?: Redesign, list: readonly Proba[] = PROBY): Redesign | undefined {
   const on = probyOf(ids, list).filter((p) => p.redesign);
-  return on.length === 0 ? base : Object.assign({}, base, ...on.map((p) => p.redesign));
+  if (on.length === 0) return base;
+  // Two proby may turn on parts of one group of rules (Redesign.balans): the groups are joined, a single rule is replaced.
+  const out: Record<string, unknown> = { ...base };
+  const group = (v: unknown): v is object => typeof v === 'object' && v !== null && !Array.isArray(v);
+  for (const p of on) {
+    for (const [key, v] of Object.entries(p.redesign!)) out[key] = group(v) && group(out[key]) ? { ...out[key], ...v } : v;
+  }
+  return out as Redesign;
 }
 
 export function patchData(data: GameData, patch: DataPatch): GameData {
@@ -108,6 +163,9 @@ export function patchData(data: GameData, patch: DataPatch): GameData {
     if (!ok) throw new Error(`Проба меняет то, чего нет в данных: ${what} «${key}»`);
   };
   for (const code of Object.keys(patch.ships ?? {})) known('корабль', code, data.ships.some((s) => s.code === code));
+  for (const [code, texts] of Object.entries(patch.abilities ?? {})) {
+    for (const name of Object.keys(texts)) known('особенность', `${code}: ${name}`, !!data.ships.find((s) => s.code === code)?.abilities.some((a) => a.name === name));
+  }
   for (const [code, cards] of Object.entries(patch.decks ?? {})) {
     for (const name of Object.keys(cards)) known('карта', `${code}: ${name}`, !!data.decks[code]?.some((c) => c.name === name));
   }
@@ -117,7 +175,11 @@ export function patchData(data: GameData, patch: DataPatch): GameData {
     ...data,
     econ: { ...data.econ, ...patch.econ },
     rules: { ...data.rules, ...patch.rules },
-    ships: data.ships.map((s) => ({ ...s, ...patch.ships?.[s.code] })),
+    ships: data.ships.map((s) => {
+      const texts = patch.abilities?.[s.code];
+      const ship = { ...s, ...patch.ships?.[s.code] };
+      return texts ? { ...ship, abilities: ship.abilities.map((a) => (texts[a.name] ? { ...a, text: texts[a.name] } : a)) } : ship;
+    }),
     decks: Object.fromEntries(Object.entries(data.decks).map(([code, deck]) => [code, deck.map((c) => ({ ...c, ...patch.decks?.[code]?.[c.name] }))])),
     legends: Object.fromEntries(Object.entries(data.legends).map(([code, c]) => [code, { ...c, ...patch.legends?.[code] }])),
     sea: data.sea.map((c) => ({ ...c, ...patch.sea?.[c.key] })),

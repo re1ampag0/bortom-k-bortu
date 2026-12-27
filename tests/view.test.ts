@@ -3,12 +3,14 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction, createGame } from '../src/engine/engine';
 import { describe as describeLog, rewind, type LogLine } from '../src/engine/log';
-import { cardByCode, type Action, type GameEvent, type GameState } from '../src/engine/state';
+import { PROBY } from '../src/engine/proby';
+import { cardByCode, type Action, type GameEvent, type GameState, type Redesign } from '../src/engine/state';
 import { HIDDEN, eventFor, eventsFor, viewFor, type Viewer, type ViewOptions } from '../src/engine/view';
 import { playGame } from '../src/engine/sim/sim';
 import { LocalGame } from '../src/net/local';
 import { act, cardIn, data, passTo, POSITIONS, turnOf } from './helpers';
 import { fuzzGame } from '../scripts/fuzz';
+import { MEH_CONFIGS } from '../scripts/mehaniki-configs';
 
 const play = (s: GameState, seat: string, name: string, extra: Partial<Extract<Action, { type: 'playCard' }>> = {}) =>
   act(s, { type: 'playCard', seat, card: cardIn(s, seat, name), ...extra });
@@ -413,4 +415,41 @@ describe('bug hunt: random legal play, one player each, the allies’ hands hidd
     }
     expect(problems.slice(0, 5)).toEqual([]);
   }, 60_000);
+});
+
+describe('the enemy can follow the Powder and the ship under water by the events alone (trial rules)', () => {
+  const trials: [string, { off?: Set<string>; redesign?: Redesign; proby?: string[] }][] = [
+    ...['mhMain', 'mhFull', 'mhDutch', 'mhFlag', 'mhP1', 'mhL1', 'mhL3'].map((x): [string, { off: Set<string>; redesign?: Redesign }] => [x, { off: new Set(MEH_CONFIGS[x].off), redesign: MEH_CONFIGS[x].redesign }]),
+    ...PROBY.map((p): [string, { proby: string[] }] => [`proba ${p.id}`, { proby: [p.id] }]),
+  ];
+  for (const [name, trial] of trials) {
+    it(name, () => {
+      const problems: string[] = [];
+      for (let seed = 1; seed <= 25; seed++) {
+        playGame(data, seed, 'standard', undefined, {
+          ...trial,
+          onEvents: (before, action, events, after) => {
+            if (!action) return;
+            for (const viewer of [PIRATES, COMPANY]) {
+              const seen = eventsFor(after, viewer, events);
+              for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as const) {
+                let n = before.teams[side].powder;
+                for (const e of seen) {
+                  if (e.type === 'powderGained' && e.side === side) n += e.amount;
+                  if ((e.type === 'powderSpent' || e.type === 'powderLost') && e.side === side) n -= e.amount;
+                }
+                if (n !== after.teams[side].powder) problems.push(`${seed} ${action.type}: Порох ${side} ${n} ≠ ${after.teams[side].powder}`);
+              }
+              for (const code of [...PIRATES, ...COMPANY]) {
+                let under = before.ships[code].submerged;
+                for (const e of seen) if ((e.type === 'dived' || e.type === 'surfaced') && e.ship === code) under = e.type === 'dived';
+                if (under !== after.ships[code].submerged && !after.ships[code].sunk) problems.push(`${seed} ${action.type}: ${code} под водой ${under}`);
+              }
+            }
+          },
+        });
+      }
+      expect(problems.slice(0, 5)).toEqual([]);
+    }, 60_000);
+  }
 });

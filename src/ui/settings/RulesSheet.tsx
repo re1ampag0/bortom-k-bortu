@@ -3,4 +3,4 @@ import type { GameData } from '../../engine/types';
 import { RulesWindow } from '../menus/RulesWindow';
 import { useEscape } from '../Sheet';
 
-export function RulesSheet({data,onClose}:{data:GameData;onClose:()=>void}){useEscape(onClose);return <RulesWindow data={data} onClose={onClose}/>;}
+export function RulesSheet({data,proby,onClose}:{data:GameData;proby?:string[];onClose:()=>void}){useEscape(onClose);return <RulesWindow data={data} proby={proby} onClose={onClose}/>;}

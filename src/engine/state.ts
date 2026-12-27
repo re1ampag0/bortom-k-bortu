@@ -3,6 +3,8 @@ import { deckCards, legendCards, seaCards } from './data';
 import type { Rng } from './rng';
 import type { FieldRules } from './field';
 import type { TeamRules, TeamTurn } from './team';
+import type { PerekosRules } from './perekos';
+import type { BalansRules, LegendSignal } from './balans';
 import type { MehState } from './mehaniki';
 import type { HoleRules } from './holes';
 import type { SurvivalRules } from './survival';
@@ -77,7 +79,15 @@ export interface Redesign {
    * ship now in the target's place takes it, for `cost` Powder (0 for the Pirates with the Pearl afloat if `pearlFree`)
    * and a Reaction of that ship; a lone ship moves to the empty place for `lone` Powder, the Volley deals 1 less.
    */
-  sideCover?: { cost: number; pearlFree: boolean; lone: number };
+  sideCover?: {
+    cost: number;
+    pearlFree: boolean;
+    lone: number;
+    /** The flow «Баланс»: only this side has it (and has no Regroup in its own turn); the other side regroups as printed. */
+    side?: Side;
+    /** The flow «Баланс»: it takes no Reaction of the ship's Sails; «без Реакций» still forbids it. */
+    free?: boolean;
+  };
   /** C «Перебросить матросов» instead of «Передать карту»; extra card plays do not stack above the starting Crew + 1. */
   crewMove?: boolean;
   /** C «Наводка» 2: the ship opposite the target does not fire; one ally Volley at it — no diagonal penalty, +1. */
@@ -117,7 +127,9 @@ export interface Redesign {
   // ---- The window «Поле боя» (docs/rules-2/battlefield.md, src/engine/field.ts): bot games only.
   field?: FieldRules;
   team?: TeamRules; // mehaniki — new team mechanics (docs/rules-2/team-ideas.md), bot games only
+  perekos?: PerekosRules; // mehaniki, wave 3 — edits of «Погружение» 14.8 (docs/rules-2/perekos-pravki.md), bot games only
   holes?: HoleRules; // boty
+  balans?: BalansRules; // the flow «Баланс», 27.12 (docs/rules-2/balans-27-12.md)
   // ---- Proba «Командные Легенды» (src/engine/legendy.ts, ?proby=legendy): playable on the site.
   /** Each team has one Legend of three instead of the Legends of its ships; `n` overrides LEGENDY_N (runs). */
   legendy?: { n?: Partial<Record<string, number>> };
@@ -449,6 +461,10 @@ export interface VolleyState {
   reduceAll: Term[];
   ifFire: boolean;
   ifDamaged: boolean;
+  /** «Калёные ядра» of the proba «Баланс» (Fx.burst): the Fires on the ship the Volley hits now. */
+  fires?: number;
+  /** A Reaction («Прикрыть бортом») already gave the Volley to the ally: no «Подставить борт» after it. */
+  redirected?: boolean;
   /** Changes made by Reactions. */
   adjust: Term[];
   track: Track;
@@ -558,6 +574,8 @@ type StepKind =
   | { k: 'startTurn'; side: Side }
   | { k: 'fire'; ship: string }
   | { k: 'surface'; side: Side }
+  /** «Сигнал» (balans.ts): the announced Legends act. */
+  | { k: 'signal'; side: Side }
   | { k: 'turnReady'; side: Side }
   /** B3 «Пробоина»: ships adrift sink unless the ally pumps the water out. */
   | { k: 'breach'; side: Side }
@@ -605,6 +623,8 @@ export interface GameState {
   redesign?: Redesign;
   /** The «Пробы» of the game (src/engine/proby.ts), open to everybody; absent in the main game. */
   proby?: string[];
+  /** Legends announced by «Сигнал» (src/engine/balans.ts), waiting for the start of their team's turn. */
+  signals?: LegendSignal[];
   /** Window «Поле боя», «Дистанция»: the marker of the battle (0 «Далеко» … 2 «Борт к борту»). */
   bfRange?: 0 | 1 | 2;
   /** Window «Поле и мир» (bot games, `?seaMap`): who holds each fort (by cell), the loot tokens left, the round a reef last hurt a ship. */
@@ -791,11 +811,16 @@ export type GameEvent =
   | { type: 'noReaction'; seat: string }
   | { type: 'jackEscaped'; ship: string }
   | { type: 'legendPlayed'; seat: string; card: string; target: string | null }
+  /** «Сигнал» (balans.ts): a Legend announced for the team's next turn; lost — its ship or target sank before. */
+  | { type: 'legendSignal'; seat: string; card: string; target: string | null }
+  | { type: 'signalLost'; seat: string; card: string }
+  | { type: 'fireBurst'; ship: string; n: number }
   | { type: 'cardCancelled'; card: string }
   | { type: 'cardLost'; card: string }
   | { type: 'planned'; seat: string; count: number }
   | { type: 'dived'; ship: string }
-  | { type: 'surfaced'; ship: string }
+  /** `strike` — «Удар из глубины» (team Legend): it comes up without the +1 of «Погружение». */
+  | { type: 'surfaced'; ship: string; strike?: boolean; reactable?: true }
   | { type: 'sword'; ship: string }
   | { type: 'treasury'; ship: string }
   | { type: 'heart'; ship: string }

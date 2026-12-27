@@ -16,6 +16,7 @@ import { applyAction } from '../engine';
 import { legalReactions } from '../reactions';
 import { flagRefusal } from '../legend3';
 import { fistMax, legAnswerRefusal } from '../legendy';
+import { sideCoverOf } from '../rules2';
 import { seaMapOf, seaRulesOf } from '../seaPlay';
 import { createRng, type Rng } from '../rng';
 import {
@@ -492,7 +493,7 @@ export function answerCandidates(state: GameState, data: GameData, mem: BotMemor
           seen.add(n);
           add(`Реакция ${seat}: ${n}`, { type: 'react', seat, card: o.card });
         }
-        if (s.redesign?.cover) add(`прикрыть ${seat}`, { type: 'cover', seat });
+        if (s.redesign?.cover || sideCoverOf(s, p.side)) add(`прикрыть ${seat}`, { type: 'cover', seat });
         if (s.redesign?.holdFire) add(`ответный залп ${seat}`, { type: 'holdShot', seat });
         if (s.r2?.l3?.trap?.flag && !flagRefusal(ctx, seat)) add(`открыть флаг ${seat}`, { type: 'openFlag', seat });
         if (s.leg && !legAnswerRefusal(ctx, seat, p.window)) {

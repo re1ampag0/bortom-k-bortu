@@ -6,6 +6,8 @@ import { cardByCode, seaCardByCode, shipData, startValue, type GameState, type S
 import type { GameData, Side, Track } from '../../engine/types';
 import { cardsWord } from '../../engine/log';
 import { deckCards } from '../../engine/data';
+import { signalText } from '../../engine/balans';
+import { surfaceNoReact } from '../../engine/perekos';
 import {noFxHint, type FxHintStore} from './fx/hintStore';
 import { InfoTip } from './InfoTip';
 import { plainText, roman, SIDE_LABEL } from './text';
@@ -415,11 +417,16 @@ export function statuses(s: GameState, data: GameData, ship: ShipState): Status[
   // and then sinks — a lasting mark, or it looks like an ordinary ship that somehow did not sink (Анимации, 15.12)
   if (ship.burning) out.push({ label: 'Горит', hint: 'Корпус 0: до конца следующего хода своей команды действует, урона не получает, целью не выбирается; потом тонет', icon: 'fire' });
   if (ship.submerged) out.push({ label: 'Под водой', hint: 'До своего хода: нельзя выбрать целью, не играет Реакции', icon: 'under' });
-  if (ship.surfaced) out.push({ label: 'Всплыл', hint: 'Первый Залп в этот ход: +1 и без Реакций', flag: 'surfaced', icon: 'surfaced' });
+  if (ship.surfaced) out.push({ label: 'Всплыл', hint: `Первый Залп в этот ход: +1${surfaceNoReact(s) ? ' и без Реакций' : ', ответить на него можно'}`, flag: 'surfaced', icon: 'surfaced' });
   if (ship.blockaded) out.push({ label: 'Блокада', hint: 'До конца своего следующего хода: без Ремонта и смены мест', flag: 'blockade', icon: 'blockade' });
   if (ship.parley) out.push({ label: 'Переговоры', hint: 'В свой следующий ход не даёт Залпы', flag: 'parley', icon: 'parley' });
   if (ship.voodoo) {
     out.push({ label: 'Кукла вуду', hint: `В свой следующий ход теряет 1 Команду за каждую сыгранную карту (кукла «${shipData(data, ship.voodoo).nick}»)`, flag: 'voodoo', icon: 'voodoo' });
+  }
+  // The proba «Баланс»: a Legend of the Company is announced and acts at the start of its next turn (src/engine/balans.ts).
+  for (const x of s.signals ?? []) {
+    if (x.seat === ship.code) out.push({ label: 'Легенда', hint: signalText(data, x), flag: 'signal', icon: 'parley' });
+    if (x.target === ship.code) out.push({ label: 'Цель Легенды', hint: signalText(data, x), flag: 'signalTarget', icon: 'mark' });
   }
   const mark = s.turn.marks[ship.code];
   if (mark) out.push({ label: `Чёрная метка +${mark}`, hint: 'До конца этого хода: каждый Залп по кораблю сильнее', info: markText(data), mark: true, flag: 'mark', icon: 'mark' });
