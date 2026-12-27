@@ -85,7 +85,7 @@ export function clipCues(clip: Readonly<FxClip>, ctx: ClipSoundCtx): CueCall[] {
       // shoal, else 420 (one step: the path between zones is not known here); a reef 520 ms, fog 1000, a shoal 700
       let t = SEA.start;
       for (const mv of clip.moves) {
-        const water = mv.reason === 'current' || mv.reason === 'sword';
+        const water = mv.reason === 'current' || mv.reason === 'sword' || mv.reason === 'whirl';
         out.push({ id: water ? 'sea-current' : ctx.sails && ctx.sails(mv.ship) <= 0 ? 'sea-oars' : 'sea-sail', delayMs: at(t) });
         if (mv.reason === 'current') t += 520;
         const cell = ctx.cell ? ctx.cell(mv.to) : null;

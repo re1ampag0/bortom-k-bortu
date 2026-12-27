@@ -1,5 +1,5 @@
 // Window «Поле и мир»: the player texts of the sea map demo (docs/rules-2/sea-map-concepts/2-zones.md).
-import { fireReach, reachBetween, seaNumbers, type CellType, type SeaMap, type SeaMech, type SeaRules } from '../../engine/seaMap';
+import { fireReach, galleonZone, reachBetween, seaNumbers, type CellType, type SeaMap, type SeaMech, type SeaRules } from '../../engine/seaMap';
 import type { GameData } from '../../engine/types';
 import type { GameState, ShipState } from '../../engine/state';
 
@@ -151,7 +151,7 @@ export function mechNow(m: SeaMech, round: number, stormAt: string | null): stri
  * before making it — no tap on the zone needed. At most two words of what happens on arrival or at the end of the turn,
  * the first one the warmest (from here an enemy is in reach). Numbers from the rules (seaNumbers), not from the code.
  */
-export function zoneGain(map: SeaMap, r: SeaRules, z: number, loot: readonly number[] | undefined, aim: boolean | readonly string[]): { text: string; warm: boolean; harm: boolean }[] {
+export function zoneGain(map: SeaMap, r: SeaRules, z: number, loot: readonly number[] | undefined, aim: boolean | readonly string[], round?: number): { text: string; warm: boolean; harm: boolean }[] {
   const c = map.cells[z];
   const n = seaNumbers(r);
   const out: { text: string; warm: boolean; harm: boolean }[] = [];
@@ -161,6 +161,8 @@ export function zoneGain(map: SeaMap, r: SeaRules, z: number, loot: readonly num
     const chest = !!r.mech?.includes('treasure') && !!map.mech.treasure?.includes(z);
     out.push({ text: `+${chest ? (r.treasure ?? 3) : n.loot} Пороха`, warm: false, harm: false });
   }
+  if (round !== undefined && galleonZone(map, r, round) === z) out.push({ text: 'галеон', warm: false, harm: false });
+  if (r.mech?.includes('maelpool') && map.mech.maelpool?.includes(z)) out.push({ text: `−${n.maelpool} Парус`, warm: false, harm: true });
   if (c.type === 'reef') out.push({ text: `−${n.reefDamage} Корпус`, warm: false, harm: true });
   if (c.type === 'current' && c.to !== null) out.push({ text: 'снос', warm: false, harm: false });
   if (c.type === 'fog') out.push({ text: 'туман', warm: false, harm: false });

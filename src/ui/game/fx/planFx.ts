@@ -311,7 +311,8 @@ export interface FxHit {
 export interface SeaMoveClip extends ClipBase {
   kind: 'seaMove';
   side: Side;
-  moves: { ship: string; from: number; to: number; reason: SeaMoveReason }[];
+  /** `turn` — the ship turns on the spot (the proba «pole», event «seaTurned»). */
+  moves: { ship: string; from: number; to: number; reason: SeaMoveReason | 'turn' }[];
   hits: FxHit[];
   /** Powder from wreckage: −1 while the event «loot» waits for its Powder. */
   loot: number;
@@ -327,6 +328,8 @@ export interface FlagClip extends ClipBase {
   kind: 'flag';
   side: Side | null;
   ship: string | null;
+  /** Over the galleon (the proba «pole»), not over a fort. */
+  galleon?: true;
 }
 /** Wave 2, «Последний бой»: Hull 0 — the ship burns but fights on. */
 export interface BurningClip extends ClipBase {
@@ -809,6 +812,7 @@ export function createPlanner(opts: PlannerOptions) {
           // wave 2, the sea map: a fort fires, a flag over a fort (the ship — from the action), wreckage on the way
           if (e.key === 'fort') { push({ kind: 'fort', hits: [] }, i); return; }
           if (e.key === 'fortTaken') { const f = action && action.type === 'seaFort' ? action : null; push({ kind: 'flag', side: f ? f.side : null, ship: f ? f.ship : null }, i); return; }
+          if (e.key === 'galleonTaken') { const f = action && action.type === 'seaFort' ? action : null; push({ kind: 'flag', side: f ? f.side : null, ship: f ? f.ship : null, galleon: true }, i); return; }
           { const lc = last(); if (e.key === 'loot' && lc && lc.kind === 'seaMove') { lc.loot = -1; lc.ev.push(i); return; } }
           if (absorb(e, i, ['sea', 'turn'])) return;
           push({ kind: 'fallback', type: e.type, key: e.key }, i);
@@ -913,6 +917,7 @@ export function createPlanner(opts: PlannerOptions) {
           if (cr) clip.ev.push(cr.i);
           return;
         }
+        case 'seaTurned': push({ kind: 'seaMove', side: e.side, moves: [{ ship: e.ship, from: e.at, to: e.at, reason: 'turn' }], hits: [], loot: 0, cost: 0 }, i); return;
         // wave 2, «Последний бой»: Hull 0 — the ship burns but fights; a tow, a guard, a prize, a flag struck
         case 'burning': push({ kind: 'burning', ship: e.ship }, i); return;
         case 'towed': case 'guarded': case 'prize': case 'struck': {

@@ -702,7 +702,7 @@ export type GameEvent =
   /** Window «Поле и мир»: a ship goes from zone to zone of the sea map (its move, a current, the Sword, Jack). */
   | { type: 'seaMoved'; side: Side; ship: string; from: number; to: number; reason: SeaMoveReason }
   /** «Борт и нос» (the proba «pole»): the ship turned on the spot. */
-  | { type: 'seaTurned'; side: Side; ship: string; axis: 'h' | 'v' }
+  | { type: 'seaTurned'; side: Side; ship: string; at: number; axis: 'h' | 'v' }
   | { type: 'hit'; ship: string; target: string; damage: number; track: Track; terms: Term[] }
   | { type: 'volleyCancelled'; ship: string; target: string }
   | { type: 'windowOpened'; window: ReactionWindow; side: Side; seats: string[] }

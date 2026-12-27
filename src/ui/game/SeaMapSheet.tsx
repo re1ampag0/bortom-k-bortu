@@ -1,23 +1,24 @@
 // Window «Поле и мир»: the sea map on the table of a real game (docs/rules-2/sea-map.md), when the game is played on it
 // (GameOptions.seaMap / RoomSettings.seaMap). A window over the table: the map with the ships; in the player's turn —
-// a tap on an own ship lights the zones it may go to (a tap there moves it), «Меч Тритона» and «Флаг над фортом»;
+// a tap on an own ship lights the zones it may go to with the damage from each (a tap there plans the move: the chart shows
+// the ship in its new place, the text — the Volleys from there and the answer; «Плыть сюда» or a second tap makes it,
+// «Отмена» takes it back), «Развернуть» (the proba «pole»), «Меч Тритона» and «Флаг над фортом»;
 // a tap on an enemy in reach starts the ordinary Volley panel. What may be done comes from the engine on the real state
 // (tryAction); the picture is the player's view. Everything on the map is public: nothing here needs hiding.
 import { useMemo, useState } from 'react';
-import { ABILITY, hasAbility, seaCardByCode, type Action, type GameState } from '../../engine/state';
-import { tryAction, volleyTargets } from '../../engine/hints';
-import { seaMapOf, seaReach, seaRulesOf, seaZoneName } from '../../engine/seaPlay';
-import { fireReach } from '../../engine/seaMap';
+import { ABILITY, hasAbility, seaCardByCode, shipData, type Action, type GameState } from '../../engine/state';
+import { formatTerms, tryAction, volleyTargets } from '../../engine/hints';
+import { seaPlan, seaShots, type SeaPlan, type SeaStep } from '../../engine/seaPlan';
+import { galleonFor, seaMapOf, seaRulesOf, seaZoneName } from '../../engine/seaPlay';
+import { galleonZone } from '../../engine/seaMap';
 
 import type { GameData, Side } from '../../engine/types';
 import { SeaChart, SeaLegend } from '../seamap/SeaChart';
-import { LOOT_RULE, SEA_ON_MAP, SHORT, ZONE_NAME, ZONE_RULE, whyVolley } from '../seamap/texts';
+import { cellWords, LOOT_RULE, MECH_RULE, SEA_ON_MAP, SHORT, ZONE_NAME, ZONE_RULE, whyVolley } from '../seamap/texts';
 import { Sheet } from './Overlays';
 import { SIDE_LABEL } from './text';
 
 type Pick = { k: 'none' } | { k: 'ship'; code: string } | { k: 'sword'; target?: string } | { k: 'zone'; zone: number };
-
-const REACH = ['в упор', '−1', 'нет'];
 
 export function SeaMapSheet({
   s,
@@ -49,6 +50,8 @@ export function SeaMapSheet({
 }) {
   const [pick, setPick] = useState<Pick>(first ? { k: 'ship', code: first } : { k: 'none' });
   const [note, setNote] = useState<string | null>(null);
+  /** A move tapped but not made yet: «Плыть сюда» makes it, «Отмена» takes it back. */
+  const [step, setStep] = useState<SeaStep | null>(null);
   const big = useMemo(() => typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches, []);
   const map = seaMapOf(view);
   const rules = seaRulesOf(view)!;
@@ -76,15 +79,37 @@ export function SeaMapSheet({
     const forts = Object.values(s.ships).filter((x) => leads(x.code) && can({ type: 'seaFort', side, ship: x.code }));
     const targets = new Set<string>();
     if (selected && leads(selected.code) && myTurn) for (const t of volleyTargets(s, data, { ship: selected.code }).targets) targets.add(t.target);
-    return { moves, sword, swordTargets, forts, targets };
+    const turn = selected && leads(selected.code) && rules.bow ? can({ type: 'seaTurn', side, ship: selected.code }) : false;
+    // «Видно до хода»: what each move brings (a dry run of the engine, seaPlan.ts).
+    const plans = new Map<number, SeaPlan>();
+    for (const z of moves) {
+      const p = seaPlan(s, data, { type: 'bfMove', side, ship: selected!.code, to: z });
+      if (p) plans.set(z, p);
+    }
+    return { moves, sword, swordTargets, forts, targets, turn, plans };
   }, [s, pick, myTurn, side]);
 
+  // The planned move, as long as the rules still allow it (by network the state may have changed under it).
+  const plan = useMemo(() => {
+    if (!step || !selected || step.ship !== selected.code) return null;
+    return (step.type === 'bfMove' && legal.plans.get(step.to)) || (step.type === 'seaTurn' && legal.turn ? seaPlan(s, data, step) : null) || null;
+  }, [step, legal]);
+  /** The ship as it would lie and stand after the planned move; without a plan — as the table shows it. */
+  const shown = plan ? plan.after : view;
+
+  // The damage from here at each enemy, next to it: the picked ship's own Volley (an enemy's — at one's own ships).
+  const shots = useMemo(() => (selected && !selected.sunk ? (plan ? plan.shots : seaShots(view, data, selected.code)) : null), [view, plan, pick]);
+  const fired = !!selected && selected.side === s.active && (s.turn.volleys[selected.code] ?? 0) > 0;
   const reach = useMemo(() => {
-    if (!selected || selected.sunk) return undefined;
+    if (!selected || !shots || fired) return undefined;
     const out: Record<string, { text: string; ok: boolean }> = {};
-    for (const e of ships) if (e.side !== selected.side && !e.sunk) out[e.code] = { text: REACH[seaReach(view, selected, e)], ok: seaReach(view, selected, e) < 2 };
+    for (const e of ships) {
+      if (e.side === selected.side || e.sunk) continue;
+      const p = shots.get(e.code);
+      out[e.code] = p?.damage ? { text: `−${p.damage}`, ok: true } : { text: p ? '0' : 'нет', ok: false };
+    }
     return out;
-  }, [view, selected]);
+  }, [shots, fired]);
 
   const swordZones = pick.k === 'sword' && pick.target ? legal.swordTargets.get(pick.target) : undefined;
   const lit = swordZones ?? (pick.k === 'ship' ? legal.moves : undefined);
@@ -93,8 +118,13 @@ export function SeaMapSheet({
   // ring (the novice spent ≈440 of ≈650 taps looking for it); a picked ship lights the zones it may go to from which it
   // reaches an enemy (where to fire from)
   const tappable = myTurn && pick.k === 'none' ? new Set(ships.filter((x) => leads(x.code) && !x.sunk && !x.submerged).map((x) => x.code)) : undefined;
-  const foes = ships.filter((e) => e.side === enemy && !e.sunk && !e.submerged);
-  const aim = pick.k === 'ship' && lit ? new Set([...lit].filter((z) => foes.some((e) => fireReach(map, rules, z, e.pos) < 2))) : undefined;
+  const gains = useMemo(() => {
+    if (pick.k !== 'ship') return undefined;
+    const out = new Map<number, { code: string; damage: number }[]>();
+    for (const [z, p] of legal.plans) out.set(z, fired ? [] : [...p.shots].filter(([, x]) => x.damage > 0).map(([code, x]) => ({ code, damage: x.damage })));
+    return out;
+  }, [legal, fired]);
+  const aim = gains && lit ? new Set([...lit].filter((z) => gains.get(z)?.length)) : undefined;
 
   const doAct = (a: Action, then: Pick) => {
     const r = tryAction(s, a, data);
@@ -104,8 +134,14 @@ export function SeaMapSheet({
     }
     if (act(a)) {
       setNote(null);
+      setStep(null);
       setPick(then);
     }
+  };
+  const choose = (p: Pick) => {
+    setNote(null);
+    setStep(null);
+    setPick(p);
   };
 
   const onZone = (z: number) => {
@@ -114,13 +150,17 @@ export function SeaMapSheet({
       return;
     }
     if (selected && legal.moves.has(z)) {
-      doAct({ type: 'bfMove', side, ship: selected.code, to: z }, { k: 'ship', code: selected.code });
+      const to: SeaStep = { type: 'bfMove', side, ship: selected.code, to: z };
+      if (plan && plan.to === z && plan.action.type === 'bfMove') doAct(to, { k: 'ship', code: selected.code });
+      else {
+        setNote(null);
+        setStep(to);
+      }
       return;
     }
     // A tap on a zone with an own ship picks the ship: a big target for the finger.
     const own = ships.find((x) => x.pos === z && !x.sunk && leads(x.code) && x.code !== selected?.code);
-    setNote(null);
-    setPick(own ? { k: 'ship', code: own.code } : { k: 'zone', zone: z });
+    choose(own ? { k: 'ship', code: own.code } : { k: 'zone', zone: z });
   };
 
   const onShip = (code: string) => {
@@ -129,15 +169,17 @@ export function SeaMapSheet({
       if (legal.swordTargets.has(code)) setPick({ k: 'sword', target: code });
       return;
     }
-    if (selected && leads(selected.code) && legal.targets.has(code)) {
+    if (selected && leads(selected.code) && !plan && legal.targets.has(code)) {
       onVolley(selected.code, code);
       return;
     }
-    setPick({ k: 'ship', code });
+    choose({ k: 'ship', code });
   };
 
   const lines: string[] = [];
   let title = 'Морская карта';
+  /** «Голландцу»: whom a Volley hits. */
+  const to = (code: string) => `«${shipData(data, code).nickDative}»`;
   if (pick.k === 'sword') {
     title = 'Меч Тритона';
     lines.push(pick.target ? `Теперь нажмите обведённую зону рядом с ${SHORT[pick.target]}: туда его сдвинет Меч.` : 'Нажмите обведённый вражеский корабль: кого сдвинуть.');
@@ -146,40 +188,72 @@ export function SeaMapSheet({
     title = seaZoneName(view, pick.zone);
     lines.push(`${ZONE_NAME[c.type]}: ${ZONE_RULE[c.type]}`);
     if (view.seaCells?.loot.includes(pick.zone)) lines.push(LOOT_RULE);
+    if (galleonZone(map, rules, view.round) === pick.zone) lines.push(`Галеон. ${MECH_RULE.galleon}`);
+    if (rules.mech?.includes('maelpool') && map.mech.maelpool?.includes(pick.zone)) lines.push(`Водоворот. ${MECH_RULE.maelpool}`);
+  } else if (selected && plan) {
+    title = SHORT[selected.code] ?? selected.code;
+    const at = (z: number) => `«${seaZoneName(view, z)}»`;
+    lines.push(plan.action.type === 'seaTurn' ? `Намечено: ${title} разворачивается на месте вместо хода.` : `Намечено: ${title} идёт: ${at(plan.to)}.`);
+    if (!fired) lines.push(plan.shots.size ? `Ваш Залп отсюда: ${[...plan.shots].map(([code, p]) => `по ${to(code)} ${p.damage ? '−' : ''}${p.damage} (${formatTerms(p.terms)})`).join('; ')}.` : 'Отсюда Залпом никого не достать.');
+    const answers = [...plan.answers].filter(([, n]) => n > 0);
+    lines.push(answers.length ? `Ответ врага, если он не сдвинется: ${answers.map(([code, n]) => `${SHORT[code]} −${n}`).join(', ')}.` : 'Со своих мест враг вас там не достанет.');
+    const cost: string[] = [];
+    if (plan.hull) cost.push(`Корпус −${-plan.hull}`);
+    if (plan.sails) cost.push(`Паруса −${-plan.sails}`);
+    if (plan.powder) cost.push(`Порох ${plan.powder > 0 ? '+' : '−'}${Math.abs(plan.powder)}`);
+    if (plan.flag) cost.push(plan.flag === 'fort' ? 'можно поднять флаг над фортом' : 'можно поднять флаг над галеоном');
+    if (cost.length) lines.push(`Ещё этот ход: ${cost.join(', ')}.`);
+    if (plan.end !== null) lines.push(`В конце вашего хода корабль снесёт: ${at(plan.end)}.`);
   } else if (selected) {
     title = SHORT[selected.code] ?? selected.code;
     lines.push(`Корпус ${selected.tracks.hull} · Паруса ${selected.tracks.sails} · Пушки ${selected.tracks.guns}. Стоит: ${seaZoneName(view, selected.pos)}.`);
-    if (leads(selected.code) && myTurn && !selected.sunk) {
-      if (legal.moves.size) lines.push('Обведённые зоны — куда можно пойти (до первого Залпа команды). Нажмите зону — корабль пойдёт.');
+    const mine = leads(selected.code) && myTurn && !selected.sunk;
+    if (mine) {
+      if (legal.moves.size) lines.push('Нажмите обведённую зону: увидите ход целиком и решите, плыть или отменить.');
       else if ((s.turn.seaMoved ?? []).includes(selected.code)) lines.push('Этот корабль уже ходил в этот ход.');
       if (legal.targets.size) lines.push('Нажмите обведённого врага — откроется Залп по нему.');
-      for (const e of ships.filter((x) => x.side === enemy && !x.sunk)) {
-        const why = whyVolley(view, data, map, rules, selected, e, seaKey);
-        lines.push(`${why.can ? 'Залп' : 'Нет Залпа'} по ${SHORT[e.code]}: ${why.text.join(' ')}`);
-      }
+    }
+    if (!fired && !selected.sunk) {
+      for (const [code, p] of shots ?? []) lines.push(`${mine ? 'Залп' : 'Его Залп'} по ${to(code)}: ${p.damage ? '−' : ''}${p.damage} (${formatTerms(p.terms)}).`);
+      const far = ships.filter((x) => x.side !== selected.side && !x.sunk && !shots?.has(x.code));
+      for (const e of far) lines.push(`По ${to(e.code)} Залпа нет. ${whyVolley(view, data, map, rules, selected, e, seaKey).text.join(' ')}`);
     }
   } else {
-    lines.push(myTurn ? 'Нажмите свой корабль: обведённые зоны — куда идти, подписи у врагов — достаёте ли вы их. Нажмите зону — что она делает.' : `Ход ${SIDE_LABEL[s.active].gen}. Нажмите зону или корабль — что это.`);
+    lines.push(myTurn ? 'Нажмите свой корабль: на обведённых зонах написано, что даст ход туда. Нажмите зону — что она делает.' : `Ход ${SIDE_LABEL[s.active].gen}. Нажмите зону или корабль — что это.`);
   }
   if (seaKey && SEA_ON_MAP[seaKey]) lines.push(`Карта моря: ${SEA_ON_MAP[seaKey]}`);
 
-  const foot = (
+  const foot = plan ? (
+    <div className="sm-sheet-actions sm-sheet-plan">
+      <button type="button" className="btn" data-testid="sea-plan-cancel" onClick={() => setStep(null)}>
+        Отмена
+      </button>
+      <button type="button" className="btn primary" data-testid="sea-plan-go" onClick={() => doAct(plan.action, { k: 'ship', code: plan.action.ship })}>
+        {plan.action.type === 'seaTurn' ? 'Развернуть' : 'Плыть сюда'}
+      </button>
+    </div>
+  ) : (
     <div className="sm-sheet-actions">
       {pick.k === 'sword' ? (
-        <button type="button" className="btn" onClick={() => setPick({ k: 'none' })}>
+        <button type="button" className="btn" onClick={() => choose({ k: 'none' })}>
           Отменить Меч
         </button>
       ) : (
         legal.swordTargets.size > 0 && (
-          <button type="button" className="btn" data-testid="sea-sword" onClick={() => (setNote(null), setPick({ k: 'sword' }))}>
+          <button type="button" className="btn" data-testid="sea-sword" onClick={() => choose({ k: 'sword' })}>
             Меч Тритона · {data.rules.swordCost} П
           </button>
         )
       )}
+      {pick.k === 'ship' && legal.turn && (
+        <button type="button" className="btn" data-testid="sea-turn" onClick={() => (setNote(null), setStep({ type: 'seaTurn', side, ship: pick.code }))}>
+          Развернуть
+        </button>
+      )}
       {pick.k !== 'sword' &&
         legal.forts.map((x) => (
           <button key={x.code} type="button" className="btn" data-testid={`sea-fort-${x.code}`} onClick={() => doAct({ type: 'seaFort', side, ship: x.code }, pick)}>
-            Флаг над фортом: {SHORT[x.code]}
+            {galleonFor(s, x) ? 'Флаг над галеоном' : 'Флаг над фортом'}: {SHORT[x.code]}
           </button>
         ))}
       <button type="button" className="btn primary" onClick={onClose}>
@@ -192,8 +266,12 @@ export function SeaMapSheet({
     <Sheet title={`${title} · ${map.name}`} onClose={onClose} wide testid="sea-map" className="sm-sheet" foot={foot}>
       <SeaChart
         map={map}
-        ships={ships}
-        cells={view.seaCells}
+        ships={plan ? Object.values(shown.ships) : ships}
+        cells={shown.seaCells}
+        rules={rules}
+        round={view.round}
+        shots={gains}
+        way={plan && { from: plan.from, to: plan.to, end: plan.end }}
         selected={pick.k === 'ship' ? pick.code : null}
         can={lit}
         zone={pick.k === 'zone' ? pick.zone : null}
@@ -206,10 +284,10 @@ export function SeaMapSheet({
         onZone={onZone}
         onShip={onShip}
       />
-      <SeaLegend map={map} />
+      {!plan && <SeaLegend map={map} mech={rules.mech ?? []} bow={!!rules.bow} />}
       <div className="sm-sheet-info" aria-live="polite">
         {lines.map((l, i) => (
-          <p key={i}>{l}</p>
+          <p key={i}>{cellWords(l, map.grid === 'hex')}</p>
         ))}
         {note && <p className="sm-sheet-note">{note}</p>}
       </div>

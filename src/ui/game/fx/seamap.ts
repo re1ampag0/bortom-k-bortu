@@ -246,6 +246,14 @@ function chartTokens(ctx: FxCtx, C: Chart, delay: number) {
 const ZONE_WORD: Record<string, string> = { reef: 'риф', shoal: 'мель', fog: 'туман', current: 'течение', fort: 'форт' };
 const zoneLabel = (m: ChartMap, z: number) => (m.cells[z] && (m.cells[z].label || ZONE_WORD[m.cells[z].type])) || 'море';
 
+/** The hull turns about: squeezed across and back, twice — the ship ends as it looked (the chart of the show has no axis). */
+function turnToken(ctx: FxCtx, tk: Token, t0: number): number {
+  const a = tk.right ? -1 : 1;
+  A(ctx, tk.hull, [{ transform: `scaleX(${a})` }, { transform: 'scaleX(.1)', offset: 0.5 }, { transform: `scaleX(${-a})` }], 320, t0, 'ease-in-out', 'forwards');
+  tk.right = !tk.right;
+  return t0 + 700;
+}
+
 /** A token sails its path: step by step through the zones' centres, a wake astern, a slight lean. Returns the end. */
 let smTop = 1; // the ship that moves stands over the others in its zone of arrival
 function sailToken(ctx: FxCtx, C: Chart, ship: string, path: number[], t0: number, perStep: number, reason: string) {
@@ -364,10 +372,12 @@ async function playSeaMove(c: SeaMoveClip, ctx: FxCtx): Promise<void> {
   chartTokens(ctx, C, 120);
   let t = 780;
   const first = c.moves[0];
-  hint(ctx, first.reason === 'current' ? 'Течение несёт корабли' : first.reason === 'sword' ? `Меч Тритона толкает ${nick(ctx, first.ship)}` : first.reason === 'jack' ? `${nick(ctx, first.ship)} ускользает` : `${nick(ctx, first.ship)} идёт: ${zoneLabel(C.m, first.to)}`);
+  hint(ctx, first.reason === 'current' ? 'Течение несёт корабли' : first.reason === 'sword' ? `Меч Тритона толкает ${nick(ctx, first.ship)}` : first.reason === 'jack' ? `${nick(ctx, first.ship)} ускользает` : first.reason === 'whirl' ? `Водоворот затягивает ${nick(ctx, first.ship)}` : first.reason === 'turn' ? `${nick(ctx, first.ship)} разворачивается на месте` : `${nick(ctx, first.ship)} идёт: ${zoneLabel(C.m, first.to)}`);
   if (c.cost) { const tk = C.tokens[first.ship]; if (tk) capTag(ctx, C, `На вёслах −${c.cost} Пороха`, t - 200, 'sm', 1000); payKegs(ctx, c.side, c.cost, t - 200, false); }
   for (const mv of c.moves) {
     const tk = C.tokens[mv.ship];
+    // a turn on the spot: the same squeeze of the hull as a change of course
+    if (mv.reason === 'turn') { if (tk) t = turnToken(ctx, tk, t); continue; }
     if (mv.reason === 'current') t = currentStreams(ctx, C, mv.from, t);
     const path = mv.reason === 'move' ? smPath(C.m, mv.from, mv.to) : [mv.from, mv.to];
     const shoal = C.m.cells[mv.to].type === 'shoal';
@@ -425,10 +435,13 @@ async function playFlag(c: FlagClip, ctx: FxCtx): Promise<void> {
   if (!m) { await wait(ctx, 300); return; }
   const C = await chartCard(ctx, m, ctx.seaMap?.loot ?? []);
   chartTokens(ctx, C, 120);
-  const fz = C.m.cells.findIndex((x) => x.type === 'fort');
+  // the galleon is in the zone of the ship that takes it
+  const gz = c.galleon && c.ship ? C.tokens[c.ship]?.z : undefined;
+  const fz = gz ?? C.m.cells.findIndex((x) => x.type === 'fort');
+  const what = c.galleon ? 'галеоном' : 'фортом';
   const f = C.icon(fz >= 0 ? fz : 0);
   const pir = c.side === 'ПИРАТЫ';
-  hint(ctx, `${c.ship ? nick(ctx, c.ship) + ': ' : ''}флаг над фортом — ${pir ? 'Пираты' : 'Компания'}`);
+  hint(ctx, `${c.ship ? nick(ctx, c.ship) + ': ' : ''}флаг над ${what} — ${pir ? 'Пираты' : 'Компания'}`);
   const pole = mk(ctx, 'smfx-pole', 0, 0, '<svg viewBox="0 0 6 40" width="8" height="54"><rect x="2" y="0" width="2" height="40" fill="#5a3f14"/><rect x="2" y="0" width="1" height="40" fill="#c8a24a" opacity=".7"/><circle cx="3" cy="1.5" r="2" fill="#e3c46a"/></svg>');
   A(ctx, pole, [{ opacity: 0, transform: `translate(${f.x - 4}px,${f.y - 60}px) scaleY(.2)` }, { opacity: 1, transform: `translate(${f.x - 4}px,${f.y - 60}px) scaleY(1)` }], 300, 450, 'ease-out', 'forwards');
   const cloth = (frame: number) => `<svg viewBox="0 0 26 16" width="36" height="22"><path d="${frame ? 'M0 1 Q7 -1 13 2 T26 2 L26 14 Q19 16 13 13 T0 14 Z' : 'M0 1 Q7 4 13 1 T26 3 L26 15 Q19 12 13 15 T0 14 Z'}" fill="${pir ? '#1f1a17' : '#f3efe4'}" stroke="${pir ? '#0d0b0a' : '#24465c'}" stroke-width=".8"/>${pir ? '<g fill="#efe6d2"><circle cx="11" cy="6.5" r="2.6"/><path d="M6 11 L16 8 M6 8 L16 11" stroke="#efe6d2" stroke-width="1.3"/></g>' : '<path d="M0 8 H26 M10 1 V15" stroke="#b23a2e" stroke-width="2.4"/><path d="M0 8 H26 M10 1 V15" stroke="#24465c" stroke-width=".8"/>'}</svg>`;
@@ -438,7 +451,7 @@ async function playFlag(c: FlagClip, ctx: FxCtx): Promise<void> {
   // it flutters: two frames ready-made, swapped by opacity
   for (let k = 0; k < 4; k++) A(ctx, f2, [{ opacity: 0, transform: top }, { opacity: 1, transform: top, offset: 0.3 }, { opacity: 1, transform: top, offset: 0.7 }, { opacity: 0, transform: top }], 320, 1600 + k * 320, 'linear', 'none');
   ring(ctx, f.x + 18, f.y - 49, 1550, 0.9, pir ? '#2a241d' : '#24465c');
-  capTag(ctx, C, `Флаг над фортом: ${pir ? 'Пираты' : 'Компания'}`, 1500, pir ? 'plus' : '', 1500);
+  capTag(ctx, C, `Флаг над ${what}: ${pir ? 'Пираты' : 'Компания'}`, 1500, pir ? 'plus' : '', 1500);
   chartOut(ctx, C, 3000);
   A(ctx, pole, [{ opacity: 1 }, { opacity: 0 }], 260, 3000, 'ease-in', 'forwards');
   A(ctx, f1, [{ opacity: 1, transform: top }, { opacity: 0, transform: top }], 260, 3000, 'ease-in', 'forwards');

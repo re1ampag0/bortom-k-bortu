@@ -223,7 +223,7 @@ export function seaTurn(ctx: Ctx, side: Side, code: string): void {
   const axis: SeaAxis = axisOf(ctx.s, code) === 'h' ? 'v' : 'h';
   setAxis(ctx.s, code, axis);
   ctx.s.turn.seaTurned = [...(ctx.s.turn.seaTurned ?? []), code];
-  ctx.events.push({ type: 'seaTurned', side, ship: code, axis });
+  ctx.events.push({ type: 'seaTurned', side, ship: code, at: getShip(ctx.s, code).pos, axis });
 }
 
 /** Puts a ship into a cell; `reefs` — the reefs it entered on the way (each hurts). */
