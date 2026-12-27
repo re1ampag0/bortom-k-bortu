@@ -41,6 +41,18 @@ export function showcaseSetup(id: LayoutId = 'exam'): MatchSetup {
   };
 }
 
+/** What everyone at the table sees of the layout, with the codes of the sea cards. */
+export function showcaseTable(data: GameData, id: LayoutId): Pick<Layout, 'round' | 'powder' | 'legendsPlayed' | 'sea'> {
+  const { name, round, powder, legendsPlayed, sea } = LAYOUTS[id];
+  const all = seaCards(data);
+  const code = (key: string) => {
+    const card = all.find((c) => c.key === key);
+    if (!card) throw new Error(`Раскладка «${name}»: нет карты моря «${key}»`);
+    return card.code;
+  };
+  return { round, powder, legendsPlayed, sea: { open: code(sea.open), top: sea.top.map(code) } };
+}
+
 /** Lays the table out in a new game, before its first step. The names must be in the data: a wrong one is an error. */
 export function layOut(s: GameState, data: GameData, id: LayoutId): void {
   const layout = LAYOUTS[id];
@@ -64,14 +76,7 @@ export function layOut(s: GameState, data: GameData, id: LayoutId): void {
   }
   for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as Side[]) s.teams[side].powder = layout.powder[side];
   if (s.sea) {
-    const all = seaCards(data);
-    const seaCode = (key: string) => {
-      const card = all.find((c) => c.key === key);
-      if (!card) throw new Error(`Раскладка «${layout.name}»: нет карты моря «${key}»`);
-      return card.code;
-    };
-    const top = layout.sea.top.map(seaCode);
-    const open = seaCode(layout.sea.open);
+    const { open, top } = showcaseTable(data, id).sea;
     s.sea = { deck: [...top, ...s.sea.deck.filter((c) => c !== open && !top.includes(c))], discard: [], current: open };
   }
 }

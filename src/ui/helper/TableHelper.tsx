@@ -6,7 +6,7 @@
 // The look is the current site's: the deck planks, the brass Holds with the kegs, the oak board with the anchor, the
 // painted sea posters. Colours and sizes go through the --th-* variables of helper.css, so the «Вид» windows can repaint
 // the screen for «?look=v3» without touching this file.
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { cardByCode, seaCardByCode, shipData } from '../../engine/state';
 import { helperAct, helperForgotten, helperStart, helperSteps, type Helper, type HelperAct, type HelperOptions } from '../../engine/tableHelper';
 import type { StepKey, TurnStep } from '../../engine/turnSteps';
@@ -45,15 +45,6 @@ export default function TableHelper({ data, onBack }: { data: GameData; onBack: 
   const [save, setSave] = useState<HelperSave | null>(() => loadHelperSave());
   const [sheet, setSheet] = useState<Sheet>(null);
   useEffect(() => storeHelperSave(save), [save]);
-  const ribbon = useRef<HTMLElement>(null);
-  const nowKey = save ? currentStep(helperSteps(save.helper, data)).key : null;
-  // the ribbon scrolls sideways on a phone: keep the step of now in view (reads, then one write)
-  useEffect(() => {
-    const r = ribbon.current;
-    const chip = r?.querySelector<HTMLElement>('.th-chip.now');
-    if (!r || !chip || r.scrollWidth <= r.clientWidth) return;
-    r.scrollLeft = chip.offsetLeft - r.offsetLeft - (r.clientWidth - chip.offsetWidth) / 2;
-  }, [nowKey, save?.helper.active]);
 
   if (!save) return <HelperSetup data={data} onBack={onBack} onStart={(o) => setSave({ helper: helperStart(data, o), seenRound: 0 })} />;
 
@@ -108,7 +99,7 @@ export default function TableHelper({ data, onBack }: { data: GameData; onBack: 
 
         {h.sea && <SeaStrip h={h} data={data} onOpen={() => setSheet('sea')} />}
 
-        <nav className="th-ribbon" aria-label="Шаги хода" ref={ribbon}>
+        <nav className="th-ribbon" aria-label="Шаги хода">
           {steps.map((x, i) => (
             <button
               key={x.key}
@@ -296,7 +287,7 @@ function RoundWindow({ h, data, again = false, onDone }: { h: Helper; data: Game
   return (
     <div className="th-veil" role="dialog" aria-modal="true" aria-label={`Раунд ${h.round}`} data-testid="helper-round-window">
       <div className="th-window">
-        <p className="th-window-kicker">{first ? 'Партия начинается' : again ? 'Карта моря' : `Конец раунда ${h.round - 1}`}</p>
+        <p className="th-window-kicker">{first ? 'Партия начинается' : h.options.layout && h.history.length === 0 ? 'Раскладка показа' : again ? 'Карта моря' : `Конец раунда ${h.round - 1}`}</p>
         <h2 className="th-window-title">Раунд {h.round}</h2>
         {card ? (
           <>
@@ -538,6 +529,9 @@ function HelperSetup({ data, onStart, onBack }: { data: GameData; onStart: (o: H
             <b>Начать партию</b>
             <small>колода моря перемешана</small>
           </span>
+        </button>
+        <button className="th-link th-back" data-testid="helper-exam" onClick={() => onStart({ seed: seedFrom(urlSeedText()), layout: 'exam' })}>
+          Раскладка показа 21.01
         </button>
         <button className="th-link th-back" onClick={onBack}>
           На главный экран

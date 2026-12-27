@@ -5,6 +5,7 @@ import { loadGameData } from '../src/engine/data';
 import { applyAction } from '../src/engine/engine';
 import { replay } from '../src/engine/match';
 import { createGame } from '../src/engine/setup';
+import { helperAct, helperStart } from '../src/engine/tableHelper';
 import { showcaseSetup } from '../src/engine/showcase';
 import type { Action, GameState } from '../src/engine/state';
 import { brokenInvariants, cardIn, namesOf, seaCode } from './helpers';
@@ -58,5 +59,25 @@ describe('Витрина для экзамена', () => {
   it('без раскладки новая партия прежняя', () => {
     const plain = createGame(data, { seed: 5 }).state;
     expect([plain.round, 'layout' in plain]).toEqual([1, false]);
+  });
+});
+
+describe('«Помощник за столом» ведёт раскладку показа', () => {
+  it('раунд 3, Порох, карты моря и Легенды — как у движка, до «Бури» хода 5', () => {
+    let h = helperStart(data, { seed: 9, layout: 'exam' });
+    const seaName = () => data.sea.find((c) => seaCode(c.key) === h.sea!.current)!.key;
+    const holds = () => [h.powder['ПИРАТЫ'], h.powder['КОМПАНИЯ']];
+    const s = start().state;
+    expect([h.round, h.active, seaName(), holds()]).toEqual([3, 'ПИРАТЫ', 'fog', [s.teams['ПИРАТЫ'].powder, s.teams['КОМПАНИЯ'].powder]]);
+    expect(h.legendsUsed).toEqual(['И']);
+    // the show of the card: 3 Powder paid, the last one kept; the Company pays all 4
+    h = helperAct(h, data, { type: 'powder', side: 'ПИРАТЫ', n: -3 });
+    h = helperAct(h, data, { type: 'endTurn' });
+    expect(holds()).toEqual([1, 4]);
+    h = helperAct(h, data, { type: 'powder', side: 'КОМПАНИЯ', n: -3 });
+    h = helperAct(h, data, { type: 'endTurn' });
+    expect([h.round, seaName(), holds()]).toEqual([4, 'caravan', [4, 1]]);
+    h = helperAct(helperAct(h, data, { type: 'endTurn' }), data, { type: 'endTurn' });
+    expect([h.round, seaName()]).toEqual([5, 'storm']);
   });
 });
