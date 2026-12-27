@@ -38,7 +38,7 @@ import type { CardInstance, Fx, GameData, Op, Side, Track } from '../types';
 import { volleyDamage, volleyTerms } from '../volley';
 import { boardable, hookLock, inReach, isHook, isRange, partner, rangeOf } from '../field';
 import { fieldMoves, fieldSword, hookSwordMove } from './fieldBot';
-import { isSea, seaChase, seaRake } from '../seaPlay';
+import { isSea, seaChase, seaRake, seaRulesOf } from '../seaPlay';
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 const TRACK_W: Record<Track, number> = { hull: 1.0, guns: 1.3, crew: 0.9, sails: 0.5 };
@@ -563,6 +563,11 @@ export class TurnBot extends View {
     return opts;
   }
 
+  /** «С хода»: what a ship that moved this turn loses of its Volley on the sea map. */
+  private seaMoveFire(s: ShipState): number {
+    return (this.s.turn.seaMoved ?? []).includes(s.code) ? (seaRulesOf(this.s)?.moveFire ?? 0) : 0;
+  }
+
   /** The best target and Charge for a Volley (sim.py AI.choose_volley). */
   chooseVolley(
     s: ShipState,
@@ -633,6 +638,8 @@ export class TurnBot extends View {
           d += this.data.rules.jointBonus + (mine === 'attack' ? 1 : 0);
         }
         d += storm;
+        // On the sea map a shot «на дистанции», «с хода» may do nothing at all: no Powder and no Crew for it.
+        if (isSea(this.s) && !fx.fire && !e.adrift && d - this.seaMoveFire(s) <= 0) continue;
         // B3 «Пробоина»: any Volley sinks a ship adrift.
         let v = e.adrift ? 10 : this.dmgValue(e, track, d, s);
         if (fx.fire && e.fires < this.data.rules.maxFires) v += 1.5;
