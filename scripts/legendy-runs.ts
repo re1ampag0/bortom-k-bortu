@@ -10,6 +10,7 @@ import type { LegendyKind } from '../src/engine/state';
 import { AHEAD_DEFAULT, aheadAgent, playAgents } from '../src/engine/ai/ahead';
 import { createGame } from '../src/engine/engine';
 import { probyData } from '../src/engine/proby';
+import { labSeeds } from '../src/engine/sim/lab';
 
 const arg = (name: string, fallback: string) => {
   const i = process.argv.indexOf(`--${name}`);
@@ -26,6 +27,8 @@ const pct = (a: number, b: number) => (b ? `${((100 * a) / b).toFixed(1)}%` : '�
 
 // --strong 1: both sides are the strong bot «Наперёд» (ai/ahead.ts); --from 0 --games 100 — a part of a long run.
 const from = Number(arg('from', '0'));
+// The same games as `npm run sim`: seed 1 and 3000 games without proby give the 46.5 %.
+const seeds = labSeeds(seed, from + games);
 if (arg('strong', '')) {
   const none = new Set<string>();
   const o = { ...AHEAD_DEFAULT, budget: Number(arg('budget', '48')), off: { ПИРАТЫ: none, КОМПАНИЯ: none } };
@@ -36,7 +39,7 @@ if (arg('strong', '')) {
     let rounds = 0;
     const played = { ПИРАТЫ: 0, КОМПАНИЯ: 0 };
     for (let i = from; i < from + games; i++) {
-      const start = createGame(d, { seed: seed * 100003 + i, proby, legendy: { ПИРАТЫ: p, КОМПАНИЯ: c } }).state;
+      const start = createGame(d, { seed: seeds[i], proby, legendy: { ПИРАТЫ: p, КОМПАНИЯ: c } }).state;
       const r = playAgents(d, start, { ПИРАТЫ: aheadAgent(o, i * 2 + 1), КОМПАНИЯ: aheadAgent(o, i * 2 + 2) });
       if (r.winner === 'ПИРАТЫ') pirates++;
       rounds += r.rounds;
@@ -58,7 +61,7 @@ for (const pair of arg('pairs', 'boarding:depth').split(',')) {
   for (let i = 0; i < games; i++) {
     const seen = new Set<string>();
     let marks: { side: 'ПИРАТЫ' | 'КОМПАНИЯ'; ship: string }[] = [];
-    const r = playGame(data, seed * 100003 + i, 'standard', undefined, {
+    const r = playGame(data, seeds[i], 'standard', undefined, {
       proby,
       legendy: { ПИРАТЫ: p, КОМПАНИЯ: c },
       onEvents: (_b, _a, events) => {

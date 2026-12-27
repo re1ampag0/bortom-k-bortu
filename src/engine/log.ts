@@ -83,7 +83,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         const how: Record<typeof e.kind, string> = {
           boarding: `${own} идёт на ${foe}. Все кладут карты в кулак`,
           flag: e.target ? `флаг лежит под ${name(e.target)} (враг этого не знает)` : 'под одним из кораблей лежит флаг, под каким — тайна',
-          boat: `капитан ${own} плывёт к ${foe}`,
+          boat: `капитан корабля ${own} плывёт к ${foe}`,
           depth: 'корабль ждёт под водой и ударит первым',
           order: `через ход корабль на месте, где стоит ${foe}, потеряет ${e.n || 5} Корпуса`,
           deal: `${own} предлагает кораблю ${foe} 2 Пороха`,
@@ -104,7 +104,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       case 'caught':
         return [`${foe} ловит шлюпку: в этот ход без Залпа и без Погружения.`, 'action'];
       case 'endured':
-        return [e.n > 0 ? `${foe} терпит шлюпку: капитан ${own} смотрит руку и забирает карты (${e.n}).` : `${foe} терпит шлюпку, но рука пуста.`, 'action'];
+        return [e.n > 0 ? `${foe} терпит шлюпку: капитан корабля ${own} смотрит руку и забирает карты (${e.n}).` : `${foe} терпит шлюпку, но рука пуста.`, 'action'];
       case 'struck':
         return [e.kind === 'depth' ? `${own} всплывает и бьёт ${foe} первым.` : `${legend}: удар по назначенному месту, ${foe}.`, 'action'];
       case 'broken':
@@ -113,6 +113,33 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         return [`${foe} берёт ${e.n} Пороха: в свой следующий ход без Залпов.`, 'action'];
       case 'refused':
         return [`${foe} отказывается, и ${own} сразу бьёт.`, 'action'];
+    }
+  };
+  /** Proby of «Новые механики» (mehaniki.ts), one sentence a deed. */
+  const mehLine = (e: Extract<GameEvent, { type: 'mehanika' }>): [string, LogKind] => {
+    const own = name(e.ship);
+    const foe = e.target ? name(e.target) : '';
+    switch (e.what) {
+      case 'loot':
+        return [`Грабёж: ${own} бьёт слабее и забирает ${e.n > 0 ? `${e.n} Пороха` : 'карту'} (${foe}).`, 'action'];
+      case 'morrow':
+        return [`${own}: приказ на завтра — ${card(e.card!)}. Сорвётся, если корабль потеряет 4 Корпуса.`, 'action'];
+      case 'ready':
+        return [`${own}: вчерашний приказ ${card(e.card!)} готов, он играется сверх Команды и бесплатно.`, 'action'];
+      case 'broken':
+        return [`${own} потерял ${e.n} Корпуса: приказ ${card(e.card!)} сорван.`, 'info'];
+      case 'mend':
+        return [`${own} чинится всей командой вместо Залпа. До своего следующего хода он без Реакций.`, 'action'];
+      case 'board':
+        return [`Капитан корабля ${own} пробрался на чужой корабль: ${foe}.`, 'action'];
+      case 'home':
+        return [`Капитан корабля ${own} вернулся к союзнику.`, 'action'];
+      case 'swap':
+        return [`Капитан корабля ${own} смотрит чужую руку (${foe}) и подменяет одну карту.`, 'action'];
+      case 'wet':
+        return [`Капитан корабля ${own} подмочил Заряды: ${foe} в свой следующий ход стреляет без Зарядов.`, 'action'];
+      case 'catch':
+        return [`${own} поймал безбилетника: капитан корабля ${foe} снова у союзника.`, 'action'];
     }
   };
   let lastHit: string | null = null;
@@ -389,6 +416,9 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         break;
       case 'legendy':
         push(...legendyLine(e));
+        break;
+      case 'mehanika':
+        push(...mehLine(e));
         break;
       case 'turnEnded':
         break;

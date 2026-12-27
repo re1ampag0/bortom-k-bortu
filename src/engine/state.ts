@@ -3,6 +3,7 @@ import { deckCards, legendCards, seaCards } from './data';
 import type { Rng } from './rng';
 import type { FieldRules } from './field';
 import type { TeamRules, TeamTurn } from './team';
+import type { MehState } from './mehaniki';
 import type { HoleRules } from './holes';
 import type { SurvivalRules } from './survival';
 import type { CardInstance, Fx, GameData, SeaCardInstance, Ship, Side, Track } from './types';
@@ -118,9 +119,17 @@ export interface Redesign {
   // ---- Proba «Командные Легенды» (src/engine/legendy.ts, ?proby=legendy): playable on the site.
   /** Each team has one Legend of three instead of the Legends of its ships; `n` overrides LEGENDY_N (runs). */
   legendy?: { n?: Partial<Record<string, number>> };
+  // ---- Proby of «Новые механики» (src/engine/mehaniki.ts): «Грабёж», «Приказ на завтра», «Безбилетник», «Починка всей командой».
+  loot?: boolean;
+  morrow?: boolean;
+  stowaway?: boolean;
+  mend?: boolean;
 }
 /** The team Legends of the proba: the Pirates' three, the Company's three. */
 export type LegendyKind = 'boarding' | 'flag' | 'boat' | 'depth' | 'order' | 'deal';
+/** What a seat does by the mechanics of the proby (src/engine/mehaniki.ts); the event has some more. */
+export type MehanikaDo = 'morrow' | 'mend' | 'board' | 'home' | 'swap' | 'wet' | 'catch';
+export type MehanikaWhat = MehanikaDo | 'loot' | 'ready' | 'broken';
 /** What happened with a team Legend (the event `legendy`). */
 export type LegendyWhat =
   | 'played' | 'won' | 'lost' | 'draw' | 'opened' | 'unused' | 'caught' | 'endured' | 'struck' | 'broken' | 'taken' | 'refused';
@@ -363,6 +372,10 @@ export interface TurnState {
   /** «Поле боя»: the team's moves made this turn, the Pearl's own step made. */
   bfMoves?: number;
   bfPearl?: boolean;
+  /** Proby of «Новые механики»: «Грабёж», «Приказ на завтра» used this turn. */
+  looted?: boolean;
+  morrow?: boolean;
+  boarded?: boolean;
   /** Window «Поле и мир»: the ships that moved on the sea map this turn. */
   seaMoved?: string[];
   /** «Сцепка»: ships grappled this turn. */
@@ -436,6 +449,10 @@ export interface VolleyState {
   /** Window «Механики»: «Сигнал цели» — the first declared Volley of the team; «Залп эскадры» — the ally's part. */
   signalFirst?: boolean;
   squad?: number;
+  /** Proba «Грабёж»: what the Pirates take for 2 less damage. */
+  loot?: 'card' | 'powder';
+  /** «Залп эскадры» without the diagonal (TeamRules.squadFlat). */
+  squadFlat?: boolean;
   /** The bonus of an extra Volley given by a card («Всплытие»). */
   extra: Term | null;
 }
@@ -485,7 +502,7 @@ export interface CardResolution {
  * «Безумный план» (a card to a Plan), «Анжелика» (a card to the ally), «Шпион Мерсер» (an enemy Reaction),
  * «Тиа Дальма» (the order of the sea cards), «Колокол» (each enemy discards), «Игра в кости лжеца» (both pick a card).
  */
-export type ChoiceWhat = 'compass' | 'toPlan' | 'pass' | 'spy' | 'tia' | 'bell' | 'dice' | LegChoiceWhat;
+export type ChoiceWhat = 'compass' | 'toPlan' | 'pass' | 'spy' | 'tia' | 'bell' | 'dice' | 'stowTake' | LegChoiceWhat;
 /** Proba «Командные Легенды»: the fists of «На абордаж» (secret), «ловить / терпеть», the two cards, «взять / отказаться». */
 export type LegChoiceWhat = 'fist' | 'boat' | 'boatTake' | 'deal';
 
@@ -507,6 +524,8 @@ export type Pending =
       options: string[];
       /** «Игра в кости лжеца», «На абордаж»: the cards picked so far (joined by «,»), secret until all have picked. */
       picks: Record<string, string>;
+      /** Proba «Безбилетник»: the card the captain leaves instead (his own secret, viewFor). */
+      give?: string;
     };
 
 export type SwapReason = 'regroup' | 'sword' | 'jack' | 'current' | 'maelstrom';
@@ -544,7 +563,9 @@ type StepKind =
   | { k: 'cardPaid' }
   | { k: 'cardEnd' }
   /** Proba «Командные Легенды»: «Сигнал» hits, the boat is answered. */
-  | { k: 'legendy'; at: 'order' | 'boat' };
+  | { k: 'legendy'; at: 'order' | 'boat' }
+  /** Proba «Приказ на завтра»: the laid Order after the draw. */
+  | { k: 'mehReady'; side: Side };
 
 export interface SeaState {
   deck: string[];
@@ -576,6 +597,8 @@ export interface GameState {
   r2?: R2State;
   /** Proba «Командные Легенды» (src/engine/legendy.ts). */
   leg?: LegState;
+  /** Proby of «Новые механики» (src/engine/mehaniki.ts). */
+  mk?: MehState;
   /** «Живучесть» (bot games only): who was taken in tow (a side or a ship code, by the rule). */
   surv?: { towed?: string[] };
   turn: TurnState;
@@ -611,6 +634,8 @@ export type Action =
       heart?: boolean;
       /** Window «Механики» (bot games only): «Залп эскадры» — the ally joins the Volley. */
       squad?: boolean;
+      /** Proba «Грабёж»: 2 damage less, the Pirates take a card or 2 Powder. */
+      loot?: 'card' | 'powder';
     }
   | ({ type: 'playCard'; seat: string; card: string } & CardParams)
   /** An answer to a `choice` decision; see ChoiceWhat for what the cards mean. */
@@ -639,6 +664,8 @@ export type Action =
   /** Proba «Командные Легенды»: play the team Legend; answer a declared Volley with it (open the flag, surface). */
   | { type: 'legendy'; seat: string; target?: string }
   | { type: 'legendyAnswer'; seat: string }
+  /** Proby of «Новые механики» (src/engine/mehaniki.ts). */
+  | { type: 'mehanika'; what: MehanikaDo; seat: string; card?: string; target?: string; tracks?: Track[] }
   | { type: 'extinguish'; seat: string; card: string }
   | { type: 'dive'; ship: string }
   | { type: 'sword'; ship: string; target?: string; to?: number }
@@ -718,6 +745,8 @@ export type GameEvent =
   | { type: 'legend3fx'; side: Side; what: string; n: number }
   /** Proba «Командные Легенды»; `cards` — the opened fists by seat; the target of «Ложный флаг» is secret (eventFor). */
   | { type: 'legendy'; side: Side; kind: LegendyKind; ship: string; what: LegendyWhat; target: string | null; n: number; cards?: Record<string, string[]> }
+  /** Proby of «Новые механики»: `card` — only the Order laid in the open. */
+  | { type: 'mehanika'; side: Side; what: MehanikaWhat; ship: string; target: string | null; n: number; card?: string }
   | { type: 'teamFx'; side: Side; what: string; ship: string }
   | { type: 'swordBlock'; ship: string }
   | { type: 'revengeShot'; ship: string; target: string; damage: number }

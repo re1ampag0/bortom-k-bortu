@@ -39,6 +39,7 @@ import { alarmInfo, lossOf, reactionStrip } from './alarm';
 import { Hand, type AlarmCard, type HandTab, type LiftActions } from './Hand';
 import { LogBook } from './LogBook';
 import { LegendyBar, LegendyChoicePanel, LegendySheet, legendyAnswer } from './Legendy';
+import { StowChip, StowSheet } from './Mehaniki';
 import { CardDetail, ConfirmSheet, DiscardSheet, LogList, RulesSheet, Sheet as SheetBox, SeaSheet, SettingsSheet, ShipSheet } from './Overlays';
 import {
   CardParamsPanel,
@@ -111,6 +112,7 @@ type Sheet =
   | { k: 'settings' }
   /** Proba «Командные Легенды»: the team Legend of a side. */
   | { k: 'legendy'; side: Side }
+  | { k: 'stow' }
   /** Window «Поле и мир»: the sea map of a game played on it; `ship` — picked at once (the plank button «Плыть»). */
   | { k: 'seaMap'; ship?: string };
 
@@ -643,6 +645,10 @@ export function Game({
       btns.push({ key: 'sell', label: `Продать · +${data.rules.sellGain} П`, disabled: sell, onClick: () => act({ type: 'sell', seat: holder, card: code }) });
       const pass = refusal(s, { type: 'pass', seat: holder, card: code }, data);
       btns.push({ key: 'pass', label: 'Передать союзнику', disabled: pass, onClick: () => act({ type: 'pass', seat: holder, card: code }) });
+      if (s.redesign?.morrow && bottom === 'КОМПАНИЯ' && cardByCode(data, code).type === 'ПРИКАЗ') {
+        const no = refusal(s, { type: 'mehanika', what: 'morrow', seat: holder, card: code }, data);
+        btns.push({ key: 'morrow', label: 'Приказ на завтра', disabled: no, onClick: () => act({ type: 'mehanika', what: 'morrow', seat: holder, card: code }), testid: 'card-morrow' });
+      }
       if (ship.fires > 0) {
         const ext = refusal(s, { type: 'extinguish', seat: holder, card: code }, data);
         btns.push({ key: 'ext', label: 'Потушить Пожар', disabled: ext, onClick: () => act({ type: 'extinguish', seat: holder, card: code }) });
@@ -655,7 +661,7 @@ export function Game({
    * A phone (a5-phone, A5Phone frame 6): the lifted card in the hand plays itself — the buttons of the window of the card:
    * «Сыграть» (grey with the reason when it cannot), under it only the other actions that can be pressed now.
    */
-  const LIFT_SHORT: Record<string, string> = { sell: `Продать +${data.rules.sellGain}\u00a0П`, pass: 'Передать', ext: 'Потушить' };
+  const LIFT_SHORT: Record<string, string> = { sell: `Продать +${data.rules.sellGain}\u00a0П`, pass: 'Передать', ext: 'Потушить', morrow: 'На завтра' };
   const liftActions = (holder: string, code: string): LiftActions | null => {
     if (code === HIDDEN || code.endsWith('-Л')) return null;
     const btns = cardButtons(holder, code);
@@ -783,7 +789,7 @@ export function Game({
   /** «Совместный залп»: the ally whose Volley at the first target gets +N this turn, and the full text of it (on its «Залп»). */
   const jointAlly = (): { code: string; text: string } | null => {
     const t = s.turn;
-    if (!myTurn || !t.firstTarget || t.jointUsed || !t.firstShooter) return null;
+    if (s.redesign?.team?.squadron || !myTurn || !t.firstTarget || t.jointUsed || !t.firstShooter) return null;
     const ally = Object.values(s.ships).find((x) => x.side === bottom && x.code !== t.firstShooter && !x.sunk);
     if (!ally || (t.volleys[ally.code] ?? 0) > 0 || s.ships[t.firstTarget].sunk) return null;
     return { code: ally.code, text: `Совместный залп по «${shipData(data, t.firstTarget).nickDative}» даст ${nick(ally.code)} +${data.rules.jointBonus}` };
@@ -1363,6 +1369,7 @@ export function Game({
           <div className={`middle ${dock ? 'has-dock' : ''}`} data-fx-gap>
             <BannerView data={data} banner={banner} />
             {s.leg && !dock && !alarmOn && !s.winner && <LegendyBar s={s} bottom={bottom} myTurn={myTurn} onOpen={(side) => setSheet({ k: 'legendy', side })} />}
+            {s.redesign?.stowaway && !dock && !alarmOn && !s.winner && <StowChip s={s} data={data} side={bottom} myTurn={myTurn} onOpen={() => setSheet({ k: 'stow' })} />}
             {myTurn && hints && switches.steps && !dock && !alarmOn && !s.winner && <TurnSteps s={view} data={data} side={bottom} />}
             {dock && !oakDock && <div className={`dock ${dockSheet ? 'sheet-dock' : ''} ${alarmDock ? 'alarm-dock' : ''}`}>{dock}</div>}
             {/* Б1: a translucent line along the bottom of the open sea; the hint «выберите карту или действие» is in the top plaque already */}
@@ -1481,6 +1488,7 @@ export function Game({
       {sheet?.k === 'info' && <CardDetail data={data} code={sheet.code} status={null} buttons={[]} onClose={() => setSheet(sheet.back ? { k: sheet.back } : null)} />}
       {sheet?.k === 'ship' && <ShipSheet log={game.log} store={fx.store} s={view} data={data} code={sheet.code} onClose={() => setSheet(null)} onDiscard={() => setSheet({ k: 'discard', seat: sheet.code })} />}
       {sheet?.k === 'discard' && <DiscardSheet s={view} data={data} seat={sheet.seat} onClose={() => setSheet(null)} />}
+      {sheet?.k === 'stow' && s.mk && <StowSheet s={s} data={data} seats={mySeats} mine={myTurn && mode.k === 'idle'} side={bottom} onAct={(a) => { setSheet(null); act(a); }} onClose={() => setSheet(null)} />}
       {sheet?.k === 'legendy' && s.leg && (
         <LegendySheet s={s} data={data} side={sheet.side} mine={myTurn && mode.k === 'idle' && sheet.side === bottom} onAct={(a) => { setSheet(null); act(a); }} onClose={() => setSheet(null)} />
       )}
@@ -1610,6 +1618,7 @@ function curtainReason(s: GameState, data: LocalGame['data'], kind: string): str
       if (p?.kind === 'choice' && p.what === 'fist') return 'абордаж: карты в кулак, втайне';
       if (p?.kind === 'choice' && p.what === 'boat') return 'шлюпка: ловить или терпеть';
       if (p?.kind === 'choice' && p.what === 'boatTake') return 'шлюпка: забрать 2 карты';
+      if (p?.kind === 'choice' && p.what === 'stowTake') return 'безбилетник подменяет карту';
       if (p?.kind === 'choice' && p.what === 'deal') return 'деловое предложение: взять или отказаться';
       if (p?.kind === 'choice' && p.what === 'bell') return 'Колокол «Голландца»: сбросьте карту';
       return 'выбор карты';

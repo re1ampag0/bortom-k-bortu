@@ -10,6 +10,7 @@ import { legAnswer, legendy } from './legendy';
 import { aid } from './team';
 import { crewMove, hold, holdShot, legend2, setStance, signal, spot, teamUlt } from './rules2';
 import { closeWindow, cover, noReaction, react } from './reactions';
+import { mehSettle, mehanika } from './mehaniki';
 import { probyData } from './proby';
 import { createRng } from './rng';
 import { tortuga } from './sea';
@@ -153,6 +154,9 @@ export function applyAction(
     case 'legendyAnswer':
       legAnswer(ctx, action.seat);
       break;
+    case 'mehanika':
+      mehanika(ctx, action);
+      break;
     case 'aid':
       aid(ctx, action.ship);
       break;
@@ -179,6 +183,7 @@ export function applyAction(
   }
   checkGameOver(ctx);
   runQueue(ctx);
+  if (s.mk) mehSettle(s);
   s.rng = rng.state;
   return { state: s, events: ctx.events };
 }

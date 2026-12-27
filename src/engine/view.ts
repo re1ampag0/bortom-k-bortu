@@ -58,6 +58,7 @@ export function viewFor(state: GameState, viewer: Viewer, options: ViewOptions =
   if (p?.kind === 'reactions' && !sides.has(p.side)) p.waiting = defenders(state, p.side);
   if (p?.kind === 'choice') {
     if (!viewer.includes(p.seat) && p.what !== 'bell' && p.what !== 'dice' && p.what !== 'boat' && p.what !== 'deal') p.options = hide(p.options);
+    if (p.give && !viewer.includes(p.seat)) p.give = HIDDEN;
     for (const seat of Object.keys(p.picks)) if (!viewer.includes(seat)) p.picks[seat] = HIDDEN;
   }
   return s;

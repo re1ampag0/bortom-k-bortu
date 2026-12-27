@@ -79,6 +79,46 @@
 .leg-body p {
   margin: 0 0 8px;
 }
+/* Proby «Залп эскадры», «Грабёж»: the ticks in the head of the sheet «Заряд» */
+.cs-extras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+/* over the light button of the oak sheet, whose words are pale for the dark wood */
+.charge-sheet .cs-tick {
+  color: #2c1d10;
+  text-shadow: none;
+}
+.charge-sheet .cs-tick.on {
+  background: #ffe9a8;
+  outline: 2px solid #9a1f16;
+}
+/* its own scroll: the row must not widen the window */
+.leg-give {
+  width: 0;
+  min-width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 8px 4px;
+}
+.stow-bar {
+  left: auto;
+  right: 10px;
+}
+@media (min-width: 701px) {
+  .charge-sheet .cs-extras {
+    position: absolute;
+    z-index: 1;
+    top: 40px;
+    left: 16px;
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
 @media (max-width: 700px) {
   .legendy-bar {
     top: 50%;
@@ -103,6 +143,17 @@
   }
   .leg-chip b {
     display: none;
+  }
+  /* the stowaway has no scale: his line says where he is; under the Legends' row when both are on */
+  .stow-bar .leg-who {
+    display: none;
+  }
+  .stow-bar .leg-chip b {
+    display: inline;
+    font-size: 12px;
+  }
+  .legendy-bar + .stow-bar {
+    top: calc(50% + 32px);
   }
   .leg-chip .leg-who {
     font-size: 12px;

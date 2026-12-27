@@ -8,6 +8,7 @@ import { startCols } from './field';
 import { seaGameRedesign, seaSetup, seaStartsOf } from './seaPlay';
 import { drawUp } from './turn';
 import { newLeg } from './legendy';
+import { mehOn } from './mehaniki';
 import type { GameData, Side } from './types';
 
 export interface GameOptions {
@@ -110,6 +111,7 @@ export function createGame(mainData: GameData, options: GameOptions): { state: G
   if (redesign) state.redesign = redesign;
   if (options.proby?.length) state.proby = probyOf(options.proby).map((p) => p.id);
   if (redesign?.legendy && withLegends) state.leg = newLeg(state, options.legendy);
+  if (mehOn(state)) state.mk = {};
   if (redesign?.field?.kind === 'sea') seaSetup(state);
 
   const ctx: Ctx = { s: state, data, rng, events: [] };

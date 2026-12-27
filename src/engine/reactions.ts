@@ -96,6 +96,8 @@ function reactionOptions(ctx: Ctx, seat: string, side: Side, window: ReactionWin
   const ship = seatShip(s, seat);
   if (!ship) return [];
   // Under water — no Reactions (14.8); «Ужас Карибского моря», «Подкуп» forbid them, also from Plans (12.8, Q17).
+  // Proba «Починка всей командой»: the whole crew is at the repair.
+  if (s.mk?.quiet?.includes(ship.code)) return [];
   if (ship.submerged || s.turn.noReact.includes(ship.code) || s.turn.noReactTeam) return [];
 
   const captain = holder.sunk;

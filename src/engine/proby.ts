@@ -41,6 +41,24 @@ export const PROBY: readonly Proba[] = [
     note: 'У команды одна общая Легенда из трёх вместо двух Легенд кораблей: заряжается от времени и урона',
     redesign: { legendy: {} },
   },
+  {
+    id: 'eskadra',
+    name: 'Залп эскадры',
+    note: 'Два корабля дают один общий Залп за 2 Пороха; прибавки за совместный Залп больше нет',
+    redesign: { team: { squadron: true, squadCost: 2, squadFlat: true } },
+  },
+  {
+    id: 'zavtra',
+    name: 'Грабёж и приказ на завтра',
+    note: 'Пираты бьют слабее и забирают карту или Порох, Компания заранее кладёт открытый приказ на следующий ход',
+    redesign: { loot: true, morrow: true },
+  },
+  {
+    id: 'bezbiletnik',
+    name: 'Безбилетник',
+    note: 'Капитан утонувшего корабля пробирается на вражеский корабль и вредит там, пока его не поймают',
+    redesign: { stowaway: true },
+  },
 ];
 
 /** Only the known ids, each once, in the order of the list: for the address, the settings of a room, old storage. */
@@ -48,10 +66,13 @@ export function cleanProby(ids: unknown, list: readonly Proba[] = PROBY): string
   return Array.isArray(ids) ? list.filter((p) => ids.includes(p.id)).map((p) => p.id) : [];
 }
 
+/** One word of an address for several proby: «?proby=mehaniki» ticks the three new mechanics. */
+const GROUPS: Record<string, string[]> = { mehaniki: ['eskadra', 'zavtra', 'bezbiletnik'] };
+
 /** «?proby=a,b» of an address: null — no key at all (the block is hidden), [] — the key alone. */
 export function probyFromSearch(search: string, list: readonly Proba[] = PROBY): string[] | null {
   const v = new URLSearchParams(search).get('proby');
-  return v === null ? null : cleanProby(v.split(',').map((x) => x.trim()), list);
+  return v === null ? null : cleanProby(v.split(',').flatMap((x) => GROUPS[x.trim()] ?? [x.trim()]), list);
 }
 
 /** The proby of a game; an unknown id is an error (a game saved with a proba that is gone cannot be replayed). */

@@ -7,6 +7,7 @@
 // estimates, not rule numbers: those come from GameData.
 import { legend3Bot } from './legend3Bot';
 import { legN } from '../legendy';
+import { lootKind, mehBefore, mehEnd, wantMend } from './mehanikiBot';
 import { legAnswerOf, legChoiceAnswer, legendyBot } from './legendyBot';
 import { flagRefusal, flagWorth, l3VolleyMod } from '../legend3';
 import { aidRefusal, heartRefusal, sharedShipLeft, squadDamage, squadRefusal } from '../team';
@@ -675,6 +676,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
   yield* legends();
   yield* teamUlt();
   yield* legend2('before');
+  if (bot.s.mk) yield* mehBefore(bot, act);
   yield* playPhase('setup');
   yield* sword();
   yield* signal();
@@ -685,6 +687,10 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     if (bot.ship(code).sunk) continue;
     if (yield* maybeDive(code)) continue;
     if (yield* maybeAid(code)) continue;
+    if (bot.s.redesign?.mend) {
+      const mend = wantMend(bot, code);
+      if (mend && (yield* act(mend))) continue;
+    }
     if (yield* maybeHold(code)) continue;
     yield* doVolley(code, false);
     yield* fieldMove(true);
@@ -714,6 +720,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     yield* legends();
     yield* legend2('end');
     yield* playPhase('main');
+    if (bot.s.mk && !bot.winner) yield* mehEnd(bot, act);
   }
   if (!bot.winner) {
     yield* sellOne(false);
@@ -1202,14 +1209,26 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     // when its part is at least 2 or the Powder is short for two Volleys.
     if (bot.s.redesign?.team?.squadron && !heartVolley && !squadRefusal(bot.ctx, s, v.target.code)) {
       const part = squadDamage(bot.ctx, s, v.target.code);
-      if (part >= 2 || bot.powder(side) < 2 * cost) action.squad = true;
+      const squadCost = bot.s.redesign.team.squadCost;
+      // Proba «Залп эскадры» (2 Powder, no diagonal): when the ally or the ship has a diagonal to lose.
+      if (squadCost !== undefined ? bot.powder(side) >= squadCost + (v.card ? bot.card(v.card).cost : 0) + v.paid && squadWorth(s, v.target) : part >= 2 || bot.powder(side) < 2 * cost) action.squad = true;
     }
+    // Proba «Грабёж».
+    if (bot.s.redesign?.loot && !heartVolley && !action.squad) action.loot = lootKind(bot, s, v.target, v.card);
     if (v.card) Object.assign(action, { charge: v.card, chargeFrom: v.holder!.code, paid: v.paid || undefined });
     if (yield* act(action)) return;
     // The engine refused the Charge (e.g. «Залп с обоих бортов» at a diagonal target in «Туман»): fire without it.
     if (!v.card) return;
     const plain = bot.chooseVolley(bot.ship(code), false);
     if (plain.target) yield* act({ type: 'volley', ship: code, target: plain.target.code, heart: heartVolley || undefined });
+  }
+
+  /** «Залп эскадры»: both ships would fire at this target anyway, and one of them stands on its diagonal. */
+  function squadWorth(s: ShipState, t: ShipState): boolean {
+    const ally = bot.allyOf(s);
+    if (!ally || (s.pos === t.pos && ally.pos === t.pos)) return false;
+    const other = bot.chooseVolley(ally, false).target;
+    return other?.code === t.code || s.tracks.guns + ally.tracks.guns >= t.tracks.hull;
   }
 
   function* sellOne(force: boolean): Generator<Action, boolean, BotFeedback> {
@@ -1310,6 +1329,7 @@ function choiceAnswer(view: View, seat: string, mem: BotMemory): string[] {
     case 'tia':
       return [...p.options];
     case 'spy':
+    case 'stowTake':
       return [maxBy(p.options, byV)!];
     case 'bell':
       return [minBy(holder.hand, byV)!];

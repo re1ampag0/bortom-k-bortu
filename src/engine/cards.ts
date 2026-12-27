@@ -37,6 +37,7 @@ import {
 } from './state';
 import { legChoice, legChoose } from './legendy';
 import { discard, drawCards, findCard, payCardCost, regroupRefusal, requireSeat, useCardPlay } from './turn';
+import { stowChoose } from './mehaniki';
 import type { GameData, Op, Track } from './types';
 import { volley } from './volley';
 
@@ -123,8 +124,11 @@ export function playCard(ctx: Ctx, seat: string, card: string, params: CardParam
     lost: false,
   };
   // Limit and cost first; the action is undone as a whole if a later check fails (applyAction works on a copy).
-  const voodoo = useCardPlay(ctx, seat, ship.code);
-  payCardCost(ctx, card, ship);
+  // Proba «Приказ на завтра»: yesterday's order is paid and is beyond the limit.
+  const ready = s.mk?.ready === card && ship.code === seat;
+  const voodoo = ready ? [] : useCardPlay(ctx, seat, ship.code);
+  if (ready) delete s.mk!.ready;
+  else payCardCost(ctx, card, ship);
   takeCard(list, card, 'Этой карты нет на руке');
   res.target = chooseTarget(ctx, ops, ship, params.target);
   checkParams(ctx, res, ops);
@@ -690,6 +694,7 @@ export function choiceFor(s: GameState, seat: string): { from: string[]; count: 
     case 'tia':
       return { from: p.options, count: p.options.length };
     case 'spy':
+    case 'stowTake':
       return { from: p.options, count: 1 };
     case 'fist':
     case 'boat':
@@ -712,6 +717,7 @@ export function choose(ctx: Ctx, seat: string, cards: string[]): void {
   }
   if (!cards.every((card) => allowed.from.includes(card))) throw new RuleError('Эту карту выбрать нельзя');
   if (p.what === 'fist' || p.what === 'boat' || p.what === 'boatTake' || p.what === 'deal') return legChoose(ctx, p, seat, cards);
+  if (p.what === 'stowTake') return stowChoose(ctx, p, seat, cards[0]);
   const c = s.card!;
   const holder = getShip(s, seat);
   switch (p.what) {

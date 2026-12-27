@@ -9,6 +9,7 @@ import type { Ctx, Step } from './state';
 import { fireStep, startRound, startTurn, turnReady } from './turn';
 import { volleyStep } from './volley';
 import { legStep } from './legendy';
+import { mehReady } from './mehaniki';
 import { breachStep } from './rules2';
 
 /** Runs queued steps until the queue is empty, the engine waits for a decision or the game is over. */
@@ -62,6 +63,8 @@ function runStep(ctx: Ctx, step: Step): void {
       return volleyStep(ctx, step);
     case 'legendy':
       return legStep(ctx, step);
+    case 'mehReady':
+      return mehReady(ctx, step.side);
     case 'cardEffect':
     case 'cardOp':
     case 'cardPaid':
