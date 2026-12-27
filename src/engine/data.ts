@@ -49,7 +49,6 @@ export const OPS: Record<string, number[]> = {
 
 /** Reaction kinds (fx.r). */
 export const REACTIONS = [
-  'absorb',
   'cancel',
   'cancel_charge',
   'cancel_crew',

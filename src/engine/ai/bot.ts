@@ -616,7 +616,7 @@ export class TurnBot extends View {
         // B3 «Пробоина»: any Volley sinks a ship adrift.
         let v = e.adrift ? 10 : this.dmgValue(e, track, d, s);
         if (fx.fire && e.fires < this.data.rules.maxFires) v += 1.5;
-        if (fx.also && d > 0 && d < e.tracks.hull) v += this.dmgValue(e, fx.also[0], fx.also[1], s);
+        if (fx.also && d > 0 && d < e.tracks.hull) v += (fx.also[0] === 'guns' ? 1 : 0.5) * this.dmgValue(e, fx.also[0], fx.also[1], s);
         if (fx.burst && d < e.tracks.hull) v -= 1.1 * e.fires;
         if (fx.no_react) v += 0.6;
         if (c) v -= (cost + paid) * this.pv() + (!plan ? 0.5 : 0.9);
@@ -1495,13 +1495,7 @@ function reactValue(
       if (!v.charge) return 0;
       return (vfx.dmg ?? 0) + (vfx.fire ? 1.5 : 0) + (vfx.track ? 0.7 : 0);
     case 'cancel_crew':
-      return v.track === 'crew' ? dmg : 0;
-    case 'absorb': {
-      if (tgt.code !== asShip.code || v.track !== 'hull') return 0;
-      const left = Math.max(0, dmg - n);
-      const crew = Math.min(left, tgt.tracks.crew - TRACK_MIN.crew);
-      return dmg - (left - crew) - crew * TRACK_W.crew + (left - crew < tgt.tracks.hull ? lethalBonus : 0);
-    }
+      return v.track === 'crew' ? dmg : n ? Math.min(n, dmg) + (vfx.also?.[0] === 'crew' ? 0.9 : 0) + (raw - n < tgt.tracks.hull ? lethalBonus : 0) : vfx.also?.[0] === 'crew' ? 0.9 : 0;
     default:
       return 0;
   }

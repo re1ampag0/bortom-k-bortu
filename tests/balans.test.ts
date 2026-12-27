@@ -120,18 +120,27 @@ describe('the cards of the proba', () => {
     const s = start('ПИРАТЫ', {}, data);
     setHand(s, 'М', ['Калёные ядра']);
     s.ships['Г'].fires = 2;
-    const r = down(s, { type: 'volley', ship: 'М', target: 'Г', charge: cardIn(s, 'М', 'Калёные ядра') } as Action);
+    const r = down(s, { type: 'volley', ship: 'М', target: 'Г', charge: cardIn(s, 'М', 'Калёные ядра') });
     expect(r.ships['Г'].tracks.hull).toBe(11 - 3 - 1 - 2);
     expect(r.ships['Г'].fires).toBe(0);
   });
 
-  it('«Зомби-офицеры»: the Volley at the Hull of the Revenge hits its Crew, 1 less', () => {
-    const s = start('КОМПАНИЯ', {}, data);
-    setHand(s, 'М', ['Зомби-офицеры']);
-    const v = go(s, { type: 'volley', ship: 'И', target: 'М' }).state;
-    const diag = 1;
-    const r = declineAll(go(v, { type: 'react', seat: 'М', card: cardIn(s, 'М', 'Зомби-офицеры') }).state, data);
-    expect(r.ships['М'].tracks.hull).toBe(11);
-    expect(r.ships['М'].tracks.crew).toBe(3 - (3 - diag - 1));
+  it('«Книппели»: the Hull as usual and 2 Sails; «Картечь» of the Revenge: 1 Crew', () => {
+    const s = start('ПИРАТЫ', {}, data);
+    setHand(s, 'Ж', ['Книппели']);
+    setHand(s, 'М', ['Картечь']);
+    const a = down(s, { type: 'volley', ship: 'Ж', target: 'Г', charge: cardIn(s, 'Ж', 'Книппели') });
+    expect(a.ships['Г'].tracks).toMatchObject({ hull: 11 - 1, sails: 1 });
+    const b = down(a, { type: 'volley', ship: 'М', target: 'И', charge: cardIn(s, 'М', 'Картечь') });
+    expect(b.ships['И'].tracks).toMatchObject({ hull: 12 - 2, crew: 1 });
+  });
+
+  it('«Морская пехота»: a Volley at the Hull is 1 weaker, the damage to the Crew is cancelled whole', () => {
+    const s = start('ПИРАТЫ', {}, data);
+    setHand(s, 'М', ['Картечь']);
+    setHand(s, 'И', ['Морская пехота']);
+    const v = go(s, { type: 'volley', ship: 'М', target: 'Г', charge: cardIn(s, 'М', 'Картечь') }).state;
+    const r = declineAll(go(v, { type: 'react', seat: 'И', card: cardIn(s, 'И', 'Морская пехота') }).state, data);
+    expect(r.ships['Г'].tracks).toMatchObject({ hull: 11 - 2, crew: 3 });
   });
 });
