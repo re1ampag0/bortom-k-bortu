@@ -46,6 +46,21 @@ async function keepsClear(page: Page) {
   }
 }
 
+/** The bubble covers no ship of either side (5 px of its frame do not count). */
+async function clearOfShips(page: Page) {
+  const covered = () =>
+    page.evaluate(() => {
+      const b = document.querySelector('[data-testid="coach-bubble"]')!.getBoundingClientRect();
+      return Array.from(document.querySelectorAll('[data-testid^="plank-"]'))
+        .filter((e) => {
+          const r = e.getBoundingClientRect();
+          return b.left < r.right - 6 && b.right > r.left + 6 && b.top < r.bottom - 6 && b.bottom > r.top + 6;
+        })
+        .map((e) => e.getAttribute('data-testid'));
+    });
+  await expect.poll(covered, { timeout: 5000 }).toEqual([]);
+}
+
 /** The hint of the sea card: «Понятно», or a tap on the big card (it closes) — whichever the screen shows. */
 async function passSeaCard(page: Page) {
   await waitStep(page, 'sea');
@@ -125,20 +140,24 @@ test.describe('tutorial', () => {
     await page.screenshot({ path: `${SHOTS}/1-sea.png` });
     await passSeaCard(page);
 
-    // 2. «Твой корабль» at «Жемчужина».
-    await waitStep(page, 'ship');
-    await expectPointsAt(page, page.getByTestId('plank-Ж'));
-    await page.screenshot({ path: `${SHOTS}/2-ship.png` });
-    await page.getByTestId('coach-ack').click();
-
-    // 3. «Порох — тут» at the Hold of the Pirates.
+    // 2. «Порох и Трюм» at the Hold of the Pirates, before anything that has a price.
     await waitStep(page, 'hold');
     await expectPointsAt(page, page.locator('[data-testid="team-ПИРАТЫ"] .hold-label'));
+    await clearOfShips(page);
+    await page.screenshot({ path: `${SHOTS}/2-hold.png` });
+    await page.getByTestId('coach-ack').click();
+
+    // 3. «Твой корабль» at «Жемчужина».
+    await waitStep(page, 'ship');
+    await expectPointsAt(page, page.getByTestId('plank-Ж'));
+    await clearOfShips(page);
+    await page.screenshot({ path: `${SHOTS}/2-ship.png` });
     await page.getByTestId('coach-ack').click();
 
     // 4. «Залп — сюда»: the ring is on the Volley of «Жемчужина»; pressing it moves the hint to the targets.
     await waitStep(page, 'volley');
     await expectPointsAt(page, visibleOne(page, 'volley-Ж'));
+    await clearOfShips(page);
     await page.screenshot({ path: `${SHOTS}/3-volley.png` });
     await page.mouse.click(...Object.values(await ringCentre(page)) as [number, number]);
     await waitStep(page, 'aim');
@@ -146,11 +165,13 @@ test.describe('tutorial', () => {
     await page.getByTestId('plate-И').click({ force: true });
     await waitStep(page, 'fire');
     await expectPointsAt(page, page.getByTestId('fire'));
+    await clearOfShips(page);
     await page.getByTestId('fire').click();
 
     // 5. The second Volley: «Месть», the same way.
     await waitStep(page, 'volley2');
     await expectPointsAt(page, visibleOne(page, 'volley-М'));
+    await clearOfShips(page);
     await visibleOne(page, 'volley-М').click({ force: true });
     await waitStep(page, 'aim');
     await page.getByTestId('plate-И').click({ force: true });
@@ -160,9 +181,11 @@ test.describe('tutorial', () => {
     // 6. «Закончи ход» at «Ход окончен»; the Plans of «Жемчужина» — «Без Планов».
     await waitStep(page, 'end');
     await expectPointsAt(page, visibleOne(page, 'end-turn'));
+    await clearOfShips(page);
     await page.screenshot({ path: `${SHOTS}/5-end.png` });
     await visibleOne(page, 'end-turn').click();
     await waitStep(page, 'plans');
+    await clearOfShips(page);
     await page.screenshot({ path: `${SHOTS}/6-plans.png` });
     await page.getByTestId('no-plans').click();
 

@@ -813,7 +813,9 @@ export type GameEvent =
   | { type: 'towed'; ship: string; by: string }
   | { type: 'struck'; side: Side }
   | { type: 'prize'; side: Side; target: string }
-  | { type: 'guarded'; ship: string; target: string };
+  | { type: 'guarded'; ship: string; target: string }
+  /** Stream «Боты»: why the bot moved so (ai/why.ts), added after the engine by the game that drives the bot; no hidden card in it. */
+  | { type: 'botWhy'; text: string };
 
 /** A move the rules forbid. The message is shown to the player. */
 export class RuleError extends Error {

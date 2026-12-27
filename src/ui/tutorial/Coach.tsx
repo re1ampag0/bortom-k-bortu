@@ -9,14 +9,8 @@ import type { Side } from '../../engine/types';
 import { viewFor } from '../../engine/view';
 import type { LocalGame } from '../../net/local';
 import { markLesson } from './lesson';
+import { place, union, type Box } from './place';
 import './coach.css';
-
-interface Box {
-  x: number;
-  y: number;
-  w: number;
-  h: number;
-}
 
 const shown = (e: Element) => {
   const r = e.getBoundingClientRect();
@@ -145,15 +139,6 @@ const AROUND: Partial<Record<Anchor['kind'], string>> = {
   plans: '[data-testid="plans-panel"]',
 };
 
-const union = (bs: Box[]): Box | null => {
-  if (bs.length === 0) return null;
-  const x0 = Math.min(...bs.map((b) => b.x));
-  const y0 = Math.min(...bs.map((b) => b.y));
-  const x1 = Math.max(...bs.map((b) => b.x + b.w));
-  const y1 = Math.max(...bs.map((b) => b.y + b.h));
-  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
-};
-
 /**
  * The rings of an anchor, inside the screen: one ring per zone of the sea chart or per ship (data-zone, data-ship),
  * one ring around everything else; [] when nothing is on screen. A list of selectors: the first one with something on
@@ -186,60 +171,11 @@ function anchorRings(sel: string | string[], single: boolean, each = false): Box
 /** Hints that go away by themselves after so many milliseconds. */
 const SELF_HIDE: Record<string, number> = { wait: 5000 };
 
-const GAP = 12;
-const MARGIN = 8;
-
 /** The buttons a bubble must never cover: the ✕ of a sheet and the buttons at its foot (the novice, round 2). */
 const KEEP_CLEAR = '.sheet .close, .sheet-foot button, .sheet-foot .btn';
 
-const overlap = (a: Box, b: Box) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
-
-/**
- * Where the bubble stands: below the anchor when there is room, else above; never over it, and over the ✕ and the
- * foot buttons of a sheet only when no place is free of them (then the place that covers least).
- */
-function place(
-  target: Box | null,
-  bubble: { w: number; h: number },
-  around: Box | null = null,
-  keep: Box[] = [],
-): { left: number; top: number; arrow: 'up' | 'down' | null; arrowX: number } {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const w = Math.min(bubble.w, vw - 2 * MARGIN);
-  const h = bubble.h;
-  const clampTop = (t: number) => Math.max(MARGIN, Math.min(t, vh - h - MARGIN));
-  const cost = (left: number, top: number, anchor: Box | null) => {
-    const me = { x: left, y: top, w, h };
-    return (anchor ? overlap(me, anchor) * 4 : 0) + keep.reduce((n, k) => n + overlap(me, k), 0);
-  };
-  if (!target) {
-    const left = (vw - w) / 2;
-    const tops = [Math.max(MARGIN, vh * 0.3 - h / 2), MARGIN, vh * 0.55 - h / 2].map(clampTop);
-    const top = tops.reduce((a, b) => (cost(left, b, null) < cost(left, a, null) ? b : a));
-    return { left, top, arrow: null, arrowX: 0 };
-  }
-  // The bubble keeps out of the sheet the target is on (its cards); the arrow still points at the target.
-  const anchor = around ? union([target, around])! : target;
-  const cx = target.x + target.w / 2;
-  const left = Math.min(Math.max(MARGIN, cx - w / 2), vw - w - MARGIN);
-  const below = anchor.y + anchor.h + GAP;
-  const above = anchor.y - GAP - h;
-  const roomBelow = vh - below - MARGIN >= h;
-  const roomAbove = above >= MARGIN;
-  // Big anchors (the hand, the chart's zones) prefer the side with more room.
-  const preferAbove = anchor.y + anchor.h / 2 > vh / 2;
-  type Spot = { top: number; arrow: 'up' | 'down' | null };
-  const spots: Spot[] = [];
-  const up: Spot | null = roomAbove ? { top: above, arrow: 'down' } : null;
-  const down: Spot | null = roomBelow ? { top: below, arrow: 'up' } : null;
-  for (const x of preferAbove ? [up, down] : [down, up]) if (x) spots.push(x);
-  // No room on either side (a tall anchor): over its top edge, or at the top or bottom of the screen.
-  spots.push({ top: clampTop(anchor.y + MARGIN), arrow: null }, { top: MARGIN, arrow: null }, { top: vh - h - MARGIN, arrow: null });
-  // Over the anchor only as the last resort: the first spot of the least cost (the order is the preference).
-  const best = spots.reduce((a, b) => (cost(left, b.top, target) < cost(left, a.top, target) ? b : a));
-  return { left, top: best.top, arrow: best.arrow, arrowX: Math.min(Math.max(18, cx - left), w - 18) };
-}
+/** The ships of both sides, on the table and on the open chart (a sunk one may be covered). */
+const SHIPS = '[data-testid^="plank-"], [data-testid^="plate-"], [data-testid="sea-map"] [data-ship]';
 
 export default function Coach({ game, lesson, onEnd }: { game: LocalGame; lesson: Lesson; onEnd?: () => void }) {
   const side: Side = game.setup.players.ПИРАТЫ === 'human' ? 'ПИРАТЫ' : 'КОМПАНИЯ';
@@ -247,7 +183,7 @@ export default function Coach({ game, lesson, onEnd }: { game: LocalGame; lesson
   const enemies = useMemo(() => game.data.ships.filter((x) => x.side !== side).map((x) => x.code), [game, side]);
   const memRef = useRef<CoachMemory>(newMemory());
   const [step, setStep] = useState<CoachStep | null>(null);
-  const [rings, setRings] = useState<{ boxes: Box[]; around: Box | null; zones: { points: string; kind: string; zone: string }[]; keep: Box[] }>({ boxes: [], around: null, zones: [], keep: [] });
+  const [rings, setRings] = useState<{ boxes: Box[]; around: Box | null; zones: { points: string; kind: string; zone: string }[]; keep: Box[]; ships: Box[] }>({ boxes: [], around: null, zones: [], keep: [], ships: [] });
   const [skipped, setSkipped] = useState(false);
   const [size, setSize] = useState({ w: 300, h: 110 });
   const bubbleRef = useRef<HTMLDivElement>(null);
@@ -277,8 +213,9 @@ export default function Coach({ game, lesson, onEnd }: { game: LocalGame; lesson
       const around = zoneAnchor ? union(found) : aroundSel ? union(anchorRings(aroundSel, false)) : null;
       const round = (b: Box | null) => b && [Math.round(b.x), Math.round(b.y), Math.round(b.w), Math.round(b.h)];
       const keep = next ? anchorRings(KEEP_CLEAR, false, true) : [];
-      const key = JSON.stringify([boxes.map(round), round(around), zones, keep.map(round)]);
-      setRings((prev) => (JSON.stringify([prev.boxes.map(round), round(prev.around), prev.zones, prev.keep.map(round)]) === key ? prev : { boxes, around, zones, keep }));
+      const ships = next ? anchorRings(SHIPS, false, true) : [];
+      const key = JSON.stringify([boxes.map(round), round(around), zones, keep.map(round), ships.map(round)]);
+      setRings((prev) => (JSON.stringify([prev.boxes.map(round), round(prev.around), prev.zones, prev.keep.map(round), prev.ships.map(round)]) === key ? prev : { boxes, around, zones, keep, ships }));
       if (game.state.winner) markLesson(lesson, 'done');
     };
     tick();
@@ -314,7 +251,7 @@ export default function Coach({ game, lesson, onEnd }: { game: LocalGame; lesson
 
   if (skipped || !step) return null;
   const box = union(rings.boxes) ?? rings.around;
-  const p = place(box, size, rings.around, rings.keep);
+  const p = place({ screen: { w: window.innerWidth, h: window.innerHeight }, bubble: size, target: box, around: rings.around, buttons: rings.keep, ships: rings.ships });
   const ack = () => {
     memRef.current = coachAck(memRef.current, step.id);
     if (step.last) {
