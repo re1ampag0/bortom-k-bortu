@@ -694,7 +694,8 @@ export type GameEvent =
   | { type: 'cardLost'; card: string }
   | { type: 'planned'; seat: string; count: number }
   | { type: 'dived'; ship: string }
-  | { type: 'surfaced'; ship: string }
+  /** `strike` — «Удар из глубины» (team Legend): it comes up without the +1 of «Погружение». */
+  | { type: 'surfaced'; ship: string; strike?: boolean }
   | { type: 'sword'; ship: string }
   | { type: 'treasury'; ship: string }
   | { type: 'heart'; ship: string }

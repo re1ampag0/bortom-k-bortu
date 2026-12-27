@@ -1,6 +1,7 @@
 // The game log in words (docs/TZ.md, «Журнал»): every event with its numbers, e.g.
 // «„Месть“: Залп по „Голландцу“. 3 Пушки + 1 Ядра − 1 Водоворот = 3 по Корпусу. Корпус 5 → 2».
 import { formatTerms, TRACK_DATIVE, TRACK_NAME } from './hints';
+import { surfaceText } from './perekos';
 import { cardByCode, seaCardByCode, shipData, type Action, type GameEvent, type GameState } from './state';
 import type { GameData, Side, Track } from './types';
 import { isSea, seaZoneName } from './seaPlay';
@@ -294,7 +295,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         push(`${name(e.ship)} уходит под воду.`, 'action');
         break;
       case 'surfaced':
-        push(`${name(e.ship)} всплывает: первый Залп +1 и без Реакций.`);
+        push(e.strike ? `${name(e.ship)} всплывает.` : `${name(e.ship)} всплывает: ${surfaceText(before, data.rules.surfaceBonus)}.`);
         break;
       case 'sword':
         push(`${name(e.ship)}: Меч Тритона.`, 'action');

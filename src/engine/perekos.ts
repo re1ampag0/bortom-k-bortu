@@ -56,6 +56,14 @@ export function surfaceNoReact(s: GameState): boolean {
   return !(p?.surfaceFlat || p?.surfaceReact);
 }
 
+/** What the first Volley after surfacing gets now, in words: «первый Залп +1 и без Реакций». */
+export function surfaceText(s: GameState, bonus: number): string {
+  const n = surfaceBonus(s, bonus);
+  const quiet = surfaceNoReact(s);
+  if (!n && !quiet) return 'первый Залп — обычный';
+  return `первый Залп${n ? ` +${n}` : ''}${n && quiet ? ' и' : ''}${quiet ? ' без Реакций' : ''}`;
+}
+
 /** Powder of the second team at the start (2.6), unless Р1. */
 export function secondStart(redesign: { perekos?: PerekosRules } | undefined, rulesValue: number): number {
   return redesign?.perekos?.secondStart ?? rulesValue;

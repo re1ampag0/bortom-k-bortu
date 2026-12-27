@@ -93,7 +93,7 @@ export function createGame(mainData: GameData, options: GameOptions): { state: G
     ships,
     teams: {
       [first]: { powder: 0 },
-      [second]: { powder: variant === 'first' ? data.rules.firstGameSecondStart : secondStart(options.redesign, data.econ.second_start) },
+      [second]: { powder: variant === 'first' ? data.rules.firstGameSecondStart : secondStart(redesign, data.econ.second_start) },
     } as GameState['teams'],
     sea: !withSea ? null : { deck: rng.shuffle(seaCards(data).map((c) => c.code)), discard: [], current: null },
     turn: newTurn(),
