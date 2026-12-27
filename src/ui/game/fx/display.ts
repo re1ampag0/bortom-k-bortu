@@ -64,6 +64,7 @@ export function applyVisible(d: Display, e: GameEvent, rules: DisplayRules): Dis
     case 'dived': sh(e.ship).submerged = true; sh(e.ship).fires = 0; break;
     case 'surfaced': sh(e.ship).submerged = false; break;
     case 'fireAdded': sh(e.ship).fires = e.fires; break;
+    case 'fireBurst': sh(e.ship).fires = 0; break;
     case 'fireOut': sh(e.seat).fires = e.fires; break;
     case 'powderGained': d.powder[e.side] += e.amount; break;
     case 'powderSpent': case 'powderLost': d.powder[e.side] -= e.amount; break;

@@ -28,9 +28,10 @@ import {
   type Term,
   type VolleyState,
 } from './state';
-import type { GameData, Side, Track } from './types';
+import type { Fx, GameData, Side, Track } from './types';
 import { HIDDEN } from './view';
 import { volleyDamage, volleyTerms } from './volley';
+import { perekos, surfaceNoReact, treasuryCost } from './perekos';
 
 export type Tried = { ok: true; state: GameState; events: GameEvent[] } | { ok: false; reason: string };
 
@@ -60,6 +61,11 @@ const ctxOf = (s: GameState, data: GameData): Ctx => ({ s, data, rng: createRng(
 export { TRACK_NAME } from './state';
 /** «4 по Корпусу». */
 export const TRACK_DATIVE: Record<Track, string> = { hull: 'Корпусу', sails: 'Парусам', guns: 'Пушкам', crew: 'Команде' };
+
+/** « и 2 по Парусам»: what the Charge of the Volley also does to another Track (Fx.also, the proba «Баланс»), or nothing. */
+export function alsoText(fx: Fx, cancelled = false): string {
+  return fx.also && !cancelled ? ` и ${fx.also[1]} по ${TRACK_DATIVE[fx.also[0]]}` : '';
+}
 
 /** «2 Пушки + 1 Ядра − 1 диагональ». */
 export function formatTerms(terms: Term[]): string {
@@ -234,6 +240,8 @@ export interface VolleyPreview {
   diagonal: boolean;
   /** The Volley allows no Reactions (a Charge «без Реакций», the first Volley after surfacing). */
   noReact: boolean;
+  /** « и 2 по Парусам» (alsoText). */
+  also: string;
   change: TrackChange;
 }
 
@@ -262,7 +270,8 @@ export function previewVolley(s: GameState, data: GameData, order: VolleyOrder):
     track: declared.track,
     terms,
     diagonal: declared.diagonal,
-    noReact: !!fx.no_react || shooter.surfaced,
+    noReact: !!fx.no_react || (shooter.surfaced && (!perekos(s) || surfaceNoReact(s))),
+    also: damage > 0 ? alsoText(fx) : '',
     change: damageResult(s.ships[declared.target], declared.track, damage),
   };
 }
@@ -326,7 +335,7 @@ export function threat(s: GameState, data: GameData): { title: string; detail: s
       return { title: `${name(v.shooter)}: попадание по ${to(v.target)}`, detail: 'Ответ после Залпа' };
     }
     return {
-      title: `${name(v.shooter)} стреляет по ${to(v.target)} · ${damage} по ${TRACK_DATIVE[v.track]}`,
+      title: `${name(v.shooter)} стреляет по ${to(v.target)} · ${damage} по ${TRACK_DATIVE[v.track]}${alsoText(v.fx, v.chargeCancelled)}`,
       detail: formatTerms(terms),
     };
   }
@@ -346,7 +355,7 @@ export function threatLine(s: GameState, data: GameData): string | null {
   if (p.subject === 'volley' && s.volley) {
     const v = s.volley;
     if (p.window === 'after') return `Залп ${name(v.shooter)} → ${name(v.target)} нанесён`;
-    return `Залп ${name(v.shooter)} → ${name(v.target)}: ${volleyDamage(ctxOf(s, data), v)} по ${TRACK_DATIVE[v.track]}`;
+    return `Залп ${name(v.shooter)} → ${name(v.target)}: ${volleyDamage(ctxOf(s, data), v)} по ${TRACK_DATIVE[v.track]}${alsoText(v.fx, v.chargeCancelled)}`;
   }
   if (s.card) {
     const c = cardByCode(data, s.card.card);
@@ -470,8 +479,12 @@ export function abilityButtons(s: GameState, data: GameData, code: string): Abil
   const add = (key: string, label: string, short: string, action: Action) => {
     if (tryAction(s, action, data).ok) out.push({ key, label, short, action });
   };
-  if (hasAbility(data, ship, ABILITY.sword)) add('sword', `Меч Тритона · ${r.swordCost} П`, `Меч · ${r.swordCost}`, { type: 'sword', ship: code });
-  if (hasAbility(data, ship, ABILITY.treasury)) add('treasury', `Казна · ${r.treasuryCost} П`, `Казна · ${r.treasuryCost}`, { type: 'treasury', ship: code });
+  // The proba «Меч Тритона» (Redesign.balans.swordRam): the same button throws the two enemy ships at each other.
+  const ram = !!s.redesign?.balans?.swordRam && !s.redesign.field;
+  const swordName = ram ? 'Столкнуть' : 'Меч Тритона';
+  if (hasAbility(data, ship, ABILITY.sword)) add('sword', `${swordName} · ${r.swordCost} П`, `Меч · ${r.swordCost}`, { type: 'sword', ship: code });
+  const tc = treasuryCost(s, r.treasuryCost);
+  if (hasAbility(data, ship, ABILITY.treasury)) add('treasury', `Казна · ${tc} П`, `Казна · ${tc}`, { type: 'treasury', ship: code });
   if (hasAbility(data, ship, ABILITY.dive)) add('dive', 'Погружение', 'Нырок', { type: 'dive', ship: code });
   if (hasAbility(data, ship, ABILITY.eternalService)) {
     add('soulHull', 'Душа → +1 Корпус', 'Душа→Корп', { type: 'souls', ship: code, track: 'hull' });

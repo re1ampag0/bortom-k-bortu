@@ -31,6 +31,7 @@ import { burningDamage, jointAllowed, payGuard, survAimed, survPrize, untargetab
 import type { Fx } from './types';
 import { hookLock, inReach, isHook, isRange, partner, rangeOf } from './field';
 import { isSea, seaEndOn, seaRake, seaReach, seaRulesOf } from './seaPlay';
+import { heartCost, heartCrew, heartNoCharge, perekos, surfaceBonus, surfaceNoReact } from './perekos';
 
 export interface VolleyOrder {
   ship: string;
@@ -78,6 +79,7 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
     const teamHeart = s.redesign?.team ? heartRefusal(s, shooter.code) : null;
     if (teamHeart) throw new RuleError(teamHeart);
     if (shooter.burning) throw new RuleError('Горящий корабль не платит Командой: «Сердце Дейви Джонса» ему не отдать');
+    if (order.charge && heartNoCharge(s)) throw new RuleError('На Залп по «Сердцу Дейви Джонса» Заряд не играют');
   } else if (s.turn.volleys[shooter.code] >= (s.redesign?.survival ? volleysAllowed(s, data, shooter.code) : params.volleysPerTurn)) {
     throw new RuleError(`${name} уже дал Залп в этот ход`);
   }
@@ -111,7 +113,7 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
   const declared = s.redesign?.team ? teamDeclare(ctx, shooter, targets[0], order.free ? 0 : params.volleyCost, !!order.free || !!order.heart) : null;
   if (order.charge && s.mk?.wet === shooter.code) throw new RuleError('Заряды подмочены: в этот ход только Залп без Заряда');
   const squadCost = order.squad ? s.redesign?.team?.squadCost : undefined;
-  const volleyCost = squadCost !== undefined ? squadCost : declared ? declared.cost : order.free ? 0 : params.volleyCost;
+  const volleyCost = squadCost !== undefined ? squadCost : declared ? declared.cost : order.free ? 0 : order.heart ? heartCost(s, params.volleyCost) : params.volleyCost;
   const need = volleyCost + (order.charge ? cardByCode(data, order.charge).cost : 0) + paid;
   if (s.teams[shooter.side].powder < need) {
     throw new RuleError(`Не хватает Пороха: нужно ${need}, в Трюме ${s.teams[shooter.side].powder}`);
@@ -121,7 +123,7 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
     // The Dutchman loses the Crew at once, before the extra Volley (Q33).
     s.turn.heartUsed = true;
     ctx.events.push({ type: 'heart', ship: shooter.code });
-    dealDamage(ctx, shooter.code, 'crew', data.rules.heartCrewLoss);
+    dealDamage(ctx, shooter.code, 'crew', heartCrew(s, data.rules.heartCrewLoss));
     if (shooter.sunk) return;
   } else if (!order.free) {
     s.turn.volleys[shooter.code]++;
@@ -140,7 +142,9 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
   if (paid > 0) pay(ctx, shooter.side, paid, 'card');
 
   // The first Volley after surfacing: +1 and no Reactions (14.8).
-  const surfaced = shooter.surfaced ? data.rules.surfaceBonus : 0;
+  const surfaced = shooter.surfaced ? surfaceBonus(s, data.rules.surfaceBonus) : 0;
+  // Window «Механики», wave 3 (П2 / П2а / П2б): the Reactions after surfacing are their own switch.
+  const surfacedNoReact = perekos(s) ? shooter.surfaced && surfaceNoReact(s) : surfaced > 0;
   shooter.surfaced = false;
   const v: VolleyState = {
     shooter: shooter.code,
@@ -165,7 +169,7 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
     ifDamaged: false,
     adjust: [],
     track: fx.track ?? params.defaultTrack,
-    noReact: !!fx.no_react || surfaced > 0 || !!order.free?.noReact,
+    noReact: !!fx.no_react || surfacedNoReact || !!order.free?.noReact,
     cancelled: false,
     crewCancelled: false,
     heart: !!order.heart,
@@ -245,6 +249,7 @@ export function aim(ctx: Ctx, v: VolleyState, code: string): void {
   v.storm = key === 'storm' ? data.rules.seaStorm : 0;
   v.clear = key === 'clear' && !v.diagonal && !(isHook(s) && partner(s, target)) ? data.rules.seaClear : 0;
   v.ifFire = target.fires > 0;
+  if (v.fx.burst) v.fires = target.fires;
   v.ifDamaged = s.turn.damaged.includes(code);
   v.reduceAll = [...s.turn.reduceAll];
   v.adjust = [];
@@ -352,6 +357,7 @@ export function volleyTerms(ctx: Ctx, v: VolleyState): Term[] {
   if (fx.dmg) terms.push({ what: name, n: fx.dmg, src: charge });
   if (fx.paid && v.paid) terms.push({ what: 'доплата Порохом', n: v.paid, src: { kind: 'paid' } });
   if (fx.if_fire && v.ifFire) terms.push({ what: name, n: fx.if_fire, src: charge });
+  if (fx.burst && v.fires) terms.push({ what: name, n: fx.burst * v.fires, src: charge });
   if (fx.if_damaged && v.ifDamaged) terms.push({ what: name, n: fx.if_damaged, src: charge });
   const signal = ctx.s.turn.signal ? (ctx.s.redesign?.flag?.jointExtra ?? 0) : 0;
   const attack = ctx.s.r2?.stance?.[getShip(ctx.s, v.shooter).side] === 'attack' ? 1 : 0;
@@ -426,6 +432,7 @@ export function volleyStep(ctx: Ctx, step: Step): void {
       // The window «Живучесть», «Последний бой»: a Volley at a burning ship hits its Guns only (bot games only).
       const hit = getShip(s, v.target);
       const dealt = hit.burning ? burningDamage(ctx, hit, damage) : dealDamage(ctx, v.target, v.track, damage, v.shooter);
+      if (v.fx.also && !v.chargeCancelled && damage > 0 && !(v.crewCancelled && v.fx.also[0] === 'crew')) dealDamage(ctx, v.target, v.fx.also[0], v.fx.also[1], v.shooter);
       if (v.loot && !v.cancelled) takeLoot(ctx, v);
       if (s.redesign?.survival?.prize) survPrize(ctx, v.shooter, v.target, dealt, (side, n) => addPowder(ctx, side, n, 'card'));
       return;
@@ -433,6 +440,13 @@ export function volleyStep(ctx: Ctx, step: Step): void {
     case 'volleyFire':
       // A Fire goes on the ship actually hit, even with damage 0; not when the Volley or the Charge is cancelled (18.13).
       if (v.fx.fire && !v.cancelled && !v.chargeCancelled) addFire(ctx, v.target, v.fx.fire);
+      if (v.fx.burst && !v.cancelled && !v.chargeCancelled) {
+        const burnt = getShip(s, v.target);
+        if (burnt.fires > 0 && !burnt.sunk) {
+          ctx.events.push({ type: 'fireBurst', ship: v.target, n: burnt.fires });
+          burnt.fires = 0;
+        }
+      }
       if (s.redesign?.legend3) l3Fire(ctx, v);
       return;
     case 'volleyEnd': {

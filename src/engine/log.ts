@@ -1,6 +1,7 @@
 // The game log in words (docs/TZ.md, «Журнал»): every event with its numbers, e.g.
 // «„Месть“: Залп по „Голландцу“. 3 Пушки + 1 Ядра − 1 Водоворот = 3 по Корпусу. Корпус 5 → 2».
 import { formatTerms, TRACK_DATIVE, TRACK_NAME } from './hints';
+import { surfaceText } from './perekos';
 import { cardByCode, seaCardByCode, shipData, type Action, type GameEvent, type GameState } from './state';
 import type { GameData, Side, Track } from './types';
 import { LEGENDY_N, LEGENDY_TEXT, forceOf } from './legendy';
@@ -23,10 +24,10 @@ export interface LogLine {
    * the reader may not see is «карту» there and is not listed, so the codes tell nothing beyond the text.
    */
   cards: string[];
+  /** Why the bot moved so, one phrase without hidden cards: only on the first line of a bot's move. */
+  why?: string;
   /** The sea card the line reveals («Море: …»). */
   sea?: string;
-  /** «Почему бот так сходил»: one ready phrase without hidden cards (the stream «Боты» writes it). */
-  why?: string;
 }
 
 const SIDE_NAME: Record<Side, string> = { ПИРАТЫ: 'Пираты', КОМПАНИЯ: 'Компания' };
@@ -277,6 +278,15 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       case 'legendPlayed':
         push(`${name(e.seat)}: Легенда ${card(e.card)}${e.target ? ` по ${to(e.target)}` : ''}.`, 'action');
         break;
+      case 'legendSignal':
+        push(`${name(e.seat)} объявляет Легенду ${card(e.card)}${e.target ? ` по ${to(e.target)}` : ''}: сработает в начале следующего хода своей команды.`, 'action');
+        break;
+      case 'fireBurst':
+        push(`${name(e.ship)}: Пожары (${e.n}) взорвались и погасли.`);
+        break;
+      case 'signalLost':
+        push(`Легенда ${card(e.card)} пропала: корабль утонул до её хода.`, 'action');
+        break;
       case 'sold':
         push(`${name(e.seat)} продаёт ${card(e.card)}:`, 'action');
         break;
@@ -300,7 +310,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         break;
       // Runs of December 2026 (bot games only).
       case 'sideCovered':
-        push(`${name(e.seat)} подставляет борт: Залп попадёт в него.`, 'action');
+        push(e.lone ? `${name(e.seat)} уходит из-под борта на пустое место: Залп слабее на 1.` : `Корабли меняются местами: Залп примет ${name(e.seat)}.`, 'action');
         break;
       case 'crewMoved':
         push(`Матрос переходит с ${name(e.from)} на ${name(e.to)}.`, 'action');
@@ -391,7 +401,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         push(`${name(e.ship)} уходит под воду.`, 'action');
         break;
       case 'surfaced':
-        push(`${name(e.ship)} всплывает: первый Залп +1 и без Реакций.`);
+        push(e.strike ? `${name(e.ship)} всплывает.` : `${name(e.ship)} всплывает: ${surfaceText(before, data.rules.surfaceBonus)}.`);
         break;
       case 'sword':
         push(`${name(e.ship)}: Меч Тритона.`, 'action');

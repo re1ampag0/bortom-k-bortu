@@ -166,7 +166,8 @@ function applies(ctx: Ctx, fx: Fx, ship: ShipState, window: ReactionWindow, subj
     case 'cancel_charge':
       return v.charge !== null && !v.chargeCancelled;
     case 'cancel_crew':
-      return v.track === 'crew' && !v.crewCancelled;
+      // With `n` («Морская пехота» of the proba «Баланс») it also weakens a Volley at another Track.
+      return (hitsCrew(v) || !!fx.n) && !v.crewCancelled;
     case 'redirect':
       // The window «Живучесть», «Последний бой»: a burning ship cannot take a Volley for the ally (bot games only).
       return v.target !== ship.code && !ship.burning;
@@ -174,6 +175,9 @@ function applies(ctx: Ctx, fx: Fx, ship: ShipState, window: ReactionWindow, subj
       return false;
   }
 }
+
+/** The Volley damages the Crew: aimed at it, or its Charge also does (Fx.also). */
+const hitsCrew = (v: VolleyState): boolean => v.track === 'crew' || (!v.chargeCancelled && v.fx.also?.[0] === 'crew');
 
 function appliesToCard(fx: Fx, ship: ShipState, c: CardResolution): boolean {
   // «Ловкость рук»: any card against the team except a Legend (15.1, 18.4); one thief is enough.
@@ -269,10 +273,13 @@ function applyToVolley(ctx: Ctx, fx: Fx, name: string, card: string, ship: ShipS
       break;
     case 'cancel_crew':
       v.crewCancelled = true;
+      if (fx.n && v.track !== 'crew') v.adjust.push({ what: name, n: -fx.n, src });
       break;
     case 'redirect':
       // «Прикрыть бортом»: the Volley hits the covering ship, −1; nothing else is recalculated (18.1, Q11, Q40).
       v.target = ship.code;
+      if (v.fires !== undefined) v.fires = ship.fires;
+      if (ctx.s.redesign?.sideCover) v.redirected = true;
       v.adjust.push({ what: name, n: -(fx.n ?? 0), src });
       break;
   }

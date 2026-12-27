@@ -4,6 +4,8 @@
 // it; numbers come from GameData. Only public fields of the state are read: works on any player's view.
 import { ABILITY, TRACK_NAME, cardByCode, hasAbility, shipData, startValue, type GameState } from './state';
 import type { GameData, Track } from './types';
+import { signalText } from './balans';
+import { surfaceNoReact } from './perekos';
 
 export interface Note {
   /** fire, under, blockade… or a track. */
@@ -62,6 +64,11 @@ export function shipNotes(s: GameState, data: GameData, code: string): Note[] {
     });
   }
 
+  for (const x of s.signals ?? []) {
+    if (x.seat !== code) continue;
+    notes.push({ key: 'signal', title: `Сигнал: «${cardByCode(data, x.card).name}»`, text: signalText(data, x), until: 'до начала следующего хода Компании', rule: 'проба' });
+  }
+
   if (ship.legend) {
     const legend = cardByCode(data, `${code}-Л`);
     notes.push({
@@ -97,7 +104,7 @@ export function shipNotes(s: GameState, data: GameData, code: string): Note[] {
     notes.push({
       key: 'surfaced',
       title: 'Всплыл',
-      text: `Первый Залп в этот ход: +${data.rules.surfaceBonus} урона и без Реакций.`,
+      text: `Первый Залп в этот ход: +${data.rules.surfaceBonus} урона${surfaceNoReact(s) ? ' и без Реакций' : ', ответить на него можно'}.`,
       until: 'до конца этого хода',
       rule: '14.8',
     });

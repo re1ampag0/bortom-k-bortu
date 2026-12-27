@@ -26,6 +26,8 @@ import { forgotten } from '../../engine/turnSteps';
 import { burnReminder } from '../../engine/comfort';
 import { loadComfort } from '../../net/comfort';
 import { SignalBar } from './Signals';
+import { signalNow } from '../../engine/balans';
+import { sideCoverOf } from '../../engine/rules2';
 import { regroupPreview } from '../../engine/regroupPreview';
 import { ABILITY, cardByCode, hasAbility, isCaptain, seaCardByCode, seatShip, seatsOf, shipData, type Action, type GameState } from '../../engine/state';
 import type { Side } from '../../engine/types';
@@ -778,7 +780,7 @@ export function Game({
     if (heartTargets(s, data, code).length > 0) {
       btns.push({ key: 'heart', label: 'Сердце: Залп', short: 'Сердце', onClick: () => setMode({ k: 'aim', shooter: code, charge: null, chargeFrom: null, heart: true, target: null, paid: 0 }) });
     }
-    for (const a of abilityButtons(s, data, code)) btns.push({ key: a.key, label: a.label, short: a.short, onClick: () => act(a.action) });
+    for (const a of abilityButtons(s, data, code)) btns.push({ key: a.key, label: a.label, short: a.short, onClick: () => act(a.action), tip: a.key === 'sword' && s.redesign?.balans?.swordRam ? `Вместо Залпа: вражеские корабли меняются местами и теряют по ${s.redesign.balans.swordRam} Корпуса` : undefined });
     return btns;
   };
 
@@ -801,7 +803,7 @@ export function Game({
     const r = myTurn ? tryAction(s, { type: 'regroup', side }, data) : null;
     const freeShip = Object.values(s.ships).some((x) => x.side === side && hasAbility(data, x, ABILITY.fasterThanWind));
     const cost = r?.ok ? r.events.filter((e) => e.type === 'powderSpent').reduce((n, e) => n + (e.type === 'powderSpent' ? e.amount : 0), 0) : freeShip ? 0 : data.rules.regroupCost;
-    if (!r) return { key: 'regroup', label: cost ? `Перестроение · ${cost} П` : 'Перестроение · бесплатно', short: `Перестроение · ${cost}`, tip: REGROUP_TIP, disabled: 'Только в свой ход', onClick: () => {} };
+    if (!r) return { key: 'regroup', label: cost ? `Перестроение · ${cost} П` : 'Перестроение · бесплатно', short: `Перестроение · ${cost}`, tip: REGROUP_TIP, disabled: sideCoverOf(s, side) ? 'Проба: корабли меняются местами под Залпом врага, кнопка будет в окне «Тревога»' : 'Только в свой ход', onClick: () => {} };
     // A5: «Перестроение · бесплатно» while it costs nothing, else the price with a keg; the phone keeps «· N»
     // «Что даст Перестроение» (src/engine/regroupPreview.ts): with the hints on, the tip tells the Volleys and threats
     // before and after the swap.
@@ -930,8 +932,10 @@ export function Game({
       dock = !mode.confirmed ? (
         <ConfirmPanel
           title={c.name}
-          sub={`${c.big}. Легенда играется один раз за партию.`}
-          yes={`Сыграть · ${c.soul ? `${c.soul} Д` : `${c.cost} П`}`}
+          sub={signalNow(s, s.ships[mode.seat])
+            ? `${c.big}. Вы объявляете Легенду, она сработает в начале вашего следующего хода. Если ваш корабль${needsTarget ? ' или цель' : ''} утонет раньше, Легенда пропадёт.`
+            : `${c.big}. Легенда играется один раз за партию.`}
+          yes={signalNow(s, s.ships[mode.seat]) ? 'Объявить' : `Сыграть · ${c.soul ? `${c.soul} Д` : `${c.cost} П`}`}
           onYes={() => (needsTarget ? setMode({ ...mode, confirmed: true }) : act(opts.actions[0]))}
           onNo={cancel}
           testid="legend-confirm" card={{data,code:`${mode.seat}-Л`}}
@@ -1525,7 +1529,7 @@ export function Game({
         <LegendySheet s={s} view={view} data={data} side={sheet.side} mine={myTurn && mode.k === 'idle' && sheet.side === bottom} onAct={(a) => { setSheet(null); act(a); }} onClose={() => setSheet(null)} />
       )}
       {sheet?.k === 'sea' && <SeaSheet store={fx.store} log={game.log} key={sheet.code ?? ''} s={view} data={data} code={sheet.code} onClose={() => setSheet(sheet.back ? { k: sheet.back } : null)} />}
-      {sheet?.k === 'rules' && <RulesSheet data={data} onClose={() => setSheet(null)} />}
+      {sheet?.k === 'rules' && <RulesSheet data={data} proby={s.proby} onClose={() => setSheet(null)} />}
       {sheet?.k === 'seaMap' && onSeaMap(view) && (
         <SeaMapSheet
           key={sheet.ship ?? ''}

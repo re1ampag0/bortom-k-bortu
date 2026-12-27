@@ -49,7 +49,7 @@ export function startTurn2(ctx: Ctx, side: Side): void {
   if (r2?.l3?.skipCharge === side) r2.l3.skipCharge = undefined;
   else if (ctx.s.redesign?.legend2) addCharge(ctx.s, side);
   if (r2?.shield?.side === side) r2.shield = null;
-  if (ctx.s.redesign?.legend3) l3StartTurn(ctx.s, side);
+  if (ctx.s.redesign?.legend3) l3StartTurn(ctx.s, side, ctx);
 }
 
 /** «Флаг эскадры», own turn: the signal — the joint volley of this turn deals `jointExtra` more. */
@@ -387,30 +387,39 @@ export function holdShot(ctx: Ctx, seat: string): void {
   pushSteps(s, { k: 'damage', ship: shooter, track: shipData(data, seat).defaultTrack, n, src: seat }, { k: 'window', window: 'before', subject: 'volley' });
 }
 
+/** «Подставить борт» of the side, or undefined when the side has none. */
+export function sideCoverOf(s: GameState, side: Side): Redesign['sideCover'] {
+  const rule = s.redesign?.sideCover;
+  return rule && (!rule.side || rule.side === side) ? rule : undefined;
+}
+
 /**
  * C «Подставить борт»: why the seat cannot take the declared Volley by changing places, or null. Two ships: the ship that
  * is not the target swaps with it; a lone ship: the target moves to the empty place.
  */
 export function sideCoverRefusal(ctx: Ctx, seat: string): string | null {
   const { s } = ctx;
-  const rule = s.redesign?.sideCover;
+  const rule = sideCoverOf(s, getShip(s, seat).side);
   const p = s.pending;
   const v = s.volley;
   if (!rule) return 'В этом варианте нельзя подставить борт';
+  if (s.redesign?.field) return 'На морской карте корабли не меняются местами под Залпом';
   if (p?.kind !== 'reactions' || p.window !== 'before' || p.subject !== 'volley' || !v) return 'Подставить борт можно только под объявленный Залп';
   const ship = getShip(s, seat);
   if (ship.side === s.active || ship.sunk || ship.submerged || ship.adrift) return 'Подставить борт может корабль на плаву в ход противника';
   if (getShip(s, v.target).side !== ship.side) return 'Залп не по вашей команде';
+  if (v.redirected) return 'Залп уже принял союзник';
   if (s.turn.sideCovered) return 'Подставить борт — раз за ход противника';
   const ships = aliveShips(s, ship.side);
   const lone = ships.length === 1;
   if (!lone && v.target === ship.code) return 'Подставляется союзник цели';
   if (ships.some((x) => x.submerged || x.adrift)) return 'Корабль под водой или дрейфует';
   if (seaKey(ctx) === 'calm') return 'Штиль: корабли не меняются местами';
+  if (seaKey(ctx) === 'reefs' && ships.some((x) => x.tracks.hull <= ctx.data.rules.seaReefs)) return 'Рифы: корабль утонет';
   if (ships.some((x) => x.blockaded)) return 'Корабль под «Блокадой» не меняется местами';
   if (ships.some((x) => x.tracks.sails === 0)) return 'Паруса 0';
   if (s.turn.noReact.includes(ship.code) || s.turn.noReactTeam) return 'Реакции сейчас запрещены';
-  if ((s.turn.reactions[ship.code] ?? 0) >= reactLimit(s, ship)) return 'Реакций больше, чем Парусов, не сыграть';
+  if (!rule.free && (s.turn.reactions[ship.code] ?? 0) >= reactLimit(s, ship)) return 'Реакций больше, чем Парусов, не сыграть';
   if (s.teams[ship.side].powder < sideCoverCost(ctx, ship.side, lone)) return 'Не хватает Пороха';
   return null;
 }
@@ -439,14 +448,17 @@ export function sideCover(ctx: Ctx, seat: string): void {
     ctx.events.push({ type: 'powderSpent', side: ship.side, amount: cost, reason: 'reaction' });
   }
   s.turn.sideCovered = true;
-  s.turn.reactions[ship.code] = (s.turn.reactions[ship.code] ?? 0) + 1;
+  if (!s.redesign!.sideCover!.free) s.turn.reactions[ship.code] = (s.turn.reactions[ship.code] ?? 0) + 1;
   ctx.events.push({ type: 'sideCovered', seat, target: v.target, lone });
   s.pending = null;
   // The diagonal and the bonuses stay as declared (18.1); the ship now in the target's place takes the Volley.
   pushSteps(s, { k: 'window', window: 'before', subject: 'volley' });
   swapPlaces(ctx, ship.side, 'regroup');
-  if (lone) v.adjust.push({ what: 'Подставить борт', n: -1, src: { kind: 'reaction', card: 'side' } });
-  else v.target = ship.code;
+  if (lone) v.adjust.push({ what: 'уход из-под борта', n: -1, src: { kind: 'reaction', card: 'side' } });
+  else {
+    v.target = ship.code;
+    if (v.fires !== undefined) v.fires = ship.fires;
+  }
 }
 
 /** D «Стойки»: the team chooses its stance after the draw; it lasts until the team's next turn. */

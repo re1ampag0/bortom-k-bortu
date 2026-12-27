@@ -6,7 +6,7 @@ import { reactionFate } from '../../engine/comfort';
 import { loadComfort } from '../../net/comfort';
 import { cardByCode, shipData, type Action, type GameState } from '../../engine/state';
 import type { GameData } from '../../engine/types';
-import { alarmInfo, fuseLeft, type AlarmInfo } from './alarm';
+import { alarmInfo, dodgeNow, fuseLeft, type AlarmInfo } from './alarm';
 import { HandCard, type AlarmCard } from './Hand';
 import { T } from './fx/timing';
 import { stageK } from '../stage';
@@ -216,6 +216,8 @@ export function ReactionSheet({
     if (!fates.has(k)) fates.set(k, reactionFate(s, data, seat, card));
     return fates.get(k) ?? null;
   };
+  // The proba «Баланс»: the Pirates change places under a declared Volley (src/engine/rules2.ts, «Подставить борт»)
+  const dodge = useMemo(() => dodgeNow(s, data, seats), [s, data, seats]);
   // the target is named in the head of the sheet: under «Пропустить» only what happens to it
   const skipFate = seats.length > 0 ? fateOf(seats[0], null)?.replace(/^«[^»]+» (уцелеет: )?/, '') ?? null : null;
   if (folded) {
@@ -285,6 +287,12 @@ export function ReactionSheet({
         </div>
       </div>
       {fuse && <Fuse {...fuse} />}
+      {dodge && (
+        <button className="alarm-skip as-dodge" data-testid="dodge" onClick={() => onAct([{ type: 'cover', seat: dodge.seat }])}>
+          {dodge.label}
+          <small className="as-fate">{dodge.what}</small>
+        </button>
+      )}
       <div className="as-btns">
         {legend?.map((x, i) => <OakButton key={x.label} b={{ key: `legendy${i}`, label: x.label, primary: true, testid: i === 0 ? 'legendy-answer' : `legendy-answer-${i + 1}`, onClick: () => onAct([x.action]) }} className="reaction-play legendy-answer" />)}
         <OakButton b={{ key: 'reaction', label: selected ? `Сыграть «${cardByCode(data, selected.card).name}»` : 'Сыграть Реакцию',
