@@ -3,6 +3,7 @@
 // (src/ui/storage.ts). Switches whose logic another window has not given yet are shown off with «скоро».
 // The same props as the current sheet (SettingsSheet.tsx), the same test ids for the same controls.
 import { useEffect, useState, type ReactNode } from 'react';
+import { TutorialLinks } from '../tutorial/TutorialLinks';
 import { Icon } from '../menus/Menus';
 import { holdMenuMotion } from '../menus/motion';
 import { Sheet } from '../game/Overlays';
@@ -310,12 +311,8 @@ export function SettingsV3(props: SettingsSheetProps) {
             </span>
           )}
         </Row>
-        <Row id="tutorial" title="Пройти обучение заново" note="Пять коротких уроков: ход, Залп, Реакции, Порох, Легенды." soon="Обучение готовится.">
-          <span className="v3-choice">
-            <button type="button" disabled>
-              Начать
-            </button>
-          </span>
+        <Row id="tutorial" title="Пройти обучение заново" note="Первая партия с подсказками у нужного места; морская карта — отдельно.">
+          <TutorialLinks className="v3-choice" />
         </Row>
         {fxErrors.length > 0 && (
           <div className="v3-set-row fx-errors" data-testid="fx-errors">

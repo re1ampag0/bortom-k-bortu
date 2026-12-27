@@ -1,5 +1,6 @@
 // ⚙ «Настройки»: the settings sheet of the start screen and of the table (moved from game/Overlays.tsx, wave 2).
 import { useEffect, useState } from 'react';
+import { TutorialLinks } from '../tutorial/TutorialLinks';
 import { Icon } from '../menus/Menus';
 import { holdMenuMotion } from '../menus/motion';
 import type { Side } from '../../engine/types';
@@ -158,6 +159,7 @@ function SettingsClassic({
       <SettingToggle label="Новый вид (проба)" note={lookByUrl ? `Сейчас вид задан адресом (?look=${lookByUrl})` : 'Каюта капитана: новое оформление экранов'} value={lookV3} onChange={setLookV3} testid="look-v3"/>
       <h3 className="menu-settings-section"><Icon name="lantern"/>Помощь в партии</h3>
       {COMFORT_FIELDS.map((f)=><SettingToggle key={f.key} label={f.name} note={f.line} value={comfort[f.key]} onChange={(v)=>setComfort(f.key,v)} testid={`comfort-${f.key}`}/>)}
+      <div className="menu-setting-segment" data-testid="tutorial-row"><span>Пройти обучение заново</span><TutorialLinks className="view-switch"/></div>
       </section><section className="view-switches" data-testid="table-view" aria-label="Вид стола">
         <h3 className="menu-settings-section"><Icon name="compass"/>Вид стола</h3>
         <Switch3 label="Залп на планшете" id="guns" value={view.guns} onChange={(guns) => setView({ ...view, guns })} options={[['icons', 'Значки'], ['ports', 'Порты']]} />

@@ -9,6 +9,7 @@ import { forgotten, turnSteps } from '../src/engine/turnSteps';
 import { movePreview } from '../src/engine/movePreview';
 import { regroupPreview } from '../src/engine/regroupPreview';
 import { shipNotes } from '../src/engine/explain';
+import { lastPowderWarning, reactionFate } from '../src/engine/comfort';
 import { SET_0912 } from '../src/engine/rules2';
 import { seaGameRedesign } from '../src/engine/seaPlay';
 import { seatsOf, type GameEvent, type GameState, type Redesign } from '../src/engine/state';
@@ -129,6 +130,68 @@ describe('Ревизор: the previews of a turn read only what the team sees', 
         }, redesign);
       }
       expect(diffs.slice(0, 2)).toEqual([]);
+    }, 120_000);
+  }
+});
+
+describe('Ревизор: the comfort previews (PR #126) read only what the team sees', () => {
+  // «Что даст Реакция» (Alarm.tsx) and «Последний Порох» (Panels.tsx) run a dry action in the browser. On the full
+  // state of a hot-seat game and on the team's view of a network game they must say the same.
+  const CASES: [string, Redesign | undefined][] = [
+    ['основная игра', undefined],
+    ['набор 09.12', SET_0912],
+    ['FULL', FULL],
+    ['морская карта сайта', seaGameRedesign('open-sea')],
+  ];
+  const json = (f: () => unknown) => {
+    try {
+      return JSON.stringify(f());
+    } catch (e) {
+      return `throws ${String(e)}`;
+    }
+  };
+  for (const [name, redesign] of CASES) {
+    it(`${name}: reactionFate and lastPowderWarning are the same on the team view`, () => {
+      const diffs: string[] = [];
+      let fates = 0, warnings = 0;
+      for (let seed = 1; seed <= 8 && diffs.length === 0; seed++) {
+        fuzzGame(seed * 7919, 'standard', (_action, after) => {
+          if (diffs.length > 0 || after.winner) return;
+          const p = after.pending;
+          if (p?.kind === 'reactions') {
+            for (const seat of p.waiting) {
+              const side = team(after, 'ПИРАТЫ').includes(seat) ? 'ПИРАТЫ' : 'КОМПАНИЯ';
+              const view = viewFor(after, team(after, side));
+              const hand = after.ships[seat]?.hand ?? [];
+              for (const card of [null, ...hand]) {
+                const a = json(() => reactionFate(after, data, seat, card));
+                const b = json(() => reactionFate(view, data, seat, card));
+                if (a !== 'null') fates++;
+                if (a !== b) diffs.push(`${name}, seed ${seed * 7919}, reactionFate ${seat} ${card}:\n полное: ${a}\n вид:    ${b}`);
+              }
+            }
+            return;
+          }
+          if (p) return;
+          const side = after.active;
+          const view = viewFor(after, team(after, side));
+          for (const ship of Object.values(after.ships)) {
+            if (ship.side !== side || ship.sunk) continue;
+            for (const target of Object.values(after.ships)) {
+              if (target.side === side || target.sunk) continue;
+              const action = { type: 'volley', ship: ship.code, target: target.code } as const;
+              const a = json(() => lastPowderWarning(after, data, side, action));
+              const b = json(() => lastPowderWarning(view, data, side, action));
+              if (a !== 'null') warnings++;
+              if (a !== b) diffs.push(`${name}, seed ${seed * 7919}, lastPowderWarning ${ship.code}→${target.code}:\n полное: ${a}\n вид:    ${b}`);
+            }
+          }
+        }, redesign);
+      }
+      expect(diffs.slice(0, 2)).toEqual([]);
+      expect(fates).toBeGreaterThan(0);
+      // on open-sea the ships are mostly out of reach: a refused Volley gives no warning
+      if (!name.startsWith('морская')) expect(warnings).toBeGreaterThan(0);
     }, 120_000);
   }
 });
