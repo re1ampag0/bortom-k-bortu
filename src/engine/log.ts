@@ -3,7 +3,7 @@
 import { formatTerms, TRACK_DATIVE, TRACK_NAME } from './hints';
 import { cardByCode, seaCardByCode, shipData, type Action, type GameEvent, type GameState } from './state';
 import type { GameData, Side, Track } from './types';
-import { LEGENDY_TEXT } from './legendy';
+import { LEGENDY_N, LEGENDY_TEXT } from './legendy';
 import { isSea, seaZoneName } from './seaPlay';
 import { HIDDEN } from './view';
 
@@ -77,15 +77,15 @@ export function describe(data: GameData, before: GameState, action: Action | nul
   const legendyLine = (e: Extract<GameEvent, { type: 'legendy' }>): [string, LogKind] => {
     const own = name(e.ship);
     const foe = e.target ? name(e.target) : '';
-    const legend = `«${LEGENDY_TEXT[e.kind].name}»`;
+    const legend = `«${LEGENDY_TEXT[e.kind].name.replace('«', '„').replace('»', '“')}»`;
     switch (e.what) {
       case 'played': {
         const how: Record<typeof e.kind, string> = {
           boarding: `${own} идёт на ${foe}. Все кладут карты в кулак`,
           flag: e.target ? `флаг лежит под ${name(e.target)} (враг этого не знает)` : 'под одним из кораблей лежит флаг, под каким — тайна',
-          boat: `капитан корабля ${own} плывёт к ${foe}`,
+          boat: `капитан корабля ${own} плывёт к кораблю ${foe}`,
           depth: 'корабль ждёт под водой и ударит первым',
-          order: `через ход корабль на месте, где стоит ${foe}, потеряет ${e.n || 5} Корпуса`,
+          order: `в начале следующего хода Компании корабль на месте, где сейчас ${foe}, потеряет ${LEGENDY_N.orderHull} Корпуса`,
           deal: `${own} предлагает кораблю ${foe} 2 Пороха`,
         };
         return [`Легенда ${legend}: ${how[e.kind]}.`, 'action'];
@@ -108,7 +108,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       case 'struck':
         return [e.kind === 'depth' ? `${own} всплывает и бьёт ${foe} первым.` : `${legend}: удар по назначенному месту, ${foe}.`, 'action'];
       case 'broken':
-        return [`${legend}: приказ сорван, ${own} потерял ${e.n} Корпуса.`, 'info'];
+        return [`${legend}: приказ сорван, ${e.n < LEGENDY_N.orderBreak ? `${own} утонул` : `${own} потерял ${e.n} Корпуса`}.`, 'info'];
       case 'taken':
         return [`${foe} берёт ${e.n} Пороха: в свой следующий ход без Залпов.`, 'action'];
       case 'refused':
@@ -233,7 +233,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         break;
       case 'volley': {
         const charge = e.charge ? ` с ${card(e.charge)}` : '';
-        push(`${name(e.ship)}: Залп по ${to(e.target)}${charge}${e.diagonal ? (isSea(before) ? ' (на дистанции)' : ' (по диагонали)') : ''} — ${e.damage} по ${TRACK_DATIVE[e.track]}.`, 'action');
+        push(`${name(e.ship)}: ${action?.type === 'volley' && action.squad ? 'Залп эскадры' : 'Залп'} по ${to(e.target)}${charge}${e.diagonal ? (isSea(before) ? ' (на дистанции)' : ' (по диагонали)') : ''} — ${e.damage} по ${TRACK_DATIVE[e.track]}.`, 'action');
         break;
       }
       case 'hit':
