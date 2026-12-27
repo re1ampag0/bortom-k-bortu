@@ -208,3 +208,30 @@
 .leg-force p:last-child {
   margin-bottom: 0;
 }
+/* A wide window: the powers side by side, all in sight at once — it is a choice between them */
+@media (min-width: 900px) {
+  .leg-forces {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin-bottom: 10px;
+  }
+  .leg-forces .leg-force {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+  }
+  .leg-forces .leg-actions,
+  .leg-forces .why {
+    margin-top: auto;
+  }
+}
+.leg-force .oak-btn .oak-pan b {
+  font-size: 16px;
+  letter-spacing: 0.02em;
+  text-indent: 0;
+}
+.leg-force .oak-btn .oak-pan small {
+  font-size: 11px;
+}

@@ -77,34 +77,37 @@ export function LegendySheet({ s, view, data, side, mine, onAct, onClose }: { s:
   const forces = LEGENDY_POWERS[kind];
   const options = useMemo(() => forces.map((f) => (mine ? legendyActions(s, data, side, f.id) : null)), [s, data, side, mine, forces]);
   const table = onTable(view, data);
-  const label = (a: Extract<Action, { type: 'legendy' }>) => {
+  /** The oak button is narrow: what it does in capitals, whose ship and how — below. */
+  const words = (a: Extract<Action, { type: 'legendy' }>): [string, string] => {
+    const own = nick(data, a.seat);
     switch (a.power) {
       case 'depth':
-        return 'Уйти под воду и ждать';
+        return ['В засаду', `${own} ныряет и ждёт`];
       case 'vanish':
-        return 'Уйти под воду';
+        return ['Под воду', `${own} прячется`];
       case 'lights':
-        return 'Поменять их местами';
+        return ['Огни', 'враги меняются местами'];
       case 'sweep':
-        return 'Отдать приказ';
+        return ['Приказ', 'по обоим кораблям'];
       case 'white':
-        return `Флаг над кораблём ${nick(data, a.seat)}`;
+        return [own, 'поднять белый флаг'];
       case 'flag':
-        return `Флаг под ${nick(data, a.target!)}`;
+        return [nick(data, a.target!), 'положить флаг сюда'];
       case 'order':
       case 'disarm':
-        return `Место, где ${nick(data, a.target!)}`;
+        return [nick(data, a.target!), 'отметить это место'];
       default:
-        return `${nick(data, a.seat)} → ${nick(data, a.target!)}`;
+        return [nick(data, a.target!), `${kind === 'boat' ? 'капитан:' : 'играет'} ${own}`];
     }
   };
   return (
-    <Sheet title={text.name} testid="legendy-sheet" onClose={onClose}>
+    <Sheet wide title={text.name} testid="legendy-sheet" onClose={onClose}>
       <div className="leg-body">
         <p className="leg-scale">
           <Pips n={leg.scale[side]} of={leg.need[side]} marks={prices(s, side)} /> Шкала {leg.scale[side]} из {leg.need[side]}
         </p>
         {table && <p><b>{table}</b></p>}
+        <div className="leg-forces">
         {forces.map((f, i) => {
           const price = legN(s, f.id);
           const o = options[i];
@@ -116,8 +119,9 @@ export function LegendySheet({ s, view, data, side, mine, onAct, onClose }: { s:
               {o && o.actions.length > 0 && (
                 <div className="leg-actions">
                   {o.actions.map((a) => {
+                    const [label, sub] = words(a);
                     const key = `${a.power}-${a.seat}${a.target ?? ''}`;
-                    return <OakButton key={key} b={{ key, label: label(a), primary: true, onClick: () => onAct(a), testid: `legendy-play-${key}` }} className="primary" />;
+                    return <OakButton key={key} b={{ key, label, primary: true, onClick: () => onAct(a), testid: `legendy-play-${key}` }} sub={sub} className="primary" />;
                   })}
                 </div>
               )}
@@ -125,6 +129,7 @@ export function LegendySheet({ s, view, data, side, mine, onAct, onClose }: { s:
             </section>
           );
         })}
+        </div>
         <p className="muted">Шкала растёт на 1 в начале своего хода и на 1 за каждые 3 Корпуса, которые потерял один ваш корабль. Сыграли силу — со шкалы снимается её цена, остальное остаётся. {kind === 'boat' ? 'Капитан может в тот же ход сыграть и карту.' : 'Любая сила — это одна карта из лимита Команды.'} Легенды кораблей играются как обычно.</p>
       </div>
     </Sheet>
