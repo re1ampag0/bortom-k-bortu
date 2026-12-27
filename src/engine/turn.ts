@@ -5,6 +5,8 @@ import { holesSellRefusal } from './holes';
 import { addPowder, dealDamage, pay, sinkShip } from './damage';
 import { survEndTurn } from './survival';
 import { l3EndTurn, l3SwapRefusal } from './legend3';
+import { legStartTurn } from './legendy';
+import { mehEndTurn, mehStartTurn, stowedAway } from './mehaniki';
 import { sharedShipLeft } from './team';
 import { captainCan, cardLimit, finalRoundOver, gainGlory, revengeShot, spendFlag, startTurn2 } from './rules2';
 import { seaAtOnce, swapPlaces } from './sea';
@@ -101,8 +103,15 @@ export function startTurn(ctx: Ctx, side: Side): void {
     steps.push({ k: 'seaEffect', key });
     for (const x of ships) steps.push({ k: 'damage', ship: x.code, track: 'sails', n: data.rules.seaWave, src: null });
   }
+  // Proba «Командные Легенды»: the scale, «Сигнал» after the Fires, the boat after the draw.
+  if (s.leg) steps.push(...legStartTurn(ctx, side));
   if (key === 'maelstrom') steps.push({ k: 'swap', side, reason: 'maelstrom' });
   steps.push({ k: 'turnReady', side });
+  if (s.mk) {
+    mehStartTurn(ctx, side);
+    if (s.mk.morrow) steps.push({ k: 'mehReady', side });
+  }
+  if (s.leg?.boat && side !== getShip(s, s.leg.boat.from).side) steps.push({ k: 'legendy', at: 'boat' });
   pushSteps(s, ...steps);
 }
 
@@ -133,7 +142,10 @@ export function drawUp(ctx: Ctx, seat: string): void {
   // Window «Легенда 4»: cards put in a boarding fist are not drawn back at once (bot games only).
   const less = ctx.s.r2?.l3?.drawLess?.[seat] ?? 0;
   if (less) delete ctx.s.r2!.l3!.drawLess![seat];
-  drawCards(ctx, seat, Math.max(0, ctx.data.rules.hand - ship.hand.length - ship.plans.length - less));
+  // Proba «Командные Легенды», «На абордаж»: the same.
+  const fist = ctx.s.leg?.less?.[seat] ?? 0;
+  if (fist) delete ctx.s.leg!.less![seat];
+  drawCards(ctx, seat, Math.max(0, ctx.data.rules.hand - ship.hand.length - ship.plans.length - less - fist));
 }
 
 /** Draws n cards; an empty deck is made from the discard, both empty — no card (RULES.md 9.3). */
@@ -183,6 +195,7 @@ export function endTurn(ctx: Ctx, side: Side, plans: string[] = []): void {
   if (s.redesign?.legend3) l3EndTurn(ctx, side);
   // The window «Живучесть» (bot games only): burning ships sink, «Спустить флаг».
   if (s.redesign?.survival) survEndTurn(ctx, side, (code) => sinkShip(ctx, code));
+  if (s.mk) mehEndTurn(ctx, side);
   ctx.events.push({ type: 'turnEnded', side });
   pushSteps(s, side === firstSide(s) ? { k: 'startTurn', side: otherSide(side) } : { k: 'startRound' });
   // Window «Поле и мир»: the currents carry the team's ships (their reef damage comes before the next turn).
@@ -234,6 +247,7 @@ export function useCardPlay(ctx: Ctx, seat: string, forShip: string): Step[] {
     if (!isCaptain(ctx.s, seat) || allyOf(ctx.s, seat).code !== forShip) {
       throw new RuleError('Играть карты за чужой корабль может только капитан утонувшего корабля');
     }
+    if (stowedAway(ctx.s, seat)) throw new RuleError('Капитан на вражеском корабле: за союзника он не играет');
     if (!captainCan(ctx.s, turn.captainPlayed, seat)) throw new RuleError('Капитан уже разыграл свою карту в этот ход');
     turn.captainPlayed.push(seat);
   }
@@ -275,6 +289,8 @@ export function findCard(ctx: Ctx, seat: string, card: string): { list: string[]
 export function sell(ctx: Ctx, seat: string, card: string): void {
   const holder = requireSeat(ctx, seat);
   if (ctx.s.turn.sold.includes(seat)) throw new RuleError('Продать карту можно один раз за ход');
+  if (ctx.s.redesign?.loot && holder.side === 'ПИРАТЫ') throw new RuleError('Пираты карт не продают: они грабят');
+  if (ctx.s.mk?.ready === card) throw new RuleError('За этот приказ уже заплачено: его играют, а не продают');
   const hole = holesSellRefusal(ctx.s, seat);
   if (hole) throw new RuleError(hole);
   takeCard(holder.hand, card, 'Этой карты нет на руке');
@@ -364,6 +380,7 @@ export function regroupRefusal(ctx: Ctx, side: Side): string | null {
 export function extinguish(ctx: Ctx, seat: string, card: string): void {
   const holder = requireSeat(ctx, seat);
   if (holder.sunk) throw new RuleError('Тушить можно только Пожары своего корабля');
+  if (ctx.s.redesign?.mend) throw new RuleError('Пожары гасит только «Починка всей командой»');
   if (holder.fires === 0) throw new RuleError('На корабле нет Пожаров');
   takeCard(holder.hand, card, 'Этой карты нет на руке');
   discard(ctx, card);

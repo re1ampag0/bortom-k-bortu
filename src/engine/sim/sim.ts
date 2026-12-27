@@ -1,7 +1,7 @@
 // Bot games and their statistics (docs/TZ.md, «Проверки → Эталон баланса»; reference/sim.py run and report).
 // Pure: the same code runs in the console (scripts/sim.ts), in tests and later in a Web Worker.
 import { botAnswer, botTurn, newBotMemory, type BotFeedback, type BotOff } from '../ai/bot';
-import { applyAction, createGame } from '../engine';
+import { applyAction, createGame, type GameOptions } from '../engine';
 import { probyData } from '../proby';
 import { createRng } from '../rng';
 import { hookLock, inReach } from '../field';
@@ -93,6 +93,8 @@ export interface PlayOptions {
   redesign?: Redesign;
   /** Ids of the «Пробы» (src/engine/proby.ts); none by default. */
   proby?: string[];
+  /** Proba «Командные Легенды»: the Legends of the teams (GameOptions.legendy). */
+  legendy?: GameOptions['legendy'];
   /** The window «Живучесть» (scripts/sim-survival.ts): every applied action with its events. Changes nothing. */
   onEvents?: (before: GameState, action: Action | null, events: GameEvent[], after: GameState) => void;
 }
@@ -108,7 +110,7 @@ export function playGame(
   const data = probyData(mainData, options.proby);
   const mem = newBotMemory(seed ^ 0x2545f491, options.off);
   const stats: Record<Side, SideStats> = { ПИРАТЫ: newSideStats(), КОМПАНИЯ: newSideStats() };
-  const created = createGame(data, { seed, variant, first: options.first, sea: options.sea, legends: options.legends, redesign: options.redesign, proby: options.proby });
+  const created = createGame(data, { seed, variant, first: options.first, sea: options.sea, legends: options.legends, redesign: options.redesign, proby: options.proby, legendy: options.legendy });
   let state = created.state;
   // The first round starts inside createGame: the Pirates' first Hold is among its events.
   record(data, stats, state, null, created.events);
@@ -333,6 +335,9 @@ function record(data: GameData, stats: Record<Side, SideStats>, before: GameStat
         count(e.side, `team:legend2:by:${e.ship}`);
         count(e.side, 'team:legend2:roundSum', e.round);
         count(e.side, 'team:legend3:cards', e.cards);
+        break;
+      case 'legendy':
+        count(e.side, `legendy:${e.what}`);
         break;
       case 'teamFx':
         count(e.side, `team:tm:${e.what}`);

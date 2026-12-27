@@ -14,6 +14,7 @@ import raw from '../data/game-data.json';
 import { AHEAD_DEFAULT, aheadAgent, baseAgent, baseNext, chooserAgent, newStats, playAgents, settleWith, type Agent, type AheadStats } from '../src/engine/ai/ahead';
 import { strongMove } from '../src/engine/ai/strongMove';
 import { noviceSlip } from '../src/engine/ai/novice';
+import { skilledNext } from '../src/engine/ai/skilled';
 import { applyAction } from '../src/engine/engine';
 import { botAnswer, botTurn, newBotMemory, type BotFeedback, type BotOff } from '../src/engine/ai/bot';
 import { BASE_WEIGHTS, WEIGHT_NAMES, monteCarloChooser, weightedChooser } from '../src/engine/ai/smart';
@@ -109,6 +110,8 @@ export function weightsFile(spec: string): { weights: number[]; scale?: number; 
 export const STRONG = 'ahead';
 
 export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, seed: number, stats?: AheadStats): Agent {
+  // Stream «Боты»: «<bot>~» — the same bot with «Характеры капитанов» (src/engine/ai/captains.ts): base~, skilled~, novice~.
+  if (spec.endsWith('~')) return makeAgent(spec.slice(0, -1), { ...off, [side]: new Set([...off[side], 'captains']) }, side, seed, stats);
   // «strong» (also «strong^pass») — the best bot, so other windows need not know its name.
   if (spec === 'strong' || spec.startsWith('strong^')) spec = STRONG + spec.slice(6);
   // Window «Боты и баланс», a middle level for the site: «mix<P>:<bot>» — each turn and each answer is played by <bot>
@@ -130,6 +133,8 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
   // other allowed move at each decision (src/engine/ai/novice.ts); «novice» — the site's slip NOVICE_SLIP.
   const nov = /^novice(\d+)?$/.exec(spec);
   if (nov) return noviceAgent(nov[1] ? Number(nov[1]) / 100 : undefined, off[side], seed);
+  // Stream «Боты»: «skilled» — the site's «Опытный» (src/engine/ai/skilled.ts); «skilled0» — without the help of the ally.
+  if (spec === 'skilled' || spec === 'skilled0') return skilledAgent(spec === 'skilled', off[side], seed);
   const site = /^site(\d+)(?:h(\d+))?(?:c(\d+))?$/.exec(spec);
   if (site) return siteAgent(Number(site[1]), off[side], seed, site[2] ? Number(site[2]) : undefined, site[3] ? Number(site[3]) : undefined);
   // Window «Боты и баланс»: «<bot>^pass+sell» — «Наперёд» that never tries these kinds of actions (the search for holes).
@@ -174,6 +179,28 @@ function noviceAgent(slip: number | undefined, off: BotOff, seed: number): Agent
       return s;
     },
     answer: (s, data) => noviceSlip(s, data, botAnswer(s, data, mem), opts),
+  };
+}
+
+function skilledAgent(team: boolean, off: BotOff, seed: number): Agent {
+  const mem = newBotMemory(seed, off);
+  return {
+    name: team ? 'skilled' : 'skilled0',
+    turn(state, data, answer) {
+      let s = settleWith(state, data, answer);
+      const turnOf = `${s.round}:${s.active}`;
+      for (let step = 0; step < 80 && !s.winner && `${s.round}:${s.active}` === turnOf; step++) {
+        let next: typeof s;
+        try {
+          next = applyAction(s, skilledNext(s, data, { seed, off, team }), data).state;
+        } catch {
+          next = applyAction(s, { type: 'endTurn', side: s.active }, data).state;
+        }
+        s = settleWith(next, data, answer);
+      }
+      return s;
+    },
+    answer: (s, data) => botAnswer(s, data, mem),
   };
 }
 

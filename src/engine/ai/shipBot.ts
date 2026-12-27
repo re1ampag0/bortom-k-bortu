@@ -6,6 +6,7 @@ import { choiceFor } from '../cards';
 import type { Rng } from '../rng';
 import { ABILITY, aliveShips, hasAbility, shipData, type Action, type GameState, type ShipState } from '../state';
 import type { GameData, Side } from '../types';
+import { allyFired, volleyFocus } from './allyBot';
 import { botAnswer, minBy, maxBy, TurnBot, type BotFeedback, type BotMemory } from './bot';
 
 /** Most actions in one turn of the ship bot: a guard against a loop. */
@@ -23,6 +24,14 @@ export interface ShipBotRun {
 }
 
 export type ShipBots = Record<string, ShipBotRun>;
+
+/** The bot plays as a good ally (allyBot.ts). */
+export interface AllyMode {
+  /** The enemy ship its ally asked to fire at, or null. */
+  asked: string | null;
+  /** The enemy ship the bot itself has named aloud this turn, or null. */
+  said?: string | null;
+}
 
 /** The bot sees the team's captains only through its own seat: it does not play the cards of a person. */
 class ShipTurnBot extends TurnBot {
@@ -45,11 +54,11 @@ class ShipTurnBot extends TurnBot {
  * The next action of the ship bot of `seat`, or null when its turn is over. The caller applies the action and calls
  * again; a refusal of the engine goes in `runs[seat].error` (see refusedShipBot).
  */
-export function shipBotStep(runs: ShipBots, state: GameState, data: GameData, rng: Rng, seat: string): Action | null {
+export function shipBotStep(runs: ShipBots, state: GameState, data: GameData, rng: Rng, seat: string, ally?: AllyMode): Action | null {
   let run = runs[seat];
   let next: IteratorResult<Action, void>;
   if (!run) {
-    run = runs[seat] = { gen: shipTurn(state, data, rng, seat), done: false };
+    run = runs[seat] = { gen: shipTurn(state, data, rng, seat, ally), done: false };
     next = run.gen.next();
   } else {
     if (run.done) return null;
@@ -104,7 +113,7 @@ export function fallbackAnswer(state: GameState, seat: string): Action | null {
  * No Regroup: it is the team's decision, and the person has made theirs. The last action is `endTurn` with the
  * Plans; the driver ends the turn of the team, not the bot.
  */
-export function* shipTurn(state: GameState, data: GameData, rng: Rng, seat: string): Generator<Action, void, BotFeedback> {
+export function* shipTurn(state: GameState, data: GameData, rng: Rng, seat: string, ally?: AllyMode): Generator<Action, void, BotFeedback> {
   const side = state.ships[seat].side;
   const bot = new ShipTurnBot(state, data, side, rng, seat);
   let actions = 0;
@@ -242,13 +251,25 @@ export function* shipTurn(state: GameState, data: GameData, rng: Rng, seat: stri
       yield* sellOne(true);
       if (bot.powder(side) < cost) return;
     }
-    const v = bot.chooseVolley(bot.ship(code));
+    const at = heartVolley ? null : allyTarget();
+    const aimed = at ? bot.chooseVolley(bot.ship(code), true, 0, at) : null;
+    const v = aimed?.target ? aimed : bot.chooseVolley(bot.ship(code));
     if (!v.target) return;
     const action: Action = { type: 'volley', ship: code, target: v.target.code, heart: heartVolley || undefined };
     if (v.card) Object.assign(action, { charge: v.card, chargeFrom: v.holder!.code, paid: v.paid || undefined });
     if ((yield* act(action)) || !v.card) return;
     const plain = bot.chooseVolley(bot.ship(code), false);
     if (plain.target) yield* act({ type: 'volley', ship: code, target: plain.target.code, heart: heartVolley || undefined });
+  }
+
+  /**
+   * A good ally: the ship the person asked for (the bot has said «Согласен» to it), else the one they fired at, else the
+   * one the bot has named; null — the bot chooses itself.
+   */
+  function allyTarget(): string | null {
+    if (!ally) return null;
+    const at = [ally.asked, allyFired(bot.s, seat), ally.said].find((x) => x && !bot.ship(x).sunk);
+    return at ? volleyFocus(bot.s, data, seat, at) : null;
   }
 
   function* sellOne(force: boolean): Generator<Action, boolean, BotFeedback> {

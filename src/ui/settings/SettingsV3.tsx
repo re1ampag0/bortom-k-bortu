@@ -3,6 +3,7 @@
 // (src/ui/storage.ts). Only what works is here: the rows «скоро» are gone (27.12), the trials live behind «?proby».
 // The same props as the current sheet (SettingsSheet.tsx), the same test ids for the same controls.
 import { useEffect, useState, type ReactNode } from 'react';
+import { BOT_LEVELS, botLevelName, type BotLevel } from '../../engine/ai/levels';
 import { TutorialLinks } from '../tutorial/TutorialLinks';
 import { Icon } from '../menus/Menus';
 import { holdMenuMotion } from '../menus/motion';
@@ -171,8 +172,8 @@ export function SettingsV3(props: SettingsSheetProps) {
             <Toggle label="Открытые руки" value={openHands} onChange={setOpenHands} testid="set-open-hands" />
           </Row>
         )}
-        <Row id="botLevel" title="Сложность ботов" note="«Сильный» думает наперёд: до 3 с на ход. Выбор — умолчание для новой партии; его можно поменять при подготовке.">
-          <Choice id="set-bot-level" label="Сложность ботов" value={own.botLevel} options={[['normal', 'Обычный'], ['strong', 'Сильный']]} onChange={(botLevel) => keep({ botLevel })} />
+        <Row id="botLevel" title="Сложность ботов" note={`${botLevelName(own.botLevel)}. ${BOT_LEVELS.find((x) => x.id === own.botLevel)!.line} Выбор — умолчание для новой партии; его можно поменять при подготовке.`}>
+          <Choice id="set-bot-level" label="Сложность ботов" value={own.botLevel} options={BOT_LEVELS.map((x): [BotLevel, string] => [x.id, x.name])} onChange={(botLevel) => keep({ botLevel })} />
         </Row>
       </>
     ),

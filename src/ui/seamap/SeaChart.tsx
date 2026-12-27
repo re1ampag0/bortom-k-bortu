@@ -2,12 +2,12 @@
 // «?seaMap» and for the table of a real game (ui/game/SeaMapSheet.tsx). It only draws and reports taps: what may be done
 // is decided by the caller from the real state (the engine), the picture follows the state it is given. Own SVG only.
 import { memo, useId, useMemo, useSyncExternalStore } from 'react';
-import { fireReach, type CellType, type SeaMap, type SeaMech, type SeaRules } from '../../engine/seaMap';
+import { fireReach, galleonZone, type CellType, type SeaMap, type SeaMech, type SeaRules } from '../../engine/seaMap';
 import type { GameState, ShipState } from '../../engine/state';
 import type { Side } from '../../engine/types';
 import { hexCentre, hexCorners, hexPoints, mapSize, neighbour, slot, zoneCentre, R } from './geometry';
 import { MECH_NAME, MECH_RULE, ZONE_NAME, zoneGain } from './texts';
-import { MechMarks, MechSwatch } from './MechMarks';
+import { markAt, MechMarks, MechSwatch } from './MechMarks';
 import { HEX_GAME_RULES, SEA_GAME_RULES } from '../../engine/seaPlay';
 import { useLookV3 } from '../look/look';
 
@@ -71,6 +71,10 @@ export interface SeaChartProps {
   /** The rules of the game and its round: the marks of the new mechanics that are on (wave 3, behind flags). */
   rules?: SeaRules;
   round?: number;
+  /** «Видно до хода»: the damage at each enemy from each zone of `can` (seaPlan.ts); without it the plaque names the enemies only. */
+  shots?: ReadonlyMap<number, readonly { code: string; damage: number }[]>;
+  /** A move planned but not made: the ship is drawn at `to` already, a line shows the way from `from`, and on to `end` (a current). */
+  way?: { from: number; to: number; end: number | null } | null;
 }
 
 type Seg = [number, number, number, number];
@@ -135,11 +139,11 @@ function gainPlaques(
       if (!gain.length) return null;
       const [cx, cy] = centres[z];
       const list = o.grid ? gain.slice(0, 1) : gain;
-      const text = list.map((g) => g.text).join(' · ');
+      const all = list.map((g) => g.text).join(' · ');
       const k = o.grid ? 0.72 : 1;
       // The zone's name rides on the plaque (the novice could not name a zone on a phone, where names are hidden); where
       // two lines do not fit in the zone, one line (the name is in the card of the zone).
-      const fit = (name: string) => {
+      const fit = (name: string, text: string) => {
         const wd = (Math.max(text.length * (o.big ? 7.8 : 5.5), name.length * (o.big ? 6.6 : 5)) + 12) * k;
         const hh = (name ? (o.big ? 33 : 26) : o.big ? 18 : 14) * k;
         const box = (x: number, y: number): Box => [x - wd / 2, y - hh / 2, x + wd / 2, y + hh / 2];
@@ -155,8 +159,11 @@ function gainPlaques(
         }
         return null;
       };
-      const full = o.grid ? null : fit(map.cells[z].label ?? '');
-      const at = full ?? fit('');
+      const full = o.grid ? null : fit(map.cells[z].label ?? '', all);
+      // Too tight for all of it (a phone, a ship in the zone): the first thing only.
+      const whole = full ?? fit('', all);
+      const text = whole ? all : list[0].text;
+      const at = whole ?? fit('', text);
       if (!at) return null;
       const name = full ? (map.cells[z].label ?? '') : '';
       placed.push(at.b);
@@ -210,8 +217,16 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
     const list = ships.filter((e) => e.side !== me.side && !e.sunk && !e.submerged && fireReach(map, r, z, e.pos) < 2).map((e) => e.code);
     return list.length ? list : true;
   };
-  const gainOf = (z: number) => zoneGain(map, rulesNow, z, cells?.loot, aimAt(z));
-  const gainZones = new Set(picking && map.grid !== 'hex' ? [...can].filter((z) => gainOf(z).length > 0) : []);
+  const gainOf = (z: number) => {
+    const known = p.shots?.get(z);
+    if (!p.shots) return zoneGain(map, rulesNow, z, cells?.loot, aimAt(z), p.round);
+    const list = zoneGain(map, rulesNow, z, cells?.loot, false, p.round);
+    const at = (known ?? []).map((x) => `${x.code} ${x.damage}`).join(map.grid === 'hex' ? ' ' : ', ');
+    return at ? [{ text: map.grid === 'hex' ? at : `Урон: ${at}`, warm: true, harm: false }, ...list].slice(0, 2) : list;
+  };
+  // With a move planned the plaques of the other zones give way to its line.
+  const gaining = picking && !p.way;
+  const gainZones = new Set(gaining && map.grid !== 'hex' ? [...can].filter((z) => gainOf(z).length > 0) : []);
   // «Клетки» (a hex grid): a cell is one hex, so the icons sit inside it and the tokens shrink when ships share it.
   const grid = map.grid === 'hex';
   const scale = big ? 1.4 : 1;
@@ -349,14 +364,14 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
             {c.label && v3 && labelAt[z] && !hiddenLabel.has(z) && !gainZones.has(z) && <V3Label x={labelAt[z]![0]} y={labelAt[z]![1]} text={c.label} />}
             {c.label && !v3 && !gainZones.has(z) && (
               // Below a reach tag of a ship in the zone («нет» lay on «Северо-восток», wave 4).
-              <text x={cx} y={cy + ((byZone.get(z) ?? []).some((x) => reach?.[x.code]) ? 46 : 32)} className="sm-label">
+              <text x={cx} y={cy + ((byZone.get(z) ?? []).some((x) => reach?.[x.code]) ? 46 : rulesNow.bow && byZone.get(z)?.length ? 42 : 32)} className="sm-label">
                 {c.label}
               </text>
             )}
           </g>
         );
       })}
-      {picking &&
+      {gaining &&
         gainPlaques(
           map,
           st.centres,
@@ -369,7 +384,8 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
               .map((x): Box => {
                 const [px, py] = placeOf(x);
                 const k = scaleOf(x);
-                return [px - 24 * k, py - 22 * k, px + 24 * k, py + (reach?.[x.code] ? (v3 ? 40 : 33) : 20) * k];
+                const long = rulesNow.bow ? ((cells?.axis?.[x.code] ?? 'v') === 'h' ? [32, 22] : [24, 32]) : [24, 20];
+                return [px - long[0] * k, py - 22 * k, px + long[0] * k, py + Math.max(long[1], reach?.[x.code] ? (v3 ? 40 : 33) : 0) * k];
               }),
             ...map.cells.flatMap((c, z): Box[] => {
               if (c.type === 'island' || grid) return [];
@@ -377,12 +393,17 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
               const out: Box[] = [];
               if (c.type !== 'sea') out.push([cx - 15, cy - 33, cx + 15, cy - 11]);
               if (cells?.loot.includes(z)) out.push([cx + (v3 ? 18 : 8), cy - 31, cx + (v3 ? 34 : 24), cy - 13]);
+              // The mark of the proba in the zone: the galleon, the whirlpool.
+              const r = galleonZone(map, rulesNow, p.round ?? 1) === z ? 12 : rulesNow.mech?.includes('maelpool') && map.mech.maelpool?.includes(z) ? 9.5 : 0;
+              const m = markAt(map, z, st.centres[z]);
+              if (r) out.push([m.x - r, m.y - r, m.x + r, m.y + r]);
               return out;
             }),
           ],
           { grid, big, h, w },
         )}
-      {p.rules?.mech?.length ? <MechMarks map={map} rules={p.rules} round={p.round ?? 1} centres={st.centres} w={w} /> : null}
+      {p.rules?.mech?.length ? <MechMarks map={map} rules={p.rules} round={p.round ?? 1} centres={st.centres} w={w} prize={cells?.prize} /> : null}
+      {p.way && <Way from={st.centres[p.way.from]} to={st.centres[p.way.to]} end={p.way.end === null ? null : st.centres[p.way.end]} />}
       {p.rules?.mech?.includes('convoy') &&
         // «Конвой» (wave 4: a hint on the map): two ships of one team in one zone wear a double chevron between them —
         // this pair goes one zone farther in its move.
@@ -431,6 +452,7 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
             >
               <g transform={k === 1 ? undefined : `scale(${k})`}>
                 <circle cy={v3 ? 3 : 0} r={20} className="sm-hit" />
+                {rulesNow.bow && <HullMark axis={cells?.axis?.[x.code] ?? 'v'} pir={pir} y={v3 ? 3 : 0} k={grid ? 0.74 : 1} />}
                 {v3 ? (
                   <>
                     {/* An engraved ship (print chart): hull in the side's colour, letter on the main topsail; pirates sail west. */}
@@ -461,8 +483,8 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
                 )}
                 {r && (
                   // A hex cell is small: the badge lies on the token's lower half, not on the cell below.
-                  <g className={`sm-reach${r.ok ? '' : ' sm-reach-no'}`} transform={grid ? 'translate(0 9) scale(0.8)' : v3 ? 'translate(0 31)' : 'translate(0 25)'}>
-                    <rect x={-17} y={-8} width={34} height={13} rx={3} />
+                  <g className={`sm-reach${r.ok ? '' : ' sm-reach-no'}`} transform={grid ? `translate(0 ${rulesNow.bow ? 16 : 9}) scale(0.8)` : v3 ? 'translate(0 31)' : 'translate(0 25)'}>
+                    <rect x={-19} y={-8} width={38} height={13} rx={3} />
                     <text y={2.5}>{r.text}</text>
                   </g>
                 )}
@@ -474,8 +496,40 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
   );
 });
 
+/**
+ * «Борт и нос» (the proba «pole»): how a ship lies on the chart — a hull seen from above under the token, along the chart or
+ * across it, with the gun ports along its sides: where the ticks look, all its Guns fire.
+ */
+function HullMark({ axis, pir, y = 0, k = 1 }: { axis: 'h' | 'v'; pir: boolean; y?: number; k?: number }) {
+  return (
+    <g className={`sm-hull ${pir ? 'p' : 'c'}`} transform={`translate(0 ${y}) rotate(${axis === 'h' ? 0 : 90}) scale(${k} 1)`} data-axis={axis}>
+      <path d="M-12 -12V-18M0 -13V-19M12 -11V-17M-12 12V18M0 13V19M12 11V17" className="sm-hull-guns" />
+      <path d="M-23 -9Q-4 -16 12 -11.5Q24 -7 31 0Q24 7 12 11.5Q-4 16 -23 9Z" className="sm-hull-body" />
+    </g>
+  );
+}
+
+/** The way of a planned move: from where the ship stands now to the new zone, and on where the sea carries it. */
+function Way({ from, to, end }: { from: [number, number]; to: [number, number]; end: [number, number] | null }) {
+  const cut = (a: [number, number], b: [number, number], back: number): [number, number] => {
+    const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+    return [b[0] - ((b[0] - a[0]) / d) * back, b[1] - ((b[1] - a[1]) / d) * back];
+  };
+  const moved = from[0] !== to[0] || from[1] !== to[1];
+  const tip = end ? cut(to, end, 4) : null;
+  const a = tip ? Math.atan2(tip[1] - to[1], tip[0] - to[0]) : 0;
+  const wing = (k: number) => `${tip![0] - Math.cos(a + k) * 8} ${tip![1] - Math.sin(a + k) * 8}`;
+  return (
+    <g className="sm-way" pointerEvents="none">
+      {moved && <circle cx={from[0]} cy={from[1]} r={11} className="sm-way-from" />}
+      {moved && <path d={`M${cut(to, from, 11).join(' ')}L${to.join(' ')}`} className="sm-way-line" />}
+      {tip && <path d={`M${to.join(' ')}L${tip.join(' ')}M${wing(0.5)}L${tip.join(' ')}L${wing(-0.5)}`} className="sm-way-drift" />}
+    </g>
+  );
+}
+
 /** The legend: the special zones of this map, each with its icon (the plain sea has none). */
-export function SeaLegend({ map, mech = [] }: { map: SeaMap; mech?: readonly SeaMech[] }) {
+export function SeaLegend({ map, mech = [], bow = false }: { map: SeaMap; mech?: readonly SeaMech[]; bow?: boolean }) {
   const v3 = useChartV3();
   const Icon = v3 ? V3ZoneIcon : ZoneIcon;
   const ChestIcon = v3 ? V3Chest : Chest;
@@ -507,8 +561,16 @@ export function SeaLegend({ map, mech = [] }: { map: SeaMap; mech?: readonly Sea
             <rect x={-13} y={-7} width={26} height={14} rx={7} />
           </g>
         </svg>
-        Плашка на зоне — что даст ход туда; «Залп» — оттуда достанете врага
+        Плашка на зоне — что даст ход туда; «Урон» — кого и на сколько достанет Залп оттуда
       </li>
+      {bow && (
+        <li>
+          <svg viewBox="-32 -22 64 44" aria-hidden>
+            <HullMark axis="h" pir />
+          </svg>
+          Борт бьёт всеми Пушками, нос и корма — одной. Залп в нос или корму врага: +1 урон
+        </li>
+      )}
       {mech.map((m) => (
         <li key={m} className="sm-legend-mech" title={MECH_RULE[m]}>
           <MechSwatch m={m} />

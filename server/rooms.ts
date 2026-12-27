@@ -4,6 +4,7 @@ import type { MatchRecord } from '../src/engine/match';
 import type { GameOptions } from '../src/engine/engine';
 import { decider } from '../src/engine/hints';
 import { cleanProby } from '../src/engine/proby';
+import { legKindOf } from '../src/engine/legendy';
 import { isSharedSeaMap } from '../src/engine/seaMaps';
 import type { Rng } from '../src/engine/rng';
 import type { GameData, Side } from '../src/engine/types';
@@ -350,8 +351,8 @@ export class Room {
     const random = this.rng.int(2 ** 31 - 1) + 1;
     const seed = this.freshSeed ? random : (this.settings.seed ?? random);
     this.freshSeed = false;
-    const { variant, sea, legends, seaMap, proby } = this.settings;
-    this.table = this.newTable({ seed, variant, sea, legends, positions: this.placement, ...(seaMap ? { seaMap } : {}), ...(proby.length > 0 ? { proby } : {}) });
+    const { variant, sea, legends, seaMap, proby, legendy } = this.settings;
+    this.table = this.newTable({ seed, variant, sea, legends, positions: this.placement, ...(seaMap ? { seaMap } : {}), ...(proby.length > 0 ? { proby } : {}), ...(proby.includes('legendy') ? { legendy } : {}) });
     this.phase = 'game';
   }
 
@@ -505,6 +506,7 @@ export function cleanSettings(s: Partial<RoomSettings>): RoomSettings {
     // Only maps every device has: a map drawn in someone's editor is not on the server.
     seaMap: isSharedSeaMap(s.seaMap) ? s.seaMap : d.seaMap,
     proby: cleanProby(s.proby),
+    legendy: { ПИРАТЫ: legKindOf('ПИРАТЫ', s.legendy?.ПИРАТЫ), КОМПАНИЯ: legKindOf('КОМПАНИЯ', s.legendy?.КОМПАНИЯ) },
   };
 }
 

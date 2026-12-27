@@ -1,12 +1,12 @@
 // «Обучение первой партией» (src/engine/tutorial.ts): the coach shows one short hint at a time, in the order of a first
-// turn (ship → Powder → sea card → Volley → target → «Огонь!» → second Volley → «Ход окончен»), a hint of an action goes
+// turn (sea card → Powder and the Hold → ship → Volley → target → «Огонь!» → second Volley → «Ход окончен»), a hint of an action goes
 // away when the action is done, and the lesson ends with «Дальше — сам». The sea lesson: «Плыть по карте» → a zone →
 // reef, current, fort → the Volley.
 import { describe, expect, it } from 'vitest';
 import { botTurn, newBotMemory } from '../src/engine/ai/bot';
 import { applyAction } from '../src/engine/engine';
 import { movableShips } from '../src/engine/movePreview';
-import type { GameState } from '../src/engine/state';
+import { cardByCode, type GameState } from '../src/engine/state';
 import {
   coachAck,
   coachOver,
@@ -22,6 +22,7 @@ import {
 } from '../src/engine/tutorial';
 import { tryAction, unfiredShips } from '../src/engine/hints';
 import { viewFor } from '../src/engine/view';
+import { MARGIN, place, type Box } from '../src/ui/tutorial/place';
 import { actDecline, data, declineAll, newGame } from './helpers';
 
 const P = 'ПИРАТЫ' as const;
@@ -77,11 +78,16 @@ describe('the coach of the first game', () => {
     expect(pop.text).toContain('Нажми на карту');
     expect(pop.ack).toBeUndefined();
     // Opening the sheet of the sea card does it, as well as the button.
-    expect(c.at(s, { seaSheet: true })?.id).toBe('ship');
+    // Then Powder and the Hold, before anything that has a price.
+    expect(c.at(s, { seaSheet: true })?.id).toBe('hold');
+    const hold = c.at(s)!;
+    expect(hold.title).toBe('Порох и Трюм');
+    expect(hold.text).toContain(`до ${data.econ.cap}`);
+    expect(hold.text).toContain(`Сейчас ${s.teams[P].powder}`);
+    c.ack('hold');
+    expect(c.at(s)?.id).toBe('ship');
     expect(c.at(s)?.anchor).toEqual({ kind: 'ship', ship: 'Ж' });
     c.ack('ship');
-    expect(c.at(s)?.id).toBe('hold');
-    c.ack('hold');
     expect(c.at(s)?.id).toBe('volley');
     expect(c.at(s)?.anchor).toEqual({ kind: 'volley', ship: 'Ж' });
     // The Volley panel opens: choose a target, then «Огонь!».
@@ -130,8 +136,26 @@ describe('the coach of the first game', () => {
     expect(c.at(s)).toBeNull();
     // The lesson is over: the rare windows not met yet still speak once (here the Plans, seen already: silent).
     expect(c.at(s, { plans: true })).toBeNull();
-    // Every step of the lesson came to the player once.
-    expect(lessonSteps('table').filter((id) => !c.mem.seen.includes(id))).toEqual([]);
+    // Every step of the lesson came to the player once; «Колокол» was not played in this game (the next test).
+    expect(lessonSteps('table').filter((id) => !c.mem.seen.includes(id))).toEqual(['bell']);
+  });
+
+  it('«Колокол «Голландца»»: its own hint says that a card is to be discarded, once', () => {
+    const c = coach('table');
+    let s = actDecline(newGame({ sea: true }), { type: 'endTurn', side: P });
+    c.at(s);
+    const seat = 'Г';
+    const card = [...s.ships[seat].hand, ...s.ships[seat].deck].find((x) => cardByCode(data, x).name.startsWith('Колокол'))!;
+    s = { ...s, teams: { ...s.teams, КОМПАНИЯ: { ...s.teams.КОМПАНИЯ, powder: 3 } }, ships: { ...s.ships, [seat]: { ...s.ships[seat], hand: [card] } } };
+    s = applyAction(s, { type: 'playCard', seat, card }, data).state;
+    while (s.pending?.kind === 'reactions') s = applyAction(s, { type: 'noReaction', seat: s.pending.waiting[0] }, data).state;
+    expect(s.pending?.kind).toBe('choice');
+    const step = c.at(s, { choice: true })!;
+    expect(step.id).toBe('bell');
+    expect(step.text).toContain('сбрасывает карту');
+    // The window closes, the window of the second ship opens: no hint twice, and not the general «Твой выбор».
+    c.at(s);
+    expect(c.at(s, { choice: true })).toBeNull();
   });
 
   it('the big sea card and its choice at once («Тортуга»): the card first, then the choice', () => {
@@ -285,5 +309,51 @@ describe('the coach of the sea map', () => {
     // The reading hints of the open chart wait for the chart; the last one does not.
     const step = c.at(s);
     expect(step === null || ['sea-open', 'volley', 'end', 'free'].includes(step.id)).toBe(true);
+  });
+});
+
+describe('the place of the bubble', () => {
+  const hit = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+  /** The boxes of a phone of 430×932 (measured on the table, 27.12): the enemies, own ships, the Hold, a Volley. */
+  const phone = { w: 430, h: 932 };
+  const ships: Box[] = [
+    { x: 14, y: 134, w: 199, h: 82 },
+    { x: 217, y: 134, w: 199, h: 82 },
+    { x: 14, y: 441, w: 199, h: 124 },
+    { x: 217, y: 441, w: 199, h: 124 },
+  ];
+  const at = (target: Box | null, more: Partial<Parameters<typeof place>[0]> = {}) => {
+    const bubble = { w: 300, h: 124 };
+    const p = place({ screen: phone, bubble, target, ships, ...more });
+    return { ...p, box: { x: p.left, y: p.top, ...bubble } };
+  };
+
+  it('the Hold, a Volley, a tall sheet: the bubble covers no ship and not the thing itself', () => {
+    const sheet = { x: 0, y: 555, w: 430, h: 377 };
+    const things: [Box, Partial<Parameters<typeof place>[0]>][] = [
+      [{ x: 8, y: 572, w: 220, h: 24 }, {}],
+      [{ x: 18, y: 515, w: 190, h: 42 }, {}],
+      [{ x: 8, y: 862, w: 414, h: 60 }, { around: sheet, buttons: [{ x: 150, y: 820, w: 130, h: 32 }] }],
+    ];
+    for (const [target, more] of things) {
+      const p = at(target, more);
+      expect(hit(p.box, target)).toBe(false);
+      expect(ships.filter((x) => hit(p.box, x))).toEqual([]);
+      if (more.around) expect(hit(p.box, more.around)).toBe(false);
+      expect(p.left).toBeGreaterThanOrEqual(MARGIN);
+      expect(p.top + 124).toBeLessThanOrEqual(phone.h - MARGIN);
+    }
+  });
+
+  it('beside the thing with an arrow when the place is free; far from it without one', () => {
+    expect(at({ x: 18, y: 515, w: 190, h: 42 }).arrow).toBe('up');
+    // Under the Hold there is a sheet, over it the ships: the sea between the fleets, no arrow at a ship.
+    const p = at({ x: 8, y: 862, w: 414, h: 60 }, { around: { x: 0, y: 555, w: 430, h: 377 } });
+    expect(p.arrow).toBeNull();
+    expect(p.top).toBeGreaterThan(216);
+  });
+
+  it('no thing to point at («Ход врага»): the free sea too', () => {
+    expect(ships.filter((x) => hit(at(null).box, x))).toEqual([]);
   });
 });
