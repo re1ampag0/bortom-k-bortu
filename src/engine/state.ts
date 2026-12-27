@@ -142,13 +142,13 @@ export interface Redesign {
 /** The team Legends of the proba: the Pirates' three, the Company's three. */
 export type LegendyKind = 'boarding' | 'flag' | 'boat' | 'depth' | 'order' | 'deal';
 /** The powers of a team Legend: three each, every one with its own price; the kind itself is the main one. */
-export type LegendyPower = LegendyKind | 'hooks' | 'raid' | 'lights' | 'white' | 'spy' | 'fireboat' | 'vanish' | 'disarm' | 'sweep' | 'toll' | 'threat';
+export type LegendyPower = LegendyKind | 'hooks' | 'raid' | 'lights' | 'white' | 'spy' | 'fireboat' | 'vanish' | 'raise' | 'disarm' | 'sweep' | 'toll' | 'threat';
 /** What a seat does by the mechanics of the proby (src/engine/mehaniki.ts); the event has some more. */
 export type MehanikaDo = 'morrow' | 'mend' | 'board' | 'home' | 'swap' | 'wet' | 'catch';
 export type MehanikaWhat = MehanikaDo | 'loot' | 'ready' | 'broken';
 /** What happened with a team Legend (the event `legendy`). */
 export type LegendyWhat =
-  | 'played' | 'won' | 'lost' | 'draw' | 'opened' | 'unused' | 'caught' | 'endured' | 'struck' | 'broken' | 'taken' | 'refused' | 'paid' | 'inspected' | 'thrown';
+  | 'played' | 'won' | 'lost' | 'draw' | 'opened' | 'unused' | 'caught' | 'endured' | 'struck' | 'broken' | 'taken' | 'refused' | 'paid' | 'inspected' | 'thrown' | 'raised';
 export interface LegState {
   pick: Record<Side, LegendyKind>;
   /** How long the scale is (the price of the dearest power); the scales. */
@@ -535,7 +535,7 @@ export interface CardResolution {
  */
 export type ChoiceWhat = 'compass' | 'toPlan' | 'pass' | 'spy' | 'tia' | 'bell' | 'dice' | 'stowTake' | LegChoiceWhat;
 /** Proba «Командные Легенды»: the fists of «На абордаж» (secret), «ловить / терпеть», the two cards, «взять / отказаться». */
-export type LegChoiceWhat = 'fist' | 'boat' | 'boatTake' | 'deal';
+export type LegChoiceWhat = 'fist' | 'boat' | 'boatTake' | 'deal' | 'raise';
 
 export type ReactionWindow = 'before' | 'after';
 

@@ -95,6 +95,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
           spy: `капитан корабля ${own} смотрит чужую руку (${foe}) и забирает карту`,
           fireboat: `капитан корабля ${own} пускает горящую шлюпку в корабль ${foe}`,
           depth: 'корабль ждёт под водой и ударит первым',
+          raise: `${own} поднимает карту из своего сброса`,
           vanish: `${own} уходит под воду после Залпа`,
           order: `в начале следующего хода Компании корабль на месте, где сейчас ${foe}, потеряет ${LEGENDY_N.orderHull} Корпуса`,
           disarm: `в начале следующего хода Компании корабль на месте, где сейчас ${foe}, потеряет ${LEGENDY_N.disarmGuns} Пушки`,
@@ -131,6 +132,8 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         return [`${foe} платит ${e.n} Пороха.`, 'action'];
       case 'inspected':
         return [e.n > 0 ? `Досмотр: ${own} смотрит руку корабля ${foe} и забирает карту.` : `Досмотр: рука корабля ${foe} пуста.`, 'action'];
+      case 'raised':
+        return [`${own} поднимает со дна ${card(e.cards![e.ship][0])}: карта снова в руке.`, 'action'];
       case 'thrown':
         return [`${foe} бросает за борт всю руку: ${cardsWord(e.n)}.`, 'action'];
       case 'taken':

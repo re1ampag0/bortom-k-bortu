@@ -39,6 +39,10 @@ function boardOdds(s: GameState, ship: ShipState, foe: ShipState, ally: ShipStat
   return { win, lose };
 }
 
+/** What a card of the discard is worth in the hand now: one that cannot be paid at once is worth half. */
+const raiseValue = (view: View, x: ShipState, card: string) => view.keepValue(x, card) * (view.card(card).cost <= view.powder(x.side) - 1 ? 1 : 0.5);
+const bestDiscard = (view: View, x: ShipState) => Math.max(0, ...x.discard.map((c) => raiseValue(view, x, c)));
+
 export function* legendyBot(bot: TurnBot, act: Act, when: 'before' | 'end'): Generator<Action, void, BotFeedback> {
   const leg = bot.s.leg;
   if (!leg || bot.winner || bot.off.has('team:legend')) return;
@@ -130,6 +134,13 @@ export function* legendyBot(bot: TurnBot, act: Act, when: 'before' | 'end'): Gen
         if (x && ally && x.tracks.hull <= 8 && ally.tracks.hull >= 4) yield* act(play('vanish', x.code));
         return;
       }
+      // «Поднять со дна»: the dearest card of the discards, when it can be paid now; often the scale is saved for «Засада».
+      const raised = maxBy(ready.filter((y) => can('raise', y.code)), (y) => bestDiscard(bot, y));
+      const dutchman = ready.some((y) => !legendyRefusal(ctx, y.code, undefined, 'vanish') || !bot.volleyed(y)) && al.length === 2;
+      if (raised && bestDiscard(bot, raised) >= 2.5 && (!dutchman || (!has('depth') && bot.rng.next() < 0.5))) {
+        yield* act(play('raise', raised.code));
+        return;
+      }
       const x = ready.find((y) => can('depth', y.code));
       const ally = x && bot.allyOf(x);
       // The Endeavour is the bait: it must live through the Volleys of the turn.
@@ -204,6 +215,8 @@ export function legChoiceAnswer(view: View, seat: string, p: Extract<Pending, { 
       const n = own ? allowed.count : fistCount(allowed.count, rng.next());
       return [...allowed.from].sort((a, b) => view.keepValue(holder, a) - view.keepValue(holder, b)).slice(0, n);
     }
+    case 'raise':
+      return [maxBy(allowed.from, (c) => raiseValue(view, holder, c))!];
     case 'boatTake':
       return [...allowed.from].sort((a, b) => view.card(b).v - view.card(a).v).slice(0, allowed.count);
     case 'boat': {

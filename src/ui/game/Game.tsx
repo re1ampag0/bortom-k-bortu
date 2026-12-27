@@ -1658,6 +1658,7 @@ function curtainReason(s: GameState, data: LocalGame['data'], kind: string): str
       if (p?.kind === 'choice' && p.what === 'fist') return 'абордаж: карты в кулак, втайне';
       if (p?.kind === 'choice' && p.what === 'boat') return 'шлюпка: ловить или терпеть';
       if (p?.kind === 'choice' && p.what === 'boatTake') return 'Легенда: забрать карту из чужой руки';
+      if (p?.kind === 'choice' && p.what === 'raise') return 'Легенда: карта из сброса';
       if (p?.kind === 'choice' && p.what === 'stowTake') return 'безбилетник подменяет карту';
       if (p?.kind === 'choice' && p.what === 'deal') return 'деловое предложение: ответ врагу';
       if (p?.kind === 'choice' && p.what === 'bell') return 'Колокол «Голландца»: сбросьте карту';

@@ -85,6 +85,8 @@ export function LegendySheet({ s, view, data, side, mine, onAct, onClose }: { s:
         return ['В засаду', `${own} ныряет и ждёт`];
       case 'vanish':
         return ['Под воду', `${own} прячется`];
+      case 'raise':
+        return [own, 'поднять из своего сброса'];
       case 'lights':
         return ['Огни', 'враги меняются местами'];
       case 'sweep':

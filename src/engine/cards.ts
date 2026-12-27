@@ -699,6 +699,7 @@ export function choiceFor(s: GameState, seat: string): { from: string[]; count: 
     case 'fist':
     case 'boat':
     case 'boatTake':
+    case 'raise':
     case 'deal':
       return legChoice(s, p, seat);
     default:
@@ -716,7 +717,7 @@ export function choose(ctx: Ctx, seat: string, cards: string[]): void {
     throw new RuleError(`Выберите ${allowed.count} карт(ы)`);
   }
   if (!cards.every((card) => allowed.from.includes(card))) throw new RuleError('Эту карту выбрать нельзя');
-  if (p.what === 'fist' || p.what === 'boat' || p.what === 'boatTake' || p.what === 'deal') return legChoose(ctx, p, seat, cards);
+  if (p.what === 'fist' || p.what === 'boat' || p.what === 'boatTake' || p.what === 'raise' || p.what === 'deal') return legChoose(ctx, p, seat, cards);
   if (p.what === 'stowTake') return stowChoose(ctx, p, seat, cards[0]);
   const c = s.card!;
   const holder = getShip(s, seat);
