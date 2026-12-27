@@ -172,3 +172,12 @@
   grid-column: 1 / -1;
   max-width: none;
 }
+/* Low phones, where the page scrolls (game.css): the page is one row of chips taller, so they do not lie on the planks. */
+@media (max-width: 700px) and (max-height: 649px) {
+  .game:has(.legendy-bar) {
+    height: 630px;
+  }
+  .game:has(.legendy-bar + .stow-bar) {
+    height: 662px;
+  }
+}

@@ -11,6 +11,8 @@ import type { Side } from '../src/engine/types';
 import { HIDDEN, eventsFor, viewFor } from '../src/engine/view';
 import { refusal } from '../server/permissions';
 import { cleanSettings } from '../server/rooms';
+import { DEFAULT_ROOM_SETTINGS } from '../src/net/protocol';
+import { Table } from '../server/table';
 import { act, cardsByOwner, data, declineAll, newGame, passTo, setHand } from './helpers';
 
 /** A game with these Legends, the scales full, the turn of `side`; Ж opposite И, М opposite Г. */
@@ -156,9 +158,28 @@ describe('«Ложный флаг»', () => {
     r = passTo(r, 'КОМПАНИЯ');
     r = declineAll(act(r, { type: 'volley', ship: 'И', target: 'Ж' }).state);
     r = act(r, { type: 'volley', ship: 'Г', target: 'Ж' }).state;
-    expect(() => act(r, { type: 'legendyAnswer', seat: 'Ж' })).toThrow('первый Залп');
+    expect(() => act(r, { type: 'legendyAnswer', seat: 'Ж' })).toThrow('уже попали');
     expect('flagDead' in viewFor(r, ['И']).leg!).toBe(false);
     expect(passTo(r, 'ПИРАТЫ').leg!.flag).toBeUndefined();
+  });
+});
+
+describe('the server and the empty hands', () => {
+  it('«Ложный флаг»: the action itself does not tell the enemy or a spectator where the flag lies', () => {
+    const t = new Table(data, { seed: 1, positions: { ПИРАТЫ: ['Ж', 'М'], КОМПАНИЯ: ['И', 'Г'] }, sea: false, proby: ['legendy'], legendy: { ПИРАТЫ: 'flag', КОМПАНИЯ: 'depth' } }, { ...DEFAULT_ROOM_SETTINGS }, [], {} as never, () => {});
+    t.state.leg!.scale.ПИРАТЫ = LEGENDY_N.flag;
+    expect(t.act({ type: 'legendy', seat: 'Ж', target: 'М' })).toBeNull();
+    const { last } = t as unknown as { last: Record<string, { action: Action; events: unknown[] }> };
+    const seen = Object.entries(last).map(([key, x]) => [key, (x.action as { target?: string }).target]);
+    expect(seen.length).toBeGreaterThan(2);
+    for (const [key, target] of seen) expect([key, target]).toEqual([key, key === 'ПИРАТЫ' ? 'М' : undefined]);
+  });
+  it('«На абордаж»: nobody has a card — the fists open at once and the turn goes on', () => {
+    const s = game('boarding');
+    for (const x of ['Ж', 'М', 'И', 'Г']) setHand(s, x, []);
+    const r = act(s, { type: 'legendy', seat: 'Ж', target: 'И' }).state;
+    expect(r.pending).toBeNull();
+    expect(passTo(r, 'КОМПАНИЯ').active).toBe('КОМПАНИЯ');
   });
 });
 

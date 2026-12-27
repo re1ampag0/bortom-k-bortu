@@ -405,12 +405,13 @@ export function volleyStep(ctx: Ctx, step: Step): void {
       }
       // «Зомби-офицеры», «Морская пехота»: no Crew damage, together with what would go to the Hull (11.6).
       if (s.leg) legVolleyHit(s, v.target);
+      const none = v.crewCancelled && v.track === 'crew';
       // Proba «Грабёж»: nothing to take when the Volley would deal no damage: then it hits in full.
-      if (v.loot && volleyDamage(ctx, v) < 1) {
+      if (v.loot && (none || volleyDamage(ctx, v) < 1)) {
         delete v.loot;
         v.adjust = v.adjust.filter((t) => t.what !== LOOT_TERM);
       }
-      const damage = v.crewCancelled && v.track === 'crew' ? 0 : volleyDamage(ctx, v);
+      const damage = none ? 0 : volleyDamage(ctx, v);
       ctx.events.push({ type: 'hit', ship: v.shooter, target: v.target, damage, track: v.track, terms: volleyTerms(ctx, v) });
       // Runs 3, item A: «Резерв флота», «Фрегат Компании», «Сомкнуть строй» (bot games only).
       if (s.redesign?.legend3 && l3Hit(ctx, v, damage)) return;

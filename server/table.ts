@@ -476,6 +476,15 @@ function redact(action: Action, viewer: Viewer, before: GameState, allyHands: bo
     }
     case 'endTurn':
       return action.plans && !ally(action.side) ? { ...action, plans: action.plans.map(() => HIDDEN) } : action;
+    case 'legendy': {
+      // «Ложный флаг»: under which ship it lies is the secret of its team.
+      if (before.leg?.pick[before.ships[action.seat].side] !== 'flag' || sees(action.seat)) return action;
+      const { target: _, ...open } = action;
+      return open;
+    }
+    case 'mehanika':
+      // «Безбилетник»: the card given away is seen by the one who gives and, in the hand, by the one who gets it.
+      return action.what === 'swap' && action.card && !sees(action.seat) ? { ...action, card: HIDDEN } : action;
     default:
       return action;
   }

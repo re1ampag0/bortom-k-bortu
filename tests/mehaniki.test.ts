@@ -62,6 +62,18 @@ describe('«Грабёж»', () => {
     setHand(s, 'Ж', of('Ж', 'ПРИКАЗ').slice(0, 1));
     expect(() => act(s, { type: 'sell', seat: 'Ж', card: s.ships['Ж'].hand[0] })).toThrow('не продают');
   });
+  it('«Картечь» stopped by «Морская пехота»: no damage — no loot', () => {
+    const s = game('zavtra');
+    const seat = data.decks['И'].some((c) => c.name === 'Морская пехота') ? 'И' : 'Г';
+    setHand(s, 'М', ['Картечь']);
+    setHand(s, seat, ['Морская пехота']);
+    let r = act(s, { type: 'volley', ship: 'М', target: 'Г', loot: 'powder', charge: s.ships['М'].hand[0] }).state;
+    const powder = r.teams.КОМПАНИЯ.powder;
+    r = declineAll(act(r, { type: 'react', seat, card: r.ships[seat].hand[0] }).state);
+    expect(r.ships['Г'].tracks).toMatchObject({ hull: 11, crew: 3 });
+    expect(r.teams.КОМПАНИЯ.powder).toBeLessThanOrEqual(powder);
+    expect(r.teams.ПИРАТЫ.powder).toBeLessThan(5);
+  });
   it('a card: only the thief and the robbed team see which one', () => {
     const s = game('zavtra');
     setHand(s, 'Г', of('Г', 'ПРИКАЗ').slice(0, 1));
