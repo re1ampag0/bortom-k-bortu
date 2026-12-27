@@ -627,7 +627,7 @@
   --oak-w: 560px;
   --oak-h: 84px;
   --oak-med: 68px;
-  --oak-fs: clamp(22px, 6.6vw, 30px);
+  --oak-fs: clamp(17px, 5vw, 30px);
 }
 .th .th-next .oak-pan small {
   font-size: 14px;
@@ -1157,17 +1157,22 @@
 /* a phone: the ribbon — one line that scrolls sideways, the step of now kept in view (a laptop keeps it wrapped) */
 @media (max-width: 899px) {
   .th-ribbon {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding: 0 14px 4px;
-    margin: 0 calc(var(--th-pad) * -1);
-    scroll-padding: 0 40px;
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent);
-    mask-image: linear-gradient(90deg, transparent 0, #000 22px, #000 calc(100% - 22px), transparent);
+    justify-content: center;
   }
-  .th-chip {
-    flex: none;
+  /* nothing runs off the edge: the step of now with its name, the others by their number (the name stays for screen
+     readers and in the tooltip; the sheet below names the step anyway) */
+  .th-chip:not(.now) {
+    justify-content: center;
+    min-width: 34px;
+    padding: 3px 4px;
+  }
+  .th-chip:not(.now) > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 /* a laptop: the holds and the sea on the left, the steps on the right */

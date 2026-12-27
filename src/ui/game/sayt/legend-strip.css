@@ -1,0 +1,57 @@
+/* The strip of the Legend in the window of a ship: on a laptop a band over the water at the bottom of the scene (the window
+   does not scroll and its column is full), on a phone a plaque at the top of the column. */
+.legend-strip {
+  box-sizing: border-box;
+  color: #f6ead0;
+  font: 14px/1.35 var(--font-text);
+}
+.legend-strip p {
+  margin: 0;
+}
+.legend-strip > div + div {
+  margin-top: 4px;
+}
+.legend-strip b {
+  margin-right: 10px;
+  font-family: var(--font-head);
+}
+.ls-charge {
+  margin-right: 10px;
+  padding: 0 7px;
+  border: 1px solid #c9a048;
+  border-radius: 9px;
+}
+.ls-ready .ls-charge {
+  background: #2f6b4f;
+}
+.ls-status {
+  opacity: 0.85;
+}
+.ls-now i {
+  font-style: normal;
+  color: #e7c46f;
+}
+@media (min-width: 701px) {
+  .sw-scene > .legend-strip {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 6px 24px;
+    background: rgba(18, 13, 10, 0.78);
+    border-top: 1px solid rgba(201, 160, 72, 0.6);
+    z-index: 3;
+  }
+}
+@media (max-width: 700px) {
+  .sw-main > .legend-strip {
+    margin: 0 0 10px;
+    padding: 8px 10px;
+    border: 1px solid rgba(201, 160, 72, 0.6);
+    border-radius: 6px;
+    background: rgba(18, 13, 10, 0.6);
+  }
+  .ls-charge {
+    white-space: nowrap;
+  }
+}

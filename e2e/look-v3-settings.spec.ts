@@ -24,7 +24,6 @@ const CHOICES: [section: string, id: string, value: string][] = [
 const TOGGLES: [section: string, id: string][] = [
   ['game', 'tap-skip'],
   ['game', 'set-hints'],
-  ['look', 'look-v3'],
   ['look', 'set-less-motion'],
   ['sound', 'sound'],
 ];

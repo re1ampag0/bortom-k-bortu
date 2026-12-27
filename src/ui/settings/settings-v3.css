@@ -210,19 +210,6 @@
 .v3-set-example {
   grid-column: 1 / -1;
 }
-.v3-set-row.soon .v3-set-control {
-  opacity: 0.55;
-}
-.v3-soon {
-  flex: none;
-  padding: 1px 7px 2px;
-  border-radius: 3px;
-  font: 700 11px var(--v3-font-sc);
-  letter-spacing: 0.06em;
-  color: #fff3dd;
-  background: var(--v3-bordo-grad);
-  box-shadow: 1px 1px 0 rgba(0, 0, 0, 0.35);
-}
 
 /* Choices: oak buttons in a brass strip; the pressed one is brass */
 .v3-choice {
@@ -671,16 +658,6 @@
 }
 
 /* «скоро»: the control is dimmed and the line says it does nothing yet (a newbie took the on switches for working) */
-.v3-soon-note {
-  display: block;
-  margin-top: 3px;
-  font: italic 500 var(--v3-fs-xs) / 1.3 var(--v3-font-head);
-  color: var(--v3-bordo);
-}
-.v3-set-row.soon .v3-set-control {
-  opacity: 0.45;
-  filter: grayscale(0.7);
-}
 /* a live example is signed «Образец», so it does not read as a field */
 .v3-set-example {
   display: flex;

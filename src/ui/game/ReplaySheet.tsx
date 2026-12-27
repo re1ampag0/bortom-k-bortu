@@ -2,23 +2,33 @@
 // open. The ships' numbers, the Hold of each team, the lines of the turn up to this step; steps and turns back and
 // forth, the key moments of the victory sheet as jumps. The design of the new table may show the frames on the table.
 import { useEffect, useMemo, useState } from 'react';
-import type { MatchSetup } from '../../engine/match';
+import type { MatchRecord, MatchSetup } from '../../engine/match';
 import { frameOfAction, frameTitle, moveTo, replayFrames, type Move } from '../../engine/replayer';
 import { seaCardByCode, shipData, TRACK_NAME, type Action } from '../../engine/state';
 import { teamReport } from '../../engine/teamPlay';
 import type { GameData, Track } from '../../engine/types';
+import { ForkSheet } from './sayt/Fork';
 import './replay.css';
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 
-export function ReplaySheet({ data, record, onClose }: { data: GameData; record: { setup: MatchSetup; actions: Action[] }; onClose: () => void }) {
+export function ReplaySheet({ data, record, onClose, fork = false, onFork }: {
+  data: GameData;
+  record: { setup: MatchSetup; actions: Action[] };
+  onClose: () => void;
+  /** «Играть отсюда» (proba «sayt»); without `onFork` it opens in a new tab. */
+  fork?: boolean;
+  onFork?: (record: MatchRecord) => void;
+}) {
   const frames = useMemo(() => replayFrames(data, record.setup, record.actions), [data, record]);
   const moments = useMemo(() => teamReport(data, record.setup, record.actions).moments, [data, record]);
   const [at, setAt] = useState(0);
+  const [forking, setForking] = useState(false);
   const go = (move: Move) => setAt((i) => moveTo(frames, i, move));
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
+      if (forking) return;
       if (e.key === 'ArrowRight') go(e.shiftKey ? 'nextTurn' : 'next');
       else if (e.key === 'ArrowLeft') go(e.shiftKey ? 'prevTurn' : 'prev');
       else if (e.key === 'Escape') onClose();
@@ -78,6 +88,11 @@ export function ReplaySheet({ data, record, onClose }: { data: GameData; record:
         <button type="button" onClick={() => go('nextTurn')} disabled={at === frames.length - 1} data-testid="replay-next-turn">
           Ход →
         </button>
+        {fork && (
+          <button type="button" className="replay-fork" onClick={() => setForking(true)} disabled={!!s.winner} data-testid="replay-fork">
+            Играть отсюда
+          </button>
+        )}
       </nav>
       {moments.length > 0 && (
         <div className="replay-moments">
@@ -88,6 +103,7 @@ export function ReplaySheet({ data, record, onClose }: { data: GameData; record:
           ))}
         </div>
       )}
+      {forking && <ForkSheet data={data} source={record} n={f.n} state={s} onFork={onFork} onClose={() => setForking(false)} />}
     </div>
   );
 }
