@@ -87,7 +87,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
           boarding: `${own} идёт на ${foe}. Все кладут карты в кулак`,
           hooks: `${own} держит ${foe}: в свой ход он стреляет только по кораблю ${own}`,
           raid: `${own} идёт на ${foe} за добычей. Все кладут карты в кулак`,
-          flag: e.target ? `флаг лежит под ${name(e.target)} (враг этого не знает)` : 'под одним из кораблей лежит флаг, под каким — тайна',
+          flag: e.target ? `флаг лежит под кораблём ${name(e.target)} (враг этого не знает)` : 'под одним из кораблей лежит флаг, под каким — тайна',
           lights: 'корабли Компании путают места',
           white: `по кораблю ${own} не стреляют до следующего хода Пиратов`,
           boat: `капитан корабля ${own} плывёт к кораблю ${foe}`,
@@ -113,7 +113,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         return [`Кулаки. ${fists}. ${own} против ${foe}: ${end}.`, 'action'];
       }
       case 'opened':
-        return [`${legend}! Залп по ${own} пропал${foe && e.n > 0 ? `, ядра летят в ${foe}` : ''}.`, 'action'];
+        return [`${legend}! Залп по кораблю ${own} пропал${foe && e.n > 0 ? `, ядра летят в ${foe}` : ''}.`, 'action'];
       case 'unused':
         if (e.power === 'disarm') return [`${legend}: на назначенном месте никого нет.`, 'info'];
         return [e.kind === 'flag' ? `${legend} не открыли: флаг снят.` : `${own} всплывает, не ударив: Порох возвращается.`, 'info'];
@@ -145,7 +145,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
     const foe = e.target ? name(e.target) : '';
     switch (e.what) {
       case 'loot':
-        return [`Грабёж: ${own} бьёт слабее и забирает ${e.n > 0 ? `${e.n} Пороха` : 'карту'} (${foe}).`, 'action'];
+        return [`Грабёж: ${own} бьёт слабее и забирает ${e.n > 0 ? '1 Порох' : 'карту'} (${foe}).`, 'action'];
       case 'morrow':
         return [`${own}: приказ на завтра — ${card(e.card!)}. Сорвётся, если корабль потеряет ${MEH_N.morrowBreak} Корпуса.`, 'action'];
       case 'ready':
