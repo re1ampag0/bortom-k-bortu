@@ -165,7 +165,7 @@ const run = (cmd: string, args: string[]) => execFileSync(cmd, args, { encoding:
 const EXPECT: Record<string, [number | [number, number], boolean?]> = {
   // 01: 5 pages since the rules took the structure of the course and the newcomer's additions (docs/progress/pravila.md)
   '00-kak-pechatat': [5], '01-pravila': [[3, 5]], '02-pamyatki': [[4, 6], true], '03-planshety': [8, true], '04-tryumy-zhetony': [[2, 3]], '04b-skhema-boya': [1, true],
-  '05-karty': [24], '05a-lica': [13], '05b-rubashki': [13], '06-legendy': [2], '07-more': [4], '08-otchet': [1]
+  '05-karty': [24], '05a-lica': [13], '05b-rubashki': [13], '06-legendy': [2], '07-more': [4], '08-otchet': [1], '09-proba': [1]
 };
 /** the number of /ShadingType 1 in a PDF, object streams inflated */
 export function shadingType1(file: string): number {

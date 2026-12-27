@@ -49,7 +49,8 @@ const builders: [string, () => Promise<Part[]>][] = [
   ['05', async () => cardParts(ctx, 'decks')],
   ['06', async () => cardParts(ctx, 'legends')],
   ['07', async () => cardParts(ctx, 'sea')],
-  ['08', async () => (await import('./parts/report')).build(ctx)]
+  ['08', async () => (await import('./parts/report')).build(ctx)],
+  ['09', async () => (await import('./parts/proba')).build(ctx)]
 ];
 const done: Part[] = [];
 for (const [prefix, build] of builders) {
@@ -61,7 +62,7 @@ if (opts.only?.some(o => o.startsWith('obr'))) await (await import('./samples'))
 // vse.pdf: everything in order, to look through on a screen (not for printing: one- and two-sided pages are mixed)
 if (!opts.only) {
   // without the rules (01) and the report form (08): the user's decision 17.11 — they live as their own files
-  const main = done.filter(p => !/^0[18]-|^05[ab]|^obrazcy/.test(p.file) && !p.file.includes('-v'));
+  const main = done.filter(p => !/^0[189]-|^05[ab]|^obrazcy/.test(p.file) && !p.file.includes('-v'));
   await mergePdf(main.map(p => path.join(OUT, p.file + '.pdf')), path.join(OUT, 'vse.pdf'), 'Бортом к борту — печатный набор (для просмотра)');
   console.log(`vse.pdf — ${main.reduce((n, p) => n + p.pages.length + (withControl(p.file) ? (p.duplex ? 2 : 1) : 0), 0)} стр.`);
   if (opts.samples) await (await import('./samples')).buildSamples(ctx);
