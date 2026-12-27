@@ -8,12 +8,12 @@ export const BALANS_CARDS: Record<string, { ship: string; card: string; to: Part
   guns: {
     ship: 'М',
     card: 'Огонь по орудиям',
-    to: { big: 'по Пушкам, +1', text: 'Этот Залп бьёт по <b>Пушкам</b> цели, а не по Корпусу, и наносит <b>+1 урон</b>.', fx: { track: 'guns', dmg: 1 }, v: 1.8 },
+    to: { big: 'и −1 Пушка', text: 'Этот Залп бьёт по Корпусу, как обычно, и ещё наносит <b>1 урон по Пушкам</b>.', fx: { also: ['guns', 1] }, v: 1.8 },
   },
   grapeM: {
     ship: 'М',
     card: 'Картечь',
-    to: { big: 'по Команде, +1', text: 'Этот Залп бьёт по <b>Команде</b> цели, а не по Корпусу, и наносит <b>+1 урон</b>.', fx: { track: 'crew', dmg: 1 }, v: 1.6 },
+    to: { big: 'и −1 Команда', text: 'Этот Залп бьёт по Корпусу, как обычно, и ещё наносит <b>1 урон по Команде</b>.', fx: { also: ['crew', 1] }, v: 1.6 },
   },
   terror: { ship: 'М', card: 'Ужас Карибского моря', to: { cost: 1 } },
   answer: {
@@ -26,12 +26,7 @@ export const BALANS_CARDS: Record<string, { ship: string; card: string; to: Part
   chain: {
     ship: 'Ж',
     card: 'Книппели',
-    to: {
-      big: 'по Парусам, +1',
-      text: 'Этот Залп бьёт по <b>Парусам</b> цели, а не по Корпусу, и наносит <b>+1 урон</b>.<br/><b>План:</b> и на этот Залп нельзя отвечать Реакциями.',
-      fx: { track: 'sails', dmg: 1, plan: { no_react: true } },
-      v: 1.5,
-    },
+    to: { big: 'и −2 Паруса', text: 'Этот Залп бьёт по Корпусу, как обычно, и ещё наносит <b>2 урона по Парусам</b>.', fx: { also: ['sails', 2] }, v: 1.6 },
   },
   grapeI: {
     ship: 'И',

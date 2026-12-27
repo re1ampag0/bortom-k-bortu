@@ -730,6 +730,12 @@ export function createPlanner(opts: PlannerOptions) {
           return;
         }
         case 'damage': {
+          // «Книппели» of the proba «Баланс»: the same Volley also breaks another Track — a hit of its own after the balls.
+          if (st.shot && e.ship === st.shot.target && e.track !== st.shot.track && st.shot.charge && cards[st.shot.charge]?.fx.also) {
+            closeShot();
+            push({ kind: 'impact', ship: e.ship, track: e.track, amount: e.amount, toHull: e.toHull, cause: null }, i);
+            return;
+          }
           if (st.shot && e.ship === st.shot.target) { st.shot.amount += e.amount; st.shot.toHull += e.toHull; st.shot.ev.push(i); return; }
           if (st.counter && e.ship === st.counter.against) {
             const c = last();

@@ -404,6 +404,7 @@ export function volleyStep(ctx: Ctx, step: Step): void {
       // The window «Живучесть», «Последний бой»: a Volley at a burning ship hits its Guns only (bot games only).
       const hit = getShip(s, v.target);
       const dealt = hit.burning ? burningDamage(ctx, hit, damage) : dealDamage(ctx, v.target, v.track, damage, v.shooter);
+      if (v.fx.also && !v.chargeCancelled && damage > 0) dealDamage(ctx, v.target, v.fx.also[0], v.fx.also[1], v.shooter);
       if (s.redesign?.survival?.prize) survPrize(ctx, v.shooter, v.target, dealt, (side, n) => addPowder(ctx, side, n, 'card'));
       return;
     }

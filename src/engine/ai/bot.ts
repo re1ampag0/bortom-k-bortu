@@ -616,6 +616,7 @@ export class TurnBot extends View {
         // B3 «Пробоина»: any Volley sinks a ship adrift.
         let v = e.adrift ? 10 : this.dmgValue(e, track, d, s);
         if (fx.fire && e.fires < this.data.rules.maxFires) v += 1.5;
+        if (fx.also && d > 0 && d < e.tracks.hull) v += this.dmgValue(e, fx.also[0], fx.also[1], s);
         if (fx.burst && d < e.tracks.hull) v -= 1.1 * e.fires;
         if (fx.no_react) v += 0.6;
         if (c) v -= (cost + paid) * this.pv() + (!plan ? 0.5 : 0.9);

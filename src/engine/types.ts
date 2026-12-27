@@ -24,6 +24,8 @@ export interface Fx {
   if_damaged?: number;
   /** The proba «Баланс», «Калёные ядра»: this much damage for each Fire on the target, and its Fires go out. */
   burst?: number;
+  /** The proba «Баланс», «Книппели», «Огонь по орудиям», «Картечь»: the Volley also does this damage to another Track. */
+  also?: [Track, number];
   vs?: string;
   self_only?: boolean;
   no_diag?: boolean;

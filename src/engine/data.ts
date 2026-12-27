@@ -72,6 +72,7 @@ const FX_KEYS = new Set<string>([
   'counter',
   'counter2',
   'boarding',
+  'also',
   'plan',
   'vs',
 ]);
@@ -238,7 +239,7 @@ class Checker {
         }
       } else if (key === 'track') {
         if (!TRACKS.includes(value as (typeof TRACKS)[number])) this.fail(where, `неизвестная шкала ${show(value)} в fx.track`);
-      } else if (key === 'counter' || key === 'counter2' || key === 'boarding') {
+      } else if (key === 'counter' || key === 'counter2' || key === 'boarding' || key === 'also') {
         const ok =
           Array.isArray(value) &&
           value.length === 2 &&
