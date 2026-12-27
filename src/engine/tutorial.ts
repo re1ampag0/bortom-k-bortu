@@ -159,14 +159,28 @@ const plansStep: StepDef = {
   }),
 };
 
+const isBell = (c: Ctx) => c.s.pending?.kind === 'choice' && c.s.pending.what === 'bell';
+
 /** A card asks the player to choose (the enemy's «Игра в кости лжеца», an own card «сбросьте карту»): the first time. */
 const choiceStep: StepDef = {
   id: 'choice',
-  show: (c) => c.f.choice,
+  show: (c) => c.f.choice && !isBell(c),
   // Every choice of the first two rounds: Tortuga at the start and «Колокол» after it are two different windows (the
   // novice, round 3, met the second one without a hint).
   done: (c) => c.s.round > 2 && seen(c, 'choice') && !c.f.choice,
   step: () => ({ anchor: { kind: 'choice' }, title: 'Твой выбор', text: 'Карта просит решить. Что решить — в строке на листе; потом кнопка внизу.' }),
+};
+
+/** «Колокол «Голландца»»: the enemy's card makes the player discard (the novice, round 3, did not see what was asked). */
+const bellStep: StepDef = {
+  id: 'bell',
+  show: (c) => c.f.choice && isBell(c),
+  done: (c) => seen(c, 'bell') && !c.f.choice,
+  step: () => ({
+    anchor: { kind: 'choice' },
+    title: 'Сброс по «Колоколу»',
+    text: 'Враг сыграл «Колокол»: каждый твой корабль сбрасывает карту. Нажми самую ненужную, потом «Готово».',
+  }),
 };
 
 /** The enemy fires or plays a card: the first Reaction window. */
@@ -246,6 +260,18 @@ const seaStep: StepDef = {
 const TABLE: StepDef[] = [
   seaStep,
   {
+    // Before the ship: every price on the table is in Powder (the novice, round 3, did not know what the dots were).
+    id: 'hold',
+    show: (c) => c.myTurn && !c.f.aiming,
+    done: (c) => c.anyVolley,
+    step: (c) => ({
+      anchor: { kind: 'hold' },
+      title: 'Порох и Трюм',
+      text: `Порох — плата за Залпы и карты, один на команду. Трюм хранит до ${c.data.econ.cap}. Сейчас ${c.powder}, каждый ход прибавится.`,
+      ack: 'Понятно',
+    }),
+  },
+  {
     id: 'ship',
     show: (c) => c.myTurn && !c.f.aiming && !!first(c),
     done: (c) => c.anyVolley,
@@ -256,15 +282,10 @@ const TABLE: StepDef[] = [
       ack: 'Понятно',
     }),
   },
-  {
-    id: 'hold',
-    show: (c) => c.myTurn && !c.f.aiming,
-    done: (c) => c.anyVolley,
-    step: () => ({ anchor: { kind: 'hold' }, title: 'Порох — тут', text: 'Общий на команду: на Залпы и карты. Каждый ход +Порох.', ack: 'Понятно' }),
-  },
   ...volleySteps,
   endStep,
   plansStep,
+  bellStep,
   choiceStep,
   reactionStep,
   waitStep,
@@ -332,6 +353,7 @@ const SEA: StepDef[] = [
   ...volleySteps.map((x) => (x.id === 'volley' ? { ...x, show: (c: Ctx) => x.show(c) && hasMoved(c.s) } : x)),
   endStep,
   plansStep,
+  bellStep,
   choiceStep,
   reactionStep,
   waitStep,
@@ -366,7 +388,7 @@ export function reachZones(s: GameState, data: GameData, side: Side): number[] {
 const canFire = (c: Ctx) => c.unfired.length > 0 && c.powder > 0;
 
 /** Hints of the windows that come rarely (a choice, a Reaction, the Plans): they speak the first time even after the lesson. */
-const LATE = new Set(['choice', 'reaction', 'plans']);
+const LATE = new Set(['choice', 'bell', 'reaction', 'plans']);
 
 function seaCard(c: Ctx) {
   const code = c.s.sea?.current;
@@ -424,7 +446,7 @@ export function coachStep(lesson: Lesson, s: GameState, data: GameData, side: Si
   // Both at once (the sea card «Тортуга» and its choice, the novice, round 3, s0): the card first, then the choice.
   // After the lesson only the rare windows speak, once each (the novice, round 2: «Игра в кости лжеца» in round 2).
   const def = LESSONS[lesson].find(
-    (x) => !was(c, x.id) && (!over || LATE.has(x.id)) && x.show(c) && (f.seaPop ? x.id === 'sea' : !f.choice || x.id === 'choice'),
+    (x) => !was(c, x.id) && (!over || LATE.has(x.id)) && x.show(c) && (f.seaPop ? x.id === 'sea' : !f.choice || x.id === 'choice' || x.id === 'bell'),
   );
   return def ? { id: def.id, ...def.step(c) } : null;
 }

@@ -125,6 +125,20 @@
   }
 }
 
+/* A low screen: the bubble is wider and lower, so that it fits between the ships and a tall sheet. */
+@media (max-height: 700px) and (max-width: 700px) {
+  .coach {
+    --coach-width: 420px;
+  }
+  .coach-bubble {
+    gap: 2px;
+    padding: 6px 12px 4px;
+  }
+  .coach-text {
+    font-size: 14px;
+  }
+}
+
 /* The arrow: a square of the same paper turned 45°, its edge on the bubble's edge. */
 .coach-bubble.coach-arrow-up::before,
 .coach-bubble.coach-arrow-down::before {

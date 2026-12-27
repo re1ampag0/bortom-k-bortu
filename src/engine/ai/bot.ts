@@ -5,7 +5,7 @@
 // A bot's turn is a generator of actions: the driver applies each action, answers pending decisions
 // (botAnswer) and resumes the generator with the new state. Numbers below are sim.py's weights for its greedy
 // estimates, not rule numbers: those come from GameData.
-import { captainCharge, captainKeep, captainNerve, captainTaste, captainsOn } from './captains';
+import { captainBurns, captainCharge, captainKeep, captainNerve, captainTaste, captainsOn } from './captains';
 import { legend3Bot } from './legend3Bot';
 import { flagRefusal, flagWorth, l3VolleyMod } from '../legend3';
 import { aidRefusal, heartRefusal, sharedShipLeft, squadDamage, squadRefusal } from '../team';
@@ -587,8 +587,8 @@ export class TurnBot extends View {
       const c = card ? this.card(card) : null;
       const fx: Fx = c ? planFx(c.fx, plan) : {};
       const cost = c ? c.cost : 0;
-      // «Характеры капитанов»: for his own kind of Charge a captain spends what is kept for a Reaction.
-      const spend = c && this.captainsPlay && captainCharge(s.code, fx, cost) > 0 ? freePowder + res : freePowder;
+      // «Характеры капитанов»: Blackbeard in a rage burns with the Powder others keep for a Reaction.
+      const spend = this.captainsPlay && captainBurns(s.code, fx, s.tracks.hull, shipData(this.data, s.code).hull) ? freePowder + res : freePowder;
       if (c && cost > spend) continue;
       if (c && holder === s && this.playsLeft(s) <= 0 && !plan) continue;
       // A Charge from a Plan uses the Crew limit too (RULES.md 7.4, 21.1): the engine refuses it.

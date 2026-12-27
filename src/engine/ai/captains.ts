@@ -38,15 +38,21 @@ export function captainTaste(code: string, card: CardInstance, powder: number): 
 
 /** The same for the Charge of a Volley. */
 export function captainCharge(code: string, fx: Fx, cost: number): number {
-  if (code === 'М') return fx.fire ? 2.2 : fx.if_fire ? 0.5 : 0;
+  if (code === 'М') return fx.fire ? 2.4 : fx.if_fire ? 0.5 : 0;
   if (code === 'Г') return fx.track === 'crew' ? 0.5 : 0;
   if (code === 'И') return cost >= 2 || fx.paid ? 1.6 : 0;
   if (code === 'Ж') return fx.track === 'sails' ? 0.5 : 0;
   return 0;
 }
 
+/**
+ * Blackbeard in a rage: with his ship holed (two thirds of the Hull or less) he spends on a Charge of fire even what is
+ * kept for a Reaction. Always doing so made the Pirates of «Опытный» 4 points stronger.
+ */
+export const captainBurns = (code: string, fx: Fx, hull: number, full: number): boolean => code === 'М' && !!fx.fire && hull * 3 <= full * 2;
+
 /** Jack answers sooner than the others: the threshold of a Reaction is lower for his ship. */
-export const captainNerve = (code: string): number => (code === 'Ж' ? 0.6 : code === 'М' ? 0.2 : 0);
+export const captainNerve = (code: string): number => (code === 'Ж' ? 0.4 : code === 'М' ? 0.1 : 0);
 
 /** What the captain keeps in hand rather than sells: Jack — Reactions, Blackbeard — fire, Beckett — the dear cards, Jones — the Crew. */
 export function captainKeep(code: string, card: CardInstance): number {
