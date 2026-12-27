@@ -28,6 +28,8 @@ export interface Proba {
   name: string;
   /** What is new for the player, one short sentence. */
   note: string;
+  /** Every change, a line each: stands first in «Памятка» of the rules during the game. Without it — the note. */
+  rules?: string[];
   /** Rules the engine turns on for the game. */
   redesign?: Redesign;
   /** Cards and numbers changed for the game. */

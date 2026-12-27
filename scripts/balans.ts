@@ -105,8 +105,17 @@ function play(key: string, bots: string, seeds: number[]): Sums {
         add(o, `${side}.sold`, g.stats[side].sold);
       }
     } else {
+      const marked = new Set<string>();
       const start = createGame(data, { seed, redesign: c.redesign, proby: c.proby }).state;
-      const g = playAgents(data, start, { ПИРАТЫ: agent(bots, off, seed ^ 0x1111), КОМПАНИЯ: agent(bots, off, seed ^ 0x2222) }, (_, after) => see(after));
+      const g = playAgents(data, start, { ПИРАТЫ: agent(bots, off, seed ^ 0x1111), КОМПАНИЯ: agent(bots, off, seed ^ 0x2222) }, (_, after) => {
+        see(after);
+        // The agents keep no counts of their own: the marks of the turn, once in each turn.
+        for (const [flag, side] of [['swordUsed', 'ПИРАТЫ'], ['sideCovered', 'ПИРАТЫ']] as const) {
+          const at = `${flag}:${after.round}:${after.active}`;
+          if (after.turn[flag] && !marked.has(at)) add(o, `${side}.${flag}`);
+          if (after.turn[flag]) marked.add(at);
+        }
+      });
       see(g.state);
       [winner, rounds] = [g.winner, g.rounds];
     }

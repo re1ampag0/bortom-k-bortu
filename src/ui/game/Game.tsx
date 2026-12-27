@@ -1476,7 +1476,7 @@ export function Game({
       {sheet?.k === 'ship' && <ShipSheet log={game.log} store={fx.store} s={view} data={data} code={sheet.code} onClose={() => setSheet(null)} onDiscard={() => setSheet({ k: 'discard', seat: sheet.code })} />}
       {sheet?.k === 'discard' && <DiscardSheet s={view} data={data} seat={sheet.seat} onClose={() => setSheet(null)} />}
       {sheet?.k === 'sea' && <SeaSheet store={fx.store} log={game.log} key={sheet.code ?? ''} s={view} data={data} code={sheet.code} onClose={() => setSheet(sheet.back ? { k: sheet.back } : null)} />}
-      {sheet?.k === 'rules' && <RulesSheet data={data} onClose={() => setSheet(null)} />}
+      {sheet?.k === 'rules' && <RulesSheet data={data} proby={s.proby} onClose={() => setSheet(null)} />}
       {sheet?.k === 'seaMap' && onSeaMap(view) && (
         <SeaMapSheet
           key={sheet.ship ?? ''}
