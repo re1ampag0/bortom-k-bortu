@@ -88,7 +88,7 @@ export const LEGENDY_N = {
   boat: 3,
   depth: 4,
   order: 3,
-  deal: 5,
+  deal: 4,
   /** Hull a ship loses for one division. */
   hull: 3,
   /** «Абордаж»: cards in the fists of the boarding player, its ally, each defender; what it costs. */
