@@ -15,6 +15,7 @@
 import { applyAction } from '../engine';
 import { legalReactions } from '../reactions';
 import { flagRefusal } from '../legend3';
+import { seaMapOf } from '../seaPlay';
 import { createRng, type Rng } from '../rng';
 import {
   ABILITY,
@@ -406,6 +407,20 @@ export function turnCandidates(state: GameState, data: GameData, off: BotOff): C
 function fieldCandidates(s: GameState, data: GameData, side: Side, al: ShipState[], enemies: ShipState[], add: (label: string, a: Action) => void): void {
   const f = s.redesign?.field;
   if (!f || f.kind === 'open') return;
+  // The sea map: every zone a ship may go to, the turn on the spot (the proba «pole»), a flag instead of a Volley.
+  if (f.kind === 'sea') {
+    const map = seaMapOf(s);
+    const early = s.turn.firstTarget === null;
+    for (const x of al) {
+      if (early && !(s.turn.seaMoved ?? []).includes(x.code)) {
+        for (let to = 0; to < map.cells.length; to++) if (to !== x.pos && map.dist[x.pos][to] <= 4) add(`ход ${x.code} → ${map.cells[to].id ?? to}`, { type: 'bfMove', side, ship: x.code, to });
+        if (f.sea?.bow) add(`разворот ${x.code}`, { type: 'seaTurn', side, ship: x.code });
+      }
+      add(`флаг ${x.code}`, { type: 'seaFort', side, ship: x.code });
+      if (hasAbility(data, x, ABILITY.sword)) for (const e of enemies) for (const to of map.adj[e.pos]) add(`Меч ${x.code}: ${e.code} → ${to}`, { type: 'sword', ship: x.code, target: e.code, to });
+    }
+    return;
+  }
   const cells = [0, 1, 2];
   if (f.kind === 'range' && al[0]) for (const to of cells) add(`дистанция → ${to}`, { type: 'bfMove', side, ship: al[0].code, to });
   for (const x of al) {
