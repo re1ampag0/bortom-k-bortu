@@ -6,12 +6,13 @@
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import raw from '../data/game-data.json';
-import { AHEAD_DEFAULT, aheadAgent, baseNext, playAgents, settleWith, type Agent } from '../src/engine/ai/ahead';
+import { AHEAD_DEFAULT, aheadAgent, baseNext, playAgents, settleWith, turnDecision, type Agent } from '../src/engine/ai/ahead';
 import { botAnswer, botTurn, newBotMemory, type BotFeedback, type BotOff } from '../src/engine/ai/bot';
 import { noviceSlip } from '../src/engine/ai/novice';
 import { loadGameData } from '../src/engine/data';
 import { applyAction, createGame } from '../src/engine/engine';
 import { patchData, probyData } from '../src/engine/proby';
+import { createRng } from '../src/engine/rng';
 import { labSeeds } from '../src/engine/sim/lab';
 import { playGame } from '../src/engine/sim/sim';
 import type { GameState } from '../src/engine/state';
@@ -32,6 +33,14 @@ function configOf(key: string): BalansConfig & { proby?: string[] } {
   return c;
 }
 
+/** The marks of the turn (`turn.swordUsed`, `turn.sideCovered`) of the game being played: they are gone after the end of the turn. */
+const marked = new Set<string>();
+const MARKS = [['swordUsed', 'ПИРАТЫ'], ['sideCovered', 'ПИРАТЫ']] as const;
+function mark(s: GameState): GameState {
+  for (const [flag, side] of MARKS) if (s.turn[flag]) marked.add(`${side}.${flag}:${s.round}:${s.active}`);
+  return s;
+}
+
 /** The turn of a bot that may do something of its own at each step: `step` gives the action or null to end. */
 function stepper(name: string, step: (s: GameState, data: GameData) => ReturnType<typeof baseNext>, answer: Agent['answer']): Agent {
   return {
@@ -40,7 +49,7 @@ function stepper(name: string, step: (s: GameState, data: GameData) => ReturnTyp
       let s = settleWith(state, data, answers);
       const turnOf = `${s.round}:${s.active}`;
       for (let i = 0; i < 200 && !s.winner && `${s.round}:${s.active}` === turnOf; i++) {
-        s = settleWith(applyAction(s, step(s, data) ?? { type: 'endTurn', side: s.active }, data).state, data, answers);
+        s = mark(settleWith(applyAction(s, step(s, data) ?? { type: 'endTurn', side: s.active }, data).state, data, answers));
       }
       return s;
     },
@@ -50,7 +59,11 @@ function stepper(name: string, step: (s: GameState, data: GameData) => ReturnTyp
 
 function agent(bots: string, off: BotOff, seed: number): Agent {
   const mem = newBotMemory(seed);
-  if (bots === 'strong') return aheadAgent({ ...AHEAD_DEFAULT, off: { ПИРАТЫ: off, КОМПАНИЯ: off } }, seed);
+  if (bots === 'strong') {
+    const o = { ...AHEAD_DEFAULT, off: { ПИРАТЫ: off, КОМПАНИЯ: off } };
+    const rng = createRng(seed ^ 0x2f6b1a3d);
+    return stepper('strong', (s, data) => turnDecision(s, data, o, rng)?.action ?? baseNext(s, data, off), aheadAgent(o, seed).answer);
+  }
   if (bots === 'plus') return stepper('plus', (s, data) => baseNext(s, data, off), (s, data) => botAnswer(s, data, mem));
   const slip = Number(/^novice(\d+)$/.exec(bots)?.[1]) / 100;
   if (!slip) throw new Error(`Нет бота ${bots}`);
@@ -69,7 +82,7 @@ function agent(bots: string, off: BotOff, seed: number): Agent {
         } catch {
           error = 'refused';
         }
-        s = settleWith(s, data, answers);
+        s = mark(settleWith(s, data, answers));
         next = turn.next({ state: s, error } as BotFeedback);
       }
       if (!s.winner && `${s.round}:${s.active}` === turnOf) s = settleWith(applyAction(s, { type: 'endTurn', side: s.active }, data).state, data, answers);
@@ -105,17 +118,10 @@ function play(key: string, bots: string, seeds: number[]): Sums {
         add(o, `${side}.sold`, g.stats[side].sold);
       }
     } else {
-      const marked = new Set<string>();
+      marked.clear();
       const start = createGame(data, { seed, redesign: c.redesign, proby: c.proby }).state;
-      const g = playAgents(data, start, { ПИРАТЫ: agent(bots, off, seed ^ 0x1111), КОМПАНИЯ: agent(bots, off, seed ^ 0x2222) }, (_, after) => {
-        see(after);
-        // The agents keep no counts of their own: the marks of the turn, once in each turn.
-        for (const [flag, side] of [['swordUsed', 'ПИРАТЫ'], ['sideCovered', 'ПИРАТЫ']] as const) {
-          const at = `${flag}:${after.round}:${after.active}`;
-          if (after.turn[flag] && !marked.has(at)) add(o, `${side}.${flag}`);
-          if (after.turn[flag]) marked.add(at);
-        }
-      });
+      const g = playAgents(data, start, { ПИРАТЫ: agent(bots, off, seed ^ 0x1111), КОМПАНИЯ: agent(bots, off, seed ^ 0x2222) }, (_, after) => see(after));
+      for (const at of marked) add(o, at.split(':')[0]);
       see(g.state);
       [winner, rounds] = [g.winner, g.rounds];
     }
