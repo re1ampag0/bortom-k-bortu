@@ -132,11 +132,14 @@ export function Game({
   game,
   onExit,
   onRestart,
+  seaNote,
   onFork,
 }: {
   game: LocalGame | NetGame;
   onExit: () => void;
   onRestart: (setup: MatchSetup) => void;
+  /** Stands on the water between the ships («Витрина для экзамена»: «Сначала»). */
+  seaNote?: ReactNode;
   /** «А если бы?» (proba «sayt»): opens a fork of the finished game; absent (a room, a show) — it opens in a new tab. */
   onFork?: (record: MatchRecord) => void;
 }) {
@@ -435,7 +438,7 @@ export function Game({
 
   useEffect(() => {
     // a fork of a finished game (perhaps from a friend's link) must not take the place of the player's own game
-    if (local && !local.setup.fork) storeSave(s.winner ? null : local.record());
+    if (local && !local.setup.fork && !local.setup.game.layout) storeSave(s.winner ? null : local.record());
   }, [version, local, s.winner]);
 
   useEffect(() => {
@@ -530,7 +533,7 @@ export function Game({
   // The proba «Фишки сайта»: «Чую, куда ударит» — one team plays here against the enemy, or nobody (the room guesses)
   const sayt = siteProba(s, 'sayt');
   /** «Журнал одной строкой»: the last event and «почему» on the water, the whole log by a press. */
-  const logLine = siteProba(s, 'zhurnal');
+  const logLine = siteProba(s, 'zhurnal') || !!game.setup.game.layout;
   const guessSide = net ? net.side : humans.length === 1 ? humans[0] : null;
   const instinct = useInstinct(game, sayt && (net ? mySeats.length > 0 : humans.length < 2), guessSide);
   const guessFor = guessSide ?? other(s.active);
@@ -1374,6 +1377,7 @@ export function Game({
           <div className="planks top">{/* a plank is built again when what it shows changes (its revision rebuilds the tracks) */}<PlankRow fx={fx} view={view} stamp={tableInteraction} render={renderRow(top)} /></div>
           <div className={`middle ${dock ? 'has-dock' : ''}`} data-fx-gap>
             <BannerView data={data} banner={banner} />
+            {seaNote}
             {instinct && !dock && !alarmOn && !s.winner && !curtainSide && <FxBusy fx={fx}>{(busy) => <InstinctStrip store={instinct} s={s} data={data} defender={guessFor} open={guessOpen} busy={busy} />}</FxBusy>}
             {myTurn && hints && switches.steps && !dock && !alarmOn && !s.winner && !(instinct && mode.k === 'ending') && <TurnSteps s={view} data={data} side={bottom} />}
             {dock && !oakDock && <div className={`dock ${dockSheet ? 'sheet-dock' : ''} ${alarmDock ? 'alarm-dock' : ''}`}>{dock}</div>}

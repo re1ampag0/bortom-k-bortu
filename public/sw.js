@@ -4,7 +4,9 @@
 // Pictures, sounds and fonts — the cache at once, refreshed behind. The game (WebSocket) and the server's /presets — never.
 const PAGE = 'bkb-page-v1';
 const FILES = 'bkb-files-v1';
-const KEEP = [PAGE, FILES];
+/** Every file of the site, put there by «Витрина для экзамена» (src/net/offline.ts); only read here. */
+const SHOW = 'bkb-show-v1';
+const KEEP = [PAGE, FILES, SHOW];
 const MAX_FILES = 400;
 const scope = new URL(self.registration.scope);
 const INDEX = new URL('./', scope).href;
@@ -53,9 +55,14 @@ async function page(req) {
   }
 }
 
+/** The kept file, or the one kept for the show. */
+async function kept(cache, req) {
+  return (await cache.match(req)) ?? (await caches.match(req, { cacheName: SHOW }));
+}
+
 async function cacheFirst(req) {
   const cache = await caches.open(FILES);
-  const hit = await cache.match(req);
+  const hit = await kept(cache, req);
   if (hit) return hit;
   const res = await fetch(req);
   if (res.ok) await keep(cache, req, res.clone());
@@ -64,7 +71,7 @@ async function cacheFirst(req) {
 
 async function staleWhileRevalidate(req, event) {
   const cache = await caches.open(FILES);
-  const hit = await cache.match(req);
+  const hit = await kept(cache, req);
   const fresh = fetch(req).then(async (res) => {
     if (res.ok) await keep(cache, req, res.clone());
     return res;

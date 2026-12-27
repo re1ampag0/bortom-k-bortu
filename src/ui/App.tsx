@@ -64,6 +64,9 @@ const Coach = lazy(() => import('./tutorial/Coach'));
 const lesson = lessonFromUrl();
 /** Window «Фичи онлайн 2»: «Матч ботов» for a show with the captions of the key moments — «?show», «?show=224». */
 const ShowMatch = lazy(() => import('./helper/ShowMatch'));
+/** «Витрина для экзамена» — «?vitrina»: the laid-out table of the show, its own chunk, offline. */
+const ExamShow = lazy(() => import('./helper/ExamShow'));
+const examInUrl = () => new URLSearchParams(location.search).has('vitrina');
 /**
  * The table, the placement, the network screen and the card collection: their own chunks, so the first screen (the menu)
  * loads only what it shows. A screen comes from the cache on the next visit.
@@ -133,6 +136,13 @@ export function App() {
     return (
       <Suspense fallback={null}>
         <TableHelper data={data} onBack={() => location.assign(location.pathname)} />
+      </Suspense>
+    );
+  }
+  if (examInUrl()) {
+    return (
+      <Suspense fallback={null}>
+        <ExamShow data={data} onExit={() => location.assign(location.pathname)} />
       </Suspense>
     );
   }

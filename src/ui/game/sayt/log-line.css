@@ -14,6 +14,10 @@
   .game.log-line .sea-table {
     margin-right: -258px;
   }
+  /* the weather, the scars and the banners reach the edge of the wider sea */
+  .game.log-line .board > :is(.fx-weather, .fx-scars, .fx-layer) {
+    right: -258px;
+  }
 }
 .game.log-line .middle-info {
   height: auto;
