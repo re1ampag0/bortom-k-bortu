@@ -39,15 +39,15 @@ describe('«Пираты перестраиваются в чужой ход»',
     expect(s.pending).toBeNull(); // nothing to answer with: the window does not open
   });
 
-  it('the lone ship moves to the empty place and takes 1 less, for nothing', () => {
+  it('the lone ship moves to the empty place and takes 1 less, for 1 Powder', () => {
     const s = start('КОМПАНИЯ', balans);
     s.ships['Ж'].sunk = true;
     s.ships['Ж'].tracks.hull = 0;
     const v = act(s, { type: 'volley', ship: 'Г', target: 'М' }).state;
-    expect(dodgeNow(v, main, ['М'])).toMatchObject({ seat: 'М', label: 'Уйти из-под борта · бесплатно', what: 'Залп слабее на 1: Корпус 11 → 10' });
+    expect(dodgeNow(v, main, ['М'])).toMatchObject({ seat: 'М', label: 'Уйти из-под борта · 1 П', what: 'Залп слабее на 1: Корпус 11 → 10' });
     const after = declineAll(act(v, { type: 'cover', seat: 'М' }).state);
     expect(after.ships['М'].tracks.hull).toBe(11 - 2 + 1);
-    expect(after.teams['ПИРАТЫ'].powder).toBe(8);
+    expect(after.teams['ПИРАТЫ'].powder).toBe(7);
     expect(after.ships['М'].pos).toBe(v.ships['М'].pos === 0 ? 1 : 0);
   });
 
