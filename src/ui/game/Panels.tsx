@@ -337,6 +337,8 @@ const CHOICE_TEXT: Record<string, { title: string; sub: string }> = {
   spy: { title: 'Шпион Мерсер', sub: 'Выберите Реакцию противника: он её сбросит.' },
   tia: { title: 'Тиа Дальма', sub: 'Разложите карты моря. Первая выбранная откроется первой. Нажмите «i», чтобы прочитать карту целиком.' },
   bell: { title: 'Колокол «Голландца»', sub: 'Выберите карту с руки и сбросьте её.' },
+  fist: { title: 'На абордаж всей командой', sub: 'втайне положите карты в кулак. Каждая карта даёт 1 к силе; сколько положите, на столько меньше возьмёте в следующий добор.' },
+  boatTake: { title: 'Шлюпка мстителей', sub: 'вы видите руку врага. Заберите карты себе.' },
   dice: { title: 'Игра в кости лжеца', sub: 'Втайне выберите карту с руки. Дороже в Порохе: забирает обе.' },
 };
 
@@ -399,6 +401,7 @@ export function ChoicePanel({
   const allowed = choiceFor(s, seat);
   const [picks, setPicks] = useState<string[]>([]);
   if (p?.kind !== 'choice' || !allowed) return null;
+  const min = allowed.min ?? allowed.count;
   const text = CHOICE_TEXT[p.what];
   const tia = p.what === 'tia';
   const toggle = (card: string) =>
@@ -407,6 +410,7 @@ export function ChoicePanel({
     const i = picks.indexOf(card);
     if (i < 0) return undefined;
     if (p.what === 'compass') return i === 0 ? 'в руку' : 'в План';
+    if (p.what === 'fist') return 'в кулак';
     return 'выбрана';
   };
   return (
@@ -414,8 +418,8 @@ export function ChoicePanel({
       hold={{powder: s.teams[s.ships[seat].side].powder, cap: data.econ.cap}}
       actions={<DecisionActions
         cancel={<button className="btn" onClick={() => setPicks([])}>Сбросить выбор</button>}
-        primary={{key: 'choice-done', label: `Готово (${picks.length} из ${allowed.count})`,
-          disabled: picks.length !== allowed.count ? `Выберите ${allowed.count}` : null,
+        primary={{key: 'choice-done', label: min < allowed.count && picks.length === 0 ? 'Пустой кулак' : `Готово (${picks.length} из ${allowed.count})`,
+          disabled: picks.length < min ? `Выберите ${allowed.count}` : null,
           onClick: () => onAct({type: 'choose', seat, cards: picks})}} />}>
       {tia ? (
         <div className="tia-opts">

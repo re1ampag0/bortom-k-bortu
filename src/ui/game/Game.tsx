@@ -38,6 +38,7 @@ import { AlarmArrow, AlarmBar, ReactionSheet, usePhoneLayout } from './Alarm';
 import { alarmInfo, lossOf, reactionStrip } from './alarm';
 import { Hand, type AlarmCard, type HandTab, type LiftActions } from './Hand';
 import { LogBook } from './LogBook';
+import { LegendyBar, LegendyChoicePanel, LegendySheet, legendyAnswer } from './Legendy';
 import { CardDetail, ConfirmSheet, DiscardSheet, LogList, RulesSheet, Sheet as SheetBox, SeaSheet, SettingsSheet, ShipSheet } from './Overlays';
 import {
   CardParamsPanel,
@@ -108,6 +109,8 @@ type Sheet =
   | { k: 'lastTurn' }
   | { k: 'rules' }
   | { k: 'settings' }
+  /** Proba «Командные Легенды»: the team Legend of a side. */
+  | { k: 'legendy'; side: Side }
   /** Window «Поле и мир»: the sea map of a game played on it; `ship` — picked at once (the plank button «Плыть»). */
   | { k: 'seaMap'; ship?: string };
 
@@ -846,6 +849,7 @@ export function Game({
           onAct={(a) => act(a)}
           onInfo={(holder, code) => setSheet({ k: 'card', seat: holder, code })}
           onFold={setAlarmFolded}
+          legend={legendyAnswer(s, data, myDeciding)}
         />
       );
     }
@@ -857,6 +861,10 @@ export function Game({
     dockSheet = true;
     oakDock = true;
     dock = <TortugaPanel key={turnKey} s={s} data={data} side={d!.side} onAct={(a) => act(a)} />;
+  } else if (myDecision && s.pending?.kind === 'choice' && (s.pending.what === 'boat' || s.pending.what === 'deal')) {
+    dockSheet = true;
+    oakDock = true;
+    dock = <LegendyChoicePanel key={`${version}`} s={s} data={data} seat={myDeciding[0]} onAct={(a) => act(a)} />;
   } else if (myDecision && d!.kind === 'choice') {
     dockSheet = true;
     oakDock = true;
@@ -1371,6 +1379,7 @@ export function Game({
             )}
           </div>
           <div className="planks bottom"><PlankRow fx={fx} view={view} stamp={tableInteraction} render={renderRow(bottom)} /></div>
+          {s.leg && !dock && !alarmOn && !s.winner && <LegendyBar s={s} bottom={bottom} myTurn={myTurn} onOpen={(side) => setSheet({ k: 'legendy', side })} />}
           {alarm?.kind === 'volley' && alarm.shooter && alarm.target && <AlarmArrow box={seaRef} from={alarm.shooter} to={alarm.target} label={alarm.hit?.pill ?? null} />}
         </div>
         {/* the bottom of the table for the weather and the darkening of FX (sea.ts tableCtx: the last row of the board) — the
@@ -1472,6 +1481,9 @@ export function Game({
       {sheet?.k === 'info' && <CardDetail data={data} code={sheet.code} status={null} buttons={[]} onClose={() => setSheet(sheet.back ? { k: sheet.back } : null)} />}
       {sheet?.k === 'ship' && <ShipSheet log={game.log} store={fx.store} s={view} data={data} code={sheet.code} onClose={() => setSheet(null)} onDiscard={() => setSheet({ k: 'discard', seat: sheet.code })} />}
       {sheet?.k === 'discard' && <DiscardSheet s={view} data={data} seat={sheet.seat} onClose={() => setSheet(null)} />}
+      {sheet?.k === 'legendy' && s.leg && (
+        <LegendySheet s={s} data={data} side={sheet.side} mine={myTurn && mode.k === 'idle' && sheet.side === bottom} onAct={(a) => { setSheet(null); act(a); }} onClose={() => setSheet(null)} />
+      )}
       {sheet?.k === 'sea' && <SeaSheet store={fx.store} log={game.log} key={sheet.code ?? ''} s={view} data={data} code={sheet.code} onClose={() => setSheet(sheet.back ? { k: sheet.back } : null)} />}
       {sheet?.k === 'rules' && <RulesSheet data={data} onClose={() => setSheet(null)} />}
       {sheet?.k === 'seaMap' && onSeaMap(view) && (
@@ -1595,6 +1607,10 @@ function curtainReason(s: GameState, data: LocalGame['data'], kind: string): str
     case 'choice': {
       const p = s.pending;
       if (p?.kind === 'choice' && p.what === 'dice') return 'тайный выбор: Кости лжеца';
+      if (p?.kind === 'choice' && p.what === 'fist') return 'абордаж: карты в кулак, втайне';
+      if (p?.kind === 'choice' && p.what === 'boat') return 'шлюпка: ловить или терпеть';
+      if (p?.kind === 'choice' && p.what === 'boatTake') return 'шлюпка: забрать 2 карты';
+      if (p?.kind === 'choice' && p.what === 'deal') return 'деловое предложение: взять или отказаться';
       if (p?.kind === 'choice' && p.what === 'bell') return 'Колокол «Голландца»: сбросьте карту';
       return 'выбор карты';
     }

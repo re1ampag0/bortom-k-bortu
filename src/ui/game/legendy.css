@@ -1,0 +1,105 @@
+/* Proba «Командные Легенды»: two chips over the open sea, the buttons of the window and of the two-way choice. */
+.legendy-bar {
+  position: absolute;
+  z-index: 3;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.leg-chip {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 8px;
+  min-height: 44px;
+  padding: 4px 10px;
+  border: 1px solid #8a6a35;
+  border-radius: 6px;
+  background: #efe0bd;
+  color: #2c1d10;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.leg-chip .leg-who {
+  font-size: 11px;
+  opacity: 0.75;
+}
+.leg-chip b {
+  grid-row: 2;
+}
+.leg-chip .leg-pips {
+  grid-column: 2;
+  grid-row: 1 / 3;
+}
+.leg-chip.ready {
+  border-color: #9a1f16;
+}
+.leg-chip.mine {
+  background: #ffe9a8;
+  outline: 2px solid #9a1f16;
+}
+.leg-chip:focus-visible {
+  outline: 2px solid var(--brass);
+}
+.leg-pips {
+  display: inline-flex;
+  gap: 4px;
+  vertical-align: middle;
+}
+.leg-pips i {
+  width: 11px;
+  height: 11px;
+  border: 1px solid #6b4a1e;
+  border-radius: 50%;
+  background: transparent;
+}
+.leg-pips i.on {
+  background: #9a1f16;
+}
+.leg-actions,
+.leg-two {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+.leg-two > * {
+  flex: 1 1 220px;
+}
+.leg-body p {
+  margin: 0 0 8px;
+}
+@media (max-width: 700px) {
+  .legendy-bar {
+    left: 6px;
+    right: 6px;
+    flex-direction: row;
+  }
+  .leg-chip {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 3px 7px;
+    font-size: 12px;
+    column-gap: 4px;
+  }
+  .leg-chip b {
+    grid-column: 1 / 3;
+    grid-row: 2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .leg-chip .leg-pips {
+    grid-row: 1;
+    justify-self: end;
+  }
+  .leg-pips i {
+    width: 9px;
+    height: 9px;
+  }
+}

@@ -421,6 +421,9 @@ export function statuses(s: GameState, data: GameData, ship: ShipState): Status[
   }
   const mark = s.turn.marks[ship.code];
   if (mark) out.push({ label: `Чёрная метка +${mark}`, hint: 'До конца этого хода: каждый Залп по кораблю сильнее', info: markText(data), mark: true, flag: 'mark', icon: 'mark' });
+  // Proba «Командные Легенды»: the place named by «Сигнал», the flag under an own ship.
+  if (s.leg?.order && s.leg.order.pos === ship.pos && ship.side === 'ПИРАТЫ') out.push({ label: 'Приказ на это место', hint: 'В начале хода Компании корабль на этом месте потеряет 5 Корпуса. «Индевор» потеряет 6 Корпуса — приказ сорван', icon: 'mark' });
+  if (s.leg?.flag === ship.code) out.push({ label: 'Ложный флаг', hint: 'Враг не знает, где флаг. На первый Залп по этому кораблю можно ответить: Залп пропадёт', icon: 'parley' });
   if (s.turn.noReact.includes(ship.code) || (s.turn.noReactTeam && ship.side !== s.active)) {
     out.push({ label: 'Без Реакций', hint: 'До конца этого хода не играет Реакции', flag: 'noReact', icon: 'noReact' });
   }
