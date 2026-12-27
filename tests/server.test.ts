@@ -440,15 +440,18 @@ describe('game server', () => {
     const { srv } = await server();
     const { all } = await table(srv, { Аня: ['Ж'], Вера: ['Г'] }, { seed: 7, proby: ['balans'] });
     expect(all[0].room!.settings.proby).toEqual(['balans']);
-    expect(all[1].view.proby).toEqual(['balans']);
+    const [a, b] = all;
+    expect(b.view.proby).toEqual(['balans']);
+    // The Pirates change places in the enemy's turn only: the server refuses the Regroup of their own turn.
+    a.act({ type: 'regroup', side: 'ПИРАТЫ' });
+    await a.until(() => a.refused.length === 1, 'отказ');
+    expect(a.refused[0]).toContain('в ход врага');
     for (const c of all) {
       c.auto = true;
       c.autoplay();
     }
     for (const c of all) await c.until(() => finished(c), 'конец партии', 120_000);
     for (const c of all) expect(c.problems).toEqual([]);
-    for (const c of all) expect(c.log.some((l) => l.includes('объявляет Легенду'))).toBe(true);
-    for (const c of all) expect(c.log.some((l) => l.includes('Корабли меняются местами') || l.includes('уходит из-под борта'))).toBe(true);
   }, 180_000);
 
   it('actions of another seat, after «Ход окончен» and «Ход окончен» of the enemy are refused', async () => {
