@@ -390,7 +390,7 @@ export function seaRoundStart(ctx: Ctx): void {
   });
   // «Галеон» (the proba «pole»): while it is on the chart, it pays the team of its flag.
   const flag = s.seaCells?.prize;
-  if (flag && galleonZone(map, seaRulesOf(s)!, s.round) !== null) addPowder(ctx, flag, seaNumbers(seaRulesOf(s)!).galleon, 'sea');
+  if (flag && galleonZone(map, seaRulesOf(s)!, s.round) !== null) addPowder(ctx, flag, seaNumbers(seaRulesOf(s)!).galleon, 'galleon');
   if (steps.length) {
     ctx.events.push({ type: 'seaEffect', key: 'fort' });
     pushSteps(s, ...oneEffect(steps));
@@ -433,14 +433,14 @@ export function takeFort(ctx: Ctx, side: Side, code: string): void {
   if (galleonFor(s, ship)) {
     s.turn.volleys[code] = (s.turn.volleys[code] ?? 0) + 1;
     (s.seaCells ??= { fort: {}, loot: [] }).prize = side;
-    ctx.events.push({ type: 'seaEffect', key: 'galleonTaken' });
+    ctx.events.push({ type: 'seaEffect', key: 'galleonTaken', ship: code });
     return;
   }
   const fort = fortFor(s, ship);
   if (fort === null) throw new RuleError(s.round < seaNumbers(seaRulesOf(s)!).fortFrom ? `Флаг над фортом — начиная с раунда ${seaNumbers(seaRulesOf(s)!).fortFrom}` : hasMech(seaRulesOf(s)!, 'galleon') ? 'Галеон не в этой зоне или уже под вашим флагом' : 'Рядом нет чужого форта');
   s.turn.volleys[code] = (s.turn.volleys[code] ?? 0) + 1;
   (s.seaCells ??= { fort: {}, loot: [] }).fort[fort] = side;
-  ctx.events.push({ type: 'seaEffect', key: 'fortTaken' });
+  ctx.events.push({ type: 'seaEffect', key: 'fortTaken', ship: code });
 }
 
 /** The start of a sea-map game: the ships on the map's starts (in the given order), loot tokens on the map. */

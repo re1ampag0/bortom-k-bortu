@@ -92,7 +92,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         break;
       case 'powderGained': {
         powder[e.side] += e.amount;
-        const why = e.reason === 'hold' ? 'Трюм' : e.reason === 'sell' ? 'продажа' : e.reason === 'sea' ? 'море' : 'карта';
+        const why = e.reason === 'hold' ? 'Трюм' : e.reason === 'sell' ? 'продажа' : e.reason === 'sea' ? 'море' : e.reason === 'galleon' ? 'галеон' : 'карта';
         if (e.reason === 'sell') {
           append(` +${e.amount} Порох → ${powder[e.side]}.`);
           break;
@@ -312,7 +312,9 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         push(`Джонс свободен: ${name(e.ship)} восстанавливает Пушки и Команду.`);
         break;
       case 'seaEffect':
-        if (e.key === 'galleonTaken') push('Над галеоном поднят флаг: в начале раунда он платит Порох.', 'action');
+        if (e.key === 'galleonTaken') push(`${e.ship ? name(e.ship) : 'Корабль'} поднимает флаг над галеоном: в начале раунда он платит Порох.`, 'action');
+        if (e.key === 'fortTaken') push(`${e.ship ? name(e.ship) : 'Корабль'} поднимает флаг над фортом.`, 'action');
+        if (e.key === 'fort') push('Форт бьёт по врагам в своей зоне.');
         break;
       case 'cardResolved':
         if (e.to === 'stolen' && e.seat) push(`${name(e.seat)} забирает ${card(e.card)} себе в руку.`);

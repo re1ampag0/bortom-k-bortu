@@ -811,8 +811,8 @@ export function createPlanner(opts: PlannerOptions) {
         case 'seaEffect': {
           // wave 2, the sea map: a fort fires, a flag over a fort (the ship — from the action), wreckage on the way
           if (e.key === 'fort') { push({ kind: 'fort', hits: [] }, i); return; }
-          if (e.key === 'fortTaken') { const f = action && action.type === 'seaFort' ? action : null; push({ kind: 'flag', side: f ? f.side : null, ship: f ? f.ship : null }, i); return; }
-          if (e.key === 'galleonTaken') { const f = action && action.type === 'seaFort' ? action : null; push({ kind: 'flag', side: f ? f.side : null, ship: f ? f.ship : null, galleon: true }, i); return; }
+          if (e.key === 'fortTaken') { const f = action && action.type === 'seaFort' ? action : null; push({ kind: 'flag', side: f ? f.side : null, ship: f ? f.ship : e.ship ?? null }, i); return; }
+          if (e.key === 'galleonTaken') { const f = action && action.type === 'seaFort' ? action : null; push({ kind: 'flag', side: f ? f.side : null, ship: f ? f.ship : e.ship ?? null, galleon: true }, i); return; }
           { const lc = last(); if (e.key === 'loot' && lc && lc.kind === 'seaMove') { lc.loot = -1; lc.ev.push(i); return; } }
           if (absorb(e, i, ['sea', 'turn'])) return;
           push({ kind: 'fallback', type: e.type, key: e.key }, i);

@@ -644,7 +644,7 @@ export type Action =
   /** The team gives up (docs/TZ.md, «Интерфейс → Детали», п. 4); allowed at any moment, also while the engine waits. */
   | { type: 'concede'; side: Side };
 
-export type PowderReason = 'hold' | 'sell' | 'sea' | 'card';
+export type PowderReason = 'hold' | 'sell' | 'sea' | 'galleon' | 'card';
 export type SpendReason = 'volley' | 'card' | 'regroup' | 'reaction' | 'ability' | 'sea';
 
 export type GameEvent =
@@ -721,7 +721,8 @@ export type GameEvent =
   | { type: 'jonesFree'; ship: string }
   | { type: 'soulsGained'; ship: string; amount: number }
   | { type: 'soulsUsed'; ship: string; track: Track }
-  | { type: 'seaEffect'; key: string }
+  /** `ship` — the ship that raised the flag (keys fortTaken, galleonTaken). */
+  | { type: 'seaEffect'; key: string; ship?: string }
   | { type: 'powderLost'; side: Side; amount: number }
   | { type: 'restored'; ship: string; track: Track; amount: number }
   | { type: 'cardResolved'; card: string; to: 'discard' | 'stolen' | 'gone'; seat: string | null }

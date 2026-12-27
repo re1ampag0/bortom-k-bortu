@@ -1,7 +1,7 @@
 // The sea-map mode as the site plays it (rules 0.3 + the map), with or without the proba «pole» (docs/rules-2/pole-zamysel.md).
 //   npx vite-node scripts/pole-sim.ts -- --map open-sea [--games 3000] [--seed 1] [--pole] [--no-bow] [--no-mech]
 //     [--rake 1] [--galleon 2] [--maelpool 1] [--at galleon=g,m,f,j,i] [--json]
-// Runs of several maps: one process a map (scripts/pole-runs.sh).
+// Several maps: one process a map.
 import raw from '../data/game-data.json';
 import { loadGameData } from '../src/engine/data';
 import { SEA_TUNE } from '../src/engine/ai/seaBot';
