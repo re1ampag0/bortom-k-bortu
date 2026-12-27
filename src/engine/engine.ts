@@ -9,6 +9,7 @@ import { legend3, openFlag } from './legend3';
 import { aid } from './team';
 import { crewMove, hold, holdShot, legend2, setStance, signal, spot, teamUlt } from './rules2';
 import { closeWindow, cover, noReaction, react } from './reactions';
+import { probyData } from './proby';
 import { createRng } from './rng';
 import { tortuga } from './sea';
 import { RuleError, otherSide, type Action, type Ctx, type GameEvent, type GameState, type Pending } from './state';
@@ -49,8 +50,9 @@ function concede(ctx: Ctx, side: Side): void {
 export function applyAction(
   state: GameState,
   action: Action,
-  data: GameData,
+  mainData: GameData,
 ): { state: GameState; events: GameEvent[] } {
+  const data = probyData(mainData, state.proby);
   if (state.winner) throw new RuleError('Партия окончена');
   if (state.pending && action.type !== 'concede' && !ANSWERS[state.pending.kind].includes(action.type)) {
     throw new RuleError(`Ждём решения: ${WAITING_FOR[state.pending.kind]}`);

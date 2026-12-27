@@ -1,4 +1,5 @@
 // Seeds of new games: random, or fixed by «?seed=N» in the address (tests, repeating a game).
+import { probyFromSearch } from '../engine/proby';
 import { createRng } from '../engine/rng';
 import { isSharedSeaMap } from '../engine/seaMaps';
 
@@ -33,3 +34,6 @@ export function urlSeaMap(): string | null {
   const id = v.trim() || 'open-sea';
   return isSharedSeaMap(id) ? id : null;
 }
+
+/** «?proby=<id>,<id>» — the «Пробы» ticked by the address; null without the key (then the block is not shown at all). */
+export const urlProby = (): string[] | null => probyFromSearch(location.search);

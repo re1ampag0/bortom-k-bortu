@@ -2,6 +2,7 @@
 import { deckCards, seaCards } from './data';
 import { createRng } from './rng';
 import { newTurn, type Ctx, type GameEvent, type GameState, type Pos, type Redesign, type ShipState, type Variant } from './state';
+import { probyData, probyOf, probyRedesign } from './proby';
 import { runQueue } from './queue';
 import { startCols } from './field';
 import { seaGameRedesign, seaSetup, seaStartsOf } from './seaPlay';
@@ -30,9 +31,12 @@ export interface GameOptions {
    * «random-<n>»), with the rules of docs/rules-2/sea-map.md. Off when absent: the game has places and columns.
    */
   seaMap?: string;
+  /** Ids of the «Пробы» the game is played with (src/engine/proby.ts); none by default. */
+  proby?: string[];
 }
 
-export function createGame(data: GameData, options: GameOptions): { state: GameState; events: GameEvent[] } {
+export function createGame(mainData: GameData, options: GameOptions): { state: GameState; events: GameEvent[] } {
+  const data = probyData(mainData, options.proby);
   const variant = options.variant ?? 'standard';
   const withSea = options.sea ?? variant !== 'first';
   const withLegends = options.legends ?? variant !== 'first';
@@ -40,7 +44,7 @@ export function createGame(data: GameData, options: GameOptions): { state: GameS
   const first: Side = options.first ?? 'ПИРАТЫ';
   const second: Side = first === 'ПИРАТЫ' ? 'КОМПАНИЯ' : 'ПИРАТЫ';
   const ships: Record<string, ShipState> = {};
-  const redesign = options.redesign ?? (options.seaMap ? seaGameRedesign(options.seaMap) : undefined);
+  const redesign = probyRedesign(options.proby, options.redesign ?? (options.seaMap ? seaGameRedesign(options.seaMap) : undefined));
 
   for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as Side[]) {
     const codes = data.ships.filter((x) => x.side === side).map((x) => x.code);
@@ -101,6 +105,7 @@ export function createGame(data: GameData, options: GameOptions): { state: GameS
   if (options.pauseEmptyWindows) state.pauseEmptyWindows = true;
   if (first !== 'ПИРАТЫ') state.first = first;
   if (redesign) state.redesign = redesign;
+  if (options.proby?.length) state.proby = probyOf(options.proby).map((p) => p.id);
   if (redesign?.field?.kind === 'sea') seaSetup(state);
 
   const ctx: Ctx = { s: state, data, rng, events: [] };
