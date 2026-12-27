@@ -632,6 +632,15 @@ function pages(ctx: Ctx, pics: Record<string, string> | null, strips: boolean, d
   if (strips) out.push(counterStripsPage(head('tk3h', TXT.strips.title, TXT.strips.lead, page(3)), foot(3, of), TXT.strips.how.map(l => `<div>${esc(l).replace(/^([^:]+:)/, '<b>$1</b>')}</div>`).join('')));
   return out;
 }
+/** The 17 track markers of sheet 04 with their cut lines, the grid's left top moved to (x, y) mm — for the trial sheet
+ *  (parts/proba.ts). The same drawing as on the sheet, so what is checked there is what is printed. */
+export async function markerBlock(ctx: Ctx, x: number, y: number): Promise<string> {
+  const pics = (ctx.opts.tokens ?? 'new') === 'new' ? await kitMarkerPics(ctx) : null;
+  markersHtml(pics);
+  await measureMissing(ctx);
+  const mk = markersHtml(pics);
+  return `<div style="position:absolute;left:0;top:0;width:${A4.w}mm;height:${A4.h}mm;transform:translate(${R(x - MARK.x)}mm,${R(y - MARK.y)}mm)">${pageSvg(mk.svg)}${mk.html}${cutLayer(mk.cuts)}</div>`;
+}
 /** the sheets of part 04: a dry run collects the words to measure, the browser measures them, then the real run */
 export async function tokenPages(ctx: Ctx, pics: Record<string, string> | null = null, strips = false, markerPics = pics): Promise<PageSpec[]> {
   const dive = await diveArt(ctx);

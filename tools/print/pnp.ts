@@ -24,7 +24,8 @@ const FILES: { file: string; from?: string; paper: 'thick' | 'plain' | 'mixed'; 
   { file: '05-karty.pdf', paper: 'thick', two: true },
   { file: '06-legendy.pdf', paper: 'thick', two: true },
   { file: '07-more.pdf', paper: 'thick', two: true },
-  { file: '08-otchet.pdf', paper: 'plain' }
+  { file: '08-otchet.pdf', paper: 'plain' },
+  { file: '09-proba.pdf', paper: 'thick' }
 ];
 /** A4 in m² (210 × 297 mm) and the paper the course asked to estimate, g/m² */
 const A4 = 0.21 * 0.297, GSM = 200;

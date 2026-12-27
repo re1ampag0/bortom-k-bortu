@@ -26,6 +26,7 @@
     "tests"
   ],
   "exclude": [
-    "tests/server*.test.ts"
+    "tests/server*.test.ts",
+    "tests/print-art-new.test.ts"
   ]
 }

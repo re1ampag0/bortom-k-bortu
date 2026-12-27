@@ -23,6 +23,7 @@
     "tools/print/**/*.ts",
     "e2e/**/*.ts",
     "server/**/*.ts",
-    "tests/server*.test.ts"
+    "tests/server*.test.ts",
+    "tests/print-art-new.test.ts"
   ]
 }
