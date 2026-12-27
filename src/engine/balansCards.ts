@@ -15,6 +15,11 @@ export const BALANS_CARDS: Record<string, { ship: string; card: string; to: Part
     card: 'Картечь',
     to: { big: 'и −2 Команды', text: 'Этот Залп бьёт по Корпусу, как обычно, и ещё наносит <b>2 урона по Команде</b>.', fx: { also: ['crew', 2] }, v: 1.8 },
   },
+  grapeI: {
+    ship: 'И',
+    card: 'Картечь',
+    to: { big: 'и −2 Команды', text: 'Этот Залп бьёт по Корпусу, как обычно, и ещё наносит <b>2 урона по Команде</b>.', fx: { also: ['crew', 2] }, v: 1.8 },
+  },
   coverM: {
     ship: 'М',
     card: 'Прикрыть бортом',
@@ -40,11 +45,6 @@ export const BALANS_CARDS: Record<string, { ship: string; card: string; to: Part
     ship: 'М',
     card: 'Калёные ядра',
     to: { big: '+1 за каждый Пожар', text: 'Этот Залп наносит <b>+1 урон</b> и ещё <b>+1 за каждый Пожар</b> на цели. После Залпа её Пожары гаснут.', fx: { dmg: 1, burst: 1 }, v: 1.6 },
-  },
-  grapeI: {
-    ship: 'И',
-    card: 'Картечь',
-    to: { big: 'по Команде, за Порох', text: 'Потратьте до 3 Пороха. Этот Залп бьёт по <b>Команде</b> цели и наносит <b>+1 урон за каждый</b> потраченный Порох.', fx: { track: 'crew', paid: true } },
   },
   grapeG: {
     ship: 'Г',

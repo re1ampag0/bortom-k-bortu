@@ -310,7 +310,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         break;
       // Runs of December 2026 (bot games only).
       case 'sideCovered':
-        push(e.lone ? `${name(e.seat)} уходит из-под борта на пустое место: Залп слабее на 1.` : `Корабли меняются местами: Залп примет ${name(e.seat)}.`, 'action');
+        push(e.lone ? `${name(e.seat)} уходит из-под борта на пустое место: Залп слабее на ${before.redesign?.sideCover?.loneCut ?? 1}.` : `Корабли меняются местами: Залп примет ${name(e.seat)}.`, 'action');
         break;
       case 'crewMoved':
         push(`Матрос переходит с ${name(e.from)} на ${name(e.to)}.`, 'action');
@@ -373,6 +373,8 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         break;
       }
       case 'swapped': {
+        // «Подставить борт» has already told who changes places and who takes the Volley.
+        if (e.reason === 'regroup' && events.some((x) => x.type === 'sideCovered')) break;
         const why = { regroup: '', sword: ' (Меч Тритона)', jack: ' (Джек ускользает)', current: ' (Течение)', maelstrom: ' (Мальстрём)', lights: ' (Ложные огни)' }[e.reason];
         push(`${SIDE_NAME[e.side]}: корабли поменялись местами${why}.`);
         break;

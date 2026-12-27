@@ -99,6 +99,7 @@ function reactionOptions(ctx: Ctx, seat: string, side: Side, window: ReactionWin
   // Proba «Починка всей командой»: the whole crew is at the repair.
   if (s.mk?.quiet?.includes(ship.code)) return [];
   if (ship.submerged || s.turn.noReact.includes(ship.code) || s.turn.noReactTeam) return [];
+  if (subject === 'volley' && s.volley?.swapOnly) return [];
 
   const captain = holder.sunk;
   const fromHand = captain ? captainCan(s, s.turn.captainReacted, seat) : (s.turn.reactions[ship.code] ?? 0) < reactLimit(s, ship);

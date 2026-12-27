@@ -64,7 +64,10 @@ function coverFate(s: GameState, data: GameData, seat: string): string {
   const now = r.state.ships[seat];
   const v = r.state.volley;
   const was = s.ships[seat].tracks;
-  if (!v) return now.tracks.hull < was.hull ? `: Корпус ${was.hull} → ${now.tracks.hull}` : '';
+  if (!v) {
+    if (now.tracks.hull < was.hull) return `: Корпус ${was.hull} → ${now.tracks.hull}`;
+    return (Object.keys(was) as Track[]).every((t) => now.tracks[t] === was[t]) ? ': урона не будет' : '';
+  }
   const n = volleyDamage({ s: r.state, data, rng: createRng(1), events: [] }, v);
   const to = damageResult(now, v.track, n);
   return v.track === 'hull' ? `: Корпус ${was.hull} → ${to.hullTo}` : `: ${TRACK_NAME[v.track]} ${was[v.track]} → ${to.to}`;
@@ -81,7 +84,7 @@ export function dodgeNow(s: GameState, data: GameData, seats: readonly string[])
     const price = seaKey(ctx) === 'reefs' ? `−${data.rules.seaReefs} Корпус` : cost > 0 ? `${cost} П` : 'бесплатно';
     const fate = coverFate(s, data, seat);
     return s.volley.target === seat
-      ? { seat, label: `Уйти из-под борта · ${price}`, what: `Залп слабее на 1${fate}` }
+      ? { seat, label: `Уйти из-под борта · ${price}`, what: `Залп слабее на ${s.redesign.sideCover.loneCut ?? 1}${fate}` }
       : { seat, label: `Поменяться местами · ${price}`, what: `Залп примет «${shipData(data, seat).nick}»${fate}` };
   }
   return null;

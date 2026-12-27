@@ -83,6 +83,8 @@ export interface Redesign {
     cost: number;
     pearlFree: boolean;
     lone: number;
+    /** How much weaker the Volley at a lone ship gets (1 by default). */
+    loneCut?: number;
     /** The flow «Баланс»: only this side has it (and has no Regroup in its own turn); the other side regroups as printed. */
     side?: Side;
     /** The flow «Баланс»: it takes no Reaction of the ship's Sails; «без Реакций» still forbids it. */
@@ -469,6 +471,8 @@ export interface VolleyState {
   adjust: Term[];
   track: Track;
   noReact: boolean;
+  /** No Reactions, but the defenders may still change places (PerekosRules.surfaceReact 'swap'). */
+  swapOnly?: boolean;
   cancelled: boolean;
   crewCancelled: boolean;
   heart: boolean;

@@ -454,7 +454,7 @@ export function sideCover(ctx: Ctx, seat: string): void {
   // The diagonal and the bonuses stay as declared (18.1); the ship now in the target's place takes the Volley.
   pushSteps(s, { k: 'window', window: 'before', subject: 'volley' });
   swapPlaces(ctx, ship.side, 'regroup');
-  if (lone) v.adjust.push({ what: 'уход из-под борта', n: -1, src: { kind: 'reaction', card: 'side' } });
+  if (lone) v.adjust.push({ what: 'уход из-под борта', n: -(s.redesign!.sideCover!.loneCut ?? 1), src: { kind: 'reaction', card: 'side' } });
   else {
     v.target = ship.code;
     if (v.fires !== undefined) v.fires = ship.fires;

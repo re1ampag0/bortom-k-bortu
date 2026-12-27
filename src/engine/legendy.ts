@@ -651,7 +651,7 @@ export function legAnswerRefusal(ctx: Ctx, seat: string, window: ReactionWindow,
   const v = s.volley;
   if (!leg) return 'Командной Легенды в этой партии нет';
   const own = getShip(s, seat);
-  if (window !== 'before' || !v || v.cancelled || v.noReact) return 'Ответить можно только на объявленный Залп, до урона';
+  if (window !== 'before' || !v || v.cancelled || v.noReact || v.swapOnly) return 'Ответить можно только на объявленный Залп, до урона';
   if (s.active === own.side) return 'Ответить можно только в чужой ход';
   if (own.side === 'ПИРАТЫ') {
     if (!leg.flag || own.sunk) return 'Флаг не лежит';
