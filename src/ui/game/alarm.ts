@@ -1,6 +1,6 @@
 // «Тревога!» (U2): the words of the bar, the loss of the target, the outcome strip of a Reaction in the hand. Only what
 // the engine answers (hints.ts) is read here: the numbers come from the same dry runs as «Подсказки».
-import { damageResult, previewReaction, threatLine, tryAction, TRACK_DATIVE } from '../../engine/hints';
+import { alsoText, damageResult, previewReaction, threatLine, tryAction, TRACK_DATIVE } from '../../engine/hints';
 import { sideCoverCost, sideCoverRefusal } from '../../engine/rules2';
 import { createRng } from '../../engine/rng';
 import { cardByCode, shipData, type GameState } from '../../engine/state';
@@ -39,7 +39,7 @@ export function alarmInfo(s: GameState, data: GameData): AlarmInfo | null {
       line: `${name(v.shooter)} даёт Залп по ${to(v.target)}. Ответите Реакцией?`,
       shooter: v.shooter,
       target: v.target,
-      hit: { n, track: v.track, pill: `${n} по ${TRACK_DATIVE[v.track]}` },
+      hit: { n, track: v.track, pill: `${n} по ${TRACK_DATIVE[v.track]}${alsoText(v.fx, v.chargeCancelled)}` },
     };
   }
   if (s.card) {

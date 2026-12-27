@@ -26,7 +26,7 @@ import {
   type Term,
   type VolleyState,
 } from './state';
-import type { GameData, Side, Track } from './types';
+import type { Fx, GameData, Side, Track } from './types';
 import { HIDDEN } from './view';
 import { volleyDamage, volleyTerms } from './volley';
 import { perekos, surfaceNoReact, treasuryCost } from './perekos';
@@ -59,6 +59,11 @@ const ctxOf = (s: GameState, data: GameData): Ctx => ({ s, data, rng: createRng(
 export { TRACK_NAME } from './state';
 /** «4 по Корпусу». */
 export const TRACK_DATIVE: Record<Track, string> = { hull: 'Корпусу', sails: 'Парусам', guns: 'Пушкам', crew: 'Команде' };
+
+/** « и 2 по Парусам»: what the Charge of the Volley also does to another Track (Fx.also, the proba «Баланс»), or nothing. */
+export function alsoText(fx: Fx, cancelled = false): string {
+  return fx.also && !cancelled ? ` и ${fx.also[1]} по ${TRACK_DATIVE[fx.also[0]]}` : '';
+}
 
 /** «2 Пушки + 1 Ядра − 1 диагональ». */
 export function formatTerms(terms: Term[]): string {
@@ -233,6 +238,8 @@ export interface VolleyPreview {
   diagonal: boolean;
   /** The Volley allows no Reactions (a Charge «без Реакций», the first Volley after surfacing). */
   noReact: boolean;
+  /** « и 2 по Парусам» (alsoText). */
+  also: string;
   change: TrackChange;
 }
 
@@ -262,6 +269,7 @@ export function previewVolley(s: GameState, data: GameData, order: VolleyOrder):
     terms,
     diagonal: declared.diagonal,
     noReact: !!fx.no_react || (shooter.surfaced && (!perekos(s) || surfaceNoReact(s))),
+    also: damage > 0 ? alsoText(fx) : '',
     change: damageResult(s.ships[declared.target], declared.track, damage),
   };
 }
@@ -325,7 +333,7 @@ export function threat(s: GameState, data: GameData): { title: string; detail: s
       return { title: `${name(v.shooter)} выстрелил по ${to(v.target)}`, detail: 'Ответ после Залпа' };
     }
     return {
-      title: `${name(v.shooter)} стреляет по ${to(v.target)} · ${damage} по ${TRACK_DATIVE[v.track]}`,
+      title: `${name(v.shooter)} стреляет по ${to(v.target)} · ${damage} по ${TRACK_DATIVE[v.track]}${alsoText(v.fx, v.chargeCancelled)}`,
       detail: formatTerms(terms),
     };
   }
@@ -345,7 +353,7 @@ export function threatLine(s: GameState, data: GameData): string | null {
   if (p.subject === 'volley' && s.volley) {
     const v = s.volley;
     if (p.window === 'after') return `Залп ${name(v.shooter)} → ${name(v.target)} нанесён`;
-    return `Залп ${name(v.shooter)} → ${name(v.target)}: ${volleyDamage(ctxOf(s, data), v)} по ${TRACK_DATIVE[v.track]}`;
+    return `Залп ${name(v.shooter)} → ${name(v.target)}: ${volleyDamage(ctxOf(s, data), v)} по ${TRACK_DATIVE[v.track]}${alsoText(v.fx, v.chargeCancelled)}`;
   }
   if (s.card) {
     const c = cardByCode(data, s.card.card);

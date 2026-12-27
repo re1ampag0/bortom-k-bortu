@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { BALANS_CARDS, balansCards } from '../src/engine/balansCards';
 import { applyAction, createGame } from '../src/engine/engine';
-import { abilityButtons, tryAction } from '../src/engine/hints';
+import { abilityButtons, previewVolley, tryAction } from '../src/engine/hints';
 import { patchData, probyData, probyRedesign } from '../src/engine/proby';
 import type { Action, GameState } from '../src/engine/state';
 import { dodgeNow } from '../src/ui/game/alarm';
@@ -130,6 +130,8 @@ describe('the cards of the proba', () => {
     const s = start('ПИРАТЫ', {}, data);
     setHand(s, 'Ж', ['Книппели']);
     setHand(s, 'М', ['Картечь']);
+    const order = { ship: 'Ж', target: 'Г', charge: cardIn(s, 'Ж', 'Книппели') };
+    expect(previewVolley(s, data, order)).toMatchObject({ ok: true, damage: 1, also: ' и 2 по Парусам' });
     const a = down(s, { type: 'volley', ship: 'Ж', target: 'Г', charge: cardIn(s, 'Ж', 'Книппели') });
     expect(a.ships['Г'].tracks).toMatchObject({ hull: 11 - 1, sails: 1 });
     const b = down(a, { type: 'volley', ship: 'М', target: 'И', charge: cardIn(s, 'М', 'Картечь') });

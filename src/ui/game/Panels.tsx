@@ -76,7 +76,7 @@ export function volleyNow(s: GameState, data: GameData, mode: AimMode) {
   const sub = !mode.target
     ? 'выберите цель на столе'
     : p?.ok
-      ? `по «${shipData(data, p.target).nickDative}» · ${p.damage} по ${TRACK_DATIVE[p.track]} · ${powderWord(cost)}`
+      ? `по «${shipData(data, p.target).nickDative}» · ${p.damage} по ${TRACK_DATIVE[p.track]}${p.also} · ${powderWord(cost)}`
       : 'Залп невозможен';
   // «Последний Порох» (window «Фичи онлайн 2», idea 33 → 28): the ally left without Powder for a Volley
   const last = p?.ok && mode.target && loadComfort().lastPowder ? lastPowderWarning(s, data, s.ships[mode.shooter].side, { type: 'volley', ...volleyOrder(mode, mode.target) }) : null;
@@ -234,7 +234,7 @@ export function ChargeSheet({
         p?.ok && (
           <div className="slipw">
             <p className="slip" data-testid="volley-slip">
-              {formatTerms(p.terms)} = <b>{p.damage} по {TRACK_DATIVE[p.track]}</b>
+              {formatTerms(p.terms)} = <b>{p.damage} по {TRACK_DATIVE[p.track]}{p.also}</b>
               {p.change.track !== 'hull' && p.change.hullTo !== p.change.hullFrom ? ` · Корпус ${p.change.hullFrom} → ${p.change.hullTo}` : ''}
               {p.noReact ? ' · без Реакций' : ''}
             </p>
