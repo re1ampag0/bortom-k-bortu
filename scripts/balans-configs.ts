@@ -41,5 +41,5 @@ for (const key of Object.keys(BALANS_CARDS)) BALANS[`c-${key}`] = { name: `Ка�
 
 // The sides with every changed card: the candidates of the proba.
 const ALL = balansCards(Object.keys(BALANS_CARDS));
-BALANS.cards = { name: 'Все правки карт на правилах 0.3', data: ALL };
+BALANS.allCards = { name: 'Все правки карт на правилах 0.3', data: ALL };
 for (const key of ['dodgeSigA', 'dodge0SigA', 'dodgeP2b']) BALANS[`${key}Cards`] = { ...BALANS[key], name: `${BALANS[key].name} + карты`, data: ALL };

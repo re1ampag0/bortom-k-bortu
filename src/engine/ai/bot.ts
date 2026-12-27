@@ -616,7 +616,8 @@ export class TurnBot extends View {
         // B3 «Пробоина»: any Volley sinks a ship adrift.
         let v = e.adrift ? 10 : this.dmgValue(e, track, d, s);
         if (fx.fire && e.fires < this.data.rules.maxFires) v += 1.5;
-        if (fx.also && d > 0 && d < e.tracks.hull) v += (fx.also[0] === 'guns' ? 1 : 0.5) * this.dmgValue(e, fx.also[0], fx.also[1], s);
+        // The second damage is worth playing the card for, not changing the target for: the same for every target.
+        if (fx.also && d > 0 && e.tracks[fx.also[0]] > TRACK_MIN[fx.also[0]]) v += 0.7;
         if (fx.burst && d < e.tracks.hull) v -= 1.1 * e.fires;
         if (fx.no_react) v += 0.6;
         if (c) v -= (cost + paid) * this.pv() + (!plan ? 0.5 : 0.9);
