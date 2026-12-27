@@ -1,6 +1,6 @@
 // The sea-map mode as the site plays it (rules 0.3 + the map), with or without the proba «pole» (docs/rules-2/pole-zamysel.md).
 //   npx vite-node scripts/pole-sim.ts -- --map open-sea [--games 3000] [--seed 1] [--pole] [--no-bow] [--no-mech]
-//     [--rake 1] [--galleon 2] [--maelpool 1] [--at galleon=g,m,f,j,i] [--json]
+//     [--rake 1] [--galleon 2] [--maelpool 1] [--with balans] [--at galleon=g,m,f,j,i] [--json]
 // Several maps: one process a map.
 import raw from '../data/game-data.json';
 import { loadGameData } from '../src/engine/data';
@@ -44,6 +44,8 @@ for (const [flag, sides] of [['tune', ['ПИРАТЫ', 'КОМПАНИЯ']], ['t
   const [defence, close, idle] = arg(flag, '').split(',').map(Number);
   for (const side of sides) SEA_TUNE[side] = { defence, close, idle };
 }
+/** Other proby played together with the map: --with balans. */
+const extra = arg('with', '').split(',').filter(Boolean);
 const map = mapOf(seaMapFile(id));
 const data = loadGameData(raw);
 
@@ -53,6 +55,7 @@ const zoneTurns = map.cells.map(() => 0);
 let turnsSeen = 0;
 for (const s of labSeeds(seed, games)) {
   let key = '';
+  const looted = new Set<string>();
   let sunk = 0;
   const g = playGame(
     data,
@@ -67,6 +70,7 @@ for (const s of labSeeds(seed, games)) {
     },
     {
       redesign,
+      ...(extra.length ? { proby: extra } : {}),
       onEvents: (before, action, events) => {
         // «Впустую»: a ship that fired at nobody this turn and has nobody to fire at when it ends («без цели» of the older
         // runs also counts a ship that has just sunk its target).
@@ -75,10 +79,13 @@ for (const s of labSeeds(seed, games)) {
             if (x.side !== action.side || x.sunk || x.submerged || x.tracks.guns === 0 || (before.turn.volleys[x.code] ?? 0) > 0) continue;
             if (Object.values(before.ships).some((e) => e.side !== x.side && !e.sunk && !e.submerged && inReach(before, x, e))) continue;
             add('впустую');
+            if (looted.has(`${before.round}${x.code}`)) add('взяли обломки');
             const key = before.sea?.current ? seaCardByCode(data, before.sea.current).key : '';
             add(`впустую: ${key === 'calm' || key === 'fog' ? `море ${key}` : x.blockaded ? 'блокада' : `р${Math.min(before.round, 4)}`}`);
           }
         }
+        // Wreckage taken by the move: a turn without a Volley, but not for nothing.
+        if (action?.type === 'bfMove' && events.some((e) => e.type === 'powderGained' && e.reason === 'sea')) looted.add(`${before.round}${action.ship}`);
         for (const e of events) {
           if (e.type === 'seaMoved') add(`${e.reason === 'move' ? 'ход' : e.reason}`);
           else if (e.type === 'seaTurned') add('разворот');
@@ -102,7 +109,7 @@ const p = (n['победа ПИРАТЫ'] ?? 0) / games;
 const err = 1.96 * Math.sqrt((p * (1 - p)) / games);
 const flags = process.argv.slice(process.argv.findIndex((a) => a === '--map')).filter((a) => !['--map', '--json'].includes(a)).join(' ');
 console.log(
-  `${flags} | П ${f(p * 100)} ±${f(err * 100)} % | ничьи ${f(((n['победа НИЧЬЯ'] ?? 0) / games) * 100)} | раундов ${f(n['раунд'] / games, 2)} | 1-е потопление ${f((n['раунд потопления'] ?? 0) / (n['потоплений'] || 1), 2)} | без цели ${f((n['без цели'] / n['ходов']) * 100)} % | впустую ${f((n['впустую'] / n['ходов']) * 100)} % (${Object.keys(n).filter((k) => k.startsWith('впустую:')).sort().map((k) => `${k.slice(9)} ${f((n[k] / n['ходов']) * 100)}`).join(', ')})`,
+  `${flags} | П ${f(p * 100)} ±${f(err * 100)} % | ничьи ${f(((n['победа НИЧЬЯ'] ?? 0) / games) * 100)} | раундов ${f(n['раунд'] / games, 2)} | 1-е потопление ${f((n['раунд потопления'] ?? 0) / (n['потоплений'] || 1), 2)} | без цели ${f((n['без цели'] / n['ходов']) * 100)} % | впустую ${f((n['впустую'] / n['ходов']) * 100)} %, из них с обломками ${f(((n['взяли обломки'] ?? 0) / n['ходов']) * 100)} (${Object.keys(n).filter((k) => k.startsWith('впустую:')).sort().map((k) => `${k.slice(9)} ${f((n[k] / n['ходов']) * 100)}`).join(', ')})`,
 );
 console.log(`   за партию: ${['ход', 'разворот', 'залп', 'в упор', 'в нос', 'флаг галеона ПИРАТЫ', 'флаг галеона КОМПАНИЯ', 'whirl', 'флаг форта', 'sword'].filter((k) => n[k]).map((k) => `${k} ${f(n[k] / games, 2)}`).join(' · ')}`);
 if (!isHexMap(id)) console.log(`   где стоят, %: ${map.cells.map((c, i) => `${c.id} ${f((zoneTurns[i] / turnsSeen) * 100, 0)}`).join(' · ')}`);

@@ -2,6 +2,7 @@
 // with the key; and «видно до хода» (seaPlan.ts): what the map window promises before a move is what the engine then does.
 import { describe, expect, it } from 'vitest';
 import { applyAction, createGame } from '../src/engine/engine';
+import { describe as describeLog } from '../src/engine/log';
 import { previewVolley, tryAction } from '../src/engine/hints';
 import { galleonZone, lineOf } from '../src/engine/seaMap';
 import { axisOf, seaEndTurn, seaMapOf, seaRoundStart, seaRulesOf } from '../src/engine/seaPlay';
@@ -172,13 +173,14 @@ describe('«видно до хода» (seaPlan)', () => {
     expect(seaPlan(s, data, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'Ж', to: zone(s, 'b') })!.end.to).toBe(zone(s, 'c'));
   });
   it('tells what the ship loses at the end of the turn: a reef down the current, the whirlpool next to a ship that stays', () => {
+    const reef = game('archipelago', false);
+    const plan = seaPlan(reef, data, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'Ж', to: zone(reef, 'b') })!;
+    expect(plan.end).toEqual({ to: zone(reef, 'a'), whirl: false, hull: -1, sails: 0 });
     const s = game('archipelago');
-    const plan = seaPlan(s, data, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'Ж', to: zone(s, 'b') })!;
-    expect(plan.end).toEqual({ to: zone(s, 'a'), whirl: false, hull: -1, sails: 0 });
-    expect(seaStay(s, data, 'Ж')).toEqual({ to: zone(s, 'e'), whirl: true, hull: 0, sails: -1 });
+    expect(seaStay(s, data, 'Ж')).toEqual({ to: zone(s, 'b'), whirl: true, hull: 0, sails: -1 });
     // and so it is: the team ends its turn without a move
     const after = act(s, { type: 'endTurn', side: 'ПИРАТЫ' });
-    expect([after.ships.Ж.pos, after.ships.Ж.tracks.sails]).toEqual([zone(s, 'e'), s.ships.Ж.tracks.sails - 1]);
+    expect([after.ships.Ж.pos, after.ships.Ж.tracks.sails]).toEqual([zone(s, 'b'), s.ships.Ж.tracks.sails - 1]);
   });
   it('the team that moves second: the answer comes under the next sea card, not under the one of this round', () => {
     const s = game('open-sea');
@@ -191,5 +193,21 @@ describe('«видно до хода» (seaPlan)', () => {
     expect(answer('storm')).toBeGreaterThan(0);
     expect(answer('storm')).toBe(answer('rum'));
     expect(answer('fog')).toBe(answer('rum'));
+  });
+});
+
+describe('the log on the sea map', () => {
+  it('names the Powder of the wreckage', () => {
+    const s = game('open-sea');
+    const a = { type: 'bfMove', side: 'ПИРАТЫ', ship: 'Ж', to: zone(s, 'e') } as const;
+    const text = describeLog(data, s, a, applyAction(s, a, data).events, 0).map((l) => l.text).join('\n');
+    expect(text).toContain('Пороха (обломки)');
+  });
+  it('after «Джек ускользает» counts the Hull from what the Legend left', () => {
+    const s = game('open-sea');
+    s.ships.Ж.tracks.hull = 0;
+    s.ships.Ж.tracks.crew = 1;
+    const text = describeLog(data, s, null, [{ type: 'jackEscaped', ship: 'Ж' }, { type: 'damage', ship: 'Ж', track: 'crew', amount: 0, toHull: 1 }] as never, 0).map((l) => l.text).join('\n');
+    expect(text).toContain('Корпус 2 → 1');
   });
 });
