@@ -1,7 +1,8 @@
 // Window «Поле и мир», reserve: random sea maps that pass the norm. Draws maps from seeds (src/engine/seaRandom.ts),
 // plays each with the usual bots (variant zK) and keeps those with the Pirates 45–52 %, 4.5–6 rounds and ≤ 5 % of
 // ship turns with no target. The kept maps go to report/sea-map/random/ (not in git).
-//   npx vite-node scripts/sea-map-random.ts -- [--from 1] [--count 20] [--games 300] [--seeds 13,14,22]
+//   npx vite-node scripts/sea-map-random.ts -- [--from 1] [--count 20] [--games 300] [--seeds 13,14,22] [--hex]
+// --hex: the random maps on cells («hexrandom-<n>», variant hK; 5–6 times slower than zones).
 import { mkdirSync, writeFileSync } from 'node:fs';
 import raw from '../data/game-data.json';
 import { loadGameData } from '../src/engine/data';
@@ -20,15 +21,16 @@ const count = arg('count', '20');
 const games = arg('games', '300');
 const data = labData(loadGameData(raw), []);
 const off = new Set(['trick:regroup']);
-const dir = 'report/sea-map/random';
+const hex = process.argv.includes('--hex');
+const dir = hex ? 'report/pole-mir/hexrandom' : 'report/sea-map/random';
 mkdirSync(dir, { recursive: true });
 const f = (n: number, d = 1) => n.toFixed(d).replace('.', ',');
 let kept = 0;
 const listed = process.argv.includes('--seeds') ? process.argv[process.argv.indexOf('--seeds') + 1].split(',').map(Number) : null;
 const seeds = listed ?? Array.from({ length: count }, (_, i) => from + i);
 for (const seed of seeds) {
-  const file = seaMapFile(`random-${seed}`);
-  const redesign = seaRedesign('zK', file.id);
+  const file = seaMapFile(`${hex ? 'hexrandom' : 'random'}-${seed}`);
+  const redesign = seaRedesign(hex ? 'hK' : 'zK', file.id);
   let pirates = 0;
   let rounds = 0;
   let turns = 0;

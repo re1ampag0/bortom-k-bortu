@@ -15,6 +15,7 @@ import { plainText } from './text';
 import {InfoTip} from './InfoTip';
 import {stageK} from '../stage';
 import {gameScaleEnabled} from './layout';
+import { lookV3Now } from './v3/lookV3';
 
 // Before the paint in the browser; the tests render the cards to markup, where only useEffect is quiet.
 const useBeforePaint = typeof window === 'undefined' ? useEffect : useLayoutEffect;
@@ -567,7 +568,7 @@ export function Hand({
     <div className={`hand ${alarmOf ? 'alarm' : ''} ${alarmOf && folded ? 'folded' : ''}`} data-testid="hand" data-captain={note ? '' : undefined}>
       <div className="hand-head">
         {tabs.length > 1 ? (
-          <div className="tabs" role="tablist">
+          <div className="tabs" role="tablist" data-art-overlap-ok={lookV3Now() ? '' : undefined}>
             {tabs.map((t) => (
               <button
                 key={t.seat}
@@ -582,11 +583,11 @@ export function Hand({
             ))}
           </div>
         ) : (
-          <span className="hand-label">{label}</span>
+          <span className="hand-label" data-art-overlap-ok={lookV3Now() ? '' : undefined}>{label}</span>
         )}
         {/* a phone (A5Phone): «РУКА «ЖЕМЧУЖИНЫ»» instead of the tabs — a ship is chosen by a press on its plank */}
         <span className="hand-label narrow phone-hand-label">Рука «{shipData(data, seat).nickGenitive}»</span>
-        <button className="link deck-info" onClick={() => onDiscard(seat)} title="Открыть сброс" data-fx-deck>
+        <button className="link deck-info" onClick={() => onDiscard(seat)} title="Открыть сброс" data-fx-deck data-art-overlap-ok={lookV3Now() ? '' : undefined}>
           Колода {holder.deck.length} · Сброс {holder.discard.length}
           {tabs.find((t) => t.seat === seat)?.played && <span className="deck-played"> · сыграно {tabs.find((t) => t.seat === seat)!.played}</span>}
         </button>

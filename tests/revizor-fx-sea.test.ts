@@ -76,15 +76,14 @@ describe('Revizor: the animation planner on the sea map', () => {
     expect(fallbacks('open-sea', [1, 2, 3]).seaMoved).toBeGreaterThan(0);
   }, 120_000);
 
-  // R-16: these events have no cue and are not QUIET, so PLAY.fallback (misc.ts) shows the raw type on the table
-  // for 0.8 s: «SeaMoved» on every move on the map, «SeaEffect» when a fort is taken.
-  // Owner: «Поле и мир» (events seaMoved / seaEffect fortTaken) with «Анимации» (planFx.ts).
-  // Each turns red once fixed: then drop .fails.
-  it.fails('a move on the sea map does not fall back to the raw type tag «SeaMoved»', () => {
+  // R-16: these events had no cue and were not QUIET, so PLAY.fallback (misc.ts) showed the raw type on the table
+  // for 0.8 s: «SeaMoved» on every move on the map, «SeaEffect» when a fort is taken. Fixed by «Анимации»
+  // (feat/look-v3-fx, planFx.ts); the tests guard it.
+  it('a move on the sea map does not fall back to the raw type tag «SeaMoved»', () => {
     expect([...fallbacks('open-sea', [1, 2, 3]).types]).not.toContain('seaMoved');
   }, 120_000);
 
-  it.fails('a taken fort does not fall back to the raw type tag «SeaEffect»', () => {
+  it('a taken fort does not fall back to the raw type tag «SeaEffect»', () => {
     expect([...fallbacks('fort-strait', [11, 12]).types]).not.toContain('seaEffect:fortTaken');
   }, 120_000);
 

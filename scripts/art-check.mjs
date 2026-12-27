@@ -67,7 +67,8 @@ function analyze({ boxSelectors, minPx, pictures, overlapOk }) {
     if (seen.has(el)) continue; seen.add(el); boxes.push({ el, sel });
   }
   const W = innerWidth, H = innerHeight;
-  const alpha = (el) => { let a = 1; for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
+  // Not rendered at all (e.g. inside a closed <details>): computed styles alone do not tell.
+  const alpha = (el) => { if (el.checkVisibility && !el.checkVisibility()) return 0; let a = 1; for (let e = el; e && e.nodeType === 1; e = e.parentElement) {
     const cs = getComputedStyle(e);
     if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse') return 0;
     a *= +cs.opacity; } return a; };
@@ -164,6 +165,7 @@ function analyze({ boxSelectors, minPx, pictures, overlapOk }) {
         if (contains(a.R, b.R) || contains(b.R, a.R)) continue; // layered drawing
         findings.push({ kind: 'overlap', px: Math.round(Math.min(I.w, I.h)), what: `${name(a.el)} × ${name(b.el)}`, box: sel + ' ' + name(box), rects: [a.R, b.R] });
       } else {
+        if (!a.isText && !b.isText) continue; // a button holding a picture (its own cells, its icon) — not text on a picture
         const t = a.isText ? a : b, ic = a.isText ? b : a;
         if (ic.bigBg || contains(ic.R, t.R)) { notes.push({ kind: 'text-on-picture', what: `${name(t.el)} на ${name(ic.el)}`, box: sel }); continue; }
         findings.push({ kind: 'overlap', px: Math.round(Math.min(I.w, I.h)), what: `${name(t.el)} × ${name(ic.el)}`, box: sel + ' ' + name(box), rects: [a.R, b.R] });

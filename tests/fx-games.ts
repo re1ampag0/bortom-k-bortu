@@ -2,7 +2,7 @@
 // (as scripts/dump-fx-events.ts plays them).
 import { botAnswer, botTurn, newBotMemory, type BotFeedback } from '../src/engine/ai/bot';
 import { applyAction, createGame } from '../src/engine/engine';
-import { RuleError, type Action, type GameEvent, type GameState } from '../src/engine/state';
+import { RuleError, type Action, type GameEvent, type GameState, type Redesign } from '../src/engine/state';
 import { eventsFor } from '../src/engine/view';
 import { data } from './helpers';
 
@@ -16,9 +16,9 @@ export interface Step {
 }
 
 /** A bot game as scripts/dump-fx-events.ts plays it: every action with the events each team sees. */
-export function playGame(seed: number, net: boolean): { start: GameState; steps: Step[] } {
+export function playGame(seed: number, net: boolean, redesign?: Redesign): { start: GameState; steps: Step[] } {
   const mem = newBotMemory(seed ^ 0x2545f491);
-  let state = createGame(data, { seed, variant: 'standard', ...(net ? { pauseEmptyWindows: true } : {}) } as never).state;
+  let state = createGame(data, { seed, variant: 'standard', ...(net ? { pauseEmptyWindows: true } : {}), ...(redesign ? { redesign } : {}) } as never).state;
   const start = state;
   const steps: Step[] = [];
   const apply = (action: Action) => {

@@ -27,7 +27,8 @@ html.on-game,body.on-game{background:#21170e}
  .game[data-game-scale] .plank-buttons .cmd-icon svg,.game[data-game-scale] .plank-buttons .cmd-icon img{width:16px;height:16px}
  .game[data-game-scale] .plank-buttons .cost{border-left:1px solid #a18d67;padding-left:4px;margin-left:0;display:flex;align-items:center;gap:3px;font-size:12px}
  .game[data-game-scale] .plank-buttons.n3plus .cmd-name{display:none}
- .game[data-game-scale] .plank-buttons.n3plus>.btn.cmd{flex:0 0 auto;min-width:45px}
+ /* R-17, docs/ui/RULES.md 3: buttons of one size, three in sight; a fourth and fifth behind the fading edge */
+ .game[data-game-scale] .plank-buttons.n3plus>.btn.cmd{flex:0 0 calc((100% - 12px) / 3);min-width:45px}
  .game[data-game-scale] .plank-buttons .cmd-tag{display:none}
  .game[data-game-scale] .plank-body.with-souls{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:6px}
  .game[data-game-scale] .plank-body.with-souls>.tracks{display:contents}

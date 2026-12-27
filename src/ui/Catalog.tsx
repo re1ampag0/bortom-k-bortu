@@ -4,6 +4,8 @@ import { deckCards, legendCards, seaCards } from '../engine/data';
 import type { GameData } from '../engine/types';
 import { CardView, SeaCardView } from './CardView';
 import { ShipView } from './ShipView';
+import { isLookV3 } from './look/look';
+import { Boat, ShipScales, shipName } from './menus/Menus';
 
 export function Catalog({ data, onBack }: { data: GameData; onBack: () => void }) {
   const legends = legendCards(data);
@@ -36,7 +38,17 @@ export function Catalog({ data, onBack }: { data: GameData; onBack: () => void }
             <h2>
               {ship.name} <span className="count">{cards.length} {plural(cards.length,'карта','карты','карт')} + Легенда</span>
             </h2>
-            <ShipView ship={ship} />
+            {isLookV3() ? (
+              <div className="v3-ship-panel">
+                <div className="v3-ship-picture">
+                  <Boat name={shipName(ship.code)} />
+                  <ShipScales data={data} code={ship.code} />
+                </div>
+                <ShipView ship={ship} />
+              </div>
+            ) : (
+              <ShipView ship={ship} />
+            )}
             <div className="cards">
               {cards.map((c) => (
                 <CardView key={c.code} card={c} shipName={ship.name} />

@@ -136,9 +136,10 @@ export const LIBRARY_TYPES = url(import.meta.glob<string>('./types/*.svg', { eag
 // ---------- write ----------
 let changed = 0;
 const walk = (d) => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : [join(d, e.name)])) : []);
+const OWN = /^(ships|icons|types)\/|^index\.ts$/; // the *-v3 folders belong to their own generators (scripts/art-ships-v3.py …)
 for (const p of walk(out)) {
   const rel = relative(out, p).split('\\').join('/');
-  if (rel in files) continue;
+  if (rel in files || !OWN.test(rel)) continue;
   changed++;
   console.log('  убрать: ' + rel);
   if (!check) rmSync(p);

@@ -6,7 +6,7 @@
 // 2 × 2 patches of land at the corners where blocks meet. The types go in left/right pairs (b–c, e–h, f–g, j–k), so the
 // two teams meet the same water; currents always run towards the middle.
 import type { Rng } from './rng';
-import { loadMap, type CellType, type SeaMapFile, type SeaZoneFile } from './seaMap';
+import { loadMap, neighbourDeltas, type CellType, type SeaMapFile, type SeaZoneFile } from './seaMap';
 
 const COLS = [4, 3, 3, 4];
 const W = 14;
@@ -105,4 +105,115 @@ function fair(file: SeaMapFile): boolean {
   if (map.dist.some((row) => row.some((d) => !Number.isFinite(d)))) return false;
   for (const p of map.starts.ПИРАТЫ) for (const c of map.starts.КОМПАНИЯ) if (map.dist[p][c] < 3) return false;
   return true;
+}
+
+// ---- «Клетки» (reserve of wave 2: a random sea on cells). The grid of hex-windward (7 × 6), point symmetry: the cell
+// (x, y) and (6 − x, 5 − y) are of one type, so both teams meet the same sea turned round; a current turns with it. The
+// starts are those of hex-windward (Pirates (1,2), (1,4); Company (5,3), (5,1)). Four islands, forts in pairs or none,
+// the other cells drawn from the hex types. «Fair» here is only the shape: scripts/sea-map-random.ts --hex keeps those
+// that hold the norm with bots.
+
+const HW = 7;
+const HH = 6;
+const HEX_LEGEND: Record<string, CellType> = { '.': 'sea', '#': 'island', r: 'reef', s: 'shoal', f: 'fog', F: 'fort', w: 'wind', b: 'bay', c: 'current' };
+/** The starts in the top half (a Pirate one and a Company one); the other two are their turned copies. */
+const HEX_STARTS: [number, number][] = [
+  [1, 2],
+  [5, 1],
+];
+
+export function randomHexMap(rng: Rng, seed: number): SeaMapFile {
+  for (let tries = 0; tries < 200; tries++) {
+    const file = drawHex(rng, seed);
+    if (fairHex(file)) return file;
+  }
+  throw new Error('No sea map on cells in 200 tries');
+}
+
+function drawHex(rng: Rng, seed: number): SeaMapFile {
+  const g = Array.from({ length: HH }, () => Array.from({ length: HW }, () => '.'));
+  const turn = ([x, y]: [number, number]): [number, number] => [HW - 1 - x, HH - 1 - y];
+  const set = (x: number, y: number, ch: string) => {
+    g[y][x] = ch;
+    const [tx, ty] = turn([x, y]);
+    g[ty][tx] = ch;
+  };
+  const isStart = (x: number, y: number) => HEX_STARTS.some(([sx, sy]) => sx === x && sy === y);
+  const top: [number, number][] = [];
+  for (let y = 0; y < HH / 2; y++) for (let x = 0; x < HW; x++) if (!isStart(x, y)) top.push([x, y]);
+  const free = () => top.filter(([x, y]) => g[y][x] === '.');
+  const pickFree = (ok: (x: number, y: number) => boolean) => {
+    const list = free().filter(([x, y]) => ok(x, y));
+    return list.length ? list[rng.int(list.length)] : null;
+  };
+  // Islands: two in the top half, not at the edge columns (the starts' sides), so the middle has land to go round.
+  for (let i = 0; i < 2; i++) {
+    const at = pickFree((x) => x >= 2 && x <= 4);
+    if (at) set(at[0], at[1], '#');
+  }
+  if (rng.next() < 0.6) {
+    const at = pickFree((x) => x >= 2 && x <= 4);
+    if (at) set(at[0], at[1], 'F');
+  }
+  // At most one pair of fog and two of bays: more of them leave ships with no target (the bot runs: up to a third of
+  // the turns).
+  let fogs = 0;
+  let bays = 0;
+  for (const [x, y] of free()) {
+    const r = rng.next();
+    const mid = x >= 2 && x <= 4;
+    let ch = r < 0.08 ? 'r' : r < 0.16 ? 's' : r < 0.21 ? 'f' : r < 0.26 ? 'b' : r < 0.31 ? 'w' : r < 0.36 ? 'c' : '.';
+    if (ch === 'f' && (!mid || fogs++ > 0)) ch = '.';
+    if (ch === 'b' && bays++ > 1) ch = '.';
+    set(x, y, ch);
+  }
+  for (const [x, y] of HEX_STARTS) set(x, y, rng.next() < 0.5 ? 'w' : '.');
+  const file: SeaMapFile = {
+    id: `hexrandom-${seed}`,
+    name: `Случайные клетки № ${seed}`,
+    version: 1,
+    grid: 'hex',
+    w: HW,
+    h: HH,
+    cells: [],
+    legend: HEX_LEGEND,
+    features: [],
+    starts: { ПИРАТЫ: [HEX_STARTS[0], turn(HEX_STARTS[1])], КОМПАНИЯ: [turn(HEX_STARTS[0]), HEX_STARTS[1]] },
+    notes: 'Случайная карта на клетках: поворот на 180° даёт обеим командам одно море; старты — как на «Наветренных островах».',
+  };
+  // Currents point at a water cell next to them; the turned cell points the other way (the opposite delta).
+  const water = (x: number, y: number) => x >= 0 && y >= 0 && x < HW && y < HH && g[y][x] !== '#';
+  for (let y = 0; y < HH / 2; y++)
+    for (let x = 0; x < HW; x++) {
+      if (g[y][x] !== 'c') continue;
+      const dirs = neighbourDeltas(file, y)
+        .map((d, i) => ({ d, i }))
+        .filter(({ d }) => water(x + d[0], y + d[1]));
+      if (!dirs.length) {
+        set(x, y, '.');
+        continue;
+      }
+      const dir = dirs[rng.int(dirs.length)].i;
+      const [tx, ty] = turn([x, y]);
+      file.features!.push({ at: [x, y], kind: 'current', dir }, { at: [tx, ty], kind: 'current', dir: (dir + 3) % 6 });
+    }
+  const reefs = top.filter(([x, y]) => g[y][x] === 'r' || g[y][x] === 's');
+  if (reefs.length && rng.next() < 0.6) {
+    const at = reefs[rng.int(reefs.length)];
+    file.features!.push({ at, kind: 'loot' }, { at: turn(at), kind: 'loot' });
+  }
+  file.cells = g.map((r) => r.join(''));
+  return file;
+}
+
+/**
+ * All water in one sea; no start within 2 cells of an enemy start, and each Pirate start at most 5 cells from the nearest
+ * Company start (islands that wall the middle off made it 6, and the bots spent 10–23 % of the turns with no target).
+ */
+function fairHex(file: SeaMapFile): boolean {
+  const map = loadMap(file);
+  const water = map.cells.map((c, i) => (c.type === 'island' ? -1 : i)).filter((i) => i >= 0);
+  if (water.some((i) => water.some((j) => !Number.isFinite(map.dist[i][j])))) return false;
+  for (const p of map.starts.ПИРАТЫ) for (const c of map.starts.КОМПАНИЯ) if (map.dist[p][c] < 3) return false;
+  return map.starts.ПИРАТЫ.every((p) => Math.min(...map.starts.КОМПАНИЯ.map((c) => map.dist[p][c])) <= 5);
 }

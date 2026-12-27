@@ -4,15 +4,41 @@ import type { MatchRecord, MatchSetup } from '../engine/match';
 import type { Side } from '../engine/types';
 import { LocalGame } from '../net/local';
 import { showSeedOf } from '../engine/showMatch';
-import { Catalog } from './Catalog';
+// The CSS of the lazy screens stays in the main CSS, at the place their modules had before they became lazy: the order of
+// the rules (who wins a tie) is the same as before, and the table does not repaint when its chunk arrives. The list is the
+// order Rollup gives the CSS of App's tree without React.lazy; a new CSS file under the table, the lobby, the placement or
+// the catalog goes here too, else it lands in a lazy chunk after index.css.
+import './look/tokens.css';
+import './look/screens-v3.css';
+import './look/helper-v3.css';
+import './menus/menus.css';
+import './menus/menus-fix2.css';
+import './menus/menus-fix3.css';
+import './menus/layout.css';
+import './game/signals.css';
+import './game/v3/table-v3.css';
+import './game/ship-window/ship-window.css';
+import './game/scene-window/fonts.css';
+import './game/scene-window/scene.css';
+import './game/weather-window/weather-window.css';
+import './settings/settings-v3.css';
+import './game/play-sheet.css';
+import './game/decision-sheet.css';
+import './game/fx/fx.css';
+import './game/turn-steps.css';
+import './game/perf/perf.css';
+import './seamap/chart.css';
+import './seamap/chart-v3.css';
+import './start/prep-more.css';
+import './game/fx/menuSea/liveSea.css';
+import './start/start-v3.css';
 import { dataFor, loaded } from './data';
-import { Game } from './game/Game';
-import { Placement } from './game/Placement';
-import { NetScreen, roomFromUrl } from './net/Lobby';
+import { normalizeCode } from '../net/protocol';
 import { seedFrom, urlSeaMap, urlSeedText } from './seed';
 import { Prep, type StartRequest } from './start/Prep';
 import { Start, type Mode } from './start/Start';
 import { loadSettings, storeSave } from './storage';
+import { lessonFromUrl, lessonSetup } from './tutorial/lesson';
 
 /**
  * «?fxScene=<id>»: a scene of the animation reference on the table (FxScene.tsx), for checks. Only in the dev and e2e
@@ -30,8 +56,36 @@ const seaMapInUrl = () => new URLSearchParams(location.search).has('seaMap');
 /** Window «Фичи онлайн 2»: «Помощник за столом» — the phone leads a cardboard game; «?helper», its own chunk, offline. */
 const TableHelper = lazy(() => import('./helper/TableHelper'));
 const helperInUrl = () => new URLSearchParams(location.search).has('helper');
+/** Window «Фичи онлайн 2»: «Обучение первой партией» — «?tutorial=1» (the first game), «?tutorial=sea» (the sea map). */
+const Coach = lazy(() => import('./tutorial/Coach'));
+const lesson = lessonFromUrl();
 /** Window «Фичи онлайн 2»: «Матч ботов» for a show with the captions of the key moments — «?show», «?show=224». */
 const ShowMatch = lazy(() => import('./helper/ShowMatch'));
+/**
+ * The table, the placement, the network screen and the card collection: their own chunks, so the first screen (the menu)
+ * loads only what it shows. A screen comes from the cache on the next visit.
+ */
+const Game = lazy(() => import('./game/Game').then((m) => ({ default: m.Game })));
+const Placement = lazy(() => import('./game/Placement').then((m) => ({ default: m.Placement })));
+const NetScreen = lazy(() => import('./net/Lobby').then((m) => ({ default: m.NetScreen })));
+const Catalog = lazy(() => import('./Catalog').then((m) => ({ default: m.Catalog })));
+/** After the menu has loaded, fetch the table and the lobby in the background: the first «Начать» opens without a wait. */
+if (typeof window !== 'undefined') {
+  const warm = () => {
+    void import('./game/Game');
+    void import('./net/Lobby');
+  };
+  if (document.readyState === 'complete') setTimeout(warm, 800);
+  else window.addEventListener('load', () => setTimeout(warm, 800), { once: true });
+}
+/** The room code from «?room=ABCDE» (the same as roomFromUrl in net/Lobby.tsx, here so the menu does not load the lobby). */
+const roomFromUrl = () => normalizeCode(new URLSearchParams(location.search).get('room') ?? '');
+
+/** The table of a lesson at once (no setup, no placement: the ships stand as lessonSetup says). */
+function lessonScreen(l: NonNullable<typeof lesson>, base: Parameters<typeof dataFor>[1]): Screen {
+  const setup = lessonSetup(l);
+  return { k: 'game', game: new LocalGame(dataFor(setup, base), setup) };
+}
 
 type Screen =
   | { k: 'setup' }
@@ -45,7 +99,9 @@ type Screen =
 
 export function App() {
   // A link to a room («…?room=ABCDE») opens the network screen at once.
-  const [screen, setScreen] = useState<Screen>(() => (roomFromUrl() ? { k: 'net' } : adminInUrl() ? { k: 'admin' } : seaMapInUrl() ? { k: 'seaMap' } : { k: 'setup' }));
+  const [screen, setScreen] = useState<Screen>(() => (roomFromUrl() ? { k: 'net' } : adminInUrl() ? { k: 'admin' } : seaMapInUrl() ? { k: 'seaMap' } : lesson && loaded.error === null ? lessonScreen(lesson, loaded.data) : { k: 'setup' }));
+  // The game of the lesson: the coach stands over it only (a new game from its end is an ordinary one).
+  const [lessonGame] = useState(() => (screen.k === 'game' ? screen.game : null));
   if (loaded.error !== null) {
     return (
       <main className="page">
@@ -91,6 +147,9 @@ export function App() {
   // A broken preset in the file throws here: «Загрузить партию» shows the problem.
   const resume = (record: MatchRecord) => setScreen({ k: 'game', game: LocalGame.fromRecord(dataFor(record.setup, data), record) });
 
+  return <Suspense fallback={null}>{screenView()}</Suspense>;
+
+  function screenView() {
   switch (screen.k) {
     case 'setup':
       return (
@@ -156,12 +215,19 @@ export function App() {
       );
     case 'game':
       return (
-        <Game
-          key={screen.game.setup.game.seed}
-          game={screen.game}
-          onExit={() => setScreen({ k: 'setup' })}
-          onRestart={(setup) => start({ setup, note: '' })}
-        />
+        <>
+          <Game
+            key={screen.game.setup.game.seed}
+            game={screen.game}
+            onExit={() => {
+              if (lesson) history.replaceState(null, '', location.pathname);
+              setScreen({ k: 'setup' });
+            }}
+            onRestart={(setup) => start({ setup, note: '' })}
+          />
+          {lesson && screen.game === lessonGame && <Coach game={screen.game} lesson={lesson} />}
+        </>
       );
+  }
   }
 }

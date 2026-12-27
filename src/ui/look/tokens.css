@@ -114,6 +114,7 @@
   /* ── Textures: own SVG (tex/src/*.svg) drawn to webp ── */
   --v3-tex-wood: url('./tex/wood.webp');
   --v3-tex-parch: url('./tex/parchment.webp');
+  --v3-tex-grain: url('./tex/wood-grain.webp'); /* one board, grain only: for panels */
   --v3-tex-wood-size: 512px 512px;
   --v3-tex-parch-size: 512px 512px;
 

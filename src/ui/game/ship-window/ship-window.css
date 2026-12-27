@@ -51,9 +51,10 @@
  .ship-window {width:100%!important;height:auto!important;min-height:100%;border:0!important;border-radius:0!important;transform:none;}
  .sw-scene {height:auto!important;padding-top:196px;overflow:hidden!important;}
  .ship-window[data-ship-window='Г'] .sw-scene {padding-top:calc(196px * var(--sw-phone-scale,1));}
- .sw-native-scene,.sw-scene-still {left:calc(50% - 535px);}
- .sw-native-scene {height:196px;}
- .sw-native-scene[data-mobile-art] {left:0;width:390px;height:196px;transform:scale(var(--sw-phone-scale,1));transform-origin:0 0;}
+ /* .sw-scene in front: scene.css (left:0) can load after this file, and the live ship then stood off the screen */
+ .sw-scene .sw-native-scene,.sw-scene .sw-scene-still {left:calc(50% - 535px);}
+ .sw-scene .sw-native-scene {height:196px;}
+ .sw-scene .sw-native-scene[data-mobile-art] {left:0;width:390px;height:196px;transform:scale(var(--sw-phone-scale,1));transform-origin:0 0;}
  .sw-plaque {position:relative!important;left:auto!important;top:auto!important;width:auto;gap:14px!important;border-radius:0!important;}
  .sw-plaque h1 {font-size:25px!important;}
  .sw-close {top:12px!important;right:12px!important;}

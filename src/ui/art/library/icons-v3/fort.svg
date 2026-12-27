@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-linecap="round">
+<defs><linearGradient id="fort-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7fbccc"/><stop offset=".45" stop-color="#2f6f86"/><stop offset="1" stop-color="#123446"/></linearGradient><linearGradient id="fort-t" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#cfc6b4"/><stop offset=".45" stop-color="#8e8472"/><stop offset="1" stop-color="#4a4238"/></linearGradient><linearGradient id="fort-r" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8e8472"/><stop offset=".45" stop-color="#4a4238"/><stop offset="1" stop-color="#2c2620"/></linearGradient></defs>
+<path d="M1 19 Q4 17.8 7 19 T13 19 T19 19 T23 18.8 V21.4 Q23 22.6 21.8 22.6 H2.2 Q1 22.6 1 21.4 Z" fill="url(#fort-sea)" stroke="#123446" stroke-width="0.7" stroke-linejoin="round"/><path d="M2 19.2 Q4 18.2 6.4 19" stroke="#eef8fa" stroke-width="0.35" fill="none" opacity=".9"/><path d="M3 21.4 h2.2 M9.6 22.2 h3 M16 21.2 h2.6 M6 23.2 h1.6" stroke="#eef8fa" stroke-width="0.35" opacity=".55"/>
+<path d="M2.4 19.6 Q4 15.6 7.4 15.4 H17 Q20.4 15.8 21.6 19.6 Q12 20.8 2.4 19.6 Z" fill="url(#fort-r)" stroke="#2a1a0c" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M6.4 16 V8.2 H7.8 V9.2 H9.4 V8.2 H11 V9.2 H12.6 V8.2 H14.2 V9.2 H15.8 V8.2 H17.2 V16 Z" fill="url(#fort-t)" stroke="#2a1a0c" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M6.6 11.2 H17 M6.6 13.6 H17 M9 9.4 V11.2 M13 9.4 V11.2 M8 11.2 V13.6 M11.8 11.2 V13.6 M15.4 11.2 V13.6 M10 13.6 V16 M14 13.6 V16" stroke="#2a1a0c" stroke-width="0.35" opacity=".65"/>
+<path d="M14.6 8.4 H17.2 V16 H15.2 Z" fill="#000" opacity=".2"/>
+<path d="M10.4 16 V14.2 Q11.8 12.6 13.2 14.2 V16 Z" fill="#1a1410" stroke="#2a1a0c" stroke-width="0.7"/>
+<rect x="8.2" y="11.9" width="1.2" height=".9" fill="#1a1410"/><rect x="14.4" y="11.9" width="1.2" height=".9" fill="#1a1410"/>
+<path d="M7 9.4 V15.6" stroke="#fff" stroke-width="0.35" opacity=".5"/>
+<path d="M11.8 8.4 V2" stroke="#2a1a0c" stroke-width="0.7" stroke-linecap="round"/>
+<path d="M11.9 2.2 Q14.4 1.6 16.6 2.8 Q14.6 3.6 15.6 4.8 Q13.8 4.6 11.9 5.2 Z" fill="#b2302a" stroke="#2a1a0c" stroke-width="0.48999999999999994" stroke-linejoin="round"/>
+<path d="M12.2 2.8 Q14.2 2.4 15.6 3" stroke="#fff" stroke-width="0.35" fill="none" opacity=".5"/>
+</svg>

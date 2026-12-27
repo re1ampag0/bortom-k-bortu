@@ -160,7 +160,7 @@ test('two tabs: a room by its code, a Volley and a Reaction, a reload brings the
   }
 
   // Боря fires back and ends the turn; the turn returns to Аня.
-  const volley = b.locator('.plank-buttons [data-testid^="volley-"]:not([aria-disabled="true"]):visible');
+  const volley = b.locator('.plank-buttons button[data-testid^="volley-"]:not([aria-disabled="true"]):visible');
   if ((await volley.count()) > 0) {
     await volley.first().click();
     await b.locator('[data-testid^="plate-"]').first().click();

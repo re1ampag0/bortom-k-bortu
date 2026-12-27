@@ -38,7 +38,9 @@ import { AlarmArrow, AlarmBar, ReactionSheet, usePhoneLayout } from './Alarm';
 import { alarmInfo, lossOf, reactionStrip } from './alarm';
 import { Hand, type AlarmCard, type HandTab, type LiftActions } from './Hand';
 import { LogBook } from './LogBook';
-import { CardDetail, ConfirmSheet, DiscardSheet, LogList, RulesSheet, Sheet as SheetBox, SeaSheet, SettingsSheet, ShipSheet } from './Overlays';
+import { CardDetail, DiscardSheet, LogList, SeaSheet, ShipSheet } from './Overlays';
+import { ConfirmSheet, Sheet as SheetBox } from '../Sheet';
+import { RulesSheet, SettingsSheet } from '../settings';
 import {
   CardParamsPanel,
   ChoicePanel,
@@ -60,7 +62,7 @@ import { BannerView, useBanners } from './Banners';
 import { instantUrl, reducedMotion } from '../start/motion';
 import {prepareInfoWindows} from './scene-window/loadWindows';
 import { FxLayer, useFxPart, useFxQueue, type FxQueue, type FxSnapshot } from './fx/FxLayer';
-import { playTurnSound } from '../sound';
+import { playTurnSound, useGameSound } from '../sound';
 import { Button, OakButton, Plank, RoundButton, ROUND_ICON, SeaChip, StatusBar, TeamRow, TopHold, useWideLog, type Btn, type Plate } from './Table';
 import { TableBackdrop, useSeaClip } from './TableThings';
 import { enemyTurnLines } from './lastTurn';
@@ -69,6 +71,7 @@ import { SIDE_LABEL, SPEEDS } from './text';
 import { usePlayClock } from './playClock';
 import { useTableBody } from './tableBody';
 import { TurnSteps } from './TurnSteps';
+import { useTableSwitches } from './v3/tableSwitches';
 import {PerfPanel, usePerf} from './perf/PerfPanel';
 import {getPerf} from './perf/state';
 import {clipRender} from './perf/clip';
@@ -173,6 +176,8 @@ export function Game({
   // «Подсказки» by network: each player's own setting, if the room allows them.
   const hintsAllowed = !net || net.room.settings.hints;
   const hints = hintsAllowed && hintsChoice;
+  // the new look's ⚙ «Шаги хода» and «Не забыли?» can turn off what the hints turn on (v3/tableSwitches.ts)
+  const switches = useTableSwitches();
   const setHints = (v: boolean) => {
     setHintsState(v);
     storeSettings({ ...loadSettings(), hints: v });
@@ -371,6 +376,7 @@ export function Game({
     hold: held,
     start: newGame ? { round: s.round, sea: s.sea?.current ?? null, active: s.active } : null,
   });
+  useGameSound({ recent: game.recent, version, kind: game.kind, state: s, viewer, bottom, animated: fxEnabled, myTurn }); // window «Звук»
   // The table, the log and the Hold as they are shown, and «busy», are read by the parts that draw them (useFxPart):
   // a step of a clip renders those parts, not Game. The bots and the show buttons follow «busy» the same way.
   /** A bot decides now (the show of the layer adds to it: see botBusyOf). */
@@ -401,8 +407,12 @@ export function Game({
       const d=dock.getBoundingClientRect(),b=bottom.getBoundingClientRect(),l=game.querySelector('.log-col')?.getBoundingClientRect(),k=stageK();
       const small=innerWidth<=700,scroll=look.play==='scroll'&&!small;
       const status=board.querySelector('.status')?.getBoundingClientRect().height??0;
+      // the least height of the sea: all of it but its middle, which shrinks to its min-height (the new table has a
+      // thicker frame than the 34 px the old sum of the planks allowed: the sheet went under the bottom bar)
+      const sea=board.querySelector<HTMLElement>('.sea-table'),mid=sea?.querySelector<HTMLElement>('.middle');
       const ships=[...board.querySelectorAll('.planks')].reduce((n,e)=>n+e.getBoundingClientRect().height,0);
-      const limit=small?Math.max(130,(board.getBoundingClientRect().height-status-ships)/k-34):350;
+      const seaMin=sea&&mid?sea.getBoundingClientRect().height-mid.getBoundingClientRect().height+(parseFloat(getComputedStyle(mid).minHeight)||0)*k:ships+28*k;
+      const limit=small?Math.max(130,(board.getBoundingClientRect().height-status-seaMin)/k-11):350;
       dock.style.setProperty('--decision-limit',`${limit}px`);
       const height=scroll?0:Math.min(d.height/k,limit);
       if(bottom.style.getPropertyValue('--decision-h')!==`${height}px`)bottom.style.setProperty('--decision-h',`${height}px`);
@@ -655,7 +665,7 @@ export function Game({
   // ——— End of the turn: «Залп не дан…» → Plans of the Pearl → endTurn ———
   const endFlow = (step: 'start' | 'confirmed') => {
     if (!myTurn) return;
-    if (step === 'start' && hints) {
+    if (step === 'start' && hints && switches.forgot) {
       const unfired = unfiredShips(s, data, bottom);
       const comfort = loadComfort(); // «Фичи онлайн 2»: «Сгорит Порох» also asks before the end (src/net/comfort.ts)
       if (unfired.length > 0 || (comfort.burn && burnReminder(s, data, bottom))) {
@@ -729,14 +739,15 @@ export function Game({
         ...(joint?.code === code ? { tag: `+${data.rules.jointBonus} совместно`, tip: joint.text } : {}),
       },
     ];
+    // Window «Поле и мир»: a ship that may go somewhere on the sea map opens the map with itself picked. Second, right after
+    // the Volley (R-17): on a phone a row shows three buttons, and the fifth of «Голландец» was never found.
+    if (onSeaMap(s) && seaMapOf(s).cells.some((_, to) => tryAction(s, { type: 'bfMove', side: bottom, ship: code, to }, data).ok)) {
+      btns.push({ key: 'seaMove', label: 'Плыть по карте', short: 'Плыть', onClick: () => setSheet({ k: 'seaMap', ship: code }), testid: `sea-move-${code}` });
+    }
     if (heartTargets(s, data, code).length > 0) {
       btns.push({ key: 'heart', label: 'Сердце: Залп', short: 'Сердце', onClick: () => setMode({ k: 'aim', shooter: code, charge: null, chargeFrom: null, heart: true, target: null, paid: 0 }) });
     }
     for (const a of abilityButtons(s, data, code)) btns.push({ key: a.key, label: a.label, short: a.short, onClick: () => act(a.action) });
-    // Window «Поле и мир»: a ship that may go somewhere on the sea map opens the map with itself picked.
-    if (onSeaMap(s) && seaMapOf(s).cells.some((_, to) => tryAction(s, { type: 'bfMove', side: bottom, ship: code, to }, data).ok)) {
-      btns.push({ key: 'seaMove', label: 'Плыть по карте', short: 'Плыть', onClick: () => setSheet({ k: 'seaMap', ship: code }), testid: `sea-move-${code}` });
-    }
     return btns;
   };
 
@@ -745,7 +756,8 @@ export function Game({
     setSheet({ k: 'card', seat: code, code: `${code}-Л` });
   };
 
-  const SEA_MAP_TIP = 'Карта моря боя: где стоят корабли, куда можно плыть, кого вы достаёте';
+  // R-02: «карта моря» is the event of a round; this button opens the sea map of the battle
+  const SEA_MAP_TIP = 'Морская карта: где стоят корабли, куда можно плыть, кого вы достаёте';
   // online-fixes: nobody used «Перестроение» at the table — the button says what it does
   const REGROUP_TIP = 'Поменять свои корабли местами (раз в ход): цели напротив и по диагонали поменяются';
   const regroupBtn = (side: Side): Btn | null => cached(`regroup:${side}`, engineDeps, () => regroupNow(side));
@@ -1324,7 +1336,7 @@ export function Game({
       )}
       {!local && <HoldReset fx={fx} held={held} canHoldOf={canHoldOf} setHeld={setHeld} />}
       <TableBackdrop look={look.hand} />
-      <main data-card-decision={cardDecision ? look.play : undefined} className={`board ${alarmOn ? 'alarm-open' : ''} ${alarmOn && alarmFolded ? 'alarm-folded' : ''} ${dockSheet ? 'has-sheet' : ''}`} ref={boardRef}>
+      <main data-card-decision={cardDecision ? look.play : undefined} data-vt-plans={mode.k === 'plans' ? '' : undefined} className={`board ${alarmOn ? 'alarm-open' : ''} ${alarmOn && alarmFolded ? 'alarm-folded' : ''} ${dockSheet ? 'has-sheet' : ''}`} ref={boardRef}>
         <Shown fx={fx} real={s} keyOf={statusKey}>{(shown) => <StatusBar
           s={shown}
           data={data}
@@ -1339,12 +1351,12 @@ export function Game({
           preset={net ? net.room.preset?.name : local?.setup.preset?.name}
         />}</Shown>
         {net && <NetBar game={net} />}
-        <div className="sea-table" ref={seaRef}>
+        <div className="sea-table" ref={seaRef} data-vt-end={s.winner ? String(s.winner) : undefined} data-vt-steps={myTurn && hints && switches.steps && !dock && !alarmOn && !s.winner ? '' : undefined}>
           <div className="sea-water" aria-hidden />
           <div className="planks top">{/* a plank is built again when what it shows changes (its revision rebuilds the tracks) */}<PlankRow fx={fx} view={view} stamp={tableInteraction} render={renderRow(top)} /></div>
           <div className={`middle ${dock ? 'has-dock' : ''}`} data-fx-gap>
             <BannerView data={data} banner={banner} />
-            {myTurn && hints && !dock && !alarmOn && !s.winner && <TurnSteps s={view} data={data} side={bottom} />}
+            {myTurn && hints && switches.steps && !dock && !alarmOn && !s.winner && <TurnSteps s={view} data={data} side={bottom} />}
             {dock && !oakDock && <div className={`dock ${dockSheet ? 'sheet-dock' : ''} ${alarmDock ? 'alarm-dock' : ''}`}>{dock}</div>}
             {/* Б1: a translucent line along the bottom of the open sea; the hint «выберите карту или действие» is in the top plaque already */}
             {!dock && !s.winner && !alarmOn && (
