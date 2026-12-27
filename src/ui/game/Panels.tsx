@@ -578,8 +578,10 @@ export function ConfirmPanel({
   onNo,
   testid,
   hold,
+  price,
   card,
 }: {
+  price?: number;
   hold?: {powder: number; cap: number};
   card?:{data:GameData;code:string};
   title: string;
@@ -591,7 +593,7 @@ export function ConfirmPanel({
   testid?: string;
 }) {
   return (
-    <PlaySheet card={card} title={title} sub={sub} testid={testid} hold={hold}
+    <PlaySheet card={card} title={title} sub={sub} testid={testid} hold={hold} price={price}
       actions={<DecisionActions cancel={<button className="btn" onClick={onNo}>{no}</button>}
         primary={{key:'confirm-yes',testid:'confirm-yes',label:yes,onClick:onYes}} />} />
   );

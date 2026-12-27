@@ -4367,6 +4367,15 @@ button.star::before {
   pointer-events: none;
 }
 
+/* «Что даст Перестроение» (regroupPreview.ts): one line for each ship, wider than the other tips */
+.btn.cmd.regroup[data-tip]::after {
+  max-width: 340px;
+  white-space: pre-line;
+}
+.decision-sheet[data-testid='regroup-preview'] .ds-note {
+  white-space: pre-line;
+}
+
 /* fix-ui: «Колода N · Сброс M · сыграно K из 3» — 12 px and lighter (a laptop in both looks of the table; a phone in phone.css) */
 @media (min-width: 701px) {
   .game .hand-head .deck-info,
@@ -4469,4 +4478,9 @@ button.middle-info:focus-visible { outline: 2px solid var(--brass); outline-offs
   .bottom-bar.has-remind .end-turn .oak-pan {
     left: 7px;
   }
+}
+
+/* a pop of the row under the sea (z 2) stands over the frame of the table and the layers of the fx while it is read */
+.board-bottom > .team-row:hover {
+  z-index: 6;
 }

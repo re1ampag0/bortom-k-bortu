@@ -12,11 +12,13 @@ export const PLAN_LOCK='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 
 import './play-sheet.css';
 import { lookV3Now } from './v3/lookV3';
 import { PLAN_KEY_V3 } from './v3/planKey';
-export function PlaySheet({title,sub,card,hold,target,actions,children,testid,tools,plans=false}: {
+export function PlaySheet({title,sub,card,hold,price,target,actions,children,testid,tools,plans=false}: {
  title:string;sub?:string;card?:{data:GameData;code:string};hold?:{powder:number;cap:number};
+ /** The price of an action without a card («Перестроение»). */
+ price?:number;
  target?:{name:string;color:string}|null;actions:ReactNode;children?:ReactNode;testid?:string;tools?:ReactNode;plans?:boolean;
 }){
- const c=card?cardByCode(card.data,card.code):null,cost=c?.cost??0;
+ const c=card?cardByCode(card.data,card.code):null,cost=c?.cost??price??0;
  return <section className={`panel oak-sheet decision-sheet play-sheet ${c?cardClass(c):''} ${c&&!c.legend?'has-face':''} ${plans?'plans-sheet':''}`} data-testid={testid}>
   <div className="ps-card" aria-hidden>{card?<article className={`hcard ${c?cardClass(c):''} ${c&&!c.legend?'has-card-art':''}`}>
     <span className="hcard-head"><span className="hcard-type">{c?.type}</span>{c&&<CostBadge c={c}/>}</span>{c&&!c.legend&&<CardArt name={c.name}/>}<span className="hcard-name">{c?.name}</span><span className="hcard-big">{c?.big}</span><span className="hcard-text">{plainText(c?.text??'')}</span>

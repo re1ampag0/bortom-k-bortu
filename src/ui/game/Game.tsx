@@ -93,6 +93,8 @@ type Mode =
   | CardMode
   | { k: 'legend'; seat: string; target: string | null; confirmed: boolean }
   | { k: 'confirmEnd'; text: string }
+  /** A phone has no hover: «Что даст Перестроение» opens here before the swap. */
+  | { k: 'regroup'; lines: string[]; cost: number }
   | { k: 'plans'; seat: string }
   | { k: 'concede'; side: Side }
   /** By network: leave the room. */
@@ -780,7 +782,7 @@ export function Game({
   const SEA_MAP_TIP = 'Морская карта: где стоят корабли, куда можно плыть, кого вы достаёте';
   // online-fixes: nobody used «Перестроение» at the table — the button says what it does
   const REGROUP_TIP = 'Поменять свои корабли местами (раз в ход): цели напротив и по диагонали поменяются';
-  const regroupBtn = (side: Side): Btn | null => cached(`regroup:${side}`, engineDeps, () => regroupNow(side));
+  const regroupBtn = (side: Side): Btn | null => cached(`regroup:${side}`, [...engineDeps, phone], () => regroupNow(side));
   const regroupNow = (side: Side): Btn | null => {
     if (side !== bottom) return null;
     // Window «Поле и мир»: on the sea map the ships go by zones, the place of «Перестроение» opens the map.
@@ -795,8 +797,9 @@ export function Game({
     // «Что даст Перестроение» (src/engine/regroupPreview.ts): with the hints on, the tip tells the Volleys and threats
     // before and after the swap.
     const preview = hints && r.ok ? regroupPreview(s, data, side) : null;
-    const tip = preview?.ok ? `${REGROUP_TIP}. ${preview.lines.join('. ')}` : REGROUP_TIP;
-    return { key: 'regroup', label: cost ? `Перестроение · ${cost} П` : 'Перестроение · бесплатно', short: `Перестроение · ${cost}`, tip, disabled: r.ok ? null : r.reason, onClick: () => act({ type: 'regroup', side }) };
+    const tip = preview?.ok ? [REGROUP_TIP, ...preview.lines].join('\n') : REGROUP_TIP;
+    const lines = phone && preview?.ok ? preview.lines : null;
+    return { key: 'regroup', label: cost ? `Перестроение · ${cost} П` : 'Перестроение · бесплатно', short: `Перестроение · ${cost}`, tip, disabled: r.ok ? null : r.reason, onClick: () => (lines ? setMode({ k: 'regroup', lines, cost }) : act({ type: 'regroup', side })) };
   };
 
   /** «Совместный залп»: the ally whose Volley at the first target gets +N this turn, and the full text of it (on its «Залп»). */
@@ -924,6 +927,8 @@ export function Game({
       );
     } else if (mode.k === 'confirmEnd') {
       dock = <ConfirmPanel title="Закончить ход?" sub={mode.text} yes="Закончить ход" no="Вернуться" onYes={() => endFlow('confirmed')} onNo={cancel} testid="confirm-end" />;
+    } else if (mode.k === 'regroup') {
+      dock = <ConfirmPanel title="Перестроение" price={mode.cost} sub={mode.lines.join('\n')} yes="Поменять местами" no="Вернуться" onYes={() => act({ type: 'regroup', side: bottom })} onNo={cancel} testid="regroup-preview" />;
     } else if (mode.k === 'plans') {
       dockSheet = true;
       oakDock = true;
@@ -1362,7 +1367,7 @@ export function Game({
           s={shown}
           data={data}
           fxHint={fx.hintStore}
-          instruction={flash ?? (waitNote ? `Противник может ответить Реакцией… · ${instruction}` : instruction)}
+          instruction={flash ?? (waitNote && !instruction.startsWith('Противник может ответить') ? `Противник может ответить Реакцией… · ${instruction}` : instruction)}
           waiting={!myDecision || !!flash}
           onSea={() => setSheet({ k: 'sea' })}
           extra={wideLog ? null : toolButtons}

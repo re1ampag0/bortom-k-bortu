@@ -321,7 +321,7 @@ export function threat(s: GameState, data: GameData): { title: string; detail: s
     const terms = volleyTerms(ctxOf(s, data), v);
     const damage = volleyDamage(ctxOf(s, data), v);
     if (p.window === 'after') {
-      return { title: `${name(v.shooter)} выстрелил по ${to(v.target)}`, detail: 'Ответ после Залпа' };
+      return { title: `${name(v.shooter)}: попадание по ${to(v.target)}`, detail: 'Ответ после Залпа' };
     }
     return {
       title: `${name(v.shooter)} стреляет по ${to(v.target)} · ${damage} по ${TRACK_DATIVE[v.track]}`,

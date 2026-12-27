@@ -576,6 +576,7 @@ function PlankView({
       data-testid={plate ? `plate-${ship.code}` : `plank-${ship.code}`}
       data-has-souls={d.souls !== undefined ? '' : undefined}
       data-captain-on-board={captainOnBoard?'':undefined}
+      data-owner={role && role !== 'Вы' ? '' : undefined}
       data-ship={ship.code}
       data-fx-ship={ship.code}
       style={{ ['--ship' as string]: d.color }}
@@ -640,7 +641,7 @@ function PlankView({
           )}
           {/* a phone: the chosen plank is in a gold frame instead (A5Phone), the tag is not shown */}
           {selected && <span className="head-tag mine chosen-tag">ВЫБРАН</span>}
-          {role && <span className="head-tag mine">{role}</span>}
+          {role && <span className="head-tag mine" title={role}>{role}</span>}
           {ready && (
             // On a phone only «✓»: with «ВЫБРАН» next to it the name of the ship stays whole.
             <span className="head-tag ready" data-testid={`ready-${ship.code}`} title="Готов: ход окончен">

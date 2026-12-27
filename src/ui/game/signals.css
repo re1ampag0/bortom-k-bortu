@@ -70,6 +70,15 @@
     align-items: flex-end;
   }
 }
+/* a decision, the Charge or the Reaction window of a laptop has its buttons by the cannon: the signals wait over the sheet, at
+   the empty end of the plank */
+@media (min-width: 900px) and (hover: hover) {
+  body:has(.game .board.alarm-open) .signal-bar,
+  body:has(.game .charge-sheet) .signal-bar,
+  body:has(.game .decision-sheet) .signal-bar {
+    bottom: 212px;
+  }
+}
 /* An open sheet (settings, rules, a ship, the log) or the replay covers the table: the button would lie on its bottom
    (seen by «Поле и мир» on the sheet «Морская карта»), so the signals step aside until it is closed. */
 body:has(.sheet-backdrop) .signal-bar,
