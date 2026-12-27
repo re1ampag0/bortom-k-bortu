@@ -82,7 +82,7 @@ export interface Redesign {
     lone: number;
     /** The flow «Баланс»: only this side has it (and has no Regroup in its own turn); the other side regroups as printed. */
     side?: Side;
-    /** The flow «Баланс»: it is not a Reaction — no Sails limit, no need to be free of «без Реакций» of the ship. */
+    /** The flow «Баланс»: it takes no Reaction of the ship's Sails; «без Реакций» still forbids it. */
     free?: boolean;
   };
   /** C «Перебросить матросов» instead of «Передать карту»; extra card plays do not stack above the starting Crew + 1. */
@@ -401,8 +401,10 @@ export interface VolleyState {
   reduceAll: Term[];
   ifFire: boolean;
   ifDamaged: boolean;
-  /** «Калёные ядра» of the proba «Баланс» (Fx.burst): the Fires on the target when the Volley is declared. */
+  /** «Калёные ядра» of the proba «Баланс» (Fx.burst): the Fires on the ship the Volley hits now. */
   fires?: number;
+  /** A Reaction («Прикрыть бортом») already gave the Volley to the ally: no «Подставить борт» after it. */
+  redirected?: boolean;
   /** Changes made by Reactions. */
   adjust: Term[];
   track: Track;

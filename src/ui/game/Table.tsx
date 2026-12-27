@@ -423,7 +423,8 @@ export function statuses(s: GameState, data: GameData, ship: ShipState): Status[
   }
   // The proba «Баланс»: a Legend of the Company is announced and acts at the start of its next turn (src/engine/balans.ts).
   for (const x of s.signals ?? []) {
-    if (x.seat === ship.code) out.push({ label: 'Сигнал', hint: signalText(data, x), flag: 'signal', icon: 'parley' });
+    if (x.seat === ship.code) out.push({ label: 'Легенда', hint: signalText(data, x), flag: 'signal', icon: 'parley' });
+    if (x.target === ship.code) out.push({ label: 'Цель Легенды', hint: signalText(data, x), flag: 'signalTarget', icon: 'mark' });
   }
   const mark = s.turn.marks[ship.code];
   if (mark) out.push({ label: `Чёрная метка +${mark}`, hint: 'До конца этого хода: каждый Залп по кораблю сильнее', info: markText(data), mark: true, flag: 'mark', icon: 'mark' });

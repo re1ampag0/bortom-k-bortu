@@ -40,7 +40,9 @@ export function signalNow(s: GameState, ship: ShipState): boolean {
 /** What an announced Legend is going to do and how to stop it: the chip and the note of the ship. */
 export function signalText(data: GameData, x: LegendSignal): string {
   const at = x.target ? ` по «${shipData(data, x.target).nickDative}»` : '';
-  return `«${cardByCode(data, x.card).name}»${at} сработает в начале следующего хода Компании. Если «${shipData(data, x.seat).nick}» утонет раньше, Легенда пропадёт`;
+  const c = cardByCode(data, x.card);
+  const lost = `«${shipData(data, x.seat).nick}»${x.target ? ` или «${shipData(data, x.target).nick}»` : ''}`;
+  return `«${c.name}»${at}: ${c.big}. Сработает в начале следующего хода Компании. Если ${lost} утонет раньше, Легенда пропадёт`;
 }
 
 export function announce(ctx: Ctx, signal: LegendSignal): void {
@@ -93,6 +95,7 @@ export function roundPowder(ctx: Ctx, first: Side, firstIncome: number): void {
 /** Why the ship cannot throw the enemy ships at each other now, or null. */
 export function ramRefusal(ctx: Ctx, ship: ShipState): string | null {
   const { s } = ctx;
+  if (s.redesign?.field) return 'На морской карте Меч Тритона никого не сталкивает';
   if (!balans(s)?.swordRam) return 'В этом варианте Меч только двигает корабли';
   if (ship.side !== s.active || ship.sunk || ship.submerged || !hasAbility(ctx.data, ship, ABILITY.sword)) return 'Меч Тритона — в свой ход, пока корабль на плаву';
   if (ship.parley) return 'Право на переговоры: корабль не атакует в этот ход';

@@ -3,6 +3,10 @@ import { describe, expect, it } from 'vitest';
 import { BALANS_CARDS, balansCards } from '../src/engine/balansCards';
 import { applyAction, createGame } from '../src/engine/engine';
 import { abilityButtons, previewVolley, tryAction } from '../src/engine/hints';
+import { ramRefusal } from '../src/engine/balans';
+import { createRng } from '../src/engine/rng';
+import { sideCoverRefusal } from '../src/engine/rules2';
+import { seaCards } from '../src/engine/data';
 import { patchData, probyData, probyRedesign } from '../src/engine/proby';
 import type { Action, GameState } from '../src/engine/state';
 import { dodgeNow } from '../src/ui/game/alarm';
@@ -24,7 +28,7 @@ describe('«Пираты перестраиваются в чужой ход»',
     let s = start('КОМПАНИЯ', balans);
     s = act(s, { type: 'volley', ship: 'И', target: 'Ж' }).state;
     expect(s.pending).toMatchObject({ kind: 'reactions' });
-    expect(dodgeNow(s, main, ['Ж', 'М'])).toEqual({ seat: 'М', label: 'Поменяться местами · бесплатно', what: 'Залп примет «Месть»' });
+    expect(dodgeNow(s, main, ['Ж', 'М'])).toEqual({ seat: 'М', label: 'Поменяться местами · бесплатно', what: 'Залп примет «Месть»: Корпус 11 → 8' });
     const r = act(s, { type: 'cover', seat: 'М' });
     s = declineAll(r.state);
     expect([s.ships['Ж'].pos, s.ships['М'].pos]).toEqual([1, 0]);
@@ -35,16 +39,44 @@ describe('«Пираты перестраиваются в чужой ход»',
     expect(s.pending).toBeNull(); // nothing to answer with: the window does not open
   });
 
-  it('the lone ship takes 1 less for nothing; the change of places without the Pearl costs 1 Powder', () => {
+  it('the lone ship moves to the empty place and takes 1 less, for nothing', () => {
     const s = start('КОМПАНИЯ', balans);
     s.ships['Ж'].sunk = true;
     s.ships['Ж'].tracks.hull = 0;
     const v = act(s, { type: 'volley', ship: 'Г', target: 'М' }).state;
-    expect(dodgeNow(v, main, ['М'])).toMatchObject({ seat: 'М', label: 'Уйти из-под борта · бесплатно' });
+    expect(dodgeNow(v, main, ['М'])).toMatchObject({ seat: 'М', label: 'Уйти из-под борта · бесплатно', what: 'Залп слабее на 1: Корпус 11 → 10' });
     const after = declineAll(act(v, { type: 'cover', seat: 'М' }).state);
     expect(after.ships['М'].tracks.hull).toBe(11 - 2 + 1);
     expect(after.teams['ПИРАТЫ'].powder).toBe(8);
-    expect(probyRedesign(['balans'])!.sideCover).toMatchObject({ cost: 1, pearlFree: true });
+    expect(after.ships['М'].pos).toBe(v.ships['М'].pos === 0 ? 1 : 0);
+  });
+
+  it('«Рифы»: the button names the price in Hull; a ship that would sink on the reef does not move', () => {
+    const s = start('КОМПАНИЯ', balans);
+    s.sea = { deck: [], discard: [], current: seaCards(main).find((c) => c.key === 'reefs')!.code };
+    const v = act(s, { type: 'volley', ship: 'И', target: 'Ж' }).state;
+    expect(dodgeNow(v, main, ['Ж', 'М'])).toMatchObject({ label: 'Поменяться местами · −1 Корпус', what: 'Залп примет «Месть»: Корпус 11 → 7' });
+    const r = declineAll(act(v, { type: 'cover', seat: 'М' }).state);
+    expect([r.ships['Ж'].tracks.hull, r.ships['М'].tracks.hull]).toEqual([8, 7]);
+    v.ships['М'].tracks.hull = 1;
+    expect(dodgeNow(v, main, ['Ж', 'М'])).toBeNull();
+  });
+
+  it('after «Прикрыть бортом» the ships do not change places as well: the Volley would go back to its first target', () => {
+    const s = start('КОМПАНИЯ', balans);
+    setHand(s, 'М', ['Прикрыть бортом']);
+    const v = act(s, { type: 'volley', ship: 'И', target: 'Ж' }).state;
+    const r = act(v, { type: 'react', seat: 'М', card: cardIn(s, 'М', 'Прикрыть бортом') }).state;
+    expect(r.pending === null || dodgeNow(r, main, ['Ж', 'М']) === null).toBe(true);
+    expect(tryAction(r, { type: 'cover', seat: 'Ж' }, main).ok).toBe(false);
+  });
+
+  it('on the sea map neither the change of places under a Volley nor the throw of the Sword', () => {
+    const s = createGame(main, { seed: 3, seaMap: 'open-sea', proby: ['balans', 'mech'] }).state;
+    const ctx = { s, data: main, rng: createRng(1), events: [] };
+    expect(sideCoverRefusal(ctx, 'М')).toContain('морской карте');
+    expect(ramRefusal(ctx, s.ships['М'])).toContain('морской карте');
+    expect(abilityButtons(s, probyData(main, ['balans', 'mech']), 'М').some((b) => b.label.startsWith('Столкнуть'))).toBe(false);
   });
 
   it('the Pirates do not regroup in their own turn; the Company does and cannot change places under a Volley', () => {
@@ -102,12 +134,32 @@ describe('«Меч Тритона» of the proba «mech»', () => {
     expect(tryAction(s, { type: 'sword', ship: 'М' }, main)).toMatchObject({ ok: false, reason: 'Корабль под водой не столкнуть' });
   });
 
+  it('the sheets of the ships tell the rules of the proba', () => {
+    const text = (ids: string[], ship: string, name: string) => probyData(main, ids).ships.find((x) => x.code === ship)!.abilities.find((a) => a.name === name)!.text;
+    expect(text(['mech'], 'М', 'Меч Тритона')).toContain('вместо своего Залпа');
+    expect(text(['balans'], 'Г', 'Погружение')).toContain('Ответить на него можно');
+    expect(text(['balans'], 'Ж', 'Быстрее ветра')).toContain('объявил Залп');
+    expect(text([], 'Г', 'Погружение')).toContain('без Реакций');
+  });
+
   it('two proby join the groups of rules', () => {
     expect(probyRedesign(['balans', 'mech'])).toMatchObject({ balans: { signal: 'always', swordRam: 2 }, perekos: { surfaceReact: true } });
   });
 });
 
 describe('the cards of the proba', () => {
+  it('«Калёные ядра» count and put out the Fires of the ship the Volley really hits', () => {
+    const d = patchData(main, balansCards(Object.keys(BALANS_CARDS)));
+    const s = start('ПИРАТЫ', {}, d);
+    setHand(s, 'М', ['Калёные ядра']);
+    setHand(s, 'Г', ['Прикрыть бортом']);
+    s.ships['И'].fires = 2;
+    const v = applyAction(s, { type: 'volley', ship: 'М', target: 'И', charge: cardIn(s, 'М', 'Калёные ядра') }, d).state;
+    const r = declineAll(applyAction(v, { type: 'react', seat: 'Г', card: cardIn(s, 'Г', 'Прикрыть бортом') }, d).state, d);
+    expect(r.ships['И']).toMatchObject({ fires: 2, tracks: { hull: 12 } });
+    expect(r.ships['Г'].tracks.hull).toBeGreaterThanOrEqual(11 - 3);
+  });
+
   const data = patchData(main, balansCards(Object.keys(BALANS_CARDS)));
   const go = (s: GameState, a: Action) => applyAction(s, a, data);
   const down = (s: GameState, a: Action) => declineAll(go(s, a).state, data);

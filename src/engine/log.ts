@@ -216,7 +216,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         break;
       // Runs of December 2026 (bot games only).
       case 'sideCovered':
-        push(`${name(e.seat)} подставляет борт: Залп попадёт в него.`, 'action');
+        push(e.lone ? `${name(e.seat)} уходит из-под борта на пустое место: Залп слабее на 1.` : `Корабли меняются местами: Залп примет ${name(e.seat)}.`, 'action');
         break;
       case 'crewMoved':
         push(`Матрос переходит с ${name(e.from)} на ${name(e.to)}.`, 'action');

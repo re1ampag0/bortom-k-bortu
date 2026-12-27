@@ -45,7 +45,8 @@ export function sheetOf(r: MatchRecord): Sheet {
       if (e.type === 'sideCovered') out.counts[sideOf(e.seat)][2]++;
       if (e.type === 'volley' && e.joint) out.counts[sideOf(e.ship)][3]++;
       if (e.type === 'sunk') out.sinks.push({ round: after.round, ship: shipData(data, e.ship).nick });
-      if (e.type === 'legendPlayed') out.legends.push({ name: cardByCode(data, e.card).name, round: after.round });
+      // «Сигнал» of the proba «Баланс»: the Legend counts in the round it was announced, and once.
+      if ((e.type === 'legendPlayed' || e.type === 'legendSignal') && !out.legends.some((x) => x.name === cardByCode(data, e.card).name)) out.legends.push({ name: cardByCode(data, e.card).name, round: after.round });
       if (e.type === 'jackEscaped') out.legends.push({ name: cardByCode(data, `${e.ship}-Л`).name, round: after.round });
     }
   });

@@ -273,6 +273,8 @@ function applyToVolley(ctx: Ctx, fx: Fx, name: string, card: string, ship: ShipS
     case 'redirect':
       // «Прикрыть бортом»: the Volley hits the covering ship, −1; nothing else is recalculated (18.1, Q11, Q40).
       v.target = ship.code;
+      if (v.fires !== undefined) v.fires = ship.fires;
+      if (ctx.s.redesign?.sideCover) v.redirected = true;
       v.adjust.push({ what: name, n: -(fx.n ?? 0), src });
       break;
   }

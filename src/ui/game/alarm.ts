@@ -1,9 +1,10 @@
 // «Тревога!» (U2): the words of the bar, the loss of the target, the outcome strip of a Reaction in the hand. Only what
 // the engine answers (hints.ts) is read here: the numbers come from the same dry runs as «Подсказки».
-import { alsoText, damageResult, previewReaction, threatLine, tryAction, TRACK_DATIVE } from '../../engine/hints';
+import { alsoText, damageResult, previewReaction, threatLine, tryAction, TRACK_DATIVE, TRACK_NAME } from '../../engine/hints';
 import { sideCoverCost, sideCoverRefusal } from '../../engine/rules2';
 import { createRng } from '../../engine/rng';
-import { cardByCode, shipData, type GameState } from '../../engine/state';
+import { volleyDamage } from '../../engine/volley';
+import { cardByCode, seaKey, shipData, type GameState } from '../../engine/state';
 import type { GameData, Track } from '../../engine/types';
 
 export interface AlarmInfo {
@@ -56,6 +57,19 @@ export function alarmInfo(s: GameState, data: GameData): AlarmInfo | null {
   return { kind: 'card', line: 'Ответите Реакцией?', shooter: null, target: null, hit: null };
 }
 
+/** « : Корпус 11 → 9»: what happens to the ship that takes the Volley after the change of places, when nobody answers more. */
+function coverFate(s: GameState, data: GameData, seat: string): string {
+  const r = tryAction(s, { type: 'cover', seat }, data);
+  if (!r.ok) return '';
+  const now = r.state.ships[seat];
+  const v = r.state.volley;
+  const was = s.ships[seat].tracks;
+  if (!v) return now.tracks.hull < was.hull ? `: Корпус ${was.hull} → ${now.tracks.hull}` : '';
+  const n = volleyDamage({ s: r.state, data, rng: createRng(1), events: [] }, v);
+  const to = damageResult(now, v.track, n);
+  return v.track === 'hull' ? `: Корпус ${was.hull} → ${to.hullTo}` : `: ${TRACK_NAME[v.track]} ${was[v.track]} → ${to.to}`;
+}
+
 /** «Подставить другой борт» (the proba «Баланс»): the button of the Reaction window, or null when the ships cannot move. */
 export function dodgeNow(s: GameState, data: GameData, seats: readonly string[]): { seat: string; label: string; what: string } | null {
   if (!s.redesign?.sideCover || !s.volley) return null;
@@ -63,10 +77,12 @@ export function dodgeNow(s: GameState, data: GameData, seats: readonly string[])
   for (const seat of seats) {
     if (sideCoverRefusal(ctx, seat)) continue;
     const cost = sideCoverCost(ctx, s.ships[seat].side, s.volley.target === seat);
-    const price = cost > 0 ? `${cost} П` : 'бесплатно';
+    // «Рифы»: every ship that moves loses Hull.
+    const price = seaKey(ctx) === 'reefs' ? `−${data.rules.seaReefs} Корпус` : cost > 0 ? `${cost} П` : 'бесплатно';
+    const fate = coverFate(s, data, seat);
     return s.volley.target === seat
-      ? { seat, label: `Уйти из-под борта · ${price}`, what: 'Залп по вам слабее на 1' }
-      : { seat, label: `Поменяться местами · ${price}`, what: `Залп примет «${shipData(data, seat).nick}»` };
+      ? { seat, label: `Уйти из-под борта · ${price}`, what: `Залп слабее на 1${fate}` }
+      : { seat, label: `Поменяться местами · ${price}`, what: `Залп примет «${shipData(data, seat).nick}»${fate}` };
   }
   return null;
 }
