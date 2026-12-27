@@ -34,7 +34,11 @@ export interface Proba {
   data?: DataPatch;
 }
 
-export const PROBY: readonly Proba[] = [];
+export const PROBY: readonly Proba[] = [
+  { id: 'sayt', name: 'Фишки сайта', note: 'В ход врага угадываете, куда он ударит. После партии: «Свежие газеты» и «Играть отсюда» в повторе.' },
+  { id: 'zhurnal', name: 'Журнал одной строкой', note: 'На столе только последнее событие и почему бот так сходил. Весь журнал по нажатию, море шире.' },
+  { id: 'legenda-ryadom', name: 'Легенда рядом', note: 'Нажали на корабль: видно заряд Легенды и что она сделает прямо сейчас.' },
+];
 
 /** Only the known ids, each once, in the order of the list: for the address, the settings of a room, old storage. */
 export function cleanProby(ids: unknown, list: readonly Proba[] = PROBY): string[] {

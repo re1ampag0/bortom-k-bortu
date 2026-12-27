@@ -4,7 +4,7 @@
 // The buttons and what they do are the old ones (data-testid end-screen, rematch). Game.tsx loads it as a chunk of its
 // own (the big ships of the panorama are not in the main bundle).
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import type { MatchSetup } from '../../engine/match';
+import type { MatchRecord, MatchSetup } from '../../engine/match';
 import { shipData, type Action, type GameState } from '../../engine/state';
 import type { GameData } from '../../engine/types';
 import { usePhoneLayout } from './Alarm';
@@ -17,6 +17,8 @@ import { roman, SIDE_LABEL } from './text';
 import { awardTitles, bestCaptain, matchStats, plural, type MatchStats } from './victoryStats';
 import { teamPlayLine, teamReport, type Moment } from '../../engine/teamPlay';
 import { ReplaySheet } from './ReplaySheet';
+import { ForkResult } from './sayt/Fork';
+import { Gazette } from './sayt/Gazette';
 
 /** At most six moments: the sinkings, the turns of the battle and the best Volley first, in the order of the game. */
 function keyMoments(all: Moment[]): Moment[] {
@@ -62,6 +64,9 @@ export function Victory({
   onDownloadLog,
   onDownloadGame,
   onClose,
+  sayt = false,
+  onFork,
+  instinct = null,
 }: {
   s: GameState;
   data: GameData;
@@ -79,11 +84,17 @@ export function Victory({
   onDownloadLog: () => void;
   onDownloadGame: (() => void) | null;
   onClose: () => void;
+  /** The proba «Фишки сайта»: «Свежие газеты» and «Играть отсюда» of the replay. */
+  sayt?: boolean;
+  onFork?: (record: MatchRecord) => void;
+  /** «Чутьё: 4 из 6» of this device. */
+  instinct?: string | null;
 }) {
   const phone = usePhoneLayout();
   const w = s.winner;
   const stats = useMemo(() => (record ? matchStats(data, record.setup, record.actions) : null), [data, record]);
   const [replay, setReplay] = useState(false);
+  const [papers, setPapers] = useState(false);
   // «Вклад в команду» and «Ключевые моменты» (src/engine/teamPlay.ts).
   const team = useMemo(() => (record ? teamReport(data, record.setup, record.actions) : null), [data, record]);
   const order = useMemo(() => {
@@ -133,6 +144,12 @@ export function Victory({
           )}
           <div className="v-pano" data-testid="victory-pano" dangerouslySetInnerHTML={{ __html: pano }} />
           <div className="v-body">
+            {record?.setup.fork && <ForkResult data={data} fork={record.setup.fork} record={record} state={s} onFork={onFork} />}
+            {instinct && (
+              <p className="v-instinct" data-testid="victory-instinct">
+                {instinct}
+              </p>
+            )}
             {best && (
               <div className="v-best" data-testid="best-captain">
                 <span className="v-medal" dangerouslySetInnerHTML={{ __html: medal }} />
@@ -257,6 +274,11 @@ export function Victory({
             </div>
           </div>
           <div className="v-links">
+            {record && sayt && (
+              <button className="v-log link" onClick={() => setPapers(true)} data-testid="gazette-open">
+                Свежие газеты
+              </button>
+            )}
             {record && (
               <button className="v-log link" onClick={() => setReplay(true)} data-testid="replay-open">
                 Повтор партии
@@ -268,7 +290,8 @@ export function Victory({
           </div>
         </div>
       </section>
-      {replay && record && <ReplaySheet data={data} record={record} onClose={() => setReplay(false)} />}
+      {replay && record && <ReplaySheet data={data} record={record} onClose={() => setReplay(false)} fork={sayt} onFork={onFork} />}
+      {papers && record && <Gazette data={data} record={record} onClose={() => setPapers(false)} />}
     </div>
   );
 }

@@ -32,6 +32,9 @@ import './seamap/chart-v3.css';
 import './start/prep-more.css';
 import './game/fx/menuSea/liveSea.css';
 import './start/start-v3.css';
+import './game/sayt/sayt.css';
+import './game/sayt/log-line.css';
+import './game/sayt/legend-strip.css';
 import { dataFor, loaded } from './data';
 import { normalizeCode } from '../net/protocol';
 import { seedFrom, urlProby, urlSeaMap, urlSeedText } from './seed';
@@ -68,6 +71,20 @@ const ShowMatch = lazy(() => import('./helper/ShowMatch'));
 const Game = lazy(() => import('./game/Game').then((m) => ({ default: m.Game })));
 const Placement = lazy(() => import('./game/Placement').then((m) => ({ default: m.Placement })));
 const NetScreen = lazy(() => import('./net/Lobby').then((m) => ({ default: m.NetScreen })));
+/** «А если бы?» of a friend's link (proba «sayt»): «#razvilka=…». */
+const ForkOpen = lazy(() => import('./ForkOpen'));
+const forkInUrl = () => location.hash.startsWith('#razvilka=');
+const dropHash = () => {
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+};
+/** A table for each game: a fork has the seed of the game it was taken from. */
+const tableKeys = new WeakMap<LocalGame, number>();
+let tables = 0;
+function tableKey(game: LocalGame): number {
+  let k = tableKeys.get(game);
+  if (k === undefined) tableKeys.set(game, (k = ++tables));
+  return k;
+}
 const Catalog = lazy(() => import('./Catalog').then((m) => ({ default: m.Catalog })));
 /** After the menu has loaded, fetch the table and the lobby in the background: the first «Начать» opens without a wait. */
 if (typeof window !== 'undefined') {
@@ -94,12 +111,13 @@ type Screen =
   | { k: 'net' }
   | { k: 'admin' }
   | { k: 'seaMap' }
+  | { k: 'fork' }
   | { k: 'placement'; setup: MatchSetup; note: string }
   | { k: 'game'; game: LocalGame };
 
 export function App() {
   // A link to a room («…?room=ABCDE») opens the network screen at once.
-  const [screen, setScreen] = useState<Screen>(() => (roomFromUrl() ? { k: 'net' } : adminInUrl() ? { k: 'admin' } : seaMapInUrl() ? { k: 'seaMap' } : lesson && loaded.error === null ? lessonScreen(lesson, loaded.data) : { k: 'setup' }));
+  const [screen, setScreen] = useState<Screen>(() => (forkInUrl() ? { k: 'fork' } : roomFromUrl() ? { k: 'net' } : adminInUrl() ? { k: 'admin' } : seaMapInUrl() ? { k: 'seaMap' } : lesson && loaded.error === null ? lessonScreen(lesson, loaded.data) : { k: 'setup' }));
   // The game of the lesson: the coach stands over it only (a new game from its end is an ordinary one).
   const [lessonGame] = useState(() => (screen.k === 'game' ? screen.game : null));
   if (loaded.error !== null) {
@@ -202,6 +220,21 @@ export function App() {
           />
         </Suspense>
       );
+    case 'fork':
+      return (
+        <ForkOpen
+          data={data}
+          hash={location.hash}
+          onPlay={(record) => {
+            dropHash();
+            resume(record);
+          }}
+          onBack={() => {
+            dropHash();
+            setScreen({ k: 'setup' });
+          }}
+        />
+      );
     case 'cards':
       return <Catalog data={data} onBack={() => setScreen({ k: 'setup' })} />;
     case 'placement':
@@ -218,7 +251,8 @@ export function App() {
       return (
         <>
           <Game
-            key={screen.game.setup.game.seed}
+            key={tableKey(screen.game)}
+            onFork={resume}
             game={screen.game}
             onExit={() => {
               if (lesson) history.replaceState(null, '', location.pathname);
