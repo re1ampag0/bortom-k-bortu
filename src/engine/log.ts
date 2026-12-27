@@ -24,6 +24,8 @@ export interface LogLine {
    * the reader may not see is «карту» there and is not listed, so the codes tell nothing beyond the text.
    */
   cards: string[];
+  /** Why the bot moved so, one phrase without hidden cards: only on the first line of a bot's move. */
+  why?: string;
   /** The sea card the line reveals («Море: …»). */
   sea?: string;
 }
