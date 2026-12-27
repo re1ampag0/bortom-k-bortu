@@ -8,7 +8,7 @@ import { LOST_MS, type NetGame } from '../../net/ws';
 /** How long a player may be away (a reload, a short loss of the network) before the window «… вне игры» opens. */
 export const AWAY_GRACE_MS = 8000;
 import { SIDE_LABEL } from './text';
-import {Sheet} from './Overlays';
+import {Sheet} from '../Sheet';
 
 /** The captain offered a Charge for the ally's Volley (P6): the ally decides; «Отозвать». */
 export function OfferPanel({ title, onWithdraw }: { title: string; onWithdraw: () => void }) {

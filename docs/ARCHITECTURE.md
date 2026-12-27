@@ -79,3 +79,30 @@
 3. `claude/mechanics-2`, `claude/smart-bots-2`, `claude/smart-bots-2-sea` — все три правят `src/engine/ai/ahead.ts`, первые две ещё `strongMove.ts` и `scripts/smart-bots-2.ts`; все отстают на 272–655 коммитов. `mechanics-2` меняет файлы правил — только за флагом и с проверкой баланса 46,5 %.
 4. `claude/fervent-fermat-pzvh53` в неполном клоне не имеет общей базы с integration. Вероятный конфликт — в `package.json` (скрипт `print`), `.github/workflows/pages.yml`, `scripts/check-size.mjs`.
 5. `feat/sound-looks`, `feat/tutorial` с остальными из списка не пересекаются по файлам; с PR #139, #136, #133, #131 — не проверено.
+
+## Если меняешь → посмотри ещё
+
+Пути проверены 27.12 на `integration/2026-12`.
+
+| Если меняешь | Посмотри ещё |
+|---|---|
+| Карту или её текст | `data/game-data.json`, `src/engine/data.ts`, `src/engine/cards.ts`, `tests/data.test.ts`, `tests/fixtures/game-data.v0.3.json`; при переименовании — `src/ui/cardImages.ts`, `src/ui/art/cards/manifest.json`, `tools/card-art/scenes/specs3.cjs` (картинка ищется по названию) |
+| Действие карты (`fx`) | `src/engine/cards.ts`, `src/engine/data.ts` (список `fx.ops`), `src/engine/types.ts`, `src/engine/ai/bot.ts`, `src/ui/game/fx/planFx.ts`, тесты `tests/cards-pearl.test.ts` и соседние |
+| Новое событие или поле события | `src/engine/state.ts`, `src/engine/view.ts` (`eventsFor`), `tests/view.test.ts`, `tests/server.test.ts`, `src/ui/game/logText.ts`, `src/ui/game/fx/planFx.ts`, `src/ui/sound/events.ts` |
+| Скрытое поле состояния | `src/engine/view.ts` (`viewFor`), `tests/view.test.ts`, `tests/revizor-leaks.test.ts` |
+| Новое действие игрока | `src/engine/state.ts` (`Action`), `src/engine/engine.ts`, `server/permissions.ts`, `src/net/protocol.ts`, `src/engine/ai/bot.ts`, `src/ui/game/Game.tsx` |
+| Правило (за ключом) | `src/engine/setup.ts` (`GameOptions`), `src/engine/ai/bot.ts`, `src/engine/ai/ahead.ts`, `scripts/sim-check.ts`, `RULES.md`, `RULES-PLAYER.md` (их показывает `src/ui/menus/RulesWindow.tsx`) |
+| Залп, урон, пробоины | `src/engine/volley.ts`, `src/engine/damage.ts`, `src/engine/holes.ts`, `src/ui/game/fx/volley.ts`, `tests/fx-volley.test.ts` |
+| Реакции | `src/engine/reactions.ts`, `src/engine/ai/bot.ts`, `src/ui/game/DecisionSheet.tsx`, `e2e/fx-reactions.spec.ts` |
+| Карты моря | `src/engine/sea.ts`, `src/ui/game/weather-window`, `tests/sea.test.ts`, `e2e/weather-window.spec.ts` |
+| Морскую карту (поле) | `src/engine/seaMap.ts`, `src/engine/seaPlay.ts`, `src/engine/ai/seaBot.ts`, `src/ui/seamap`, `data/maps`, `tests/sea-map.test.ts` |
+| Ботов | `src/engine/ai`, `src/net/strongBot.ts`, `src/engine/sim/sim.ts`, `tests/bots.test.ts`, `tests/strong-bot.test.ts` |
+| Расстановку и настройки партии | `src/ui/start/Prep.tsx`, `src/engine/setup.ts`, `server/rooms.ts`, `src/net/protocol.ts`, `e2e/invite.spec.ts` |
+| Экран стола | `src/ui/game/Game.tsx`, `src/ui/game/Table.tsx`, `docs/ui/RULES.md`, `e2e/table.spec.ts`, `e2e/phone.spec.ts` |
+| Руку и розыгрыш карт | `src/ui/game/Hand.tsx`, `src/ui/CardView.tsx`, `tests/hand-fan.test.ts`, `e2e/ui-press.spec.ts` |
+| Анимацию | `docs/mockups/anim/level1/PORTING.md`, `docs/mockups/anim/RULES.md`, `src/ui/game/fx/display.ts`, `scripts/dump-fx-events.ts`, `tests/fx-plan.test.ts` |
+| Звук | `src/ui/sound/catalog.json`, `scripts/sound-synth`, `public/sfx/LICENSES.md`, `tests/sound.test.ts`, `e2e/sound.spec.ts` |
+| Окна и листы | `src/ui/game/Overlays.tsx`, `src/ui/settings/SettingsSheet.tsx`, `src/ui/start/Start.tsx`, `docs/ui/RULES.md` |
+| Онлайн и комнаты | `server/table.ts`, `server/store.ts`, `src/net/ws.ts`, `tests/server.test.ts`, `e2e/online.spec.ts`, `e2e/net.spec.ts` |
+| Пакеты и сборку | `package.json`, `vite.config.ts`, `vite.server.config.ts`, `.github/workflows/pages.yml`, `CREDITS.md` |
+| Файлы в `docs/` | `scripts/check-size.mjs`, `docs/00-Главная.md` |
