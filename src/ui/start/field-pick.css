@@ -1,0 +1,21 @@
+/* «Поле битвы» on the setup screens (SeaMapPick.tsx): the look of .menu-variants, the list of maps under it. */
+.field-pick > select { width: 100%; min-height: 44px; font-size: 16px; }
+.field-pick-trial {
+  margin-left: 4px;
+  padding: 0 6px;
+  border: 1px solid currentColor;
+  border-radius: 8px;
+  font: 600 12px 'Alegreya Sans', sans-serif;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+.room-settings .field-pick { margin-bottom: 12px; }
+/* computer: three columns in the band between the sides and the footer (menus-fix2.css: 408…580 of the 660 px stage) */
+body[data-menu-layout='scene'] .menu-prep-options.menu-prep-options.menu-prep-options.menu-prep-options { grid-template-columns: 1.02fr 1.12fr 1fr; gap: 30px; }
+body[data-menu-layout='scene'] .menu-prep-options.menu-prep-options.menu-prep-options.menu-prep-options .menu-variants { margin-bottom: 10px; }
+body[data-menu-layout='scene'] .menu-prep-options.menu-prep-options.menu-prep-options.menu-prep-options .menu-variants > button { flex-direction: column; gap: 2px; min-height: 62px; padding: 4px; font-size: 15px; }
+body[data-menu-layout='scene'] .menu-prep-options.menu-prep-options.menu-prep-options.menu-prep-options .menu-variants .menu-icon { width: 27px; height: 25px; }
+body[data-menu-layout='scene'] .menu-prep-options.menu-prep-options.menu-prep-options.menu-prep-options .menu-toggles { gap: 10px 12px; }
+body[data-menu-layout='scene'] .menu-prep-options.menu-prep-options.menu-prep-options.menu-prep-options .menu-toggle { gap: 8px; }
+body[data-menu-layout='scene'] .menu-prep-content.menu-prep-content.menu-prep-content .menu-prep-options.menu-prep-options p { font-size: 14px; line-height: 1.35; margin: 10px 0 0; }

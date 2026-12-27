@@ -2,6 +2,7 @@
 // «Архитектура»: seed + actions), so the record is enough for saving, loading, the autosave and Undo.
 import { applyAction, createGame, type GameOptions } from './engine';
 import type { Action, GameEvent, GameState } from './state';
+import type { BotLevel } from './ai/levels';
 import type { GameData, Side } from './types';
 
 export type Controller = 'human' | 'bot';
@@ -22,8 +23,8 @@ export interface MatchSetup {
    * exactly. Absent — the main data of the site.
    */
   preset?: { name: string; data: Record<string, unknown> };
-  /** «Сложность ботов» (src/net/strongBot.ts): 'strong' — «Наперёд» in a Web Worker; absent — the base bot. */
-  bots?: 'normal' | 'strong';
+  /** «Сложность ботов» (src/engine/ai/levels.ts): absent — «Обычный», the base bot. */
+  bots?: BotLevel;
 }
 
 export interface MatchRecord {

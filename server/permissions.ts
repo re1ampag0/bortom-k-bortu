@@ -32,12 +32,15 @@ export function refusal(state: GameState, data: GameData, seats: readonly Seat[]
     case 'cover':
     case 'noReaction':
     case 'choose':
+    case 'legendyAnswer':
       return mine(action.seat) ? null : NOT_YOURS;
     case 'playCard':
     case 'sell':
     case 'pass':
     case 'extinguish':
     case 'playLegend':
+    case 'legendy':
+    case 'mehanika':
       return mine(action.seat) ? turnAction() : NOT_YOURS;
     // «Правила 2.0» (bot games only, docs/rules-2/): not offered on the site.
     case 'signal':
@@ -56,6 +59,7 @@ export function refusal(state: GameState, data: GameData, seats: readonly Seat[]
     // Window «Поле и мир»: a game on the sea map (RoomSettings.seaMap) — a player moves and raises the flag with own ships.
     case 'bfMove':
     case 'seaFort':
+    case 'seaTurn':
       if (state.redesign?.field?.kind !== 'sea') return 'Этого действия нет в основной игре';
       return mine(action.ship) && action.side === side ? turnAction() : NOT_YOURS;
     case 'dive':

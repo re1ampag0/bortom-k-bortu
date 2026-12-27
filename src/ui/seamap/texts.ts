@@ -1,5 +1,5 @@
 // Window «Поле и мир»: the player texts of the sea map demo (docs/rules-2/sea-map-concepts/2-zones.md).
-import { fireReach, reachBetween, seaNumbers, type CellType, type SeaMap, type SeaMech, type SeaRules } from '../../engine/seaMap';
+import { fireReach, galleonZone, reachBetween, seaNumbers, type CellType, type SeaMap, type SeaMech, type SeaRules } from '../../engine/seaMap';
 import type { GameData } from '../../engine/types';
 import type { GameState, ShipState } from '../../engine/state';
 
@@ -49,6 +49,9 @@ export const SEA_ON_MAP: Record<string, string> = {
   thunder: 'Самые быстрые корабли теряют 2 Паруса.',
 };
 
+/** The proba «pole» (calmOars): in «Штиль» a ship still goes on its oars. */
+export const CALM_OARS = 'Корабли идут только на вёслах: 1 зона за 1 Порох. Течения и водоворот стоят. «Меч Тритона» работает.';
+
 export const SHORT: Record<string, string> = { Ж: '«Жемчужина»', М: '«Месть»', И: '«Индевор»', Г: '«Голландец»' };
 
 /**
@@ -66,7 +69,7 @@ export function whyVolley(s: GameState, data: GameData, map: SeaMap, r: SeaRules
   const text: string[] = [];
   if (e.submerged) return { can: false, text: [`${SHORT[e.code]} под водой — его нельзя выбрать целью.`], dmg: 0 };
   if (reach === 2) {
-    text.push(fog && steps <= seaNumbers(r).far ? `Туман: ${r.fogReach ? `бьют в упор и из соседней ${hex ? 'клетки' : 'зоны'}` : 'бьют только в упор'}, а до цели ${steps} ${zones(steps)}.` : `Вне выстрела: до цели ${steps} ${zones(steps)}, достают на 1–2.`);
+    text.push(fog && steps <= seaNumbers(r).far ? `Туман: ${r.fogReach ? `бьют в упор и из соседней ${hex ? 'клетки' : 'зоны'}` : 'бьют только в упор'}, а до цели ${steps} ${zones(steps)}.` : `Вне выстрела: до цели ${steps} ${zones(steps)}, а Пушки бьют не дальше 2.`);
     return { can: false, text, dmg: 0 };
   }
   if (seaKey === 'fog' && reach > 0) return { can: false, text: ['Карта моря «Туман»: всё море — туман, бьют только в упор.'], dmg: 0 };
@@ -121,6 +124,8 @@ export const MECH_NAME: Record<SeaMech, string> = {
   lighthouse: 'Маяк',
   tide: 'Прилив',
   convoy: 'Конвой',
+  galleon: 'Галеон',
+  maelpool: 'Водоворот',
 };
 
 export const MECH_RULE: Record<SeaMech, string> = {
@@ -132,6 +137,8 @@ export const MECH_RULE: Record<SeaMech, string> = {
   lighthouse: 'Корабль в зоне маяка или рядом с ней бьёт в туман и из тумана, как по чистой воде.',
   tide: 'В чётные раунды прилив: на мель заходит любой корабль, даже с Парусами 1.',
   convoy: 'Корабль, который начинает ход в одной зоне со своим, идёт на 1 зону дальше.',
+  galleon: 'Плывёт по пунктиру, по зоне за раунд. Корабль в его зоне может вместо Залпа поднять над ним свой флаг. В начале раунда галеон платит 2 Пороха команде своего флага. Враг перехватывает флаг так же. В последней зоне пути флаг уже не поднять.',
+  maelpool: 'Кто в свой ход не плыл и стоит рядом, того в конце хода затягивает. Кто попал в водоворот — сам, течением или «Мечом Тритона», — сразу теряет 1 Парус (не чаще раза за раунд).',
 };
 
 /** What a mechanic does in this round (the side card): wind, tide and storm change from round to round. */
@@ -147,7 +154,7 @@ export function mechNow(m: SeaMech, round: number, stormAt: string | null): stri
  * before making it — no tap on the zone needed. At most two words of what happens on arrival or at the end of the turn,
  * the first one the warmest (from here an enemy is in reach). Numbers from the rules (seaNumbers), not from the code.
  */
-export function zoneGain(map: SeaMap, r: SeaRules, z: number, loot: readonly number[] | undefined, aim: boolean | readonly string[]): { text: string; warm: boolean; harm: boolean }[] {
+export function zoneGain(map: SeaMap, r: SeaRules, z: number, loot: readonly number[] | undefined, aim: boolean | readonly string[], round?: number): { text: string; warm: boolean; harm: boolean }[] {
   const c = map.cells[z];
   const n = seaNumbers(r);
   const out: { text: string; warm: boolean; harm: boolean }[] = [];
@@ -157,6 +164,8 @@ export function zoneGain(map: SeaMap, r: SeaRules, z: number, loot: readonly num
     const chest = !!r.mech?.includes('treasure') && !!map.mech.treasure?.includes(z);
     out.push({ text: `+${chest ? (r.treasure ?? 3) : n.loot} Пороха`, warm: false, harm: false });
   }
+  if (round !== undefined && galleonZone(map, r, round) === z) out.push({ text: 'галеон', warm: false, harm: false });
+  if (r.mech?.includes('maelpool') && map.mech.maelpool?.includes(z)) out.push({ text: `−${n.maelpool} Парус`, warm: false, harm: true });
   if (c.type === 'reef') out.push({ text: `−${n.reefDamage} Корпус`, warm: false, harm: true });
   if (c.type === 'current' && c.to !== null) out.push({ text: 'снос', warm: false, harm: false });
   if (c.type === 'fog') out.push({ text: 'туман', warm: false, harm: false });

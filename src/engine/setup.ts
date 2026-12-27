@@ -1,12 +1,14 @@
 // Setting up a game (RULES.md 2, 20.1).
 import { deckCards, seaCards } from './data';
 import { createRng } from './rng';
-import { newTurn, type Ctx, type GameEvent, type GameState, type Pos, type Redesign, type ShipState, type Variant } from './state';
+import { newTurn, type Ctx, type GameEvent, type GameState, type LegendyKind, type Pos, type Redesign, type ShipState, type Variant } from './state';
 import { probyData, probyOf, probyRedesign } from './proby';
 import { runQueue } from './queue';
 import { startCols } from './field';
-import { seaGameRedesign, seaSetup, seaStartsOf } from './seaPlay';
+import { seaGameRedesign, seaSetup, seaStartsOf, withPole } from './seaPlay';
 import { drawUp } from './turn';
+import { newLeg } from './legendy';
+import { mehOn } from './mehaniki';
 import type { GameData, Side } from './types';
 
 export interface GameOptions {
@@ -33,6 +35,8 @@ export interface GameOptions {
   seaMap?: string;
   /** Ids of the «Пробы» the game is played with (src/engine/proby.ts); none by default. */
   proby?: string[];
+  /** Proba «Командные Легенды»: the Legend each team has taken; the first of its list by default. */
+  legendy?: Partial<Record<Side, LegendyKind>>;
 }
 
 export function createGame(mainData: GameData, options: GameOptions): { state: GameState; events: GameEvent[] } {
@@ -44,7 +48,7 @@ export function createGame(mainData: GameData, options: GameOptions): { state: G
   const first: Side = options.first ?? 'ПИРАТЫ';
   const second: Side = first === 'ПИРАТЫ' ? 'КОМПАНИЯ' : 'ПИРАТЫ';
   const ships: Record<string, ShipState> = {};
-  const redesign = probyRedesign(options.proby, options.redesign ?? (options.seaMap ? seaGameRedesign(options.seaMap) : undefined));
+  const redesign = withPole(probyRedesign(options.proby, options.redesign ?? (options.seaMap ? seaGameRedesign(options.seaMap) : undefined)));
 
   for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as Side[]) {
     const codes = data.ships.filter((x) => x.side === side).map((x) => x.code);
@@ -70,7 +74,7 @@ export function createGame(mainData: GameData, options: GameOptions): { state: G
       fires: 0,
       sunk: false,
       submerged: false,
-      legend: withLegends && (!redesign?.teamLegend || redesign.teamLegend[side(ship.code)] === ship.code),
+      legend: withLegends && !redesign?.legendy && (!redesign?.teamLegend || redesign.teamLegend[side(ship.code)] === ship.code),
       deck: rng.shuffle(deckCards(data, ship.code).map((c) => c.code)),
       hand: [],
       discard: [],
@@ -106,6 +110,8 @@ export function createGame(mainData: GameData, options: GameOptions): { state: G
   if (first !== 'ПИРАТЫ') state.first = first;
   if (redesign) state.redesign = redesign;
   if (options.proby?.length) state.proby = probyOf(options.proby).map((p) => p.id);
+  if (redesign?.legendy && withLegends) state.leg = newLeg(state, options.legendy);
+  if (mehOn(state)) state.mk = {};
   if (redesign?.field?.kind === 'sea') seaSetup(state);
 
   const ctx: Ctx = { s: state, data, rng, events: [] };
