@@ -26,6 +26,7 @@ import { forgotten } from '../../engine/turnSteps';
 import { burnReminder } from '../../engine/comfort';
 import { loadComfort } from '../../net/comfort';
 import { SignalBar } from './Signals';
+import { signalNow } from '../../engine/balans';
 import { regroupPreview } from '../../engine/regroupPreview';
 import { ABILITY, cardByCode, hasAbility, isCaptain, seaCardByCode, seatShip, seatsOf, shipData, type Action, type GameState } from '../../engine/state';
 import type { Side } from '../../engine/types';
@@ -891,8 +892,10 @@ export function Game({
       dock = !mode.confirmed ? (
         <ConfirmPanel
           title={c.name}
-          sub={`${c.big}. Легенда играется один раз за партию.`}
-          yes={`Сыграть · ${c.soul ? `${c.soul} Д` : `${c.cost} П`}`}
+          sub={signalNow(s, s.ships[mode.seat])
+            ? `${c.big}. Вы объявляете Легенду, она сработает в начале вашего следующего хода. Если корабль утонет раньше, Легенда пропадёт.`
+            : `${c.big}. Легенда играется один раз за партию.`}
+          yes={`${signalNow(s, s.ships[mode.seat]) ? 'Объявить' : 'Сыграть'} · ${c.soul ? `${c.soul} Д` : `${c.cost} П`}`}
           onYes={() => (needsTarget ? setMode({ ...mode, confirmed: true }) : act(opts.actions[0]))}
           onNo={cancel}
           testid="legend-confirm" card={{data,code:`${mode.seat}-Л`}}

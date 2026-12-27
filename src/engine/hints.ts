@@ -469,7 +469,9 @@ export function abilityButtons(s: GameState, data: GameData, code: string): Abil
   const add = (key: string, label: string, short: string, action: Action) => {
     if (tryAction(s, action, data).ok) out.push({ key, label, short, action });
   };
-  if (hasAbility(data, ship, ABILITY.sword)) add('sword', `Меч Тритона · ${r.swordCost} П`, `Меч · ${r.swordCost}`, { type: 'sword', ship: code });
+  // The proba «Меч Тритона» (Redesign.balans.swordRam): the same button throws the two enemy ships at each other.
+  const swordName = s.redesign?.balans?.swordRam ? 'Столкнуть' : 'Меч Тритона';
+  if (hasAbility(data, ship, ABILITY.sword)) add('sword', `${swordName} · ${r.swordCost} П`, `Меч · ${r.swordCost}`, { type: 'sword', ship: code });
   const tc = treasuryCost(s, r.treasuryCost);
   if (hasAbility(data, ship, ABILITY.treasury)) add('treasury', `Казна · ${tc} П`, `Казна · ${tc}`, { type: 'treasury', ship: code });
   if (hasAbility(data, ship, ABILITY.dive)) add('dive', 'Погружение', 'Нырок', { type: 'dive', ship: code });

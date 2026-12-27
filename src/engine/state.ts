@@ -401,6 +401,8 @@ export interface VolleyState {
   reduceAll: Term[];
   ifFire: boolean;
   ifDamaged: boolean;
+  /** «Калёные ядра» of the proba «Баланс» (Fx.burst): the Fires on the target when the Volley is declared. */
+  fires?: number;
   /** Changes made by Reactions. */
   adjust: Term[];
   track: Track;
@@ -707,12 +709,13 @@ export type GameEvent =
   /** «Сигнал» (balans.ts): a Legend announced for the team's next turn; lost — its ship or target sank before. */
   | { type: 'legendSignal'; seat: string; card: string; target: string | null }
   | { type: 'signalLost'; seat: string; card: string }
+  | { type: 'fireBurst'; ship: string; n: number }
   | { type: 'cardCancelled'; card: string }
   | { type: 'cardLost'; card: string }
   | { type: 'planned'; seat: string; count: number }
   | { type: 'dived'; ship: string }
   /** `strike` — «Удар из глубины» (team Legend): it comes up without the +1 of «Погружение». */
-  | { type: 'surfaced'; ship: string; strike?: boolean }
+  | { type: 'surfaced'; ship: string; strike?: boolean; reactable?: true }
   | { type: 'sword'; ship: string }
   | { type: 'treasury'; ship: string }
   | { type: 'heart'; ship: string }

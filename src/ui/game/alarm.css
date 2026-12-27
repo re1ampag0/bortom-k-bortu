@@ -825,3 +825,15 @@
   text-transform: none;
   opacity: 0.85;
 }
+
+/* The proba «Баланс»: «Поменяться местами» under a declared Volley, a row of its own over the two buttons. */
+.alarm-sheet .as-dodge {
+  width: 100%;
+  min-height: 48px;
+  margin: 0 0 8px;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+}
+@media (max-width: 700px) {
+  .alarm-sheet .as-dodge { padding: 4px 8px; font-size: 14px; letter-spacing: 0.02em; }
+}

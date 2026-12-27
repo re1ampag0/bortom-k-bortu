@@ -1,9 +1,9 @@
 // The flow «Баланс», 27.12.2026 (docs/rules-2/balans-27-12.md): rules tried to even out the sides and to make their turns
 // different. Behind Redesign.balans, off by default; the site turns them on by the proba «balans» (src/engine/proby.ts).
 import { addPowder, dealDamage, pay } from './damage';
-import { hasAbility, ABILITY, RuleError, aliveShips, getShip, otherSide, pushSteps, type Ctx, type GameState, type ShipState, type Step } from './state';
+import { hasAbility, ABILITY, RuleError, aliveShips, cardByCode, getShip, otherSide, pushSteps, shipData, type Ctx, type GameState, type ShipState, type Step } from './state';
 import { swapPlaces } from './sea';
-import type { Side } from './types';
+import type { GameData, Side } from './types';
 
 export interface BalansRules {
   /**
@@ -35,6 +35,12 @@ export const balans = (s: GameState): BalansRules | undefined => s.redesign?.bal
 export function signalNow(s: GameState, ship: ShipState): boolean {
   const mode = balans(s)?.signal;
   return ship.side === 'КОМПАНИЯ' && (mode === 'always' || (mode === 'first' && s.round === 1));
+}
+
+/** What an announced Legend is going to do and how to stop it: the chip and the note of the ship. */
+export function signalText(data: GameData, x: LegendSignal): string {
+  const at = x.target ? ` по «${shipData(data, x.target).nickDative}»` : '';
+  return `«${cardByCode(data, x.card).name}»${at} сработает в начале следующего хода Компании. Если «${shipData(data, x.seat).nick}» утонет раньше, Легенда пропадёт`;
 }
 
 export function announce(ctx: Ctx, signal: LegendSignal): void {

@@ -49,6 +49,7 @@ export const OPS: Record<string, number[]> = {
 
 /** Reaction kinds (fx.r). */
 export const REACTIONS = [
+  'absorb',
   'cancel',
   'cancel_charge',
   'cancel_crew',
@@ -60,7 +61,7 @@ export const REACTIONS = [
   'steal',
 ] as const;
 
-const FX_NUMBER_KEYS = ['dmg', 'n', 'fire', 'if_fire', 'if_damaged'] as const;
+const FX_NUMBER_KEYS = ['dmg', 'n', 'fire', 'if_fire', 'if_damaged', 'burst'] as const;
 const FX_FLAG_KEYS = ['self_only', 'no_diag', 'cards', 'both', 'diag_only', 'plan_any', 'paid', 'no_react'] as const;
 const FX_KEYS = new Set<string>([
   ...FX_NUMBER_KEYS,

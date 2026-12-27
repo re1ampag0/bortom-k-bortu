@@ -599,6 +599,8 @@ export class TurnBot extends View {
         if (e.pos === s.pos && sea === 'clear') d += this.data.rules.seaClear;
         if (sea === 'storm') d -= this.data.rules.seaStorm;
         if (fx.if_fire && e.fires) d += fx.if_fire;
+        // «Калёные ядра» of the proba «Баланс»: the Fires turn into damage now and stop burning.
+        if (fx.burst) d += fx.burst * e.fires;
         if (fx.if_damaged && turn.damaged.includes(e.code)) d += fx.if_damaged;
         if (s.surfaced) d += surfaceBonus(this.s, this.data.rules.surfaceBonus);
         // The window «Живучесть»: its addends as the engine counts them (survival.ts survTerms).
@@ -614,6 +616,7 @@ export class TurnBot extends View {
         // B3 «Пробоина»: any Volley sinks a ship adrift.
         let v = e.adrift ? 10 : this.dmgValue(e, track, d, s);
         if (fx.fire && e.fires < this.data.rules.maxFires) v += 1.5;
+        if (fx.burst && d < e.tracks.hull) v -= 1.1 * e.fires;
         if (fx.no_react) v += 0.6;
         if (c) v -= (cost + paid) * this.pv() + (!plan ? 0.5 : 0.9);
         // Let the second ship finish off the same target.
@@ -1492,6 +1495,12 @@ function reactValue(
       return (vfx.dmg ?? 0) + (vfx.fire ? 1.5 : 0) + (vfx.track ? 0.7 : 0);
     case 'cancel_crew':
       return v.track === 'crew' ? dmg : 0;
+    case 'absorb': {
+      if (tgt.code !== asShip.code || v.track !== 'hull') return 0;
+      const left = Math.max(0, dmg - n);
+      const crew = Math.min(left, tgt.tracks.crew - TRACK_MIN.crew);
+      return dmg - (left - crew) - crew * TRACK_W.crew + (left - crew < tgt.tracks.hull ? lethalBonus : 0);
+    }
     default:
       return 0;
   }

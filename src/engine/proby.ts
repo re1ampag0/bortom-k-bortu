@@ -34,7 +34,25 @@ export interface Proba {
   data?: DataPatch;
 }
 
-export const PROBY: readonly Proba[] = [];
+export const PROBY: readonly Proba[] = [
+  // The flow «Баланс» (docs/rules-2/balans-27-12.md)
+  {
+    id: 'balans',
+    name: 'Баланс: стороны и карты',
+    note: 'Пираты меняются местами в ход врага, когда по ним объявлен Залп. Компания объявляет свою Легенду за ход до удара. На Залп после всплытия можно ответить.',
+    redesign: {
+      sideCover: { cost: 1, pearlFree: true, lone: 1, side: 'ПИРАТЫ', free: true },
+      perekos: { surfaceReact: true },
+      balans: { signal: 'always' },
+    },
+  },
+  {
+    id: 'mech',
+    name: 'Меч Тритона: столкнуть корабли',
+    note: 'Вместо Залпа «Мести» за 1 Порох: вражеские корабли меняются местами и каждый теряет 2 Корпуса.',
+    redesign: { balans: { swordRam: 2 } },
+  },
+];
 
 /** Only the known ids, each once, in the order of the list: for the address, the settings of a room, old storage. */
 export function cleanProby(ids: unknown, list: readonly Proba[] = PROBY): string[] {
@@ -60,7 +78,14 @@ export const probyNames = (ids: readonly string[] | undefined, list: readonly Pr
 /** The rules of the game with its proby over `base` (the sea map, a run of the simulations); undefined — the main game. */
 export function probyRedesign(ids: readonly string[] | undefined, base?: Redesign, list: readonly Proba[] = PROBY): Redesign | undefined {
   const on = probyOf(ids, list).filter((p) => p.redesign);
-  return on.length === 0 ? base : Object.assign({}, base, ...on.map((p) => p.redesign));
+  if (on.length === 0) return base;
+  // Two proby may turn on parts of one group of rules (Redesign.balans): the groups are joined, a single rule is replaced.
+  const out: Record<string, unknown> = { ...base };
+  const group = (v: unknown): v is object => typeof v === 'object' && v !== null && !Array.isArray(v);
+  for (const p of on) {
+    for (const [key, v] of Object.entries(p.redesign!)) out[key] = group(v) && group(out[key]) ? { ...out[key], ...v } : v;
+  }
+  return out as Redesign;
 }
 
 export function patchData(data: GameData, patch: DataPatch): GameData {

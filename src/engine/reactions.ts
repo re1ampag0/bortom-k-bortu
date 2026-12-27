@@ -162,6 +162,9 @@ function applies(ctx: Ctx, fx: Fx, ship: ShipState, window: ReactionWindow, subj
       return v.charge !== null && !v.chargeCancelled;
     case 'cancel_crew':
       return v.track === 'crew' && !v.crewCancelled;
+    // The proba «Баланс», «Зомби-офицеры»: the Volley at the ship's Hull hits its Crew.
+    case 'absorb':
+      return v.target === ship.code && v.track === 'hull';
     case 'redirect':
       // The window «Живучесть», «Последний бой»: a burning ship cannot take a Volley for the ally (bot games only).
       return v.target !== ship.code && !ship.burning;
@@ -264,6 +267,10 @@ function applyToVolley(ctx: Ctx, fx: Fx, name: string, card: string, ship: ShipS
       break;
     case 'cancel_crew':
       v.crewCancelled = true;
+      break;
+    case 'absorb':
+      v.track = 'crew';
+      if (fx.n) v.adjust.push({ what: name, n: -fx.n, src });
       break;
     case 'redirect':
       // «Прикрыть бортом»: the Volley hits the covering ship, −1; nothing else is recalculated (18.1, Q11, Q40).

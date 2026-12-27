@@ -24,7 +24,7 @@ import { isSea, seaSwordMove, seaSwordRefusal } from './seaPlay';
 import { hookSword, isGrid, isHook, isRange, rangeMove, swordMove, swordRefusal } from './field';
 import type { Track } from './types';
 import { ram } from './balans';
-import { diveCost, perekos, soulsCrewOnly, treasuryCost } from './perekos';
+import { diveCost, perekos, soulsCrewOnly, surfaceNoReact, treasuryCost } from './perekos';
 
 /** The ship of the active team that has the ability and is afloat; the action is made in its own turn. */
 function abilityShip(ctx: Ctx, code: string, ability: string): ShipState {
@@ -72,7 +72,8 @@ export function abilityStep(ctx: Ctx, step: Extract<Step, { k: 'surface' }>): vo
     if (!ship.submerged) continue;
     ship.submerged = false;
     ship.surfaced = true;
-    ctx.events.push({ type: 'surfaced', ship: ship.code });
+    // П2б (Redesign.perekos): the table must not promise «без Реакций».
+    ctx.events.push(surfaceNoReact(ctx.s) ? { type: 'surfaced', ship: ship.code } : { type: 'surfaced', ship: ship.code, reactable: true });
   }
 }
 

@@ -22,6 +22,8 @@ export interface Fx {
   fire?: number;
   if_fire?: number;
   if_damaged?: number;
+  /** The proba «Баланс», «Калёные ядра»: this much damage for each Fire on the target, and its Fires go out. */
+  burst?: number;
   vs?: string;
   self_only?: boolean;
   no_diag?: boolean;

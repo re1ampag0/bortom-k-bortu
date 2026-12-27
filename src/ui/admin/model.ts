@@ -275,6 +275,7 @@ export const OP_NAMES: Record<string, string> = {
   n: 'число',
   fire: 'Пожары',
   if_fire: 'если Пожар',
+  burst: 'за каждый Пожар',
   if_damaged: 'если ранен',
   counter: 'ответный урон',
   counter2: 'ответный урон 2',

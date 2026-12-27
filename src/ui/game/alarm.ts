@@ -1,6 +1,8 @@
 // «Тревога!» (U2): the words of the bar, the loss of the target, the outcome strip of a Reaction in the hand. Only what
 // the engine answers (hints.ts) is read here: the numbers come from the same dry runs as «Подсказки».
 import { damageResult, previewReaction, threatLine, tryAction, TRACK_DATIVE } from '../../engine/hints';
+import { sideCoverCost, sideCoverRefusal } from '../../engine/rules2';
+import { createRng } from '../../engine/rng';
 import { cardByCode, shipData, type GameState } from '../../engine/state';
 import type { GameData, Track } from '../../engine/types';
 
@@ -52,6 +54,21 @@ export function alarmInfo(s: GameState, data: GameData): AlarmInfo | null {
     };
   }
   return { kind: 'card', line: 'Ответите Реакцией?', shooter: null, target: null, hit: null };
+}
+
+/** «Подставить другой борт» (the proba «Баланс»): the button of the Reaction window, or null when the ships cannot move. */
+export function dodgeNow(s: GameState, data: GameData, seats: readonly string[]): { seat: string; label: string; what: string } | null {
+  if (!s.redesign?.sideCover || !s.volley) return null;
+  const ctx = { s, data, rng: createRng(1), events: [] };
+  for (const seat of seats) {
+    if (sideCoverRefusal(ctx, seat)) continue;
+    const cost = sideCoverCost(ctx, s.ships[seat].side, s.volley.target === seat);
+    const price = cost > 0 ? `${cost} П` : 'бесплатно';
+    return s.volley.target === seat
+      ? { seat, label: `Уйти из-под борта · ${price}`, what: 'Залп по вам слабее на 1' }
+      : { seat, label: `Поменяться местами · ${price}`, what: `Залп примет «${shipData(data, seat).nick}»` };
+  }
+  return null;
 }
 
 /** The cells the target is going to lose: [from, to) of each track (the Hull gets the rest of a hit on another track). */

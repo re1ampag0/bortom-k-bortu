@@ -1,4 +1,5 @@
 // The flow «Баланс», 27.12 (docs/rules-2/balans-27-12.md): the variants of the sides, for scripts/balans.ts.
+import { BALANS_CARDS, balansCards } from '../src/engine/balansCards';
 import type { DataPatch } from '../src/engine/proby';
 import type { Redesign } from '../src/engine/state';
 
@@ -33,3 +34,6 @@ export const BALANS: Record<string, BalansConfig> = {
   ram2: { name: 'Меч: столкнуть, по 2 Корпуса', redesign: { balans: { swordRam: 2 } } },
   swordShot: { name: 'Меч: «Месть» отвечает выстрелом на Перестроение', redesign: { revengeShot: true } },
 };
+
+// «c-<card>»: one card of the proba alone on the main rules.
+for (const key of Object.keys(BALANS_CARDS)) BALANS[`c-${key}`] = { name: `Карта: ${BALANS_CARDS[key].card}`, data: balansCards([key]) };

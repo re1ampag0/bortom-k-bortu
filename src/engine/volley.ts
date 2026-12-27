@@ -232,6 +232,7 @@ export function aim(ctx: Ctx, v: VolleyState, code: string): void {
   v.storm = key === 'storm' ? data.rules.seaStorm : 0;
   v.clear = key === 'clear' && !v.diagonal && !(isHook(s) && partner(s, target)) ? data.rules.seaClear : 0;
   v.ifFire = target.fires > 0;
+  if (v.fx.burst) v.fires = target.fires;
   v.ifDamaged = s.turn.damaged.includes(code);
   v.reduceAll = [...s.turn.reduceAll];
   v.adjust = [];
@@ -335,6 +336,7 @@ export function volleyTerms(ctx: Ctx, v: VolleyState): Term[] {
   if (fx.dmg) terms.push({ what: name, n: fx.dmg, src: charge });
   if (fx.paid && v.paid) terms.push({ what: 'доплата Порохом', n: v.paid, src: { kind: 'paid' } });
   if (fx.if_fire && v.ifFire) terms.push({ what: name, n: fx.if_fire, src: charge });
+  if (fx.burst && v.fires) terms.push({ what: name, n: fx.burst * v.fires, src: charge });
   if (fx.if_damaged && v.ifDamaged) terms.push({ what: name, n: fx.if_damaged, src: charge });
   const signal = ctx.s.turn.signal ? (ctx.s.redesign?.flag?.jointExtra ?? 0) : 0;
   const attack = ctx.s.r2?.stance?.[getShip(ctx.s, v.shooter).side] === 'attack' ? 1 : 0;
@@ -408,6 +410,13 @@ export function volleyStep(ctx: Ctx, step: Step): void {
     case 'volleyFire':
       // A Fire goes on the ship actually hit, even with damage 0; not when the Volley or the Charge is cancelled (18.13).
       if (v.fx.fire && !v.cancelled && !v.chargeCancelled) addFire(ctx, v.target, v.fx.fire);
+      if (v.fx.burst && !v.cancelled && !v.chargeCancelled) {
+        const burnt = getShip(s, v.target);
+        if (burnt.fires > 0 && !burnt.sunk) {
+          ctx.events.push({ type: 'fireBurst', ship: v.target, n: burnt.fires });
+          burnt.fires = 0;
+        }
+      }
       if (s.redesign?.legend3) l3Fire(ctx, v);
       return;
     case 'volleyEnd': {
