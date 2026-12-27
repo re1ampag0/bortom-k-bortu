@@ -67,7 +67,7 @@ export const PROBY: readonly Proba[] = [
   {
     id: 'pole',
     name: 'Живое поле',
-    note: 'Только на морской карте: корабль бьёт бортом, а не носом, и у каждой карты своё — галеон или водоворот.',
+    note: 'Только на морской карте: корабль бьёт бортом, а не носом, и у каждой карты своё — галеон или водоворот. Опытным игрокам ровнее вместе с «Балансом».',
     redesign: { pole: true },
   },
   // Stream «Боты»: only how the bots play, no rule changes (src/engine/ai/captains.ts, allyBot.ts).
