@@ -1,0 +1,181 @@
+// The flow «Баланс», 27.12 (docs/rules-2/balans-27-12.md): the marks of the variants of scripts/balans-configs.ts.
+//   npx vite-node scripts/balans.ts -- --config main,p7 [--bots base|novice30|plus|strong] [--games 3000] [--seeds 1,2] [--jobs 4]
+// base — the games of `npm run sim`; novice30 — both sides slip in 30 % of the decisions; plus — the base bot that plans
+// anew after every action («Опытный»); strong — «Наперёд». One process per part; a line and a JSON per variant and seed
+// (report/balans/, not in git): a finished one is not played again, so a stopped run goes on with the same command.
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import raw from '../data/game-data.json';
+import { AHEAD_DEFAULT, aheadAgent, baseNext, playAgents, settleWith, type Agent } from '../src/engine/ai/ahead';
+import { botAnswer, botTurn, newBotMemory, type BotFeedback, type BotOff } from '../src/engine/ai/bot';
+import { noviceSlip } from '../src/engine/ai/novice';
+import { loadGameData } from '../src/engine/data';
+import { applyAction, createGame } from '../src/engine/engine';
+import { patchData, probyData } from '../src/engine/proby';
+import { labSeeds } from '../src/engine/sim/lab';
+import { playGame } from '../src/engine/sim/sim';
+import type { GameState } from '../src/engine/state';
+import type { GameData, Side } from '../src/engine/types';
+import { BALANS, type BalansConfig } from './balans-configs';
+
+const arg = (name: string, fallback: string): string => {
+  const i = process.argv.indexOf(`--${name}`);
+  return i >= 0 && process.argv[i + 1] !== undefined ? process.argv[i + 1] : fallback;
+};
+const main = loadGameData(raw);
+
+/** A variant, or «proba:<id>+<id>» — the proby as the site plays them. */
+function configOf(key: string): BalansConfig & { proby?: string[] } {
+  if (key.startsWith('proba:')) return { name: `Проба ${key.slice(6)}`, proby: key.slice(6).split('+') };
+  const c = BALANS[key];
+  if (!c) throw new Error(`Нет варианта ${key}: ${Object.keys(BALANS).join(', ')}`);
+  return c;
+}
+
+/** The turn of a bot that may do something of its own at each step: `step` gives the action or null to end. */
+function stepper(name: string, step: (s: GameState, data: GameData) => ReturnType<typeof baseNext>, answer: Agent['answer']): Agent {
+  return {
+    name,
+    turn(state, data, answers) {
+      let s = settleWith(state, data, answers);
+      const turnOf = `${s.round}:${s.active}`;
+      for (let i = 0; i < 200 && !s.winner && `${s.round}:${s.active}` === turnOf; i++) {
+        s = settleWith(applyAction(s, step(s, data) ?? { type: 'endTurn', side: s.active }, data).state, data, answers);
+      }
+      return s;
+    },
+    answer,
+  };
+}
+
+function agent(bots: string, off: BotOff, seed: number): Agent {
+  const mem = newBotMemory(seed);
+  if (bots === 'strong') return aheadAgent({ ...AHEAD_DEFAULT, off: { ПИРАТЫ: off, КОМПАНИЯ: off } }, seed);
+  if (bots === 'plus') return stepper('plus', (s, data) => baseNext(s, data, off), (s, data) => botAnswer(s, data, mem));
+  const slip = Number(/^novice(\d+)$/.exec(bots)?.[1]) / 100;
+  if (!slip) throw new Error(`Нет бота ${bots}`);
+  const opts = { seed, off, slip };
+  return {
+    name: bots,
+    turn(state, data, answers) {
+      let s = settleWith(state, data, answers);
+      const turnOf = `${s.round}:${s.active}`;
+      const turn = botTurn(s, data, mem.rng, off);
+      let next = turn.next();
+      for (let i = 0; i < 200 && !next.done && !s.winner && `${s.round}:${s.active}` === turnOf; i++) {
+        let error: string | undefined;
+        try {
+          s = applyAction(s, noviceSlip(s, data, next.value, opts), data).state;
+        } catch {
+          error = 'refused';
+        }
+        s = settleWith(s, data, answers);
+        next = turn.next({ state: s, error } as BotFeedback);
+      }
+      if (!s.winner && `${s.round}:${s.active}` === turnOf) s = settleWith(applyAction(s, { type: 'endTurn', side: s.active }, data).state, data, answers);
+      return s;
+    },
+    answer: (s, data) => noviceSlip(s, data, botAnswer(s, data, mem), opts),
+  };
+}
+
+type Sums = Record<string, number>;
+const add = (o: Sums, k: string, n = 1) => (o[k] = (o[k] ?? 0) + n);
+
+function play(key: string, bots: string, seeds: number[]): Sums {
+  const c = configOf(key);
+  const data = c.proby ? probyData(main, c.proby) : c.data ? patchData(main, c.data) : main;
+  const off: BotOff = new Set(c.off ?? []);
+  const o: Sums = {};
+  for (const seed of seeds) {
+    let sink = 0;
+    let first: Side | null = null;
+    const see = (s: GameState) => {
+      const x = sink ? undefined : Object.values(s.ships).find((y) => y.sunk);
+      if (x) [sink, first] = [s.round, x.side];
+    };
+    let winner: string;
+    let rounds: number;
+    if (bots === 'base') {
+      const g = playGame(data, seed, 'standard', see, { off, redesign: c.redesign, proby: c.proby });
+      [winner, rounds] = [g.winner, g.rounds];
+      for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as Side[]) {
+        for (const k of ['sword', 'regroups', 'heart', 'treasury', 'dived', 'team:sideCover', 'team:sideCoverLone', 'team:revengeShot']) add(o, `${side}.${k}`, g.stats[side].counts[k] ?? 0);
+        add(o, `${side}.legends`, g.stats[side].legends);
+        add(o, `${side}.sold`, g.stats[side].sold);
+      }
+    } else {
+      const start = createGame(data, { seed, redesign: c.redesign, proby: c.proby }).state;
+      const g = playAgents(data, start, { ПИРАТЫ: agent(bots, off, seed ^ 0x1111), КОМПАНИЯ: agent(bots, off, seed ^ 0x2222) }, (_, after) => see(after));
+      see(g.state);
+      [winner, rounds] = [g.winner, g.rounds];
+    }
+    add(o, 'games');
+    add(o, 'rounds', rounds);
+    add(o, 'wins', winner === 'ПИРАТЫ' ? 1 : 0);
+    if (sink) {
+      add(o, 'sunk');
+      add(o, 'sinkRound', sink);
+      add(o, `sinkIn${Math.min(sink, 4)}`);
+      add(o, 'pirateFirst', first === 'ПИРАТЫ' ? 1 : 0);
+      add(o, 'firstWon', winner !== 'НИЧЬЯ' && winner !== first ? 1 : 0);
+    }
+  }
+  return o;
+}
+
+const f = (x: number, d = 1) => x.toFixed(d).replace('.', ',');
+
+export function line(o: Sums): string {
+  const p = (o.wins ?? 0) / o.games;
+  const pct = (k: string, of = o.sunk) => f((100 * (o[k] ?? 0)) / of, 0);
+  const uses = Object.keys(o).filter((k) => k.includes('.') && o[k] / o.games >= 0.02).map((k) => `${k[0]}${k.slice(k.indexOf('.') + 1).replace('team:', ' ')} ${f(o[k] / o.games, 2)}`);
+  return `Пираты ${f(100 * p)} ±${f(196 * Math.sqrt((p * (1 - p)) / o.games))} | раундов ${f(o.rounds / o.games)} | 1-е потопление: раунд ${f(o.sinkRound / o.sunk, 2)}, в 1-м ${pct('sinkIn1')} %, во 2-м ${pct('sinkIn2')} % | первым тонет пират ${pct('pirateFirst')} % | первый потопил — победил ${f((100 * o.firstWon) / o.sunk)} %${uses.length ? ` | ${uses.join(', ')}` : ''}`;
+}
+
+async function run(): Promise<void> {
+  const bots = arg('bots', 'base');
+  const games = Number(arg('games', '3000'));
+  const jobs = Number(arg('jobs', '4'));
+  const configs = arg('config', 'main').split(',');
+  const seeds = arg('seeds', '1').split(',');
+  // Many small parts: the processes take them one by one, so none waits for the slowest.
+  const parts = Math.min(bots === 'strong' ? 16 : 4, games);
+  fs.mkdirSync('report/balans', { recursive: true });
+  const queue: (() => Promise<void>)[] = [];
+  for (const key of configs) {
+    configOf(key);
+    for (const seed of seeds) {
+      const base = `report/balans/${key.replace(/\W+/g, '_')}-${bots}-${games}-s${seed}`;
+      const done: Sums[] = [];
+      for (let i = 0; i < parts; i++) {
+        queue.push(async () => {
+          const file = `${base}-p${i}.json`;
+          if (!fs.existsSync(file) || process.argv.includes('--fresh')) {
+            await new Promise<void>((resolve, reject) => {
+              const p = spawn('node_modules/.bin/vite-node', ['scripts/balans.ts', '--', '--part', `${i}/${parts}`, '--config', key, '--bots', bots, '--games', String(games), '--seeds', seed, '--out', file], { stdio: ['ignore', 'ignore', 'inherit'] });
+              p.on('close', (code) => (code === 0 ? resolve() : reject(new Error(`${key}: код ${code}`))));
+            });
+          }
+          done.push(JSON.parse(fs.readFileSync(file, 'utf8')) as Sums);
+          if (done.length < parts) return;
+          const o: Sums = {};
+          for (const d of done) for (const [k, n] of Object.entries(d)) add(o, k, n);
+          console.log(`${key} [${bots}, ${games}, s${seed}] ${line(o)}`);
+        });
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: jobs }, async () => {
+    for (let task = queue.shift(); task; task = queue.shift()) await task();
+  }));
+}
+
+const part = arg('part', '');
+if (part) {
+  const [i, n] = part.split('/').map(Number);
+  const o = play(arg('config', 'main'), arg('bots', 'base'), labSeeds(Number(arg('seeds', '1')), Number(arg('games', '3000'))).filter((_, k) => k % n === i));
+  const out = arg('out', '');
+  fs.writeFileSync(`${out}.tmp`, JSON.stringify(o));
+  fs.renameSync(`${out}.tmp`, out);
+} else void run();

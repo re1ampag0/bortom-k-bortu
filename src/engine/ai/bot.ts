@@ -10,7 +10,7 @@ import { flagRefusal, flagWorth, l3VolleyMod } from '../legend3';
 import { aidRefusal, heartRefusal, sharedShipLeft, squadDamage, squadRefusal } from '../team';
 import { jointAllowed, legendRefusal, survTerms, untargetable, volleysAllowed } from '../survival';
 import { coverCost, coverRefusal, legalReactions } from '../reactions';
-import { captainCan, charges, holdDamage, holdRefusal, hullRoom, sideCoverCost, sideCoverRefusal } from '../rules2';
+import { captainCan, charges, holdDamage, holdRefusal, hullRoom, sideCoverCost, sideCoverOf, sideCoverRefusal } from '../rules2';
 import { regroupPrice, regroupRefusal } from '../turn';
 import { createRng, type Rng } from '../rng';
 import {
@@ -34,6 +34,7 @@ import type { CardInstance, Fx, GameData, Op, Side, Track } from '../types';
 import { volleyDamage, volleyTerms } from '../volley';
 import { boardable, hookLock, inReach, isHook, isRange, partner, rangeOf } from '../field';
 import { fieldMoves, fieldSword, hookSwordMove } from './fieldBot';
+import { ramRefusal } from '../balans';
 import { diveCost, heartCost, heartCrew, heartNoCharge, legendTooEarly, soulsCrewOnly, surfaceBonus, treasuryCost } from '../perekos';
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
@@ -553,7 +554,7 @@ export class TurnBot extends View {
     s: ShipState,
     allowCharge = true,
     extra = 0,
-  ): { target: Target; card: string | null; plan: boolean; holder: ShipState | null; paid: number } {
+  ): { v?: number; target: Target; card: string | null; plan: boolean; holder: ShipState | null; paid: number } {
     const sea = this.sea();
     let es = this.enemies().filter((e) => inReach(this.s, s, e) && hookLock(this.s, s, e));
     if (sea === 'fog') es = es.filter((e) => e.pos === s.pos && (!isHook(this.s) || !!partner(this.s, e)));
@@ -991,7 +992,8 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     const sea = bot.sea();
     if (bot.s.redesign?.noRegroup || bot.s.redesign?.cover) return;
     const maneuver = bot.s.r2?.stance?.[side] === 'manoeuvre' && !bot.s.turn.maneuverUsed;
-    if (bot.s.redesign?.sideCover && bot.sea() !== 'wind' && !maneuver) return;
+    if (sideCoverOf(bot.s, side) && bot.sea() !== 'wind' && !maneuver) return;
+    if (bot.s.redesign?.balans?.lateRegroup) return;
     // D «Манёвр»: the free swap puts the stronger shooter opposite the weakest enemy.
     if (maneuver) {
       const shooters = bot.alive(side).filter((x) => x.tracks.guns > 0 && !x.submerged);
@@ -1037,7 +1039,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
       return;
     }
     const m = bot.alive(side).find((x) => hasAbility(data, x, ABILITY.sword));
-    if (!m || off.has('sword') || bot.s.turn.swordUsed || m.tracks.guns === 0 || bot.s.redesign?.swordPairs) return;
+    if (!m || off.has('sword') || bot.s.turn.swordUsed || m.tracks.guns === 0 || bot.s.redesign?.swordPairs || bot.s.redesign?.balans?.swordRam) return;
     const es = bot.enemies();
     const volleyCost = shipData(data, m.code).volleyCost;
     if (es.length === 0 || bot.powder(side) < data.rules.swordCost + volleyCost + bot.reactReserve()) return;
@@ -1181,6 +1183,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
 
   function* doVolley(code: string, heartVolley: boolean): Generator<Action, void, BotFeedback> {
     const s = bot.ship(code);
+    if (!heartVolley && !off.has('sword') && ramWorth(s) && (yield* act({ type: 'sword', ship: code }))) return;
     if (s.tracks.guns <= 0 || s.submerged || s.parley || s.sunk) return;
     const cost = heartVolley ? heartCost(bot.s, shipData(data, code).volleyCost) : shipData(data, code).volleyCost;
     if (bot.powder(side) < cost) {
@@ -1203,6 +1206,16 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     if (!v.card) return;
     const plain = bot.chooseVolley(bot.ship(code), false);
     if (plain.target) yield* act({ type: 'volley', ship: code, target: plain.target.code, heart: heartVolley || undefined });
+  }
+
+  /** «Столкнуть корабли» (balans.ts): better than the plain Volley of this ship. */
+  function ramWorth(s: ShipState): boolean {
+    const n = bot.s.redesign?.balans?.swordRam;
+    if (!n || ramRefusal(bot.ctx, s)) return false;
+    const value = bot.enemies().reduce((sum, e) => sum + bot.dmgValue(e, 'hull', n, s), 0);
+    if (s.tracks.guns <= 0) return value > 0;
+    const v = bot.chooseVolley(s);
+    return !v.target || value > (v.v ?? 0);
   }
 
   function* sellOne(force: boolean): Generator<Action, boolean, BotFeedback> {

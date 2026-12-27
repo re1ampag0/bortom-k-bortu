@@ -184,6 +184,12 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       case 'legendPlayed':
         push(`${name(e.seat)}: Легенда ${card(e.card)}${e.target ? ` по ${to(e.target)}` : ''}.`, 'action');
         break;
+      case 'legendSignal':
+        push(`${name(e.seat)} объявляет Легенду ${card(e.card)}${e.target ? ` по ${to(e.target)}` : ''}: сработает в начале следующего хода своей команды.`, 'action');
+        break;
+      case 'signalLost':
+        push(`Легенда ${card(e.card)} пропала: корабль утонул до её хода.`, 'action');
+        break;
       case 'sold':
         push(`${name(e.seat)} продаёт ${card(e.card)}:`, 'action');
         break;

@@ -23,6 +23,7 @@ import { l3SwapRefusal } from './legend3';
 import { isSea, seaSwordMove, seaSwordRefusal } from './seaPlay';
 import { hookSword, isGrid, isHook, isRange, rangeMove, swordMove, swordRefusal } from './field';
 import type { Track } from './types';
+import { ram } from './balans';
 import { diveCost, perekos, soulsCrewOnly, treasuryCost } from './perekos';
 
 /** The ship of the active team that has the ability and is afloat; the action is made in its own turn. */
@@ -83,6 +84,7 @@ export function sword(ctx: Ctx, code: string, target?: string, to?: number): voi
   const { s, data } = ctx;
   const ship = abilityShip(ctx, code, ABILITY.sword);
   if (s.turn.swordUsed) throw new RuleError('Меч Тритона — раз в ход');
+  if (s.redesign?.balans?.swordRam) return ram(ctx, ship);
   // Window «Поле боя» (bot games only): the Sword moves one enemy ship a cell (or swaps two adjacent enemies).
   if (s.redesign?.field?.kind === 'open') throw new RuleError('Без мест Меч Тритона никого не двигает');
   if (isHook(s)) {

@@ -1,6 +1,7 @@
 // The step queue: rules that may wait for a decision (a Reaction window, «Джек ускользает», «Тортуга»)
 // are split into steps kept in the state, so the state stays plain JSON while the engine waits.
 import { abilityStep } from './abilities';
+import { signalStep } from './balans';
 import { cardStep } from './cards';
 import { addFire, checkGameOver, dealDamage, sinkOrJack } from './damage';
 import { openWindow } from './reactions';
@@ -33,6 +34,8 @@ function runStep(ctx: Ctx, step: Step): void {
       return fireStep(ctx, step.ship);
     case 'surface':
       return abilityStep(ctx, step);
+    case 'signal':
+      return signalStep(ctx, step.side);
     case 'turnReady':
       return turnReady(ctx, step.side);
     case 'breach':

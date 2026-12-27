@@ -1,4 +1,5 @@
 // Round and turn order, drawing, card limits and free actions (RULES.md 4, 5, 7, 8).
+import { roundPowder } from './balans';
 import { firstIncome, sellRefusal } from './perekos';
 import { hookTurn } from './field';
 import { isSea, seaEndTurn, seaRoundStart } from './seaPlay';
@@ -7,7 +8,7 @@ import { addPowder, dealDamage, pay, sinkShip } from './damage';
 import { survEndTurn } from './survival';
 import { l3EndTurn, l3SwapRefusal } from './legend3';
 import { sharedShipLeft } from './team';
-import { captainCan, cardLimit, finalRoundOver, gainGlory, revengeShot, spendFlag, startTurn2 } from './rules2';
+import { captainCan, cardLimit, finalRoundOver, gainGlory, revengeShot, sideCoverOf, spendFlag, startTurn2 } from './rules2';
 import { seaAtOnce, swapPlaces } from './sea';
 import {
   ABILITY,
@@ -51,6 +52,8 @@ export function startRound(ctx: Ctx): void {
   ctx.events.push({ type: 'roundStarted', round: s.round });
   pushSteps(s, { k: 'startTurn', side: firstSide(s) });
   if (s.sea) revealSea(ctx);
+  // The flow «Баланс»: the Powder of the round comes with the sea card, for both teams.
+  if (s.redesign?.balans?.roundPowder) roundPowder(ctx, firstSide(s), firstIncome(s, data.econ.first_income));
   // Window «Поле и мир»: the forts fire.
   if (isSea(s)) seaRoundStart(ctx);
 }
@@ -90,7 +93,7 @@ export function startTurn(ctx: Ctx, side: Side): void {
   if (s.redesign?.field?.kind === 'hook') hookTurn(ctx, side);
 
   const firstTurn = s.round === 1 && side === firstSide(s);
-  addPowder(ctx, side, firstTurn ? firstIncome(s, data.econ.first_income) : data.econ.income, 'hold');
+  if (!s.redesign?.balans?.roundPowder) addPowder(ctx, side, firstTurn ? firstIncome(s, data.econ.first_income) : data.econ.income, 'hold');
 
   const ships = aliveShips(s, side);
   const key = seaKey(ctx);
@@ -98,6 +101,7 @@ export function startTurn(ctx: Ctx, side: Side): void {
   const steps: Step[] = s.redesign?.breach && ships.some((x) => x.adrift) ? [{ k: 'breach', side }] : [];
   steps.push(...ships.filter((x) => x.fires > 0).map((x) => ({ k: 'fire', ship: x.code }) as Step));
   steps.push({ k: 'surface', side });
+  if (s.signals) steps.push({ k: 'signal', side });
   if (key === 'wave') {
     steps.push({ k: 'seaEffect', key });
     for (const x of ships) steps.push({ k: 'damage', ship: x.code, track: 'sails', n: data.rules.seaWave, src: null });
@@ -345,7 +349,7 @@ export function regroupRefusal(ctx: Ctx, side: Side): string | null {
   // Runs of December 2026, C: «Подставить борт» replaces the Regroup in the own turn (except «Попутный ветер»);
   // D «Манёвр»: one free change of places.
   const maneuver = s.r2?.stance?.[side] === 'manoeuvre' && !s.turn.maneuverUsed;
-  if (s.redesign?.sideCover && seaKey(ctx) !== 'wind' && !maneuver) return 'В этом варианте Перестроения в свой ход нет';
+  if (sideCoverOf(s, side) && seaKey(ctx) !== 'wind' && !maneuver) return 'В этом варианте Перестроения в свой ход нет';
   if (s.turn.regrouped) return 'Перестроение — один раз за ход';
   // Runs 2, 3a: «Меч Тритона» in this turn forbade the change of places.
   if (s.turn.swapBlocked) return 'Меч Тритона: корабли не меняются местами до конца хода';
@@ -356,6 +360,7 @@ export function regroupRefusal(ctx: Ctx, side: Side): string | null {
   if (s.redesign?.regroupBeforeVolley && (s.turn.firstTarget !== null || s.turn.heartUsed || Object.values(s.turn.volleys).some((n) => n > 0))) {
     return 'Перестроение — только до первого Залпа команды в этот ход';
   }
+  if (s.redesign?.balans?.lateRegroup && !Object.values(s.turn.volleys).some((n) => n > 0)) return 'Перестроение — только между Залпами команды';
   const ships = aliveShips(s, side);
   if (ships.some((x) => x.tracks.sails === 0)) return 'Перестроение невозможно: у корабля Паруса 0';
   if (seaKey(ctx) === 'calm') return 'Штиль: корабли не меняются местами';

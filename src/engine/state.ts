@@ -4,6 +4,7 @@ import type { Rng } from './rng';
 import type { FieldRules } from './field';
 import type { TeamRules, TeamTurn } from './team';
 import type { PerekosRules } from './perekos';
+import type { BalansRules, LegendSignal } from './balans';
 import type { HoleRules } from './holes';
 import type { SurvivalRules } from './survival';
 import type { CardInstance, Fx, GameData, SeaCardInstance, Ship, Side, Track } from './types';
@@ -75,7 +76,15 @@ export interface Redesign {
    * ship now in the target's place takes it, for `cost` Powder (0 for the Pirates with the Pearl afloat if `pearlFree`)
    * and a Reaction of that ship; a lone ship moves to the empty place for `lone` Powder, the Volley deals 1 less.
    */
-  sideCover?: { cost: number; pearlFree: boolean; lone: number };
+  sideCover?: {
+    cost: number;
+    pearlFree: boolean;
+    lone: number;
+    /** The flow «Баланс»: only this side has it (and has no Regroup in its own turn); the other side regroups as printed. */
+    side?: Side;
+    /** The flow «Баланс»: it is not a Reaction — no Sails limit, no need to be free of «без Реакций» of the ship. */
+    free?: boolean;
+  };
   /** C «Перебросить матросов» instead of «Передать карту»; extra card plays do not stack above the starting Crew + 1. */
   crewMove?: boolean;
   /** C «Наводка» 2: the ship opposite the target does not fire; one ally Volley at it — no diagonal penalty, +1. */
@@ -117,6 +126,7 @@ export interface Redesign {
   team?: TeamRules; // mehaniki — new team mechanics (docs/rules-2/team-ideas.md), bot games only
   perekos?: PerekosRules; // mehaniki, wave 3 — edits of «Погружение» 14.8 (docs/rules-2/perekos-pravki.md), bot games only
   holes?: HoleRules; // boty
+  balans?: BalansRules; // the flow «Баланс», 27.12 (docs/rules-2/balans-27-12.md)
 }
 /** Runs 3, item A: the Pirates' team Legends of the variants (docs/rules-2/legend-ideas.md). */
 export type L3Pirates = 'barrel' | 'wager' | 'hook' | 'fireship' | 'byShip' | 'ambush' | 'relay' | 'boarding' | 'ransom';
@@ -492,6 +502,8 @@ type StepKind =
   | { k: 'startTurn'; side: Side }
   | { k: 'fire'; ship: string }
   | { k: 'surface'; side: Side }
+  /** «Сигнал» (balans.ts): the announced Legends act. */
+  | { k: 'signal'; side: Side }
   | { k: 'turnReady'; side: Side }
   /** B3 «Пробоина»: ships adrift sink unless the ally pumps the water out. */
   | { k: 'breach'; side: Side }
@@ -535,6 +547,8 @@ export interface GameState {
   redesign?: Redesign;
   /** The «Пробы» of the game (src/engine/proby.ts), open to everybody; absent in the main game. */
   proby?: string[];
+  /** Legends announced by «Сигнал» (src/engine/balans.ts), waiting for the start of their team's turn. */
+  signals?: LegendSignal[];
   /** Window «Поле боя», «Дистанция»: the marker of the battle (0 «Далеко» … 2 «Борт к борту»). */
   bfRange?: 0 | 1 | 2;
   /** Window «Поле и мир» (bot games, `?seaMap`): who holds each fort (by cell), the loot tokens left, the round a reef last hurt a ship. */
@@ -690,6 +704,9 @@ export type GameEvent =
   | { type: 'noReaction'; seat: string }
   | { type: 'jackEscaped'; ship: string }
   | { type: 'legendPlayed'; seat: string; card: string; target: string | null }
+  /** «Сигнал» (balans.ts): a Legend announced for the team's next turn; lost — its ship or target sank before. */
+  | { type: 'legendSignal'; seat: string; card: string; target: string | null }
+  | { type: 'signalLost'; seat: string; card: string }
   | { type: 'cardCancelled'; card: string }
   | { type: 'cardLost'; card: string }
   | { type: 'planned'; seat: string; count: number }
