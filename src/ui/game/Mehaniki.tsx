@@ -6,7 +6,7 @@ import { createRng } from '../../engine/rng';
 import { isCaptain, shipData, type Action, type GameState } from '../../engine/state';
 import type { GameData, Side } from '../../engine/types';
 import { HandCard } from './Hand';
-import { Sheet } from './Overlays';
+import { Sheet } from '../Sheet';
 import { OakButton } from './Table';
 import './legendy.css';
 

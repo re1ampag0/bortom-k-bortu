@@ -9,7 +9,7 @@ import { otherSide, shipData, type Action, type GameState, type Pending } from '
 import type { GameData, Side } from '../../engine/types';
 import { SIDE_LABEL } from './text';
 import { DecisionSheet } from './DecisionSheet';
-import { Sheet } from './Overlays';
+import { Sheet } from '../Sheet';
 import { OakButton } from './Table';
 import './legendy.css';
 

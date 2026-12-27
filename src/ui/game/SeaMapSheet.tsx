@@ -12,7 +12,7 @@ import { fireReach } from '../../engine/seaMap';
 import type { GameData, Side } from '../../engine/types';
 import { SeaChart, SeaLegend } from '../seamap/SeaChart';
 import { LOOT_RULE, SEA_ON_MAP, SHORT, ZONE_NAME, ZONE_RULE, whyVolley } from '../seamap/texts';
-import { Sheet } from './Overlays';
+import { Sheet } from '../Sheet';
 import { SIDE_LABEL } from './text';
 
 type Pick = { k: 'none' } | { k: 'ship'; code: string } | { k: 'sword'; target?: string } | { k: 'zone'; zone: number };

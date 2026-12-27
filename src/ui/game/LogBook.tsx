@@ -9,7 +9,8 @@ import type { GameData } from '../../engine/types';
 import { stageK } from '../stage';
 import { shipSvg } from './art/ships';
 import { BOOK_COVER, BOOK_ROSE, bookSeal } from './logBook';
-import { LogList, useEscape } from './Overlays';
+import { useEscape } from '../Sheet';
+import { LogList } from './Overlays';
 
 /** «Голландец»: barnacles on the corners and the salt of the tide (no weed); «Месть»: burnt holes on the page. */
 function CoverDeco({ k }: { k: string }) {

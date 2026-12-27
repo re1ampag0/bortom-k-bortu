@@ -40,7 +40,9 @@ import { Hand, type AlarmCard, type HandTab, type LiftActions } from './Hand';
 import { LogBook } from './LogBook';
 import { LegendyBar, LegendyChoicePanel, LegendySheet, legendyAnswer } from './Legendy';
 import { StowChip, StowSheet } from './Mehaniki';
-import { CardDetail, ConfirmSheet, DiscardSheet, LogList, RulesSheet, Sheet as SheetBox, SeaSheet, SettingsSheet, ShipSheet } from './Overlays';
+import { CardDetail, DiscardSheet, LogList, SeaSheet, ShipSheet } from './Overlays';
+import { ConfirmSheet, Sheet as SheetBox } from '../Sheet';
+import { RulesSheet, SettingsSheet } from '../settings';
 import {
   CardParamsPanel,
   ChoicePanel,
