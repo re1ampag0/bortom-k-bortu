@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бортом к борту — стили 2</title>
+<link rel="stylesheet" href="kit/fonts.css">
+<style>
+  :root { --bg: #14171c; --panel: #1d2128; --line: #2e343e; --text: #ecebe6; --dim: #a8adb6; --acc: #f2b86a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 500 15px/1.45 'Fira Sans Condensed', system-ui, sans-serif; }
+  header { padding: 18px 16px 8px; max-width: 1500px; margin: 0 auto; }
+  h1 { margin: 0; font: 700 26px/1.1 'Oswald', sans-serif; letter-spacing: .02em; }
+  header p { margin: 6px 0 0; color: var(--dim); max-width: 900px; }
+  nav.styles { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); }
+  nav.styles div { max-width: 1500px; margin: 0 auto; padding: 8px 16px; display: flex; gap: 8px; overflow-x: auto; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  .tab { flex: none; min-height: 44px; padding: 6px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); white-space: nowrap; }
+  .tab b { color: var(--acc); margin-right: 6px; } .tab[aria-selected="true"] { background: var(--acc); color: #1a1206; border-color: var(--acc); } .tab[aria-selected="true"] b { color: #1a1206; }
+  main { max-width: 1500px; margin: 0 auto; padding: 12px 16px 40px; }
+  .about { display: grid; gap: 6px; margin-bottom: 12px; }
+  .about h2 { margin: 0; font: 700 22px 'Oswald', sans-serif; } .about .mood { color: var(--dim); margin: 0; max-width: 1000px; }
+  .pal { display: flex; flex-wrap: wrap; gap: 6px; } .pal span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--dim); }
+  .pal i { width: 18px; height: 18px; border-radius: 4px; box-shadow: inset 0 0 0 1px #fff3; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+  .controls .lbl { color: var(--dim); font-size: 13px; margin-right: 2px; }
+  .chip { min-height: 44px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); }
+  .chip[aria-pressed="true"] { border-color: var(--acc); color: var(--acc); }
+  .play { background: #3a2a14; border-color: #7a5a2a; }
+  .play::before { content: ''; display: inline-block; width: 0; height: 0; border: 6px solid transparent; border-left: 10px solid var(--acc); border-right: 0; margin-right: 8px; vertical-align: -1px; }
+  .stage { display: grid; grid-template-columns: minmax(0, 330px) minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 860px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+  figure { margin: 0; } figcaption { color: var(--dim); font-size: 13px; margin-top: 4px; }
+  .frame { position: relative; overflow: hidden; border-radius: 14px; box-shadow: 0 0 0 1px var(--line), 0 10px 30px #0008; background: #000; }
+  .frame iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; }
+  .links { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 14px; } .links a { color: var(--acc); }
+  .note { color: var(--dim); font-size: 13px; margin-top: 18px; border-top: 1px solid var(--line); padding-top: 10px; }
+</style></head>
+<body>
+<header><h1>Бортом к борту — пять стилей вместе с анимациями</h1>
+<p>Одна и та же раскладка и одно положение партии в пяти стилях. Переключайте стиль и экран, нажимайте «Проиграть», чтобы увидеть анимации: Залп с попаданием, пожар и гибель корабля, Легенда. Игра не менялась — это витрина.</p></header>
+<nav class="styles" aria-label="Стили"><div id="tabs" role="tablist"></div></nav>
+<main>
+  <section class="about" id="about"></section>
+  <div class="controls" id="screens"><span class="lbl">Экран:</span></div>
+  <div class="controls" id="anims"><span class="lbl">Анимации (экран «Мой ход»):</span></div>
+  <div class="stage">
+    <figure><div class="frame" id="fPhone" style="aspect-ratio: 390 / 844"><iframe title="Телефон" width="390" height="844"></iframe></div><figcaption>Телефон 390×844</figcaption></figure>
+    <figure><div class="frame" id="fPc" style="aspect-ratio: 1440 / 900"><iframe title="Компьютер" width="1440" height="900"></iframe></div><figcaption>Компьютер 1440×900</figcaption></figure>
+  </div>
+  <div class="links" id="links"></div>
+  <p class="note">Ещё два направления, отклонённые арт-директором, остались черновиками: <a href="table.html?style=oil">«Масло и позолота»</a>, <a href="table.html?style=print">«Печатный набор»</a>. Отчёт — REPORT.md рядом с этой страницей.</p>
+</main>
+<script>
+(function () {
+  // the five finished styles, in the art director's order
+  const STYLES = [['chart', 'Лоция и латунь'], ['cinema', 'Порох и закат'], ['poster', 'Плакат'], ['tropic', 'Тропический полдень'], ['glass', 'Витраж']];
+  const SCREENS = [['my', 'Мой ход'], ['enemy', 'Ход врага, окно Реакции'], ['card', 'Крупная карта'], ['menu', 'Меню'], ['win', 'Победа']];
+  const ANIMS = [['volley', 'Залп с попаданием'], ['sink', 'Пожар и гибель'], ['legend', 'Легенда']];
+  const Q = new URLSearchParams(location.search);
+  let style = STYLES.some(s => s[0] === Q.get('style')) ? Q.get('style') : 'chart', screen = 'my';
+  const $ = id => document.getElementById(id);
+  const frames = [$('fPhone'), $('fPc')];
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+
+  STYLES.forEach(([id, name], i) => { const b = el('button', 'tab'); b.setAttribute('role', 'tab'); b.dataset.id = id; b.innerHTML = `<b>${i + 1}</b>`; b.append(name); b.onclick = () => { style = id; screen = 'my'; load(); }; $('tabs').appendChild(b); });
+  SCREENS.forEach(([id, name]) => { const b = el('button', 'chip', name); b.dataset.id = id; b.onclick = () => { screen = id; load(); }; $('screens').appendChild(b); });
+  ANIMS.forEach(([id, name]) => { const b = el('button', 'chip play', name); b.onclick = () => play(id); $('anims').appendChild(b); });
+
+  function fit() { frames.forEach(f => { const ifr = f.querySelector('iframe'); ifr.style.transform = `scale(${f.clientWidth / ifr.width})`; }); }
+  addEventListener('resize', fit);
+
+  function load() {
+    document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.id === style));
+    document.querySelectorAll('#screens .chip').forEach(b => b.setAttribute('aria-pressed', b.dataset.id === screen));
+    history.replaceState(null, '', '?style=' + style);
+    frames.forEach(f => { const ifr = f.querySelector('iframe'); ifr.src = `table.html?style=${style}&screen=${screen}`; ifr.onload = () => { if (f.id === 'fPhone') about(ifr.contentWindow.LOOK || {}); }; });
+    $('links').innerHTML = `<a href="sheet.html?style=${style}">Лист стиля: значки, кнопки, корабли, карты</a><a href="table.html?style=${style}&screen=${screen}">Экран отдельно</a>`;
+    fit();
+  }
+  function about(L) {
+    const a = $('about'); a.replaceChildren();
+    a.append(el('h2', '', L.title || style));
+    const m = el('p', 'mood', L.mood || ''); a.append(m);
+    const pal = el('div', 'pal'); (L.palette || []).forEach(p => { const s = el('span'); const i = el('i'); i.style.background = p.c; s.append(i, p.n); pal.append(s); }); a.append(pal);
+  }
+  // animations run inside the table page (kit/anim.js); the layer is created once per page
+  function play(kind) {
+    const go = () => frames.forEach(f => { const w = f.querySelector('iframe').contentWindow; if (!w || !w.ANIM) return;
+      if (!w.__fxReady) { w.ANIM.ready(w.document.querySelector('.game'), kind); w.__fxReady = 1; } w.ANIM.play(kind); });
+    if (screen !== 'my') { screen = 'my'; load(); let n = 0; frames.forEach(f => f.querySelector('iframe').addEventListener('load', () => { if (++n === 2) setTimeout(go, 300); }, { once: true })); }
+    else go();
+  }
+  load();
+})();
+</script>
+</body></html>

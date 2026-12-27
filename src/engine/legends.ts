@@ -1,7 +1,7 @@
 // Legends (RULES.md 15): they lie open next to the board and are played once for their cost.
 // Orders («Корабль в бутылке», «Армада Компании», «Кракен») are cards against the enemy team: the enemy may answer
 // with Reactions «на Залп или карту» before the effect (9.7, 12.2). «Это не Залп»: no Volley modifiers apply.
-import { pay, sinkShip } from './damage';
+import { pay, sinkOrDrift } from './damage';
 import {
   RuleError,
   aliveShips,
@@ -14,6 +14,7 @@ import {
   type Ctx,
 } from './state';
 import { paidSteps } from './cards';
+import { legendRefusal } from './survival';
 import { payCardCost, requireSeat, useCardPlay } from './turn';
 
 export function playLegend(ctx: Ctx, seat: string, target?: string): void {
@@ -23,6 +24,8 @@ export function playLegend(ctx: Ctx, seat: string, target?: string): void {
   const code = `${seat}-Л`;
   const card = cardByCode(data, code);
   if (card.type !== 'ПРИКАЗ') throw new RuleError(`«${card.name}» играется, когда корабль должен утонуть`);
+  const early = legendRefusal(s);
+  if (early) throw new RuleError(early);
   const ops = card.fx.ops ?? [];
   const needsTarget = ops.some((op) => op[0] === 'bottle' || (op[0] === 'dmg' && op[1] === 'any'));
   const targets: string[] = [];
@@ -32,16 +35,21 @@ export function playLegend(ctx: Ctx, seat: string, target?: string): void {
     if (t.side === ship.side || t.sunk) throw new RuleError('Целью может быть только вражеский корабль на плаву');
     // Under water the Dutchman cannot be chosen by an enemy card (14.8).
     if (t.submerged) throw new RuleError('Корабль под водой нельзя выбрать целью');
+    if (t.burning) throw new RuleError('Этот корабль уже горит и тонет: его не выбирают целью');
     const bottle = ops.find((op) => op[0] === 'bottle');
     if (bottle && t.tracks.hull > Number(bottle[1])) {
       throw new RuleError(`«${card.name}»: нужен корабль с Корпусом ${bottle[1]} или меньше`);
     }
     targets.push(target);
   } else {
-    targets.push(...aliveShips(s, otherSide(ship.side)).filter((x) => !x.submerged).map((x) => x.code));
+    targets.push(...aliveShips(s, otherSide(ship.side)).filter((x) => !x.submerged && !x.burning).map((x) => x.code));
   }
 
+  // Redesign «Командная Легенда»: both ships play it, each spends a card play of its Crew.
+  const partner = s.redesign?.teamLegend ? aliveShips(s, ship.side).find((x) => x.code !== seat) : undefined;
+  if (s.redesign?.teamLegend && !partner) throw new RuleError('Командную Легенду играют два корабля на плаву');
   const voodoo = useCardPlay(ctx, seat, seat);
+  if (partner) voodoo.push(...useCardPlay(ctx, partner.code, partner.code));
   payCardCost(ctx, code, ship);
   ship.legend = false;
   ctx.events.push({ type: 'legendPlayed', seat, card: code, target: target ?? null });
@@ -71,7 +79,7 @@ export function jack(ctx: Ctx, play: boolean): void {
   const ship = getShip(s, code);
   s.pending = null;
   if (!play) {
-    sinkShip(ctx, code);
+    sinkOrDrift(ctx, code);
     return;
   }
   pay(ctx, ship.side, cardByCode(data, `${code}-Л`).cost, 'reaction');

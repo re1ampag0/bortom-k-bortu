@@ -23,7 +23,7 @@ export function initPerf(): void {
     if (Array.isArray(saved)) off = PARTS.map(([key]) => key).filter(key => saved.includes(key));
   } catch { /* URL still works with unavailable storage */ }
   const query = new URLSearchParams(location.search).get('perf');
-  enabled = query === '1';
+  enabled = query === '1' || new URLSearchParams(location.search).get('fps') === '1';
   config = {enabled, off};
 }
 export function togglePart(part: Part): void {

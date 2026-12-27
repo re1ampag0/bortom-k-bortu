@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru" data-look="chart">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1d20">
+<title>Бортом к борту</title>
+<link rel="preload" href="../look2/assets/fonts/fira-sans-condensed-cyrillic-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="tokens/fonts/fira-sans-condensed-basic-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="tokens/fonts.css">
+<link rel="stylesheet" href="tokens/tokens.css">
+<link rel="stylesheet" href="shared/app.css">
+<script>/* «Плакат» styles load only when that look is chosen: no extra request for the other looks on a slow network */
+(function () { var q = new URLSearchParams(location.search).get('look'), s; try { s = JSON.parse(localStorage.getItem('bkb-ui') || '{}').look; } catch (e) {}
+  if ((q || s) === 'poster') document.write('<link rel="stylesheet" id="poster-css" href="shared/poster.css">'); })();</script>
+<script>/* ?fps=1: the frame counter for a real phone, loaded only when asked */
+if (/[?&]fps=1/.test(location.search)) document.write('<script src="shared/fps.js" defer><\/script>');</script>
+</head>
+<body>
+<div class="stage"><div class="bd" id="bd"></div><main class="scr" id="splash"></main></div>
+<script src="shared/sound.js" defer></script>
+<script src="shared/art.js"></script>
+<script src="shared/app.js"></script>
+</body>
+</html>

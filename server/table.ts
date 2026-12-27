@@ -5,14 +5,16 @@ import { applyAction, createGame, type GameOptions } from '../src/engine/engine'
 import { decider } from '../src/engine/hints';
 import { describe, rewind, type LogLine } from '../src/engine/log';
 import { makeRecord, matchTotals, type MatchRecord, type MatchSetup, type SideTotals } from '../src/engine/match';
-import { ABILITY, RuleError, hasAbility, seatShip, seatsOf, type Action, type GameEvent, type GameState } from '../src/engine/state';
+import { ABILITY, RuleError, seatShip, seatsOf, type Action, type GameEvent, type GameState } from '../src/engine/state';
 import type { GameData, Side } from '../src/engine/types';
 import { HIDDEN, eventsFor, viewFor, type Viewer } from '../src/engine/view';
 import type { ChargeOffer, GameInfo, LastSeen, RoomSettings, Seat } from '../src/net/protocol';
+import { SIGNALS_KEPT, signalsFor, type Signal, type SignalKind } from '../src/net/signals';
 import { fallbackAnswer, refusedShipBot, seatAnswer, shipBotStep, type ShipBots } from '../src/engine/ai/shipBot';
 
 /** Who reads a log: a team, the spectators, or everybody («Всё открыто»). */
-export type LogKey = Side | 'spectator' | 'all';
+/** `seat:Ж` — the log of one seat, when the allies' hands are hidden (allyHands off): an ally does not read it. */
+export type LogKey = Side | 'spectator' | 'all' | `seat:${string}`;
 
 const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
 
@@ -39,7 +41,7 @@ const randomIn = ([a, b]: [number, number]) => a + Math.random() * (b - a);
 export class Table {
   state: GameState;
   readonly actions: Action[] = [];
-  readonly logs: Record<LogKey, LogLine[]> = { ПИРАТЫ: [], КОМПАНИЯ: [], spectator: [], all: [] };
+  readonly logs: Partial<Record<LogKey, LogLine[]>> = {};
   readonly last: Partial<Record<LogKey, LastSeen>> = {};
   /** The last actions of each viewer, for the show of each one (a message may carry several). */
   private readonly recent: Partial<Record<LogKey, (LastSeen & { n: number })[]>> = {};
@@ -53,11 +55,21 @@ export class Table {
   readonly concede = new Set<Seat>();
   /** Charges the captains offer for their allies' Volleys (outside the engine; seen only by the team). */
   offers: ChargeOffer[] = [];
+  /** «Сигналы за столом»: the last few (outside the engine and the record; lost on a restart of the server). */
+  signals: Signal[] = [];
+  /**
+   * The number of the last signal: the clock in ms, never less than the last + 1. After a restart of the server the
+   * numbers go on above the old ones, so the clients' «new since» does not hide the first new signals (Ревизор R-07);
+   * with «только своей команде» the numbers say nothing of how many signals the other team gave (R-08).
+   */
+  private signalN = 0;
 
   private mem: BotMemory;
   private teamGen: { key: string; gen: Generator<Action, void, { state: GameState; error?: string }>; error?: string } | null = null;
   private shipBots: ShipBots = {};
   private timer: ReturnType<typeof setTimeout> | null = null;
+  /** What the running timer waits for (driveKey): a message that changes none of it keeps the timer (Ревизор R-03). */
+  private timerKey = '';
   private windowDeadline: { key: number; at: number } | null = null;
   private disposed = false;
   private totals: Record<Side, SideTotals> | null = null;
@@ -76,8 +88,8 @@ export class Table {
     const created = createGame(data, { ...options, pauseEmptyWindows: true });
     this.state = created.state;
     for (const key of this.logKeys()) {
-      const evs = eventsFor(created.state, this.viewerOf(key), created.events);
-      this.logs[key].push(...describe(data, rewind(created.state, created.events), null, evs, -1));
+      const evs = eventsFor(created.state, this.viewerOf(key), created.events, { allyHands: this.settings.allyHands });
+      this.logs[key] = describe(data, rewind(created.state, created.events), null, evs, -1);
     }
     this.mem = newBotMemory(options.seed ^ 0x2545f491);
     for (const action of record?.actions ?? []) this.apply(action, 'human');
@@ -85,6 +97,9 @@ export class Table {
     for (const seat of record?.concede ?? []) this.concede.add(seat);
     this.plans = record?.plans ?? null;
     this.offers = liveOffers(this.state, record?.offers ?? [], this.bots);
+    // The game starts moving by itself: bot Pirates make the first turn, a game restored after a restart of the
+    // server goes on (before, the table waited for any message of a person).
+    this.later(0, () => {});
   }
 
   record(): TableRecord {
@@ -117,18 +132,22 @@ export class Table {
   }
 
   private logKeys(): LogKey[] {
-    return this.settings.allOpen ? ['all'] : [...SIDES, 'spectator'];
+    if (this.settings.allOpen) return ['all'];
+    const seats: LogKey[] = this.settings.allyHands ? [] : this.data.ships.map((x) => `seat:${x.code}` as const);
+    return [...SIDES, 'spectator', ...seats];
   }
 
   private viewerOf(key: LogKey): Viewer {
     if (key === 'all') return 'all';
     if (key === 'spectator') return [];
+    if (key.startsWith('seat:')) return [key.slice('seat:'.length)];
     return Object.values(this.state.ships).filter((x) => x.side === key).map((x) => x.code);
   }
 
   /** The log a player with these seats reads. */
   keyOf(seats: readonly Seat[]): LogKey {
     if (this.settings.allOpen) return 'all';
+    if (seats.length === 1 && !this.settings.allyHands) return `seat:${seats[0]}`;
     return seats.length > 0 ? this.state.ships[seats[0]].side : 'spectator';
   }
 
@@ -137,7 +156,7 @@ export class Table {
     const key = this.keyOf(seats);
     const side = seats.length > 0 ? this.state.ships[seats[0]].side : null;
     const viewer: Viewer = this.settings.allOpen ? 'all' : seats;
-    const log = this.logs[key];
+    const log = this.logs[key] ?? [];
     return {
       view: viewFor(this.state, viewer, { allyHands: this.settings.allyHands }),
       actions: this.actions.length,
@@ -150,6 +169,8 @@ export class Table {
       concede: [...this.concede],
       // The captains' offers: only the team, even with «Всё открыто».
       offers: this.offers.filter((o) => this.state.ships[o.from].side === side),
+      // Everyone at the table sees a signal (RULES.md 5.1, «вслух»), or only the team with «Сигналы только своей команде».
+      signals: signalsFor(this.state, this.signals, side, this.settings.secretSignals),
       totals: this.state.winner ? (this.totals ??= matchTotals(this.data, this.matchSetup(), this.actions)) : null,
     };
   }
@@ -167,8 +188,8 @@ export class Table {
     for (const key of this.logKeys()) {
       const viewer = this.viewerOf(key);
       const evs = eventsFor(r.state, viewer, r.events, { allyHands: this.settings.allyHands });
-      const seen = redact(action, viewer, before);
-      this.logs[key].push(...describe(this.data, before, seen, evs, index));
+      const seen = redact(action, viewer, before, this.settings.allyHands);
+      (this.logs[key] ??= []).push(...describe(this.data, before, seen, evs, index));
       this.last[key] = { action: seen, by, events: evs };
       this.recent[key] = [...(this.recent[key] ?? []).slice(-9), { n: index, action: seen, by, events: evs }];
     }
@@ -197,6 +218,12 @@ export class Table {
     return null;
   }
 
+  /** A signal of `from` (checked by the room): kept with the last few and sent to everybody. */
+  addSignal(from: Seat, kind: SignalKind, target: Seat | null): void {
+    this.signals = [...this.signals, { n: (this.signalN = Math.max(Date.now(), this.signalN + 1)), from, kind, target, round: this.state.round }].slice(-SIGNALS_KEPT);
+    this.changed();
+  }
+
   /** The captain of `seat` offers the Charge `card` for the ally's Volley (null — withdraws); checked by the room. */
   setOffer(seat: Seat, card: string | null): string | null {
     this.offers = this.offers.filter((o) => o.from !== seat);
@@ -217,7 +244,9 @@ export class Table {
       if (on) this.ready.add(seat);
       else this.ready.delete(seat);
     }
-    if (on && plans && seats.some((x) => hasAbility(this.data, s.ships[x], ABILITY.madPlan))) this.plans = plans;
+    // The player of the Black Pearl (afloat or not): the Plans of this press, or none — not the Plans of an earlier one.
+    const pearl = this.data.ships.find((x) => x.abilities.some((a) => a.name === ABILITY.madPlan))?.code;
+    if (pearl && seats.includes(pearl)) this.plans = on ? cleanPlans(plans) : null;
     this.changed();
     return null;
   }
@@ -269,19 +298,36 @@ export class Table {
     this.timer = setTimeout(() => {
       this.timer = null;
       if (this.disposed) return;
+      // An exception here would escape the timer and stop the whole server, every room with it: it is logged instead.
       try {
-        fn();
+        try {
+          fn();
+        } catch (e) {
+          if (!(e instanceof RuleError)) throw e;
+        }
+        this.changed();
       } catch (e) {
-        if (!(e instanceof RuleError)) throw e;
+        console.error(`Ошибка стола: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
       }
-      this.changed();
     }, ms);
+  }
+
+  /**
+   * Everything drive() decides by: the moves, who is awaited, «Ход окончен», the bots. A message that changes none of
+   * it — «Сдаться» toggled, a signal, a chat line — must not restart the bots' timer: sent every 100 ms it froze them.
+   */
+  private driveKey(): string {
+    const ships = Object.entries(this.shipBots).map(([seat, r]) => `${seat}${r?.done ? '+' : '-'}`);
+    return [this.actions.length, JSON.stringify(this.state.pending ?? null), [...this.ready].sort(), [...this.bots].sort(), ships.sort()].join('|');
   }
 
   /** What the game waits for next: a bot's move, the end of a pause, the end of the turn. */
   private drive(): void {
+    const key = this.driveKey();
+    if (this.timer && this.timerKey === key) return;
     if (this.timer) clearTimeout(this.timer);
     this.timer = null;
+    this.timerKey = key;
     const s = this.state;
     if (s.winner) return;
     const p = s.pending;
@@ -339,7 +385,13 @@ export class Table {
       return;
     }
     const plans = this.plans ?? Object.values(this.shipBots).find((r) => r.plans)?.plans;
-    this.apply({ type: 'endTurn', side, plans }, 'human');
+    try {
+      this.apply({ type: 'endTurn', side, plans }, 'human');
+    } catch (e) {
+      // Plans chosen earlier may be impossible now (the Pearl sank, a card left the hand): the turn ends without them.
+      if (!(e instanceof RuleError) || !plans?.length) throw e;
+      this.apply({ type: 'endTurn', side }, 'human');
+    }
     this.drive();
   }
 
@@ -385,6 +437,12 @@ export class Table {
   }
 }
 
+/** Plans from a client's «Ход окончен»: a list of card codes, at most 2 (the engine checks the rest), or null. */
+function cleanPlans(plans: unknown): string[] | null {
+  if (!Array.isArray(plans) || plans.length === 0) return null;
+  return plans.filter((x): x is string => typeof x === 'string').slice(0, 2);
+}
+
 /**
  * The offers still valid: the card is in the captain's hand or Plans, the captain has not played a card this turn,
  * the ally's ship is afloat and played by a person.
@@ -398,15 +456,20 @@ export function liveOffers(s: GameState, offers: readonly ChargeOffer[], bots: R
 }
 
 /** The action as a viewer may see it: cards passed, chosen or put into Plans are hidden from the enemy. */
-function redact(action: Action, viewer: Viewer, before: GameState): Action {
+function redact(action: Action, viewer: Viewer, before: GameState, allyHands: boolean): Action {
   if (viewer === 'all') return action;
   const ally = (side: Side) => viewer.some((v) => before.ships[v]?.side === side);
   const sees = (seat: string) => ally(before.ships[seat].side);
   switch (action.type) {
     case 'pass':
       return sees(action.seat) ? action : { ...action, card: HIDDEN };
-    case 'choose':
-      return sees(action.seat) ? action : { ...action, cards: action.cards.map(() => HIDDEN) };
+    case 'choose': {
+      // What a seat chooses is seen as its hand is (allyHands off: by the seat only); the order of the sea cards of
+      // «Тиа Дальма» — by the seat that looked only, as viewFor shows them.
+      const tia = before.pending?.kind === 'choice' && before.pending.what === 'tia';
+      const open = viewer.includes(action.seat) || (sees(action.seat) && allyHands && !tia);
+      return open ? action : { ...action, cards: action.cards.map(() => HIDDEN) };
+    }
     case 'endTurn':
       return action.plans && !ally(action.side) ? { ...action, plans: action.plans.map(() => HIDDEN) } : action;
     default:

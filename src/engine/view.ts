@@ -46,6 +46,9 @@ export function viewFor(state: GameState, viewer: Viewer, options: ViewOptions =
     s.sea.deck = s.sea.deck.map((c, i) => (i < known ? c : HIDDEN));
     if (peek && !viewer.includes(peek.seat)) delete s.sea.peek;
   }
+  // Window «Механики»: «Ложный флаг» — which ship has the flag only its team knows.
+  const trap = s.r2?.l3?.trap;
+  if (trap?.flag && !sides.has(trap.side)) trap.flag = HIDDEN;
   const p = s.pending;
   // Who decides on a Reaction tells which ships hold one: the enemy sees the whole defending team deciding.
   if (p?.kind === 'reactions' && !sides.has(p.side)) p.waiting = defenders(state, p.side);
@@ -76,6 +79,9 @@ export function eventFor(state: GameState, viewer: Viewer, event: GameEvent, opt
     return { ...event, card: HIDDEN };
   }
   if (event.type === 'windowOpened' && !onSide(state, viewer, event.side)) return { ...event, seats: defenders(state, event.side) };
+  // «Ложный флаг» 2/3 (window «Механики», finding R-05 of «Ревизор»): the target of the Legend is the flag ship — hidden
+  // from the other side, as trap.flag in viewFor.
+  if (event.type === 'legend3' && event.kind === 'ambush' && event.target && !onSide(state, viewer, event.side)) return { ...event, target: null };
   return event;
 }
 

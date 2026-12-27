@@ -1,0 +1,17 @@
+/* «Ночь у фонаря»: a dark scene lit by one lantern; warm flame (Pirates, you) against cold moon (Company). Readability first. */
+:root {
+  --night: #07080c; --night-2: #10131b; --night-3: #1a1f2b;
+  --flame: #ffb347; --flame-l: #ffd98a; --flame-d: #c46a14; --ember: #ff7a2e;
+  --moon: #9cc7ff; --moon-l: #d7e8ff; --moon-d: #3c6ea8;
+  --text: #f3ead8; --text-2: #d6cab3; --text-3: #b3a891;
+  --sea: #4fb3bf; --t-charge: #e0773f; --t-order: #a68ad0; --t-repair: #6fbf7c; --t-reaction: #5ea8d6;
+  --f-head: 'Alegreya SC', Georgia, serif; --f-body: 'Alegreya', Georgia, serif; --f-num: 'Old Standard TT', Georgia, serif;
+  --focus: #ffd98a;
+}
+/* semantic tokens for shared/components.css */
+:root {
+  --c-text: var(--text); --c-text-2: var(--text-2); --c-text-3: #b3a891; --c-line: rgba(243,234,216,.26); --c-card: rgba(26,31,43,.9); --c-card-solid: #1a1f2b;
+  --c-accent: var(--flame); --c-accent-text: #1a0e02; --c-accent-strong: var(--flame-l); --c-mine: var(--flame); --c-enemy: var(--moon-d); --c-enemy-text: var(--moon-l);
+  --c-sea: #8fd6de; --c-good: #8fd99a; --c-track: var(--flame); --c-memo: #0b0d12; --c-memo-text: var(--text); --c-win: var(--flame-l); --c-star: var(--flame-l);
+  --r: 10px; --r-btn: 22px;
+}

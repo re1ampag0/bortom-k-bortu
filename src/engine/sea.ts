@@ -15,6 +15,7 @@ import {
   type SwapReason,
 } from './state';
 import { drawCards } from './turn';
+import { fieldSwap } from './field';
 import type { Side } from './types';
 
 const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
@@ -54,6 +55,11 @@ export function seaAtOnce(ctx: Ctx): void {
     case 'current':
       for (const side of SIDES) steps.push({ k: 'swap', side, reason: 'current' });
       break;
+    case 'maelstrom':
+      // Window «Поле боя», «Дистанция» (bot games only): everybody to «Борт к борту».
+      if (s.redesign?.field?.kind !== 'range') return;
+      steps.push({ k: 'swap', side: SIDES[0], reason: 'maelstrom' });
+      break;
     case 'tortuga':
       steps.push({ k: 'tortuga' });
       break;
@@ -71,6 +77,8 @@ export function seaAtOnce(ctx: Ctx): void {
  */
 export function swapPlaces(ctx: Ctx, side: Side, reason: SwapReason): boolean {
   const { s, data } = ctx;
+  // Window «Поле боя» (bot games only): two ships swap their cells, a lone ship goes to the middle.
+  if (s.redesign?.field) return fieldSwap(ctx, side, reason);
   const ships = aliveShips(s, side);
   if (ships.length === 0) return false;
   if (seaKey(ctx) === 'calm' && reason !== 'sword') return false;

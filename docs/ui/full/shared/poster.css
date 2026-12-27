@@ -1,0 +1,80 @@
+/* «Плакат» — the third look (reserve of the task): a 1930s travel poster. Flat inks on warm paper, hard offset
+   shadows on static panels only (RULES §17), halftone dots, no gradients of light. Loaded by app.html and table.html;
+   remove this file and the [data-look="poster"] token block to drop the look. */
+
+/* ——— backdrop of the app: the poster sky and scalloped sea on the menu and splash, plain paper elsewhere ——— */
+[data-look="poster"] .bd{background:#f3e2b8}
+[data-look="poster"] .bd .a-psky{left:0;right:0;top:0;height:var(--hz,34%);width:100%}
+[data-look="poster"] .bd .psea{left:0;right:0;top:var(--hz,34%);bottom:0}
+[data-look="poster"] .psea svg{display:block;width:100%;height:100%}
+[data-look="poster"] .bd .tone{left:0;right:0;bottom:0;height:28%;background:radial-gradient(circle,#0c1626 1.2px,transparent 1.6px) 0 0/6px 6px;
+  -webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000);opacity:.55}
+[data-look="poster"] .bd .frame{inset:0;box-shadow:inset 0 0 0 7px #f3e2b8,inset 0 0 0 9px #1b2a41}
+[data-look="poster"][data-scr]:not([data-scr="menu"]):not([data-scr="splash"]) .bd .psea,
+[data-look="poster"][data-scr]:not([data-scr="menu"]):not([data-scr="splash"]) .bd .tone,
+[data-look="poster"][data-scr]:not([data-scr="menu"]):not([data-scr="splash"]) .bd .live{display:none}
+[data-look="poster"][data-scr]:not([data-scr="menu"]):not([data-scr="splash"]) .bd .a-psky{height:22%;opacity:.35}
+[data-look="poster"] .a-rose,[data-look="poster"] .a-chart{display:none}
+
+/* ——— ships in flat inks ——— */
+[data-look="poster"] .a-hull{fill:#c8783a;stroke:#1b2a41;stroke-width:1.8;stroke-linejoin:round}
+[data-look="poster"] .a-sail{fill:#f3e2b8;stroke:#1b2a41;stroke-width:1.4;stroke-linejoin:round}
+[data-look="poster"] .a-ship--pir .a-sail{fill:#1b2a41;stroke:#1b2a41}
+[data-look="poster"] .a-ship--pir .a-hull{fill:#1b2a41;stroke:#f3e2b8}
+[data-look="poster"] .a-ship--ghost .a-sail{fill:#8ad0c0;stroke:#1b2a41}
+[data-look="poster"] .a-ship--ghost .a-hull{fill:#2f6f73}
+[data-look="poster"] .a-mast,[data-look="poster"] .a-yard{stroke:#1b2a41;stroke-width:2;fill:none}
+[data-look="poster"] .a-line{stroke:#1b2a4166;stroke-width:1;fill:none}
+[data-look="poster"] .a-port{fill:#f3e2b8}[data-look="poster"] .a-lamp{fill:#e0a040}
+[data-look="poster"] .a-wake{fill:none;stroke:#f3e2b8;stroke-width:2}
+[data-look="poster"] .a-flag--pir{fill:var(--pir)}[data-look="poster"] .a-flag--com{fill:var(--com)}[data-look="poster"] .a-flag--ghost{fill:#2f6f73}
+
+/* ——— type and printed panels ——— */
+[data-look="poster"] .hd h2,[data-look="poster"] .logo b,[data-look="poster"] .win h1{font-weight:400;letter-spacing:.01em}
+[data-look="poster"] .logo b{color:#1b2a41;text-shadow:3px 3px 0 #e0a040}
+[data-look="poster"] .logo small{color:#b8321b}
+[data-look="poster"] .caps,[data-look="poster"] .sect{color:#1b2a41}
+[data-look="poster"] .btn--main,[data-look="poster"] .btn--hot{box-shadow:inset 0 0 0 2px #1b2a41,4px 4px 0 #1b2a41;font-family:var(--font-num);font-weight:700}
+[data-look="poster"] .btn--sec{background:#fbf0d4;color:#1b2a41;box-shadow:inset 0 0 0 2px #1b2a41}
+[data-look="poster"] .btn--ghost{background:#fbf0d4;color:#1b2a41;box-shadow:inset 0 0 0 2px #1b2a41,3px 3px 0 #1b2a41}
+[data-look="poster"] .seg,[data-look="poster"] .search{background:#fbf0d4;box-shadow:inset 0 0 0 2px #1b2a41}
+[data-look="poster"] .seg button[aria-pressed="true"],[data-look="poster"] .tabs button[aria-selected="true"]{background:#1b2a41;color:#f3e2b8}
+[data-look="poster"] .tabs button{box-shadow:inset 0 0 0 2px #1b2a41;color:#1b2a41;background:#fbf0d4}
+[data-look="poster"] .sw{background:#e7d3a6;box-shadow:inset 0 0 0 2px #1b2a41}
+[data-look="poster"] .sw::after{background:#fbf0d4;box-shadow:0 0 0 2px #1b2a41}
+[data-look="poster"] .sw[aria-checked="true"]{background:#285e62}
+[data-look="poster"] .sw[aria-checked="true"]::after{background:#f3e2b8}
+[data-look="poster"] .sw[aria-checked="true"] .swt{color:#f3e2b8}
+[data-look="poster"] .code b,[data-look="poster"] .lesson .n,[data-look="poster"] .tok .t{background:#1b2a41;color:#f3e2b8}
+[data-look="poster"] .cc .art,[data-look="poster"] .demo{background:linear-gradient(#f3e2b8 0 58%,#2f6f73 58%);box-shadow:inset 0 0 0 2px #1b2a41}
+[data-look="poster"] .found a{background:#fbf0d4;color:#1b2a41;box-shadow:inset 0 0 0 2px #1b2a41}
+[data-look="poster"] .found a small mark{background:#e0a040}
+[data-look="poster"] .rules-doc{background:#fbf0d4;color:#1b2a41;box-shadow:inset 0 0 0 2px #1b2a41,4px 4px 0 #1b2a41}
+[data-look="poster"] .news .nwi{background:#e0a040;box-shadow:inset 0 0 0 2px #1b2a41}
+[data-look="poster"] .pc #menu .menu-btns{background:#f3e2b8;padding:var(--sp-3);box-shadow:inset 0 0 0 2px #1b2a41,5px 5px 0 #1b2a41}
+
+/* ——— the table ——— */
+[data-look="poster"] .tbd{background:#f3e2b8}
+[data-look="poster"] .tbd .a-psky{left:0;right:0;top:0;height:20%;width:100%;opacity:.45}
+[data-look="poster"] .tbd .psea{display:none}
+[data-look="poster"] .tbd .tone{left:0;right:0;bottom:0;height:24%;background:radial-gradient(circle,#1b2a41 1px,transparent 1.4px) 0 0/6px 6px;
+  -webkit-mask-image:linear-gradient(transparent,#000);mask-image:linear-gradient(transparent,#000);opacity:.18}
+[data-look="poster"] .tile{background:#fbf0d4;box-shadow:inset 0 0 0 2px #1b2a41,4px 4px 0 #1b2a41}
+[data-look="poster"] .tile.me{box-shadow:inset 0 0 0 3px #1b2a41,4px 4px 0 #d9472b}
+[data-look="poster"] .tile .hd b{font-family:var(--font-num);font-weight:700}
+[data-look="poster"] .card{box-shadow:inset 0 0 0 2px #1b2a41,3px 3px 0 #1b2a41}
+[data-look="poster"] .plans{box-shadow:inset 0 0 0 2px #1b2a41}
+[data-look="poster"] #coach{background:#e0a040;color:#1b2a41;box-shadow:inset 0 0 0 2px #1b2a41,4px 4px 0 #1b2a41}
+[data-look="poster"] .cread{background:#1b2a41;color:#f3e2b8}
+[data-look="poster"] .hold{background:#fbf0d4;box-shadow:inset 0 0 0 2px #1b2a41,3px 3px 0 #1b2a41}
+[data-look="poster"] #top .ttl{font-weight:400}
+[data-look="poster"] #csheet{box-shadow:inset 0 2px 0 #1b2a41}
+[data-look="poster"] .pc #side{background:#fbf0d4;color:#1b2a41;box-shadow:inset -2px 0 0 #1b2a41}
+[data-look="poster"] .hexmap .hx{fill:#2f6f7330}
+[data-look="poster"] .hexmap .hx.land{fill:#c8a868}
+[data-look="poster"] .hexmap .lh{stroke:#1b2a4155}
+[data-look="poster"] .menu-foot{color:#f3e2b8;background:#1b2a41;align-self:center;padding:2px 10px}
+[data-look="poster"] .pc .bd .a-psky{transform:scaleX(-1)}
+/* art director: the card pictures are photo-like and break the flat print; until flat art exists, a plate in the card type colour with halftone */
+[data-look="poster"] .card .cart,[data-look="poster"] #csheet .cs-art{background:radial-gradient(circle,#1b2a4166 1.1px,transparent 1.5px) 0 0/5px 5px,linear-gradient(160deg,transparent 0 55%,#1b2a4126 55%),var(--ty)}
+[data-look="poster"] #csheet .cs-art{box-shadow:0 0 0 2px #1b2a41,4px 4px 0 #1b2a41}

@@ -1,0 +1,113 @@
+/* «Шаги хода»: an absolute strip over the top of the open sea; it never changes the layout of the table.
+   Colours only from the table tokens (game.css, styles.css). Buttons: 34 px visible, 44 px to press (docs/ui/RULES.md §3). */
+.turn-steps {
+  position: absolute;
+  top: 4px;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  z-index: 2;
+}
+.turn-steps .ts-row {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0 6px;
+  list-style: none;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  pointer-events: auto;
+}
+.turn-steps .ts-row::-webkit-scrollbar {
+  display: none;
+}
+/* R-01 (window «Фичи онлайн 2»): the edge that still hides steps fades — a finger brings them (docs/ui/RULES.md §3) */
+.turn-steps .ts-row[data-more='right'] {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+.turn-steps .ts-row[data-more='left'] {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+}
+.turn-steps .ts-row[data-more='both'] {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+}
+.turn-steps li {
+  flex: none;
+}
+.ts-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  min-height: 0;
+  margin: 5px 0;
+  padding: 0 10px;
+  border: 1px solid var(--brass-dark);
+  border-radius: 17px;
+  background: var(--paper-hi);
+  color: var(--ink);
+  font: 600 13px var(--font-text);
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: none;
+}
+.ts-chip::after {
+  content: '';
+  position: absolute;
+  inset: -5px 0;
+}
+.ts-chip i {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid var(--brass-dark);
+  box-sizing: border-box;
+}
+.ts-chip.ts-done {
+  background: var(--green-soft);
+  border-color: var(--green);
+  color: var(--ink-soft);
+}
+.ts-chip.ts-done i {
+  border-color: var(--green);
+  background: var(--green);
+}
+.ts-chip.ts-open:not(.ts-auto) i {
+  border-color: var(--red);
+}
+.ts-chip.ts-on {
+  outline: 2px solid var(--brass);
+  outline-offset: 1px;
+}
+.ts-chip:focus-visible {
+  outline: 2px solid var(--reaction);
+  outline-offset: 1px;
+}
+.ts-line {
+  max-width: calc(100% - 16px);
+  margin: 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--paper-hi);
+  border: 1px solid var(--brass-dark);
+  color: var(--ink);
+  font: 13px/1.3 var(--font-text);
+  pointer-events: auto;
+}
+.ts-line.ts-warn {
+  background: var(--red-soft);
+  border-color: var(--red);
+}
+.ts-line b {
+  font-weight: 700;
+}

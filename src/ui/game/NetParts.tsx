@@ -4,6 +4,9 @@
 import { useEffect, useState, useRef, type ReactNode } from 'react';
 import type { Side } from '../../engine/types';
 import { LOST_MS, type NetGame } from '../../net/ws';
+
+/** How long a player may be away (a reload, a short loss of the network) before the window «… вне игры» opens. */
+export const AWAY_GRACE_MS = 8000;
 import { SIDE_LABEL } from './text';
 import {Sheet} from './Overlays';
 
@@ -53,10 +56,16 @@ export function NetBar({ game }: { game: NetGame }) {
 
   const [lost,setLost]=useState<string|null>(null),seen=useRef(new Set<string>());
   const absentKey=away.join('|');
+  // online-fixes: a reload or a short loss of the network (a few seconds) is not a departure — the window opens only when
+  // the player is still away after AWAY_GRACE_MS (the thin line below says it at once, without blocking the table)
+  const awayNow=useRef(away);awayNow.current=away;
   useEffect(()=>{
-    for(const id of away)if(!seen.current.has(id)){seen.current.add(id);if(room.you.creator&&!game.state.winner)setLost(id);}
+    const timers:ReturnType<typeof setTimeout>[]=[];
+    for(const id of away)if(!seen.current.has(id)){seen.current.add(id);if(room.you.creator&&!game.state.winner)timers.push(setTimeout(()=>{if(awayNow.current.includes(id))setLost(id);},AWAY_GRACE_MS));}
     for(const id of seen.current)if(!away.includes(id))seen.current.delete(id);
+    return ()=>timers.forEach(clearTimeout);
   },[absentKey,room.you.creator,game.state.winner]);
+  const lostName=lost?Object.values(room.seats).find((x)=>x.player===lost)?.name??'Игрок':'';
   const missing=Object.entries(room.seats).filter(([,x])=>x.player===lost&&!x.bot&&!x.online);
   const items: ReactNode[] = [];
   if (offline) {
@@ -79,7 +88,7 @@ export function NetBar({ game }: { game: NetGame }) {
     const seat = Object.entries(room.seats).find(([, x]) => x.player === id)!;
     items.push(
       <p key={id} className="net-line">
-        {seat[1].name} вышел из игры.{' '}
+        {seat[1].name}: нет связи.{' '}
         {canReplace && !game.state.winner && lost!==id && (
           <button className="btn small" onClick={() => game.replace(seat[0])} data-testid={`replace-${seat[0]}`}>
             Заменить ботом
@@ -89,7 +98,7 @@ export function NetBar({ game }: { game: NetGame }) {
     );
   }
   if (items.length === 0 && !lost) return null;
-  return <><div className="net-bar">{items}</div>{lost&&<Sheet title={missing.length?'Друг вышел из игры':'Друг вернулся в игру'} onClose={()=>setLost(null)} testid="friend-left" foot={<div className="row buttons">{missing.length>0&&<button className="btn primary" data-testid={`replace-${missing[0][0]}`} onClick={()=>{for(const [code]of missing)game.replace(code);setLost(null);}}>Занять место ботом</button>}<button className="btn" data-testid="friend-wait" onClick={()=>setLost(null)}>{missing.length?'Подождать':'Продолжить'}</button></div>}><p>{missing.map(([code])=>game.data.ships.find(ship=>ship.code===code)?.name??code).join(', ')}{missing.length?`${missing.length>1?' ждут капитанов.':' ждёт капитана.'} Партия не приостановлена. Друг может вернуться по ссылке комнаты или вы можете занять его место ботом.`:'Снова на борту.'}</p></Sheet>}</>;
+  return <><div className="net-bar">{items}</div>{lost&&<Sheet title={missing.length?`${lostName} вне игры`:`${lostName} снова в игре`} onClose={()=>setLost(null)} testid="friend-left" foot={<div className="row buttons">{missing.length>0&&<button className="btn primary" data-testid={`replace-${missing[0][0]}`} onClick={()=>{for(const [code]of missing)game.replace(code);setLost(null);}}>Занять место ботом</button>}<button className="btn" data-testid="friend-wait" onClick={()=>setLost(null)}>{missing.length?'Подождать':'Продолжить'}</button></div>}><p>{missing.map(([code])=>game.data.ships.find(ship=>ship.code===code)?.name??code).join(', ')}{missing.length?`${missing.length>1?' ждут капитанов.':' ждёт капитана.'} Партия не приостановлена. ${lostName} может вернуться по ссылке комнаты, или место займёт бот.`:'Снова на борту.'}</p></Sheet>}</>;
 }
 
 /**

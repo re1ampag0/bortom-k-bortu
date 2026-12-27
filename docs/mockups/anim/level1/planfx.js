@@ -152,6 +152,7 @@
     repair: ['soulsUsed'],
     turnEnd: ['turnEnded'],
     counter: ['damage', 'fireAdded', 'soulsGained'],
+    teamLegend: ['sunk', 'fireAdded'],
   };
   /** События, которые ничего не показывают сами (входят в соседние клипы). */
   const QUIET = new Set(['noReaction', 'cardResolved', 'deckReshuffled']);
@@ -267,6 +268,8 @@
               return;
             }
             if (last() && last().kind === 'heart' && e.ship === last().ship && e.track === 'crew') { last().crew += e.amount + e.toHull; last().ev.push(i); return; }
+            // вторая волна: риф на пути (seaMove), выстрел форта (fort), Легенда команды (teamLegend) — их урон в их клипе
+            { const c = last(); if (c && ((c.kind === 'seaMove' && e.track === 'hull' && c.moves.some((m) => m.ship === e.ship)) || c.kind === 'fort' || c.kind === 'teamLegend')) { c.hits.push({ ship: e.ship, track: e.track, amount: e.amount, toHull: e.toHull }); c.ev.push(i); return; } }
             if (absorb(e, i, ['card', 'legend', 'sea', 'turn'])) return;
             push({ kind: 'impact', ship: e.ship, track: e.track, amount: e.amount, toHull: e.toHull, cause: st.card || null }, i);
             return;
@@ -333,6 +336,10 @@
             return;
           }
           case 'seaEffect': {
+            // вторая волна, морская карта: выстрел форта, флаг над фортом (корабль — из действия), обломки на пути
+            if (e.key === 'fort') { push({ kind: 'fort', hits: [] }, i); return; }
+            if (e.key === 'fortTaken') { const f = action && action.type === 'seaFort' ? action : null; push({ kind: 'flag', side: f ? f.side : null, ship: f ? f.ship : null }, i); return; }
+            if (e.key === 'loot' && last() && last().kind === 'seaMove') { last().loot = -1; last().ev.push(i); return; }
             if (absorb(e, i, ['sea', 'turn'])) return;
             push({ kind: 'fallback', type: e.type, key: e.key }, i);
             return;
@@ -391,6 +398,7 @@
             return;
           }
           case 'powderGained': {
+            if (e.reason === 'sea' && last() && last().kind === 'seaMove' && last().loot === -1) { last().loot = e.amount; last().ev.push(i); return; }
             if (absorb(e, i, ['turn', 'sea', 'card', 'sell'])) return;
             push({ kind: 'powder', side: e.side, n: e.amount, burned: e.burned, reason: e.reason }, i);
             return;
@@ -426,6 +434,36 @@
             return;
           }
           case 'limitRaised': if (absorb(e, i, ['card', 'ability'])) return; push({ kind: 'status', ship: e.ship, flag: 'limit', n: e.n }, i); return;
+          // вторая волна, морская карта: корабль идёт из зоны в зону (свой ход, течение, Меч Тритона, Джек)
+          case 'seaMoved': {
+            const c = last();
+            if (c && c.kind === 'seaMove' && !c.hits.length && !c.loot) { c.moves.push({ ship: e.ship, from: e.from, to: e.to, reason: e.reason }); c.ev.push(i); return; }
+            const cr = e.reason === 'move' ? take('regroup') : null;
+            const clip = push({ kind: 'seaMove', side: e.side, moves: [{ ship: e.ship, from: e.from, to: e.to, reason: e.reason }], hits: [], loot: 0, cost: cr ? cr.amount : 0 }, i);
+            if (cr) clip.ev.push(cr.i);
+            return;
+          }
+          // вторая волна, «Последний бой»: Корпус 0 — корабль горит, но воюет; буксир, прикрытие, приз, флаг спущен
+          case 'burning': push({ kind: 'burning', ship: e.ship }, i); return;
+          case 'towed': case 'guarded': case 'prize': case 'struck': {
+            const cr = e.type === 'guarded' ? take('reaction') : null;
+            const clip = push({ kind: 'stand', what: e.type, ship: e.ship || null, other: e.by || e.target || null, side: e.side || null, cost: cr ? cr.amount : 0 }, i);
+            if (cr) clip.ev.push(cr.i);
+            return;
+          }
+          // вторая волна, Легенда команды: розыгрыш (legend3) и её последствия (legend3fx) — один клип
+          case 'legend3fx': {
+            const c = last();
+            if (c && c.kind === 'teamLegend') { c.fx.push({ what: e.what, n: e.n }); c.ev.push(i); return; }
+            push({ kind: 'teamLegend', side: e.side, ship: null, legend: null, full: false, target: null, cards: 0, fx: [{ what: e.what, n: e.n }], hits: [] }, i);
+            return;
+          }
+          case 'legend3': {
+            const c = last();
+            if (c && c.kind === 'teamLegend' && c.legend === null) { c.ship = e.ship; c.legend = e.kind; c.full = e.full; c.target = e.target; c.cards = e.cards; c.ev.push(i); return; }
+            push({ kind: 'teamLegend', side: e.side, ship: e.ship, legend: e.kind, full: e.full, target: e.target, cards: e.cards, fx: [], hits: [] }, i);
+            return;
+          }
           case 'gameOver': push({ kind: 'end', winner: e.winner, reason: e.reason }, i); return;
           case 'conceded': push({ kind: 'end', winner: null, reason: 'concede', side: e.side }, i); return;
           default:
@@ -459,6 +497,8 @@
         else { const a = sh(e.ships[0]); a.pos = 1 - a.pos; }
         break;
       }
+      case 'seaMoved': sh(e.ship).pos = e.to; break; // вторая волна: зона морской карты
+      case 'burning': { const s = sh(e.ship); s.tracks.hull = 0; s.fires = 0; break; } // «Последний бой»: Корпус 0, на плаву
       case 'dived': sh(e.ship).submerged = true; sh(e.ship).fires = 0; break;
       case 'surfaced': sh(e.ship).submerged = false; break;
       case 'fireAdded': sh(e.ship).fires = e.fires; break;
@@ -477,7 +517,30 @@
     return d;
   }
 
-  const api = { KIND_BY_TRACK, layoutShots, createPlanner, applyVisible, termSrc, ABSORB, QUIET };
+  // Окно «Анимации», вторая волна: имя «cue» клипа — момент начала эффекта для звука (окно «Звук»).
+  // Имя — вид клипа, у некоторых — разновидность через двоеточие. Тот же код — cueName в src/ui/game/fx/planFx.ts.
+  function cueName(c) {
+    switch (c.kind) {
+      case 'sea': return 'sea:' + (c.key || 'card');
+      case 'swap': return 'swap:' + c.reason;
+      case 'ability': return 'ability:' + c.what;
+      case 'status': return 'status:' + c.flag;
+      case 'end': return 'end:' + c.reason;
+      case 'powder': return c.n >= 0 ? 'powder:gain' : 'powder:spend';
+      case 'souls': return c.n >= 0 ? 'souls:gain' : 'souls:spend';
+      case 'impact': return c.cause === 'fire' ? 'impact:fire' : 'impact';
+      case 'reaction': return c.r ? 'reaction:' + c.r : 'reaction';
+      case 'cancel': return c.r ? 'cancel:' + c.r : 'cancel';
+      case 'legend': return 'legend:' + c.card;
+      case 'seaMove': return 'seaMove:' + c.moves[0].reason;
+      case 'stand': return 'stand:' + c.what;
+      case 'teamLegend': return 'teamLegend:' + (c.legend || (c.fx[0] && c.fx[0].what) || '');
+      case 'fallback': return 'fallback:' + (c.type || '');
+      default: return c.kind;
+    }
+  }
+
+  const api = { KIND_BY_TRACK, layoutShots, createPlanner, applyVisible, termSrc, ABSORB, QUIET, cueName };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.FX = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -1,0 +1,127 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 297 210" font-family="DejaVu Sans, Arial, sans-serif">
+<rect width="297" height="210" fill="#fff"/>
+<rect x="15" y="22" width="178" height="24" fill="#f1e4c2" stroke="#999" stroke-width=".2"/>
+<rect x="15" y="22" width="4" height="24" fill="#26221F"/>
+<text x="21" y="32" font-size="4.2" font-weight="700" fill="#2a1c0c">КОРПУС</text>
+<text x="21" y="38" font-size="3" fill="#2a1c0c">Жемчужина</text>
+<text x="21" y="43" font-size="2.6" font-style="italic" fill="#4f3d28">старт 9</text>
+<rect x="49" y="30.5" width="13" height="13" rx="1.8" fill="#cfe0de" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="55.5" y="39.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">0</text>
+<text x="55.5" y="28.9" font-size="2.6" font-style="italic" text-anchor="middle" fill="#4f3d28">тонет</text>
+<rect x="63" y="30.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="69.5" y="39.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">1</text>
+<rect x="77" y="30.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="83.5" y="39.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">2</text>
+<rect x="91" y="30.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="97.5" y="39.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">3</text>
+<rect x="105" y="30.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="111.5" y="39.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">4</text>
+<rect x="119" y="30.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="125.5" y="39.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">5</text>
+<rect x="133" y="30.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="139.5" y="39.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">6</text>
+<rect x="147" y="30.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="153.5" y="39.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">7</text>
+<rect x="161" y="30.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="167.5" y="39.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">8</text>
+<rect x="175" y="30.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#26221F" stroke-width="0.8"/>
+<text x="181.5" y="39.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">9</text>
+<text x="181.5" y="28.9" font-size="4" text-anchor="middle" fill="#26221F">★</text>
+<rect x="15" y="58" width="206" height="24" fill="#f1e4c2" stroke="#999" stroke-width=".2"/>
+<rect x="15" y="58" width="4" height="24" fill="#8A2E1C"/>
+<text x="21" y="68" font-size="4.2" font-weight="700" fill="#2a1c0c">КОРПУС</text>
+<text x="21" y="74" font-size="3" fill="#2a1c0c">Месть</text>
+<text x="21" y="79" font-size="2.6" font-style="italic" fill="#4f3d28">старт 11</text>
+<rect x="49" y="66.5" width="13" height="13" rx="1.8" fill="#cfe0de" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="55.5" y="75.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">0</text>
+<text x="55.5" y="64.9" font-size="2.6" font-style="italic" text-anchor="middle" fill="#4f3d28">тонет</text>
+<rect x="63" y="66.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="69.5" y="75.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">1</text>
+<rect x="77" y="66.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="83.5" y="75.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">2</text>
+<rect x="91" y="66.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="97.5" y="75.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">3</text>
+<rect x="105" y="66.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="111.5" y="75.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">4</text>
+<rect x="119" y="66.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="125.5" y="75.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">5</text>
+<rect x="133" y="66.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="139.5" y="75.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">6</text>
+<rect x="147" y="66.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="153.5" y="75.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">7</text>
+<rect x="161" y="66.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="167.5" y="75.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">8</text>
+<rect x="175" y="66.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="181.5" y="75.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">9</text>
+<rect x="189" y="66.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="195.5" y="75.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">10</text>
+<rect x="203" y="66.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8A2E1C" stroke-width="0.8"/>
+<text x="209.5" y="75.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">11</text>
+<text x="209.5" y="64.9" font-size="4" text-anchor="middle" fill="#8A2E1C">★</text>
+<rect x="15" y="94" width="220" height="24" fill="#f1e4c2" stroke="#999" stroke-width=".2"/>
+<rect x="15" y="94" width="4" height="24" fill="#9C7A2C"/>
+<text x="21" y="104" font-size="4.2" font-weight="700" fill="#2a1c0c">КОРПУС</text>
+<text x="21" y="110" font-size="3" fill="#2a1c0c">Индевор</text>
+<text x="21" y="115" font-size="2.6" font-style="italic" fill="#4f3d28">старт 12</text>
+<rect x="49" y="102.5" width="13" height="13" rx="1.8" fill="#cfe0de" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="55.5" y="111.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">0</text>
+<text x="55.5" y="100.9" font-size="2.6" font-style="italic" text-anchor="middle" fill="#4f3d28">тонет</text>
+<rect x="63" y="102.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="69.5" y="111.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">1</text>
+<rect x="77" y="102.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="83.5" y="111.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">2</text>
+<rect x="91" y="102.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="97.5" y="111.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">3</text>
+<rect x="105" y="102.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="111.5" y="111.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">4</text>
+<rect x="119" y="102.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="125.5" y="111.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">5</text>
+<rect x="133" y="102.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="139.5" y="111.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">6</text>
+<rect x="147" y="102.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="153.5" y="111.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">7</text>
+<rect x="161" y="102.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="167.5" y="111.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">8</text>
+<rect x="175" y="102.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="181.5" y="111.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">9</text>
+<rect x="189" y="102.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="195.5" y="111.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">10</text>
+<rect x="203" y="102.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="209.5" y="111.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">11</text>
+<rect x="217" y="102.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#9C7A2C" stroke-width="0.8"/>
+<text x="223.5" y="111.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">12</text>
+<text x="223.5" y="100.9" font-size="4" text-anchor="middle" fill="#9C7A2C">★</text>
+<rect x="15" y="130" width="206" height="24" fill="#f1e4c2" stroke="#999" stroke-width=".2"/>
+<rect x="15" y="130" width="4" height="24" fill="#2C6658"/>
+<text x="21" y="140" font-size="4.2" font-weight="700" fill="#2a1c0c">КОРПУС</text>
+<text x="21" y="146" font-size="3" fill="#2a1c0c">Голландец</text>
+<text x="21" y="151" font-size="2.6" font-style="italic" fill="#4f3d28">старт 11</text>
+<rect x="49" y="138.5" width="13" height="13" rx="1.8" fill="#cfe0de" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="55.5" y="147.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">0</text>
+<text x="55.5" y="136.9" font-size="2.6" font-style="italic" text-anchor="middle" fill="#4f3d28">тонет</text>
+<rect x="63" y="138.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="69.5" y="147.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">1</text>
+<rect x="77" y="138.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="83.5" y="147.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">2</text>
+<rect x="91" y="138.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="97.5" y="147.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">3</text>
+<rect x="105" y="138.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="111.5" y="147.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">4</text>
+<rect x="119" y="138.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="125.5" y="147.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">5</text>
+<rect x="133" y="138.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="139.5" y="147.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">6</text>
+<rect x="147" y="138.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="153.5" y="147.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">7</text>
+<rect x="161" y="138.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="167.5" y="147.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">8</text>
+<rect x="175" y="138.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="181.5" y="147.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">9</text>
+<rect x="189" y="138.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#8a6a30" stroke-width="0.3"/>
+<text x="195.5" y="147.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">10</text>
+<rect x="203" y="138.5" width="13" height="13" rx="1.8" fill="#f7eed6" stroke="#2C6658" stroke-width="0.8"/>
+<text x="209.5" y="147.3" font-size="6.5" font-weight="700" text-anchor="middle" fill="#2a1c0c">11</text>
+<text x="209.5" y="136.9" font-size="4" text-anchor="middle" fill="#2C6658">★</text>
+<text x="15" y="198" font-size="3" fill="#555">Пробные полосы Корпуса под 3D-бегунок. Печатать в масштабе 100 %, наклеить на картон 1,5–2 мм, резать по серым линиям.</text>
+<text x="15" y="202.5" font-size="3" fill="#555">Проверка масштаба: клетка 13 мм, шаг 14 мм. Толщину полосы измерить и записать в slider.scad (strip_t).</text>
+</svg>

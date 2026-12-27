@@ -1,0 +1,19 @@
+/* «Бумажный театр»: a 19th-century toy theatre — cut-paper sea in layers, a red curtain valance, ships as cut-outs,
+   playbill typography. Saturated vermilion, cobalt, cream card, gold. */
+:root {
+  --card: #f7eedb; --card-d: #e6d6b4; --ink: #1f1a2e; --ink-2: #4a4060; --ink-3: #7a7090;
+  --red: #c8321e; --red-d: #7e1a0e; --red-l: #f0745a; --gold: #e9b73f; --gold-d: #8a6414;
+  --cobalt: #1f4f9a; --cobalt-d: #13306a; --sea1: #2e6db5; --sea2: #23559a; --sea3: #173d7a; --foam: #eaf3ff;
+  --pir: #1f1a2e; --com: #c8321e;
+  --t-charge: #d4612c; --t-order: #7a5c9c; --t-repair: #3f8a4c; --t-reaction: #2f74a8;
+  --f-head: 'Alegreya SC', Georgia, serif; --f-show: 'Old Standard TT', Georgia, serif; --f-body: 'Alegreya', Georgia, serif; --f-num: 'Old Standard TT', Georgia, serif;
+  --cut: drop-shadow(0 3px 0 rgba(20,14,40,.35));
+  --focus: #e9b73f;
+}
+/* semantic tokens for shared/components.css */
+:root {
+  --c-text: var(--ink); --c-text-2: var(--ink-2); --c-text-3: var(--ink-3); --c-line: rgba(31,26,46,.28); --c-card: #fffaf0; --c-card-solid: #fffaf0;
+  --c-accent: var(--red); --c-accent-text: #fff; --c-accent-strong: var(--red); --c-mine: var(--ink); --c-enemy: var(--red); --c-enemy-text: #a8281a;
+  --c-sea: #1d6a76; --c-good: #2e7a3c; --c-track: var(--ink); --c-memo: var(--ink); --c-memo-text: #fff; --c-win: var(--red); --c-star: var(--gold-d);
+  --r: 2px; --r-btn: 2px;
+}

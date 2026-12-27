@@ -3,12 +3,38 @@ import { lazy, Suspense, useState } from 'react';
 import type { MatchRecord, MatchSetup } from '../engine/match';
 import type { Side } from '../engine/types';
 import { LocalGame } from '../net/local';
-import { Catalog } from './Catalog';
+import { showSeedOf } from '../engine/showMatch';
+// The CSS of the lazy screens stays in the main CSS, at the place their modules had before they became lazy: the order of
+// the rules (who wins a tie) is the same as before, and the table does not repaint when its chunk arrives. The list is the
+// order Rollup gives the CSS of App's tree without React.lazy; a new CSS file under the table, the lobby, the placement or
+// the catalog goes here too, else it lands in a lazy chunk after index.css.
+import './look/tokens.css';
+import './look/screens-v3.css';
+import './look/helper-v3.css';
+import './menus/menus.css';
+import './menus/menus-fix2.css';
+import './menus/menus-fix3.css';
+import './menus/layout.css';
+import './game/signals.css';
+import './game/v3/table-v3.css';
+import './game/ship-window/ship-window.css';
+import './game/scene-window/fonts.css';
+import './game/scene-window/scene.css';
+import './game/weather-window/weather-window.css';
+import './settings/settings-v3.css';
+import './game/play-sheet.css';
+import './game/decision-sheet.css';
+import './game/fx/fx.css';
+import './game/turn-steps.css';
+import './game/perf/perf.css';
+import './seamap/chart.css';
+import './seamap/chart-v3.css';
+import './start/prep-more.css';
+import './game/fx/menuSea/liveSea.css';
+import './start/start-v3.css';
 import { dataFor, loaded } from './data';
-import { Game } from './game/Game';
-import { Placement } from './game/Placement';
-import { NetScreen, roomFromUrl } from './net/Lobby';
-import { seedFrom, urlSeedText } from './seed';
+import { normalizeCode } from '../net/protocol';
+import { seedFrom, urlSeaMap, urlSeedText } from './seed';
 import { Prep, type StartRequest } from './start/Prep';
 import { Start, type Mode } from './start/Start';
 import { loadSettings, storeSave } from './storage';
@@ -23,6 +49,33 @@ const fxSceneId = FxScene ? new URLSearchParams(location.search).get('fxScene') 
 /** «Админка»: its own chunk, loaded only when opened (the link at the bottom of the start screen or «?admin»). */
 const Admin = lazy(() => import('./admin/Admin'));
 const adminInUrl = () => new URLSearchParams(location.search).has('admin');
+/** Window «Поле и мир»: the sea map demo, its own chunk, opened by «?seaMap» (docs/rules-2/sea-map.md). */
+const SeaMapDemo = lazy(() => import('./seamap/SeaMapDemo'));
+const seaMapInUrl = () => new URLSearchParams(location.search).has('seaMap');
+/** Window «Фичи онлайн 2»: «Помощник за столом» — the phone leads a cardboard game; «?helper», its own chunk, offline. */
+const TableHelper = lazy(() => import('./helper/TableHelper'));
+const helperInUrl = () => new URLSearchParams(location.search).has('helper');
+/** Window «Фичи онлайн 2»: «Матч ботов» for a show with the captions of the key moments — «?show», «?show=224». */
+const ShowMatch = lazy(() => import('./helper/ShowMatch'));
+/**
+ * The table, the placement, the network screen and the card collection: their own chunks, so the first screen (the menu)
+ * loads only what it shows. A screen comes from the cache on the next visit.
+ */
+const Game = lazy(() => import('./game/Game').then((m) => ({ default: m.Game })));
+const Placement = lazy(() => import('./game/Placement').then((m) => ({ default: m.Placement })));
+const NetScreen = lazy(() => import('./net/Lobby').then((m) => ({ default: m.NetScreen })));
+const Catalog = lazy(() => import('./Catalog').then((m) => ({ default: m.Catalog })));
+/** After the menu has loaded, fetch the table and the lobby in the background: the first «Начать» opens without a wait. */
+if (typeof window !== 'undefined') {
+  const warm = () => {
+    void import('./game/Game');
+    void import('./net/Lobby');
+  };
+  if (document.readyState === 'complete') setTimeout(warm, 800);
+  else window.addEventListener('load', () => setTimeout(warm, 800), { once: true });
+}
+/** The room code from «?room=ABCDE» (the same as roomFromUrl in net/Lobby.tsx, here so the menu does not load the lobby). */
+const roomFromUrl = () => normalizeCode(new URLSearchParams(location.search).get('room') ?? '');
 
 type Screen =
   | { k: 'setup' }
@@ -30,12 +83,13 @@ type Screen =
   | { k: 'cards' }
   | { k: 'net' }
   | { k: 'admin' }
+  | { k: 'seaMap' }
   | { k: 'placement'; setup: MatchSetup; note: string }
   | { k: 'game'; game: LocalGame };
 
 export function App() {
   // A link to a room («…?room=ABCDE») opens the network screen at once.
-  const [screen, setScreen] = useState<Screen>(() => (roomFromUrl() ? { k: 'net' } : adminInUrl() ? { k: 'admin' } : { k: 'setup' }));
+  const [screen, setScreen] = useState<Screen>(() => (roomFromUrl() ? { k: 'net' } : adminInUrl() ? { k: 'admin' } : seaMapInUrl() ? { k: 'seaMap' } : { k: 'setup' }));
   if (loaded.error !== null) {
     return (
       <main className="page">
@@ -45,6 +99,21 @@ export function App() {
     );
   }
   const data = loaded.data;
+  if (helperInUrl()) {
+    return (
+      <Suspense fallback={null}>
+        <TableHelper data={data} onBack={() => location.assign(location.pathname)} />
+      </Suspense>
+    );
+  }
+  const showSeed = showSeedOf(location.search);
+  if (showSeed !== null) {
+    return (
+      <Suspense fallback={null}>
+        <ShowMatch data={data} seed={showSeed} onExit={() => location.assign(location.pathname)} />
+      </Suspense>
+    );
+  }
   if (FxScene && fxSceneId) {
     return (
       <Suspense fallback={null}>
@@ -66,6 +135,9 @@ export function App() {
   // A broken preset in the file throws here: «Загрузить партию» shows the problem.
   const resume = (record: MatchRecord) => setScreen({ k: 'game', game: LocalGame.fromRecord(dataFor(record.setup, data), record) });
 
+  return <Suspense fallback={null}>{screenView()}</Suspense>;
+
+  function screenView() {
   switch (screen.k) {
     case 'setup':
       return (
@@ -73,7 +145,8 @@ export function App() {
           data={data}
           onMode={(mode) => setScreen({ k: 'prep', mode })}
           onMatch={() => {
-            const game = { seed: seedFrom(urlSeedText()), variant: 'standard' as const };
+            const seaMap = urlSeaMap();
+            const game = { seed: seedFrom(urlSeedText()), variant: 'standard' as const, ...(seaMap ? { seaMap } : {}) };
             startGame({ game, players: { ПИРАТЫ: 'bot', КОМПАНИЯ: 'bot' }, openHands: true, hints: loadSettings().hints ?? false });
           }}
           onResume={resume}
@@ -105,6 +178,17 @@ export function App() {
           />
         </Suspense>
       );
+    case 'seaMap':
+      return (
+        <Suspense fallback={null}>
+          <SeaMapDemo
+            onBack={() => {
+              if (seaMapInUrl()) history.replaceState(null, '', location.pathname);
+              setScreen({ k: 'setup' });
+            }}
+          />
+        </Suspense>
+      );
     case 'cards':
       return <Catalog data={data} onBack={() => setScreen({ k: 'setup' })} />;
     case 'placement':
@@ -126,5 +210,6 @@ export function App() {
           onRestart={(setup) => start({ setup, note: '' })}
         />
       );
+  }
   }
 }

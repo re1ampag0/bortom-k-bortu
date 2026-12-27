@@ -4,6 +4,7 @@
 // background, on `visibilitychange`, `pageshow` and `online` the client reconnects at once with the same token.
 import { DataError, loadGameData } from '../engine/data';
 import { decider, type Decider } from '../engine/hints';
+import type { Signal, SignalKind } from './signals';
 import type { LogLine } from '../engine/log';
 import type { MatchRecord } from '../engine/match';
 import type { MatchSetup, SideTotals } from '../engine/match';
@@ -409,6 +410,8 @@ export class NetGame {
   /** The captains' offers of a Charge for the ally's Volley (only the player's team). */
   offers: ChargeOffer[] = [];
   totals: Record<Side, SideTotals> | null = null;
+  /** «Сигналы за столом»: the last few the player may see (src/net/signals.ts). */
+  signals: Signal[] = [];
   /** The last refusal of the server: the table shows it as the engine's refusal on one screen. */
   refusal: { n: number; text: string } | null = null;
   /** Log lines the player missed while away (a reload, the connection lost), for «Пока вас не было». */
@@ -465,6 +468,7 @@ export class NetGame {
     this.concede = info.concede;
     this.offers = info.offers ?? [];
     this.totals = info.totals;
+    this.signals = info.signals ?? [];
   }
 
   roomChanged(room: RoomInfo): void {
@@ -537,6 +541,11 @@ export class NetGame {
 
   remind(): void {
     this.client.send({ t: 'remind' });
+  }
+
+  /** «Сигналы за столом»: a phrase of `seat`, pointing at `target` when the phrase needs a ship. */
+  signal(seat: Seat, kind: SignalKind, target: Seat | null = null): void {
+    this.client.send({ t: 'signal', seat, kind, target });
   }
 
   replace(seat: Seat): void {

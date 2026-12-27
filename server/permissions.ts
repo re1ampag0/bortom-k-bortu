@@ -29,6 +29,7 @@ export function refusal(state: GameState, data: GameData, seats: readonly Seat[]
     case 'closeWindow':
       return 'Это действие отправляется отдельной кнопкой';
     case 'react':
+    case 'cover':
     case 'noReaction':
     case 'choose':
       return mine(action.seat) ? null : NOT_YOURS;
@@ -38,6 +39,25 @@ export function refusal(state: GameState, data: GameData, seats: readonly Seat[]
     case 'extinguish':
     case 'playLegend':
       return mine(action.seat) ? turnAction() : NOT_YOURS;
+    // «Правила 2.0» (bot games only, docs/rules-2/): not offered on the site.
+    case 'signal':
+    case 'spot':
+    case 'teamUlt':
+    case 'crewMove':
+    case 'hold':
+    case 'holdShot':
+    case 'openFlag':
+    case 'aid':
+    case 'stance':
+    case 'legend2':
+    case 'legend3':
+    case 'bfHook':
+      return 'Этого действия нет в основной игре';
+    // Window «Поле и мир»: a game on the sea map (RoomSettings.seaMap) — a player moves and raises the flag with own ships.
+    case 'bfMove':
+    case 'seaFort':
+      if (state.redesign?.field?.kind !== 'sea') return 'Этого действия нет в основной игре';
+      return mine(action.ship) && action.side === side ? turnAction() : NOT_YOURS;
     case 'dive':
     case 'sword':
     case 'treasury':
@@ -55,6 +75,9 @@ export function refusal(state: GameState, data: GameData, seats: readonly Seat[]
       if (!mine(action.ship) && !heart && !ctx.bots.has(action.ship)) return 'Этим кораблём играет союзник: Залп даёт он, а вы можете предложить ему Заряд';
       const offered = ctx.offers.some((o) => o.from === action.chargeFrom && o.to === action.ship && o.card === action.charge);
       if (action.chargeFrom && !mine(action.chargeFrom) && action.chargeFrom !== action.ship && !offered) return 'Заряд — только из своей руки';
+      // «Сердце Дейви Джонса» ordered by the Endeavour: a Charge of the Dutchman is the Dutchman's player's card.
+      const source = action.chargeFrom ?? action.ship;
+      if (heart && action.charge && !mine(source) && !ctx.bots.has(source) && !offered) return 'Заряд — только из своей руки';
       return turnAction();
     }
     case 'regroup':

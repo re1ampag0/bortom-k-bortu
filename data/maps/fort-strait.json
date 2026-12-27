@@ -1,0 +1,111 @@
+{
+  "id": "fort-strait",
+  "name": "Пролив с фортом",
+  "version": 2,
+  "grid": "zones",
+  "w": 14,
+  "h": 9,
+  "cells": [
+    "aaaaa....ddddd",
+    "aaaaabb.cddddd",
+    "aaaabbbccccddd",
+    "eeeebbFFccchhh",
+    "eeeeeF..Fhhhhh",
+    "eeeeffFFgghhhh",
+    "iiiifffgggjjjj",
+    "iiiiiff.gjjjjj",
+    "iiiii....jjjjj"
+  ],
+  "zones": [
+    {
+      "id": "a",
+      "type": "reef",
+      "label": "Западные рифы"
+    },
+    {
+      "id": "b",
+      "type": "current",
+      "to": "c",
+      "loot": true,
+      "label": "Течение на восток"
+    },
+    {
+      "id": "c",
+      "type": "current",
+      "to": "F",
+      "label": "Северное течение к форту"
+    },
+    {
+      "id": "d",
+      "type": "current",
+      "to": "h",
+      "label": "Восточный залив"
+    },
+    {
+      "id": "e",
+      "type": "current",
+      "to": "a",
+      "label": "Западный рейд"
+    },
+    {
+      "id": "F",
+      "type": "fort",
+      "label": "Под пушками форта"
+    },
+    {
+      "id": "h",
+      "type": "current",
+      "to": "j",
+      "label": "Восточный рейд"
+    },
+    {
+      "id": "f",
+      "type": "current",
+      "to": "F",
+      "label": "Южное течение к форту"
+    },
+    {
+      "id": "g",
+      "type": "current",
+      "to": "f",
+      "loot": true,
+      "label": "Течение на запад"
+    },
+    {
+      "id": "i",
+      "type": "current",
+      "to": "e",
+      "label": "Юго-западный залив"
+    },
+    {
+      "id": "j",
+      "type": "reef",
+      "label": "Юго-восточные рифы"
+    }
+  ],
+  "starts": {
+    "ПИРАТЫ": [
+      "a",
+      "i"
+    ],
+    "КОМПАНИЯ": [
+      "d",
+      "j"
+    ]
+  },
+  "mech": {
+    "shelter": [
+      "e",
+      "h"
+    ],
+    "storm": [
+      "e",
+      "b",
+      "c",
+      "h",
+      "g",
+      "f"
+    ]
+  },
+  "notes": "Узкий пролив с фортом в середине. Течения кольцом несут вдоль берегов на угловые рифы, а два течения — к форту; обломки — в течениях у середины. Кто поднял флаг над фортом, закрывает середину. Форма подобрана прогоном: в каждую зону заходят (вторая волна)."
+}

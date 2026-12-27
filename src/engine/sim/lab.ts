@@ -7,7 +7,7 @@
 // numbers do not depend on how many workers played the blocks (the sums of floats are added in the same order).
 import { ABILITY } from '../state';
 import { createRng } from '../rng';
-import type { Variant, Winner } from '../state';
+import type { GameState, Redesign, Variant, Winner } from '../state';
 import type { GameData, Side } from '../types';
 import { playGame, type GameResult } from './sim';
 
@@ -30,6 +30,10 @@ export interface LabSettings {
   variant: Variant;
   first: Side;
   off: Feature[];
+  /** Rule flags of the redesign proposals (the admin's «Флаги правил», src/ui/admin/labFlags.ts); none — the main game. */
+  redesign?: Redesign;
+  /** Bot choices to skip besides `off`, e.g. 'trick:regroup' of the set of 09.12 (BotOff of the console configs). */
+  botOff?: string[];
 }
 
 export const DEFAULT_LAB: LabSettings = { games: 1000, seed: 1, variant: 'standard', first: 'ПИРАТЫ', off: [] };
@@ -119,20 +123,42 @@ export function gameMetrics(g: GameResult): Record<string, number> {
   return out;
 }
 
+/**
+ * The numbers of the console runs (scripts/sim-rules2.ts, sim-survival.ts) watched over the states of a game: the round
+ * of the first sinking and the turns a team moved with one ship afloat. Per game: `sink.any` 1 when a ship sank,
+ * `sink.round` its round (0 without a sinking), `turns` and `lone` the turns of both teams and those with one ship.
+ */
+export function stateWatch() {
+  let turnKey = '';
+  const w = { sinkRound: 0, turns: 0, lone: 0 };
+  const onState = (st: GameState) => {
+    if (!w.sinkRound && Object.values(st.ships).some((x) => x.sunk)) w.sinkRound = st.round;
+    const key = `${st.round}:${st.active}`;
+    if (key !== turnKey && !st.winner) {
+      turnKey = key;
+      w.turns++;
+      if (Object.values(st.ships).filter((x) => x.side === st.active && !x.sunk && !x.adrift).length === 1) w.lone++;
+    }
+  };
+  const metrics = (): Record<string, number> => ({ 'sink.any': w.sinkRound ? 1 : 0, 'sink.round': w.sinkRound, turns: w.turns, lone: w.lone });
+  return { onState, metrics };
+}
+
 /** Counters of the use of features, per game. */
 export const USE_KEYS = ['volleys', 'regroups', 'sword', 'heart', 'dived', 'treasury', 'soulsSpent', 'firesOut', 'jackEscape'];
 
 /** Plays one block of games (seeds `from` … `to` − 1 of the list). */
 export function runBlock(data: GameData, settings: LabSettings, seeds: number[], from: number, to: number): LabResult {
   const played = labData(data, settings.off);
-  const off = new Set<string>(settings.off);
+  const off = new Set<string>([...settings.off, ...(settings.botOff ?? [])]);
   const r = emptyResult();
   for (let i = from; i < to; i++) {
-    const g = playGame(played, seeds[i], settings.variant, undefined, { first: settings.first, off });
+    const watch = stateWatch();
+    const g = playGame(played, seeds[i], settings.variant, watch.onState, { first: settings.first, off, redesign: settings.redesign });
     r.games++;
     r.wins[g.winner]++;
     r.rounds.push(g.rounds);
-    for (const [k, v] of Object.entries(gameMetrics(g))) {
+    for (const [k, v] of Object.entries({ ...gameMetrics(g), ...watch.metrics() })) {
       const a = (r.m[k] ??= { s: 0, q: 0 });
       a.s += v;
       a.q += v * v;

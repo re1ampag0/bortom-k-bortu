@@ -1,0 +1,130 @@
+{
+  "id": "open-sea",
+  "name": "Открытое море",
+  "version": 4,
+  "grid": "zones",
+  "w": 14,
+  "h": 9,
+  "cells": [
+    "aaaabbbcccdddd",
+    "aaaabbbcccdddd",
+    "aaaabbbbccdddd",
+    "eeeeffmmgghhhh",
+    "eeefffmmggghhh",
+    "eeeeffmmgghhhh",
+    "iiiijjkkkkllll",
+    "iiiijjjkkkllll",
+    "iiiijjjkkkllll"
+  ],
+  "zones": [
+    {
+      "id": "a",
+      "type": "current",
+      "label": "Северо-запад",
+      "to": "b"
+    },
+    {
+      "id": "b",
+      "type": "current",
+      "label": "Северное течение",
+      "to": "c"
+    },
+    {
+      "id": "c",
+      "type": "current",
+      "to": "d",
+      "label": "Северная струя"
+    },
+    {
+      "id": "d",
+      "type": "shoal",
+      "label": "Северо-восток",
+      "loot": true
+    },
+    {
+      "id": "e",
+      "type": "current",
+      "label": "Запад",
+      "to": "a",
+      "loot": true
+    },
+    {
+      "id": "f",
+      "type": "current",
+      "to": "m",
+      "label": "Западный рукав"
+    },
+    {
+      "id": "g",
+      "type": "current",
+      "to": "m",
+      "label": "Восточный рукав"
+    },
+    {
+      "id": "h",
+      "type": "current",
+      "label": "Восток",
+      "to": "l",
+      "loot": true
+    },
+    {
+      "id": "i",
+      "type": "shoal",
+      "label": "Юго-запад",
+      "loot": true
+    },
+    {
+      "id": "j",
+      "type": "current",
+      "to": "i",
+      "label": "Южная струя"
+    },
+    {
+      "id": "k",
+      "type": "current",
+      "label": "Южное течение",
+      "to": "j"
+    },
+    {
+      "id": "l",
+      "type": "current",
+      "label": "Юго-восток",
+      "to": "k"
+    },
+    {
+      "id": "m",
+      "type": "fog",
+      "label": "Туманная банка"
+    }
+  ],
+  "starts": {
+    "ПИРАТЫ": [
+      "a",
+      "i"
+    ],
+    "КОМПАНИЯ": [
+      "d",
+      "l"
+    ]
+  },
+  "mech": {
+    "shelter": [
+      "d",
+      "i"
+    ],
+    "whirlpool": [
+      "m"
+    ],
+    "storm": [
+      "b",
+      "g",
+      "k",
+      "f"
+    ],
+    "lighthouse": [
+      "f",
+      "g"
+    ]
+  },
+  "notes": "Простор: туманная банка в центре, течения кольцом, две отмели с обломками (северо-восток, юго-запад). Форма третьей волны: Пираты 49,3 / 47,8 %, без цели 4,7 %, заходы ≥ 0,51 (3000 × сиды 1, 2)."
+}

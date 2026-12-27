@@ -8,6 +8,7 @@ import { describe, rewind, type LogLine } from '../engine/log';
 import { makeRecord, revealsInfo, type MatchRecord, type MatchSetup } from '../engine/match';
 import { RuleError, type Action, type GameEvent, type GameState } from '../engine/state';
 import type { GameData, Side } from '../engine/types';
+import { STRONG_ANSWER_MS, STRONG_TURN_MS, StrongBotClient, urlBotLevel } from './strongBot';
 
 interface UndoPoint {
   state: GameState;
@@ -53,6 +54,13 @@ export class LocalGame {
   private genTurn = '';
   private genError: string | undefined;
   private listeners = new Set<() => void>();
+  /** «Сильный» bots: the worker, the thinking time spent in this turn, the action asked for (by its position). */
+  private strong: StrongBotClient | null = null;
+  private strongTurn = '';
+  private strongSpent = 0;
+  private strongAsked = -1;
+  /** A strong bot is thinking now (the interface may say «Бот думает…»); the table stays live. */
+  thinking = false;
 
   constructor(
     readonly data: GameData,
@@ -66,6 +74,19 @@ export class LocalGame {
     this.mem = newBotMemory(setup.game.seed ^ 0x2545f491);
     for (const action of actions) this.apply(action);
     this.undoStack = [];
+    const level = setup.bots ?? urlBotLevel();
+    if (level === 'strong' && (setup.players.ПИРАТЫ === 'bot' || setup.players.КОМПАНИЯ === 'bot')) this.strong = new StrongBotClient(data);
+  }
+
+  /** The level of the bots of this game. */
+  get botLevel(): 'normal' | 'strong' {
+    return this.strong ? 'strong' : 'normal';
+  }
+
+  /** Stops the strong bot's worker (the game is left). */
+  dispose(): void {
+    this.strong?.close();
+    this.strong = null;
   }
 
   static fromRecord(data: GameData, record: MatchRecord): LocalGame {
@@ -171,6 +192,7 @@ export class LocalGame {
     this.undoStack = [];
     this.undoReason = 'Отменить нельзя: ходил бот';
     this.undoSide = null;
+    if (this.strong) return this.strongStep();
     const before = this.state;
     if (this.state.pending) {
       const action = botAnswer(this.state, this.data, this.mem);
@@ -200,6 +222,48 @@ export class LocalGame {
       // A move sim.py allows and RULES.md does not: the bot skips it (RULES.md 21).
       this.genError = e.message;
     }
+    this.changed();
+    return true;
+  }
+
+  /**
+   * One move of a strong bot: asks the worker and returns at once; the answer is applied when it comes (the interface
+   * re-renders by «version» and calls botStep again). A turn has STRONG_TURN_MS of thinking, an answer in the other
+   * team's turn STRONG_ANSWER_MS; past that the base bot plays (strongStep). An answer for a position that is gone (Undo,
+   * «Сдаться») is dropped.
+   */
+  private strongStep(): boolean {
+    const n = this.actions.length;
+    if (this.strongAsked === n) return true;
+    const answer = !!this.state.pending && this.decider()?.side !== this.state.active;
+    const key = `${this.state.round}:${this.state.active}`;
+    if (key !== this.strongTurn) {
+      this.strongTurn = key;
+      this.strongSpent = 0;
+    }
+    const left = answer ? STRONG_ANSWER_MS : STRONG_TURN_MS - this.strongSpent;
+    this.strongAsked = n;
+    this.thinking = true;
+    const state = this.state;
+    void this.strong!.ask(state, left, (this.setup.game.seed ^ Math.imul(n + 1, 0x9e3779b1)) >>> 0).then(({ action, ms }) => {
+      if (this.strongAsked !== n) return;
+      this.strongAsked = -1;
+      this.thinking = false;
+      if (!answer) this.strongSpent += ms;
+      if (this.state !== state || !action || !this.botToMove()) {
+        this.changed();
+        return;
+      }
+      try {
+        const events = this.apply(action, 'bot');
+        this.last = { action, by: 'bot', events, before: state };
+      } catch (e) {
+        if (!(e instanceof RuleError)) throw e;
+        // should not happen (strongMove checks its pick on the real state): the base bot's move instead
+        this.strongSpent = STRONG_TURN_MS;
+      }
+      this.changed();
+    });
     this.changed();
     return true;
   }

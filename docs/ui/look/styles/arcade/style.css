@@ -1,0 +1,106 @@
+/* 5 · Аркада — bright mobile card game */
+.look-arcade { --lagoon: #14b8c4; --sun: #ffd23f; --deep: #0c2840; --pir: #ff4d5e; --com: #2f7bff;
+  font-family: 'Alegreya Sans', sans-serif; color: #fff; background: #0aa3b4; }
+.look-arcade .decor--back > div { position: absolute; inset: 0; }
+.look-arcade .ar-sea { background:
+  radial-gradient(60% 30% at 50% 0, #7ff0e8 0, transparent 70%),
+  radial-gradient(circle at 20% 30%, #ffffff30 0 2px, transparent 3px) 0 0 / 46px 40px,
+  radial-gradient(circle at 70% 70%, #ffffff22 0 2px, transparent 3px) 0 0 / 58px 52px,
+  linear-gradient(#3fd6d0 0, #14b8c4 30%, #0a8fae 62%, #0c5f86 100%); }
+.look-arcade .ar-isle { border-radius: 50%; }
+.look-arcade .ar-isle.i1 { inset: 37% -12% auto auto !important; width: 120px; height: 46px; background: radial-gradient(closest-side, #ffe6a0 60%, #ffd97a 75%, #7ff0e8 76%, transparent 95%); }
+.look-arcade .ar-isle.i2 { inset: 43% auto auto -16% !important; width: 140px; height: 50px; background: radial-gradient(closest-side, #ffe6a0 60%, #ffd97a 75%, #7ff0e8 76%, transparent 95%); }
+
+.look-arcade .round-l, .look-arcade .side-name, .look-arcade .sea-k, .look-arcade .ship-who, .look-arcade .hold-l, .look-arcade .prompt-k { font-weight: 700; letter-spacing: .06em; }
+.look-arcade .round { background: var(--deep); border-radius: 12px; padding: 5px 8px; align-items: center; box-shadow: 0 3px 0 #061624; }
+.look-arcade .round-l { color: #7fd8e8; font-size: 10px; } .look-arcade .round-n { font-weight: 700; color: var(--sun); }
+.look-arcade .turn { background: var(--pir); border-radius: 14px; padding: 5px 16px 6px; box-shadow: 0 4px 0 #b3192a, inset 0 2px 0 #ffffff50; }
+.look-arcade .turn--enemy { background: var(--com); box-shadow: 0 4px 0 #1a4fb0, inset 0 2px 0 #ffffff50; }
+.look-arcade .turn-who { font-weight: 700; font-size: 21px; text-transform: uppercase; -webkit-text-stroke: 1px #7a0e1a; paint-order: stroke fill; }
+.look-arcade .turn--enemy .turn-who { -webkit-text-stroke-color: #0c2a6a; }
+.look-arcade .turn-sub { color: #fff; font-weight: 700; font-size: 11px; opacity: .9; }
+.look-arcade .btn-icon { color: #fff; }
+.look-arcade .menu-btn { background: var(--deep); border-radius: 12px; box-shadow: 0 3px 0 #061624; }
+.look-arcade .side-name { color: #fff; font-size: 13px; -webkit-text-stroke: 3px var(--deep); paint-order: stroke fill; }
+.look-arcade .side-flag { display: inline-block !important; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--deep); } .look-arcade .fleet--enemy .side-flag { background: var(--com); } .look-arcade .fleet--mine .side-flag { background: var(--pir); }
+
+
+.look-arcade .ship-shadow { background: radial-gradient(closest-side, #0c284060, transparent); inset: auto 10% 2% 10%; }
+.look-arcade .ship-img { bottom: 3%; }
+.look-arcade .ship-who { color: #fff; font-size: 11px; -webkit-text-stroke: 3px var(--deep); paint-order: stroke fill; }
+.look-arcade .is-mine .ship-who { color: #ffd0d4; }
+.look-arcade .hull { background: none; }
+.look-arcade .hull-n { font-weight: 700; color: #fff; -webkit-text-stroke: 5px var(--deep); paint-order: stroke fill; text-shadow: 0 3px 0 var(--deep); }
+.look-arcade .hull-max { color: var(--deep); font-weight: 700; }
+.look-arcade .ship-name { font-weight: 700; color: #fff; -webkit-text-stroke: 3px var(--deep); paint-order: stroke fill; }
+.look-arcade .hull-track { height: 9px; gap: 0; background: var(--deep); border-radius: 6px; padding: 2px; }
+.look-arcade .hull-track i { border-radius: 0; }
+.look-arcade .hull-track i:first-child { border-radius: 4px 0 0 4px; }
+.look-arcade .is-enemy .hull-track i.on { background: linear-gradient(#7fb0ff, #2f7bff); }
+.look-arcade .is-mine .hull-track i.on { background: linear-gradient(#ff9aa4, #ff4d5e); }
+.look-arcade .hull-track i.on + i:not(.on) { border-left: 1px solid #fff4; }
+.look-arcade .st { color: #fff; font-weight: 700; -webkit-text-stroke: 3px var(--deep); paint-order: stroke fill; }
+.look-arcade .st .ic { color: var(--deep); }
+.look-arcade .ship-fire { color: #fff; background: #ff7a1a; border-radius: 99px; padding: 1px 6px; box-shadow: 0 2px 0 #b34a00; font-weight: 700; }
+.look-arcade .ship.is-selected .ship-shadow { background: radial-gradient(closest-side, #ffd23fb0, transparent); }
+.look-arcade .ship.is-acting .ship-shadow { background: radial-gradient(closest-side, #2f7bffb0, transparent); }
+
+/* hold: candy powder bombs */
+
+.look-arcade .pw { width: 13px; height: 13px; border-radius: 50%; background: #1f4a6a; }
+.look-arcade .pw.on { background: radial-gradient(circle at 35% 30%, #fff8, transparent 40%), #ffd23f; box-shadow: 0 2px 0 #c49400; }
+.look-arcade .hold-l { color: #7fd8e8; } .look-arcade .hold-n { color: #7fd8e8; } .look-arcade .hold-n b { color: var(--sun); }
+.look-arcade .hold-ic { color: var(--sun); }
+
+.look-arcade .sea-card { background: var(--deep); border-radius: 14px; padding: 6px 12px 6px 6px; box-shadow: 0 4px 0 #061624; }
+.look-arcade .sea-art { border-radius: 9px; border: 2px solid #3fd6d0; }
+.look-arcade .sea-k { color: #3fd6d0; } .look-arcade .sea-name { font-weight: 700; color: #fff; } .look-arcade .sea-rule { color: #bfeaf0; }
+.look-arcade .sea-deck { background: #0f7f9a; border-radius: 12px; padding: 6px 8px; box-shadow: 0 4px 0 #075a70; }
+.look-arcade .sea-deck-n { font-weight: 700; color: #fff; font-size: 22px; } .look-arcade .sea-deck-l { color: #cfeff4; }
+
+.look-arcade .btn--quiet { color: #fff; font-weight: 700; background: var(--deep); border-radius: 12px; box-shadow: 0 3px 0 #061624, inset 0 1px 0 #ffffff26; }
+.look-arcade .btn--quiet .ic { color: var(--sun); }
+.look-arcade .btn--accent { color: #3a2400; font-weight: 700; font-size: 20px; text-transform: uppercase; border-radius: 16px; background: linear-gradient(#ffe680, #ffd23f 50%, #ffbf1a); box-shadow: 0 5px 0 #c48a00, inset 0 2px 0 #fff8, 0 8px 14px #0c284060; }
+.look-arcade .bar-skip { box-shadow: 0 3px 0 #061624; }
+
+/* hand: type-coloured frames, cost gem */
+.look-arcade .card { border-radius: 12px; padding: 3px; background: var(--deep); box-shadow: 0 4px 0 #061624; grid-template-rows: 48px auto; }
+.look-arcade .card--charge { background: #ff7a1a; box-shadow: 0 4px 0 #b34a00; } .look-arcade .card--order { background: #8e5bff; box-shadow: 0 4px 0 #5a2ec0; }
+.look-arcade .card--reaction { background: #2f9bff; box-shadow: 0 4px 0 #1a62b0; } .look-arcade .card--repair { background: #2ec46a; box-shadow: 0 4px 0 #1a8044; }
+.look-arcade .card-art { border-radius: 9px 9px 0 0; height: 48px; }
+.look-arcade .card-body { background: #fff; color: var(--deep); border-radius: 0 0 9px 9px; height: 100%; }
+.look-arcade .card-type { color: #6a7f90; font-weight: 700; }
+.look-arcade .card-name { font-weight: 700; } .look-arcade .card-big { color: #3a5468; font-weight: 700; }
+.look-arcade .card-cost { top: 4px; right: 4px; width: 24px; height: 24px; justify-content: center; color: #fff; font-weight: 700; background: radial-gradient(circle at 35% 30%, #fff8, transparent 40%), #ffbf1a; border-radius: 50%; border: 2px solid var(--deep); -webkit-text-stroke: 2px #6a4400; paint-order: stroke fill; }
+.look-arcade .card-cost .ic { display: none; }
+.look-arcade .hand { overflow: visible; }
+.look-arcade .card { overflow: hidden; }
+.look-arcade .card.is-picked { outline: 3px solid #fff; }
+.look-arcade .card.is-off { filter: grayscale(1) brightness(.8); }
+
+.look-arcade .prompt { background: #fff; color: var(--deep); border-radius: 16px; box-shadow: 0 5px 0 #0c284040; text-align: center; }
+.look-arcade .prompt-k { color: var(--com); } .look-arcade .prompt b { font-weight: 700; }
+.look-arcade .bar .btn-icon { background: var(--deep); border-radius: 12px; box-shadow: 0 3px 0 #061624; min-width: 52px; }
+
+.look-arcade .scrim { background: #0c2840c8; }
+.look-arcade .sheet { background: #e8f6f8; color: var(--deep); border-radius: 24px 24px 0 0; }
+.look-arcade .sheet-grip { background: #0c284040; }
+.look-arcade .bigcard { background: #8e5bff; border-radius: 18px; padding: 5px; box-shadow: 0 6px 0 #5a2ec0; }
+.look-arcade .bigcard-art { border-radius: 14px 14px 0 0; }
+.look-arcade .bigcard-body { background: #fff; border-radius: 0 0 14px 14px; color: var(--deep); }
+.look-arcade .bigcard-name { font-weight: 700; } .look-arcade .bigcard-big { color: #8e5bff; } .look-arcade .bigcard .card-type { color: #8e5bff; font-weight: 700; }
+.look-arcade .bigcard-cost { background: #ffbf1a; color: #3a2400; border-radius: 99px; font-weight: 700; border: 2px solid var(--deep); }
+.look-arcade .sheet-hint { color: var(--deep); }
+.look-arcade .sheet .btn--quiet { color: #fff; }
+
+.look-arcade .menu-title h1 { font-weight: 700; color: #fff; -webkit-text-stroke: 8px var(--deep); paint-order: stroke fill; text-shadow: 0 6px 0 var(--deep); text-transform: uppercase; }
+.look-arcade .menu-k { color: var(--deep); font-weight: 700; }
+.look-arcade .menu-foot { color: var(--deep); font-weight: 700; }
+@media (min-width: 701px) {
+  .look-arcade .card { grid-template-rows: 92px auto; padding: 4px; } .look-arcade .card-art { height: 92px; }
+  .look-arcade .card-cost { width: 32px; height: 32px; font-size: 18px; }
+  .look-arcade .turn-who { font-size: 28px; }
+  .look-arcade .ar-isle.i1 { inset: 46% 22% auto auto !important; width: 260px; height: 80px; }
+  .look-arcade .ar-isle.i2 { inset: 50% auto auto -4% !important; width: 220px; height: 70px; }
+  .look-arcade .hold { flex-wrap: nowrap; }
+}

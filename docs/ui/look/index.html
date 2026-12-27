@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Поиск вида</title>
+<style>body{margin:0;padding:24px 16px;background:#1b1a18;color:#f1ece2;font:16px/1.45 system-ui,sans-serif}h1{font-size:24px;margin:0 0 6px}p{color:#bdb6a8;margin:0 0 18px}
+table{border-collapse:collapse;width:100%;max-width:980px}td,th{padding:8px 10px;border-bottom:1px solid #ffffff1a;text-align:left;vertical-align:top}th{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:#9c968b}a{color:#ffcf8a}</style></head>
+<body><h1>«Бортом к борту» — поиск вида</h1><p>Одна раскладка, семь стилей. Место — слепое ранжирование проверяющего (8 = «как сейчас в игре»). Экраны: стол мой ход, ход врага, окно карты, меню; «лист» — стилевой лист.</p>
+<table><tr><th>#</th><th>Стиль</th><th>Экраны</th></tr>
+<tbody id="t"></tbody></table>
+<script>
+const S=[['cinema','Закат и пороховой дым'],['chart','Лоция и приборы'],['woodcut','Гравюра в два цвета'],['arcade','Аркада'],['print','Печатный набор'],['lantern','Ночь и фонари'],['cabin','Капитанский стол']];
+const sc=[['my','мой ход'],['enemy','ход врага'],['card','окно карты'],['menu','меню']];
+document.getElementById('t').innerHTML=S.map(([id,n],i)=>`<tr><td>${i+1}</td><td>${n}</td><td>${sc.map(([s,l])=>`<a href="table.html?style=${id}&screen=${s}">${l}</a>`).join(' · ')} · <a href="sheet.html?style=${id}">лист</a></td></tr>`).join('');
+</script></body></html>

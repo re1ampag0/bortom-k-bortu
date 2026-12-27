@@ -133,6 +133,7 @@ async function play() {
   const st = scene.start || defaultStart(scene);
   const planner = FX.createPlanner({ cards: G.cards, ships: G.ships, viewer: scene.viewer, sea: st.sea, seaKey: seaKeyOf });
   let idx = 0;
+  const T0 = performance.now();
   try {
     await wait(350, run);
     for (const a of scene.actions) {
@@ -141,7 +142,11 @@ async function play() {
         c.events = c.ev.map((i) => a.ev[i]);
         renderClips(idx++);
         if (c.kind === 'turn' && PERSIST.whirl) { A(PERSIST.whirl, [{ opacity: 1 }, { opacity: 0 }], 300, 0, 'ease-in', 'forwards'); PERSIST.whirl = null; }
-        await (PLAY[c.kind] || PLAY.fallback)(c, run);
+        // точка для звука (вторая волна): window.FX_CUE(name, atMs) — до первого кадра клипа, не ждёт ответа
+        if (typeof window.FX_CUE === 'function') { try { window.FX_CUE(FX.cueName(c), performance.now() - T0, c); } catch (e) { console.error(e); } }
+        // ?only=fort,seaMove — показать только эти клипы (для кадров длинных сцен), остальные проходят без анимации
+        document.body.dataset.clip = c.kind;
+        if (!ONLY || ONLY.includes(c.kind)) { await (PLAY[c.kind] || PLAY.fallback)(c, run); }
         // отображаемое состояние догоняет настоящее: события клипа в их исходном порядке
         for (const i of [...c.ev].sort((x, y) => x - y)) { FX.applyVisible(D, a.ev[i], RULES); applyExtra(D, a.ev[i]); }
         const line = logLine(c);
@@ -167,7 +172,7 @@ function finish(run) {
   D = structuredClone(FINAL);
   D.log = log.length ? log : CLIPS.map(logLine).filter(Boolean);
   D.logFresh = 0;
-  if (scene.ui) D.mode = mode || (scene.ui.what === 'aim' ? { k: 'aim', shooter: scene.ui.shooter, targets: scene.ui.targets, chosen: scene.ui.choose } : { k: 'tia', seat: scene.viewer[0], cards: scene.ui.cards, order: [...scene.ui.order] });
+  if (scene.ui && scene.ui.what !== 'signal') D.mode = mode || (scene.ui.what === 'aim' ? { k: 'aim', shooter: scene.ui.shooter, targets: scene.ui.targets, chosen: scene.ui.choose } : { k: 'tia', seat: scene.viewer[0], cards: scene.ui.cards, order: [...scene.ui.order] });
   render();
   renderClips(CLIPS.length);
   document.body.dataset.done = '1';
@@ -231,6 +236,7 @@ new ResizeObserver(() => { if (D) { weatherKey = null; renderWeather(); } }).obs
 // режим съёмки (?cap=<сцена>), скорость (?speed=), спецэффекты (?rich=0), ссылка на сцену (#id)
 const params = new URLSearchParams(location.search);
 if (params.get('cap')) document.body.classList.add('cap');
+const ONLY = params.get('only') ? params.get('only').split(',') : null;
 if (params.get('rich') === '0') { RICH = false; $('#rich').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === '0'))); }
 if (params.get('speed')) { SPEED = Number(params.get('speed')); $('#speed').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(Number(x.dataset.v) === SPEED))); }
 let reduced = false;

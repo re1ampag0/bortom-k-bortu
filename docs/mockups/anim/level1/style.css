@@ -364,3 +364,55 @@ body.cap .game { min-height: 100vh; height: 100vh; }
 
 @media (prefers-reduced-motion: reduce) { .plank.aimable { animation: none; } .window i { animation: none; } }
 .bigcard.t-charge { --accent: var(--charge); } .bigcard.t-reaction { --accent: var(--reaction); } .bigcard.t-order { --accent: var(--order); } .bigcard.t-repair { --accent: var(--repair); } .bigcard.legend { --accent: var(--legend); box-shadow: 0 0 0 3px #e0b44c, 0 18px 40px rgba(0, 0, 0, 0.3); }
+
+/* ——— вторая волна: морская карта (play-seamap.js) ——— */
+.smfx-card { transform-origin: 50% 60%; }
+.smfx-card img { display: block; width: 100%; height: 100%; }
+.smfx-ship { width: 44px; height: 36px; margin: -25px 0 0 -22px; }
+.smfx-ship .hull { display: block; transform-origin: 50% 60%; }
+.smfx-ship.under .hull { opacity: 0.55; }
+.smfx-ship b { position: absolute; right: -5px; bottom: 1px; width: 16px; height: 16px; border-radius: 50%; display: grid; place-items: center; font-family: var(--font-head); font-weight: 800; font-size: 10px; line-height: 1; border: 1.5px solid #c8a24a; box-shadow: 1px 1.5px 0 rgba(29, 26, 22, 0.35); }
+.smfx-ship.p b { color: #f6ead0; background: #4a1712; }
+.smfx-ship.c b { color: #24465c; background: #f3efe4; }
+.smfx-wake { width: 16px; height: 4px; margin: -2px 0 0 -8px; border-radius: 50%; background: radial-gradient(closest-side, #ffffff, rgba(255, 255, 255, 0.85) 55%, rgba(255, 255, 255, 0)); }
+.smfx-wake.v { width: 12px; height: 2px; margin: -1px 0 0 0; transform-origin: 0 50%; background: rgba(255, 255, 255, 0.85); border-radius: 1px; }
+.smfx-splash { width: 44px; height: 34px; margin: -30px 0 0 -22px; transform-origin: 50% 100%; }
+.smfx-ripple { width: 34px; height: 12px; margin: -6px 0 0 -17px; border-radius: 50%; border: 1.5px solid #fbfdf8; box-shadow: 0 0 0 1px rgba(47, 94, 104, 0.5); }
+.smfx-veil { border-radius: 10px; background: radial-gradient(120% 100% at 25% 15%, rgba(36, 70, 92, 0.96), rgba(13, 28, 39, 0.97)); }
+.smfx-course { pointer-events: none; }
+.smfx-geyser { width: 40px; height: 90px; transform-origin: 0 0; }
+.smfx-hurt { width: 20px; height: 26px; transform-origin: 50% 100%; }
+.smfx-smoke { width: 30px; height: 30px; margin: -15px 0 0 -15px; border-radius: 50%; background: radial-gradient(rgba(74, 64, 54, 0.85), rgba(110, 98, 84, 0.55) 55%, rgba(110, 98, 84, 0) 72%); }
+.smfx-spray { width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #e9f4f6; box-shadow: 0 0 0 1px rgba(90, 140, 160, 0.45); }
+.splinter.lg { width: 8px; height: 3.5px; background: #6b4422; }
+.smfx-stream { width: 48px; height: 10px; margin: -5px 0 0 -24px; }
+.smfx-sand { width: 28px; height: 12px; margin: -6px 0 0 -14px; border-radius: 50%; background: radial-gradient(closest-side, rgba(196, 160, 92, 0.9), rgba(196, 160, 92, 0.35) 60%, rgba(196, 160, 92, 0)); }
+.smfx-fog { width: 96px; height: 54px; margin: -27px 0 0 -48px; border-radius: 50%; background: radial-gradient(closest-side, rgba(248, 248, 244, 0.95), rgba(226, 230, 226, 0.7) 55%, rgba(226, 230, 226, 0)); }
+.smfx-chest { width: 30px; height: 30px; }
+.smfx-pole { width: 6px; height: 40px; transform-origin: 50% 100%; }
+.smfx-flag { width: 26px; height: 16px; margin: 0 0 0 1px; }
+.tag.sm { font-size: 11px; color: #4a3320; border-color: #8a6a3a; background: #fbf3dd; }
+
+/* ——— вторая волна: «Последний бой» и Легенда команды (play-stand.js) ——— */
+.sflame { width: 34px; height: 48px; transform-origin: 50% 100%; }
+.ssmoke { width: 40px; height: 40px; }
+.banner.fire { background: linear-gradient(180deg, #8e1f14, #4a1712); color: #fff3c4; }
+.srope { height: 4px; margin-top: -2px; box-shadow: 1px 2px 0 rgba(29, 26, 22, 0.25); transform-origin: 0 50%; background: repeating-linear-gradient(60deg, #8a6a3a 0 4px, #c8a24a 4px 7px); border-radius: 2px; }
+.shook { width: 32px; height: 32px; margin: -16px 0 0 -16px; }
+.ssabres { width: 72px; height: 72px; }
+.tlegend { z-index: 3; display: grid; justify-items: center; gap: 2px; padding: 8px 20px 10px; border-radius: 12px; border: 2px solid #c8a24a; white-space: nowrap; background: linear-gradient(180deg, #2a241d, #13100d); color: #f6ead0; }
+.tlegend.c { background: linear-gradient(180deg, #24465c, #122634); }
+.tlegend .k { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: #e3c46a; }
+.tlegend .t { font-family: var(--font-head); font-weight: 800; font-size: 20px; line-height: 1.05; }
+/* Сигналы союзнику (волна 3) */
+.sigflag { position: absolute; left: 0; top: 0; width: 42px; height: 46px; transform-origin: 3px 46px; pointer-events: none; filter: drop-shadow(1px 2px 1px rgba(0, 0, 0, 0.35)); z-index: 4; }
+.sigflag .sgf-cloth { transform-origin: 1px -28px; transform-box: view-box; }
+.sigflag .own { fill: #2f6b4f; }
+.sigflag .enemy { fill: #8e2a24; }
+.sigline { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 3; }
+.sigdot { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #f6efe0; box-shadow: 0 0 0 1.5px #2f6b4f; pointer-events: none; z-index: 4; }
+.sigdot.enemy { box-shadow: 0 0 0 1.5px #8e2a24; }
+.sigmark { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; pointer-events: none; z-index: 4; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.35)); }
+.tag.sig { z-index: 5; }
+.tag.sig.own { color: #24503b; border-color: #2f6b4f; }
+.tag.sig.enemy { color: #7a221d; border-color: #8e2a24; }

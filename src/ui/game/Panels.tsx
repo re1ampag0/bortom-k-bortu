@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { choiceFor } from '../../engine/cards';
 import {TRACK_DATIVE, TRACK_NAME, cardNeeds, formatTerms, previewVolley, refusal, type VolleyPreview} from '../../engine/hints';
 import { powderWord } from '../../engine/log';
+import { lastPowderWarning } from '../../engine/comfort';
+import { loadComfort } from '../../net/comfort';
 import { cardByCode, seaCardByCode, seatShip, shipData, startValue, type Action, type GameState } from '../../engine/state';
 import type { GameData, Side, Track } from '../../engine/types';
 import { wxSvg } from './art/wx';
@@ -11,6 +13,8 @@ import {PlaySheet,PLAN_LOCK} from './PlaySheet';
 import { HandCard } from './Hand';
 import { OakButton } from './Table';
 import { DecisionSheet, DecisionActions, DecisionStepper } from './DecisionSheet';
+import { lookV3Now } from './v3/lookV3';
+import { STILL_POWDER } from './v3/stillLife';
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 const nick = (data: GameData, code: string) => `«${shipData(data, code).nick}»`;
@@ -57,10 +61,11 @@ export const volleyOrder = (m: AimMode, target: string) => ({
   ...(m.heart ? { heart: true } : {}),
 });
 
-/** «4 напротив», «2 диагональ −1». */
-export function plateLabel(p: VolleyPreview): { label: string; sub: string } {
-  const diag = p.terms.find((t) => t.what === 'диагональ');
-  return { label: String(p.damage), sub: p.diagonal ? `диагональ${diag ? ` ${diag.n < 0 ? '−' : '+'}${Math.abs(diag.n)}` : ''}` : 'напротив' };
+/** «4 напротив», «2 диагональ −1»; on the sea map (window «Поле и мир») «4 в упор», «2 дистанция −1». */
+export function plateLabel(p: VolleyPreview, sea = false): { label: string; sub: string } {
+  const diag = p.terms.find((t) => t.src?.kind === 'diag' || t.what === 'диагональ');
+  const word = sea ? 'дистанция' : 'диагональ';
+  return { label: String(p.damage), sub: p.diagonal ? `${word}${diag ? ` ${diag.n < 0 ? '−' : '+'}${Math.abs(diag.n)}` : ''}` : sea ? 'в упор' : 'напротив' };
 }
 
 /** The Volley as it would go now: its preview (a target chosen), the Powder, the line under «Огонь!». */
@@ -73,7 +78,9 @@ export function volleyNow(s: GameState, data: GameData, mode: AimMode) {
     : p?.ok
       ? `по «${shipData(data, p.target).nickDative}» · ${p.damage} по ${TRACK_DATIVE[p.track]} · ${powderWord(cost)}`
       : 'Залп невозможен';
-  return { p, cost, sub };
+  // «Последний Порох» (window «Фичи онлайн 2», idea 33 → 28): the ally left without Powder for a Volley
+  const last = p?.ok && mode.target && loadComfort().lastPowder ? lastPowderWarning(s, data, s.ships[mode.shooter].side, { type: 'volley', ...volleyOrder(mode, mode.target) }) : null;
+  return { p, cost, sub: last ? `${sub} · ${last}` : sub, last };
 }
 
 /** The wax seal with a tick on the chosen Charge (phone_tpl.html, card(…, {chk})). */
@@ -139,7 +146,7 @@ export function ChargeSheet({
         ? 'можно без Заряда'
         : '';
   return (
-    <section className="panel charge-sheet oak-sheet" data-testid="volley-panel">
+    <section className={`panel charge-sheet oak-sheet${charges.length === 0 && !mode.heart ? ' cs-none' : ''}`} data-testid="volley-panel">
       <div className="cs-head">
         <span className="cs-title">Заряд</span>
         <span className="cs-note">
@@ -153,7 +160,10 @@ export function ChargeSheet({
         {/* fix-ui: no Charges — the words in the middle of the sheet (the head line kept only the Hold) */}
         {charges.length === 0 && !mode.heart && (
           <p className="cs-empty" data-testid="no-charges">
-            Зарядов в руке нет: Залп без Заряда
+            {/* the new look: a powder keg and cannonballs fill the empty sheet (art director, round 3) */}
+            {lookV3Now() && <span className="v3-still" aria-hidden dangerouslySetInnerHTML={{ __html: STILL_POWDER }} />}
+            {/* «Залп без Заряда» is one term: it does not break across lines (art director, round 5) */}
+            <span>Зарядов в руке нет: <span style={{ whiteSpace: 'nowrap' }}>Залп без Заряда</span></span>
           </p>
         )}
         {charges.map((o) => {
@@ -289,7 +299,7 @@ export function ReactionWaitPanel({ line, who }: { line: string; who: string }) 
 export function JackPanel({ s, data, ship, onAct }: { s: GameState; data: GameData; ship: string; onAct: (a: Action) => void }) {
   const legend = cardByCode(data, `${ship}-Л`);
   return (
-    <DecisionSheet title={legend.name} sub={`${nick(data, ship)} тонет! ${legend.big}. Стоимость ${powderWord(legend.cost)}.`}
+    <DecisionSheet title={legend.name} sub={`${nick(data, ship)} тонет! Сыграйте Легенду — и корабль ${legend.big}. Стоимость ${powderWord(legend.cost)}.`}
       hold={{powder: s.teams[s.ships[ship].side].powder, cap: data.econ.cap}} testid="jack-panel"
       actions={<DecisionActions
         cancel={<button className="btn" onClick={() => onAct({type: 'jack', play: false})}>Нет: утонуть</button>}
@@ -601,7 +611,7 @@ export function PlansPanel({ s, data, seat, onDone, onCancel }: { s: GameState; 
           disabled:null,onClick:()=>onDone(picks)}} />}>
       <div className="plans-count">в руке {holder.hand.length} → {holder.hand.length-picks.length}, в закромах {holder.plans.length+picks.length} из {data.rules.plansMax}</div>
       <div className="plans-vault" aria-label="Закрома"><i className="vault-lid"/><div className="vault-slots">{Array.from({length:data.rules.plansMax},(_,i)=><span key={i} className={i<holder.plans.length+picks.length?'occupied':''}>{i<holder.plans.length+picks.length?<b dangerouslySetInnerHTML={{__html:PLAN_LOCK}}/>:i===0?'I':'II'}</span>)}</div><b className="vault-title">Закрома</b></div>
-      <div className="plans-added">{picks.length} {picks.length===1?'карта':picks.length<5?'карты':'карт'} в План</div>
+      <div className="plans-added">{picks.length} {picks.length===1?'карта':picks.length>1&&picks.length<5?'карты':'карт'} в План</div>
       <div className="choice-cards">
         {holder.hand.map((card) => (
           <HandCard

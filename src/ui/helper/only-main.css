@@ -1,0 +1,9 @@
+/* «Фичи онлайн 2», ЗАПАС «Только главное» (src/ui/helper/onlyMain.ts): what a newbie's turn does not need.
+   The card lifted on a phone (.lift-open) keeps its whole text: that is the press that asks for it. The hand of the
+   phone shows the text with !important (fix-after-polish.css), so here too. */
+html[data-only-main] .game .plank .captain {
+  display: none;
+}
+html[data-only-main] .game .hand .hcard:not(.lift-open) .hcard-text {
+  display: none !important;
+}

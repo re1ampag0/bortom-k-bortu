@@ -1,0 +1,91 @@
+/* «Повтор партии»: the minimal view over the victory sheet; the colours are the variables of styles.css. */
+.replay {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 14px/1.35 var(--font-text);
+  overflow: hidden;
+}
+.replay-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-head);
+}
+.replay button {
+  font: 600 14px/1.2 var(--font-text);
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-height: 40px;
+  cursor: pointer;
+}
+.replay button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.replay-ships {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 6px;
+}
+.replay-ship {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.replay-ship.active {
+  border-color: var(--accent);
+}
+.replay-ship.sunk {
+  opacity: 0.55;
+}
+.replay-hold {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}
+.replay-log {
+  flex: 1;
+  min-height: 80px;
+  overflow: auto;
+  margin: 0;
+  padding: 6px 8px 6px 28px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.replay-log li.now {
+  font-weight: 700;
+}
+.replay-log li.k-turn,
+.replay-log li.k-round {
+  font-family: var(--font-head);
+}
+.replay-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+.replay-moments {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+.replay-moments button {
+  flex: none;
+  max-width: 260px;
+  text-align: left;
+  font-weight: 500;
+}

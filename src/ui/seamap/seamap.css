@@ -1,0 +1,270 @@
+/* Window «Поле и мир»: the sea map demo «?seaMap». Colours through the tokens of «Удобство»
+   (docs/ui/full/tokens/tokens.css, CONTRACTS §3) in their pairs — page --bg/--text, panels --surface-2/--surface-ink,
+   edges --line-strong, field --bg-grid --sea-card --danger --focus — with the print kit values (parchment, brass,
+   engraved ink) as fallbacks; ship colours as in the task. Animations: transform and opacity only. */
+.seamap {
+  --sm-parch: var(--surface-2, #f3e8cf);
+  --sm-ink: var(--surface-ink, #3b2f22);
+  --sm-brass: var(--line-strong, #a8843a);
+  --sm-sea: #cfdcd2;
+  --sm-grid: var(--bg-grid, #8f7a52);
+  --sm-can: var(--sea-card, #f6e7a8);
+  --sm-danger: var(--danger, #a3321f);
+  --sm-focus: var(--focus, #1f5f8b);
+  min-height: 100vh;
+  background: var(--bg, #e9dcbd);
+  color: var(--text, #3b2f22);
+  font-family: var(--font-ui, 'Alegreya Sans', system-ui, sans-serif);
+  padding: 8px;
+  box-sizing: border-box;
+}
+.seamap-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.seamap-head h1 {
+  font-family: var(--font-display, Alegreya, Georgia, serif);
+  font-size: 1.3rem;
+  margin: 0 8px 0 0;
+}
+.seamap-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.seamap-btn,
+.seamap-tab {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1.5px solid var(--sm-brass);
+  border-radius: 8px;
+  background: var(--sm-parch);
+  color: var(--sm-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.seamap-tab[aria-selected='true'],
+.seamap-tab[aria-pressed='true'],
+.seamap-btn[aria-pressed='true'] {
+  background: var(--sm-brass);
+  color: #fffaf0;
+}
+.seamap-btn.sm-main {
+  background: var(--sm-ink);
+  color: #f3e8cf;
+  border-color: var(--sm-ink);
+}
+.seamap-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 10px;
+  align-items: start;
+}
+@media (max-width: 860px) {
+  .seamap-body {
+    grid-template-columns: 1fr;
+  }
+}
+/* The map itself is drawn by SeaChart (chart.css). On a laptop it takes the height of the screen. */
+.seamap-map .sm-chart { max-height: calc(100vh - 110px); }
+.sm-ed-svg { max-height: calc(100vh - 110px); }
+@media (max-width: 600px) {
+  .seamap { padding: 4px; }
+}
+.seamap-side { display: grid; gap: 8px; }
+.sm-card {
+  background: var(--sm-parch);
+  color: var(--sm-ink);
+  border: 1.5px solid var(--sm-brass);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+.sm-card p { margin: 4px 0; }
+.sm-row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.sm-sea { font-size: 0.95rem; }
+.sm-help { font-size: 0.9rem; opacity: 0.85; }
+.sm-note { color: var(--sm-danger); font-weight: 600; }
+.sm-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.sm-why p { font-size: 0.92rem; }
+.sm-ships { display: grid; gap: 4px; }
+.sm-ship-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  min-height: 36px;
+  background: none;
+  border: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.sm-dot-p { background: var(--pir, #d9472b); }
+.sm-dot-c { background: var(--com, #3a6ea5); }
+.sm-ship-row i { width: 14px; height: 14px; border-radius: 50%; display: inline-block; flex: none; }
+.sm-sunk { opacity: 0.45; text-decoration: line-through; }
+.sm-log { max-height: 180px; overflow: auto; font-size: 0.88rem; }
+.sm-end { display: flex; justify-content: space-between; align-items: center; font-size: 1.2rem; }
+@media (prefers-reduced-motion: reduce) {
+  .sm-ship { transition: none; }
+  .sm-target { animation: none; }
+}
+
+/* The log stays in the page for screen readers, but an empty one draws no frame. */
+.sm-log:empty { display: none; }
+
+/* The map editor (MapEditor.tsx). */
+.sm-editor {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) 1fr;
+  gap: 12px;
+  align-items: start;
+}
+.sm-ed-tools { display: grid; gap: 10px; }
+.sm-ed-tools h2, .sm-ed-tools h3 { margin: 0 0 6px; font-family: var(--font-display, Alegreya, Georgia, serif); }
+.sm-ed-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+.sm-ed-row input:not([type='checkbox']), .sm-ed-row select {
+  font: inherit;
+  padding: 4px 6px;
+  border: 1.5px solid var(--sm-brass);
+  border-radius: 6px;
+  background: var(--sm-parch);
+  color: var(--sm-ink);
+}
+.sm-ed-brushes { display: flex; flex-wrap: wrap; gap: 4px; }
+.sm-brush {
+  min-width: 34px;
+  min-height: 34px;
+  font: inherit;
+  border: 1.5px solid var(--sm-brass);
+  border-radius: 6px;
+  background: var(--sm-parch);
+  color: var(--sm-ink);
+  cursor: pointer;
+}
+.sm-brush.on { background: var(--sm-brass); color: var(--sm-parch); }
+.sm-brush:focus-visible, .seamap-btn:focus-visible, .seamap-tab:focus-visible { outline: 3px solid var(--sm-focus); outline-offset: 2px; }
+.sm-ed-svg { touch-action: none; cursor: crosshair; user-select: none; }
+.sm-ed-letter { font-size: 11px; text-anchor: middle; fill: var(--sm-ink); opacity: 0.45; pointer-events: none; }
+.sm-ed-letter.big { font-size: 18px; font-weight: 700; opacity: 0.9; }
+.sm-ed-letter.sm-start-p { fill: #26221f; text-decoration: underline; }
+.sm-ed-letter.sm-start-k { fill: var(--sm-danger); text-decoration: underline; }
+.sm-ed-problems { color: var(--sm-danger); margin: 4px 0; padding-left: 18px; }
+.sm-ed-verdict { list-style: none; padding: 0; margin: 6px 0; }
+.sm-ed-verdict li.ok::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: #2c6658; }
+.sm-ed-verdict li.bad::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--sm-danger); }
+.sm-ed-json { width: 100%; font: 12px/1.3 ui-monospace, monospace; }
+/* «Открыть файл»: a button with the file input hidden inside it (the input still takes the keyboard focus). */
+.sm-ed-load { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+.sm-ed-row .sm-ed-load input[type='file'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.sm-ed-load:focus-within { outline: 2px solid var(--sm-focus); outline-offset: 2px; }
+.sm-ed-error { color: var(--sm-danger); margin: 4px 0; }
+.sm-hex.sm-sel { stroke: var(--sm-focus); stroke-width: 2; }
+@media (max-width: 800px) {
+  .sm-editor { grid-template-columns: 1fr; }
+  .sm-ed-svg { order: -1; }
+}
+.seamap-body[hidden] { display: none; }
+
+/* ── The new look «Каюта капитана» (?look=v3): the chart lies on the captain's oak table. Wood under the page,
+   parchment cards with a drawn shadow to the lower right (light from the upper left), brass plates for the tabs,
+   the type of the print kit. Textures and gradients from src/ui/look/tokens.css; no blur. ── */
+[data-look='v3'] .seamap {
+  --sm-parch: var(--v3-parch, #efe2c6);
+  --sm-ink: var(--v3-text-on-light, #2a1c0c);
+  --sm-brass: var(--v3-brass-mid, #b8893a);
+  background:
+    radial-gradient(ellipse at 22% 12%, rgba(255, 226, 160, 0.16), transparent 55%),
+    linear-gradient(180deg, rgba(23, 13, 7, 0.25), rgba(23, 13, 7, 0.55)),
+    var(--v3-tex-wood) 0 0 / var(--v3-tex-wood-size, 512px 512px),
+    var(--v3-wood-700, #341f12);
+  color: var(--v3-parch-hi, #f8f0de);
+  font-family: var(--v3-font-text, 'Alegreya Sans', Alegreya, Georgia, serif);
+}
+[data-look='v3'] .seamap-head h1 {
+  font-family: var(--v3-font-sc, 'Alegreya SC', Alegreya, serif);
+  color: var(--v3-brass-light, #e2b75c);
+  text-shadow: 1px 2px 0 rgba(0, 0, 0, 0.55);
+  letter-spacing: 0.02em;
+}
+[data-look='v3'] .seamap-btn,
+[data-look='v3'] .seamap-tab {
+  font-family: var(--v3-font-sc, 'Alegreya SC', Alegreya, serif);
+  color: var(--v3-brass-deep, #3a220e);
+  background: var(--v3-brass-plate, linear-gradient(180deg, #f0cf7a, #c9a048 30%, #a57a2e 62%, #d9b25a 88%, #7a5418));
+  border: 1px solid var(--v3-brass-deep, #3a220e);
+  border-radius: 6px;
+  box-shadow: inset 1px 1px 0 rgba(255, 243, 200, 0.7), inset -1px -1px 0 rgba(58, 34, 14, 0.45), 2px 3px 0 rgba(0, 0, 0, 0.45);
+  text-shadow: 0 1px 0 rgba(255, 240, 200, 0.55);
+}
+[data-look='v3'] .seamap-tab[aria-selected='true'],
+[data-look='v3'] .seamap-tab[aria-pressed='true'],
+[data-look='v3'] .seamap-btn[aria-pressed='true'] {
+  color: var(--v3-parch-hi, #f8f0de);
+  background: linear-gradient(180deg, #a83a26 0%, var(--v3-bordo, #8a2e1c) 45%, #5e1c10 100%);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+  box-shadow: inset 1px 1px 0 rgba(255, 200, 170, 0.35), inset 0 0 0 1px var(--v3-brass-light, #e2b75c), 2px 3px 0 rgba(0, 0, 0, 0.45);
+}
+[data-look='v3'] .seamap-btn.sm-main {
+  color: var(--v3-parch-hi, #f8f0de);
+  background: linear-gradient(180deg, #4a2d19, var(--v3-wood-800, #24160c));
+  border-color: var(--v3-brass-light, #e2b75c);
+  text-shadow: 0 1px 0 #000;
+}
+[data-look='v3'] .sm-card {
+  color: var(--sm-ink);
+  background:
+    radial-gradient(ellipse at 18% 10%, rgba(255, 250, 235, 0.55), transparent 60%),
+    radial-gradient(ellipse at 100% 100%, rgba(110, 74, 34, 0.22), transparent 55%),
+    var(--v3-tex-parch) 0 0 / var(--v3-tex-parch-size, 512px 512px),
+    var(--v3-parch, #efe2c6);
+  border: 1px solid var(--v3-parch-burn, #6e4a22);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 3px rgba(248, 240, 222, 0.6), inset 0 0 0 4px rgba(110, 74, 34, 0.45), 3px 4px 0 rgba(0, 0, 0, 0.4);
+}
+[data-look='v3'] .sm-card b { font-family: var(--v3-font-sc, 'Alegreya SC', Alegreya, serif); }
+[data-look='v3'] .seamap .sm-legend {
+  margin-top: 6px;
+  padding: 4px 10px;
+  color: var(--v3-text-on-light, #2a1c0c);
+  background: var(--v3-tex-parch) 0 0 / var(--v3-tex-parch-size, 512px 512px), var(--v3-parch, #efe2c6);
+  border: 1px solid var(--v3-parch-burn, #6e4a22);
+  border-radius: 3px;
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.4);
+  font-family: var(--v3-font-head, Alegreya, serif);
+  font-style: italic;
+}
+/* A laptop (1366×660): the chart leaves room for the legend under it, the page fits the screen without a scroll. */
+@media (min-width: 861px) {
+  [data-look='v3'] .seamap-map .sm-chart { max-height: calc(100vh - 150px); }
+}
+@media (max-width: 860px) {
+  /* A phone: the card of the tapped zone or ship comes first under the map. */
+  [data-look='v3'] .seamap-side .sm-why { order: -1; }
+}
+
+/* Wave 3: the rule lines of the new mechanics that are on (a try behind ?mech=…) */
+.sm-mech { margin-top: 6px; padding-top: 6px; border-top: 1px dashed currentColor; font-size: 0.86rem; line-height: 1.35; }
+.sm-mech p { margin: 0 0 4px; }
+.sm-mech-now { font-weight: 600; }
+.sm-legend-mech svg { width: 22px; height: 22px; }
+
+/* A phone: the tabs of maps and of sides wrap in compact rows — none is cut at the edge (art director, wave 3, call 2:
+   «вкладка обрезана»), and the head stays near 150 px of 548 (it was 230 with full-size tabs). */
+@media (max-width: 640px) {
+  .seamap-head { gap: 5px; }
+  .seamap-tabs { flex: 1 1 100%; flex-wrap: wrap; gap: 5px; }
+  .seamap-tab { flex: none; white-space: nowrap; font-size: 0.78rem; padding: 4px 9px; min-height: 34px; }
+  /* The card of a tapped zone or ship is a sheet at the foot of the screen, over the legend, so it is seen without a
+     scroll (call 2: «карточка начинается на y=472 из 548»); the page leaves room under it. */
+  [data-look='v3'] .seamap-side .sm-why {
+    position: fixed; left: 6px; right: 6px; bottom: 6px; z-index: 5; overflow-y: auto; margin: 0;
+    /* top is set from the chart's bottom (SeaMapDemo); the sheet scrolls inside itself. */
+    overscroll-behavior: contain;
+    box-shadow: 0 -2px 0 rgba(0, 0, 0, 0.25), 0 6px 18px rgba(0, 0, 0, 0.55);
+  }
+  [data-look='v3'] .seamap:has(.sm-why) { padding-bottom: 29vh; }
+}

@@ -1,0 +1,16 @@
+/* «Палуба и латунь»: real materials — deck planks, brass plates, paper cards, sailcloth, rope. One light from the top left. */
+:root {
+  --wood-d: #2a170b; --wood: #6b4527; --wood-l: #a5733f;
+  --brass-hi: #fff1c2; --brass-l: #e8c46e; --brass: #b98a35; --brass-d: #6e4c17; --brass-dd: #3b2608;
+  --paper: #f4ead2; --paper-d: #dccba4; --ink: #24170a; --ink-2: #4f3a22; --ink-3: #7c6546;
+  --canvas: #efe5cc; --rope: #b08a52; --rope-d: #6d5128;
+  --pir: #1d1a18; --com: #8f2317; --pir-glow: #ffcf7a;
+  --sea: #2f8a96; --sea-t: #0b2e36;
+  --t-charge: #c4602f; --t-order: #7a5c9c; --t-repair: #4a8f56; --t-reaction: #3a7aa2;
+  --ship-pearl: #26262a; --ship-revenge: #8e2420; --ship-endeavour: #24497a; --ship-dutch: #2f6b4a;
+  --f-head: 'Old Standard TT', 'Alegreya SC', Georgia, serif; --f-sc: 'Alegreya SC', Georgia, serif;
+  --f-body: 'Alegreya', Georgia, serif; --f-num: 'Old Standard TT', Georgia, serif;
+  --shadow: 0 6px 10px -2px rgba(15, 8, 2, .55), 0 2px 3px rgba(15, 8, 2, .45);
+  --brass-grad: linear-gradient(160deg, var(--brass-hi) 0%, var(--brass-l) 18%, var(--brass) 52%, var(--brass-d) 100%);
+  --focus: #ffd66e;
+}

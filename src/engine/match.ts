@@ -22,6 +22,8 @@ export interface MatchSetup {
    * exactly. Absent — the main data of the site.
    */
   preset?: { name: string; data: Record<string, unknown> };
+  /** «Сложность ботов» (src/net/strongBot.ts): 'strong' — «Наперёд» in a Web Worker; absent — the base bot. */
+  bots?: 'normal' | 'strong';
 }
 
 export interface MatchRecord {

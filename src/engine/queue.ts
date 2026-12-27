@@ -8,6 +8,7 @@ import { swapPlaces, tortugaStep } from './sea';
 import type { Ctx, Step } from './state';
 import { fireStep, startRound, startTurn, turnReady } from './turn';
 import { volleyStep } from './volley';
+import { breachStep } from './rules2';
 
 /** Runs queued steps until the queue is empty, the engine waits for a decision or the game is over. */
 export function runQueue(ctx: Ctx): void {
@@ -34,6 +35,8 @@ function runStep(ctx: Ctx, step: Step): void {
       return abilityStep(ctx, step);
     case 'turnReady':
       return turnReady(ctx, step.side);
+    case 'breach':
+      return breachStep(ctx, step.side);
     case 'damage':
       dealDamage(ctx, step.ship, step.track, step.n, step.src);
       return;

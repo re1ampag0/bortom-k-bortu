@@ -1,0 +1,289 @@
+/* «Бортом к борту» — the ux-2 table (docs/ui/ux2/proto) dressed in the tokens of tokens.css. Layout and interaction
+   are ux-2's (a new player did 6 of 6); this file changes only colour, type, material and art. */
+:root{--ink:var(--text);--ink2:var(--text-dim);--ink3:var(--text-faint);--line:var(--line);--card:var(--surface);--tile:var(--surface);--dim:color-mix(in srgb,var(--text) 18%,transparent);--wash:var(--wash)}
+html,body{background:var(--bg);font-family:var(--font-ui);color:var(--text)}
+.tbd{position:fixed;inset:0;z-index:0;pointer-events:none;contain:strict;overflow:hidden}
+.tbd>*{position:absolute}
+.app{z-index:1;background:transparent}
+/* things that sit on a panel read with the panel's ink */
+.tile,.card,.hold,.chip,#coach,#peek,#modal .box,#sheet,.plans,.sea,#seaBig,#calc,#cardInfo,.soft,#handTabs span,#csheet{--ink:var(--surface-ink);--ink2:var(--surface-ink-dim);--ink3:color-mix(in srgb,var(--surface-ink-dim) 75%,transparent);--line:color-mix(in srgb,var(--surface-ink) 30%,transparent);--dim:color-mix(in srgb,var(--surface-ink) 16%,transparent);color:var(--surface-ink)}
+
+/* top bar */
+#top .ttl{font-family:var(--font-display);font-size:var(--fs-l);letter-spacing:.02em;color:var(--text)}
+#top .steps i{border-color:var(--text-faint)}#top .steps i.done{background:var(--ok);border-color:var(--ok)}
+#top .steps b{background:var(--mat-accent);color:var(--accent-ink);border:0;padding:2px 9px;font-family:var(--font-ui)}
+.menu{color:var(--text)}
+.strip{color:var(--text-dim);font-size:var(--fs-s)}
+.strip>span:first-child:not(.hold){font-family:var(--font-display);font-weight:700;letter-spacing:.06em;color:var(--text)}
+
+/* Hold: the team's powder */
+.hold{background:var(--mat-surface);box-shadow:var(--mat-surface-shadow);border:0;border-radius:var(--r-panel);font-weight:700}
+.hold b{font-family:var(--font-num);font-size:var(--fs-l)}
+.pips i{border-color:var(--ink2)}
+.pips i.on{background:radial-gradient(circle at 40% 30%,var(--powder-2),var(--powder) 55%,#8a4a12);border-color:#8a4a12}
+.chip{background:var(--mat-surface-flat);border:0;box-shadow:var(--mat-surface-shadow);border-radius:var(--r-pill)}
+.tray{border-color:var(--ink2);color:var(--ink2)}
+
+/* the sea between the rows */
+#lines line{stroke:var(--line-strong);opacity:.6}
+.sea{background:var(--mat-surface);box-shadow:var(--mat-surface-shadow);border:0;border-radius:var(--r-pill);font-family:var(--font-display);font-size:var(--fs-m);padding:6px 14px}
+.sea small{font-family:var(--font-ui)}
+
+/* ship tiles: plate + own vector ship */
+.tile{background:var(--mat-surface);box-shadow:var(--mat-surface-shadow);border:0;border-radius:var(--r-panel);overflow:hidden}
+.tile.me{box-shadow:var(--mat-surface-shadow),0 0 0 2.5px var(--focus);background:var(--mat-surface)}
+.tile.sunk{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line);--ink:var(--text-faint);color:var(--text-faint)}
+.tile .hd b{font-family:var(--font-display);font-size:var(--fs-m);text-transform:uppercase;letter-spacing:.06em}
+.tile .hd svg.sil{display:none}
+.tile .tflag{width:12px;height:8px;flex:none;clip-path:polygon(0 0,100% 0,78% 50%,100% 100%,0 100%)}
+.tile[data-ship=pearl] .tflag,.tile[data-ship=revenge] .tflag{background:var(--pir)}
+.tile[data-ship=dutch] .tflag,.tile[data-ship=endeavour] .tflag{background:var(--com)}
+.tile .role{border-color:var(--ink2);font-weight:700}
+.tile.me .role{background:var(--surface-ink);color:var(--surface);border-color:var(--surface-ink)}
+.tile .tart{position:absolute;right:-4px;top:26px;width:42%;max-width:120px;pointer-events:none;opacity:.95}
+.tile .tart .a-ship{display:block;width:100%;height:auto}
+.tile[data-ship=dutch] .tart,.tile[data-ship=endeavour] .tart{transform:scaleX(-1)}
+.tile>*:not(.tart){position:relative;z-index:1}
+.hullrow,.tile .stats{width:58%}
+.tile .stats{flex-wrap:wrap;row-gap:2px}
+.hullrow .n{font-family:var(--font-num);font-weight:700}
+.bar{background:color-mix(in srgb,var(--surface-ink) 18%,transparent);border-radius:1px;height:6px}
+.tile[data-ship=pearl] .bar i,.tile[data-ship=revenge] .bar i{background:linear-gradient(90deg,var(--pir),color-mix(in srgb,var(--pir) 70%,#fff))}
+.tile[data-ship=dutch] .bar i,.tile[data-ship=endeavour] .bar i{background:linear-gradient(90deg,var(--com),color-mix(in srgb,var(--com) 70%,#fff))}
+.stats{font-family:var(--font-num)}
+.ic{color:var(--ink2)}
+svg.ic.gi{width:18px;height:18px}
+.salvoMark{border-color:var(--ink);font-weight:700}
+.grab{color:var(--ink2);font-weight:700}
+
+/* hand: cards with a type band and their picture */
+.card{background:var(--surface-2);border:0;border-radius:var(--r-card);box-shadow:0 2px 0 color-mix(in srgb,#000 40%,transparent);padding:0 6px 6px;overflow:hidden;--ty:var(--card-charge)}
+.card[data-type="РЕМОНТ"]{--ty:var(--card-repair)}.card[data-type="ПРИКАЗ"]{--ty:var(--card-order)}.card[data-type="РЕАКЦИЯ"]{--ty:var(--card-reaction)}
+.card .cart{display:block;margin:0 -6px 2px;height:38%;min-height:34px;background:var(--img) center 40%/cover no-repeat,var(--bg-2);border-bottom:3px solid var(--ty)}
+.card .ty{color:var(--ty);font-size:9.5px;letter-spacing:.1em}
+.card .nm{font-family:var(--font-ui);font-size:12.5px;line-height:1.05}
+.card .bg{font-family:var(--font-num);color:var(--ink)}
+.card .cost{top:5px;right:5px;background:var(--surface-2);border:0;box-shadow:0 0 0 1.5px var(--ink2);color:var(--ink);font-family:var(--font-num)}
+.card.sel,.card.ready{border:0;box-shadow:0 0 0 2.5px var(--focus),0 2px 0 #0006}
+.card::before{display:none}
+.card:not(.off):not(.wait)::before{display:none}
+.plans{background:transparent;border-color:var(--text-dim);color:var(--text-dim);--ink2:var(--text-dim)}
+.plans .back{border:0;background:repeating-linear-gradient(45deg,var(--surface) 0 4px,var(--surface-ink-dim) 4px 5px);box-shadow:0 0 0 1.5px var(--surface-ink-dim)}
+.plans.face{background:var(--surface-2);border:0;box-shadow:0 0 0 2.5px var(--focus);color:var(--surface-ink)}
+.plans.ready,.plans.sel{border-color:var(--focus);color:var(--text)}
+
+/* coach line, buttons */
+#coach{background:var(--mat-surface);box-shadow:var(--mat-surface-shadow);border:0;border-radius:var(--r-panel);font-size:var(--fs-s)}
+#coach.warn{box-shadow:var(--mat-surface-shadow),0 0 0 2px var(--warn)}
+.soft{background:var(--mat-surface-flat);border:0;box-shadow:var(--mat-surface-shadow);border-radius:var(--r-btn);font-weight:700}
+#endBtn{background:var(--mat-accent);color:var(--accent-ink);border:0;border-radius:var(--r-btn);text-transform:uppercase;letter-spacing:.08em;font-family:var(--font-ui)}
+#endBtn.glow{background:var(--mat-accent-hot);color:var(--accent-hot-ink)}
+#endBtn.wait{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line);color:var(--text-dim);text-transform:none;letter-spacing:0}
+#endBtn.undo{background:var(--surface-ink);color:var(--surface)}
+#endBtn .sub{text-transform:none;letter-spacing:0}
+
+/* targets and labels */
+.t-ok{outline-color:var(--focus)}
+.t-ok::after,.t-no::after,.pre::after{background:var(--surface-2);color:var(--surface-ink);border-color:var(--surface-ink-dim)}
+.t-hot{outline-color:var(--accent-hot);background:var(--mat-surface)}
+.t-hot::after,.armed::after{background:var(--mat-accent-hot)!important;color:var(--accent-hot-ink)!important;border-color:transparent!important}
+#inc{background:var(--surface-2);color:var(--surface-ink);border-color:var(--danger)}
+#inc.t-hot{background:var(--mat-accent-hot);color:var(--accent-hot-ink)}
+#arrows .mine{stroke:var(--accent)}#arrows .head.mine{fill:var(--accent)}
+#arrows .ally{stroke:var(--pir-2)}#arrows .head.ally{fill:var(--pir-2)}
+#arrows .enemy{stroke:var(--danger)}#arrows .head.enemy{fill:var(--danger)}
+#arrows .enemy2{stroke:var(--surface-2)}
+#ghost .card{border:0;box-shadow:0 0 0 2.5px var(--focus)}
+.float{background:var(--surface-2);color:var(--danger);border-color:var(--danger);font-family:var(--font-num)}
+.coin{background:radial-gradient(circle at 40% 30%,var(--powder-2),var(--powder) 55%,#8a4a12);border-color:var(--surface-2)}
+#gfinger{border-color:var(--text);background:color-mix(in srgb,var(--text) 30%,transparent)}
+#tip{background:var(--surface-2);color:var(--surface-ink)}
+#banner{background:var(--mat-accent);color:var(--accent-ink);font-family:var(--font-display);text-transform:uppercase;letter-spacing:.06em;border-radius:var(--r-btn)}
+
+/* peek, modal, journal sheet, sea card */
+#peek,#modal .box,#seaBig{background:var(--mat-sheet);color:var(--surface-ink);border:0;box-shadow:0 0 0 1.5px var(--line-strong),var(--shadow-drop);border-radius:var(--r-panel)}
+#peek h3,#seaBig h2,#modal h3{font-family:var(--font-display)}
+#peek .act button,#modal .act button.yes{background:var(--mat-accent);color:var(--accent-ink);border:0}
+#peek .act button.no,#modal .act button{background:transparent;color:var(--ink);border:1.5px solid var(--ink2)}
+#sheet{background:var(--mat-sheet);border-top:0;box-shadow:0 -1px 0 var(--line-strong)}
+#sheet .tabs span.on{border-color:var(--ink)}
+#seaBig .ty{color:var(--ink2)}
+#seaBig::before{content:"";display:block;height:90px;margin:-16px -16px 10px;background:url(../../proto/assets/cards/scene-tuman.webp) center 45%/cover;border-radius:var(--r-panel) var(--r-panel) 0 0}
+
+/* PC */
+.pc #side{background:var(--mat-sheet);border-right:0;box-shadow:1px 0 0 var(--line-strong);--ink:var(--surface-ink);--ink2:var(--surface-ink-dim);--ink3:var(--surface-ink-dim);color:var(--surface-ink)}
+.pc #right{border-left:0;box-shadow:-1px 0 0 var(--line)}
+.pc #calc,.pc #cardInfo{background:var(--mat-surface);box-shadow:var(--mat-surface-shadow);border:0;border-radius:var(--r-panel)}
+.pc #keys{color:var(--text-dim)}
+.pc .card{max-width:112px}
+.pc .tile .tart{width:46%;max-width:170px;top:30px}
+
+/* ═══ the card sheet (лист карты): a long press opens it, it stays until closed ═══ */
+#csheet{position:fixed;left:0;right:0;bottom:0;z-index:var(--z-peek);max-width:520px;margin:0 auto;background:var(--mat-sheet);border-radius:var(--r-l) var(--r-l) 0 0;
+  padding:0 var(--sp-4) max(var(--sp-4),env(safe-area-inset-bottom));transform:translateY(105%);transition:transform var(--dur-sheet) var(--ease-out);contain:layout paint style;box-shadow:0 -1px 0 var(--line-strong)}
+#csheet.on{transform:none}
+#cwash{position:fixed;inset:0;z-index:calc(var(--z-peek) - 1);background:var(--wash);opacity:0;pointer-events:none;transition:opacity var(--dur-sheet)}
+#cwash.on{opacity:1;pointer-events:auto}
+#csheet .grip{height:24px;display:grid;place-items:center}#csheet .grip span{width:44px;height:5px;border-radius:3px;background:var(--line)}
+#csheet .cs-card{display:grid;grid-template-columns:132px 1fr;gap:var(--sp-3);align-items:start}
+#csheet .cs-art{height:178px;border-radius:var(--r-card);background:var(--img) center/cover,var(--bg-2);box-shadow:0 0 0 1.5px var(--line-strong);position:relative}
+#csheet .cs-art b{position:absolute;right:6px;top:6px;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--surface-2);color:var(--surface-ink);font:700 16px var(--font-num);box-shadow:0 0 0 1.5px var(--surface-ink-dim)}
+#csheet .cs-ty{font-size:var(--fs-xs);letter-spacing:.1em;font-weight:700;color:var(--ty)}
+#csheet h3{font-family:var(--font-display);font-size:var(--fs-xl);line-height:1.05;margin:2px 0 4px}
+#csheet .cs-big{font:700 var(--fs-l)/1.1 var(--font-num);color:var(--ty);margin-bottom:6px}
+#csheet .cs-txt{font-size:var(--fs-s);margin:0}
+#csheet .cs-fl{font:italic 600 var(--fs-s)/1.25 var(--font-note);color:var(--ink2);margin:6px 0 0}
+#csheet .cs-where{margin:var(--sp-3) 0 var(--sp-2);font-size:var(--fs-s)}
+#csheet .cs-where div{display:flex;align-items:center;gap:var(--sp-2);min-height:30px;border-top:1px solid var(--line)}
+#csheet .cs-where div.no{opacity:.55}
+#csheet .cs-where i{font-style:normal;font-weight:700;margin-left:auto;text-align:right}
+#csheet .act{display:flex;gap:var(--sp-2)}
+#csheet .act button{flex:1;min-height:var(--btn-h);border-radius:var(--r-btn);font-weight:700;border:0;text-transform:uppercase;letter-spacing:.06em}
+#csheet .act .go{background:var(--mat-accent);color:var(--accent-ink)}
+#csheet .act .no{background:transparent;box-shadow:inset 0 0 0 1.5px var(--ink2);color:var(--ink)}
+[data-look="dusk"] #csheet{--ink:var(--surface-ink)}
+
+/* ═══ field of cells (?field=grid): the slot for the «Поле и мир» sea map ═══ */
+.app.grid #field{padding:2px 8px}
+.app.grid #field .row{flex:0 0 auto;min-height:0;height:var(--gRow,74px)}
+.app.grid #lines{display:none}
+.app.grid .mid{height:auto;flex:1;min-height:0;display:block;position:relative}
+.app.grid .tile{padding:5px 7px;gap:1px}
+.app.grid .tile .stats,.app.grid .tile .badges,.app.grid .tile .status,.app.grid .tile .tart{display:none}
+.hexmap{position:absolute;inset:0;width:100%;height:100%}
+.hexmap .hx{fill:color-mix(in srgb,var(--sea-card) 16%,transparent);stroke:none}
+.hexmap .hx.current{fill:color-mix(in srgb,var(--sea-card) 34%,transparent)}
+.hexmap .hx.reef{fill:color-mix(in srgb,var(--text-faint) 42%,transparent)}
+.hexmap .hx.shoal{fill:color-mix(in srgb,var(--legend) 26%,transparent)}
+.hexmap .hx.fog{fill:color-mix(in srgb,var(--text) 22%,transparent)}
+.hexmap .hx.fort{fill:color-mix(in srgb,var(--danger) 26%,transparent)}
+.hexmap .hx.land{fill:color-mix(in srgb,var(--text) 30%,var(--bg))}
+.hexmap .hx.r12{fill:color-mix(in srgb,var(--focus) 22%,transparent)}
+.hexmap .hx.r0{fill:color-mix(in srgb,var(--focus) 44%,transparent)}
+.hexmap .zb{fill:none;stroke:color-mix(in srgb,var(--line-strong) 70%,transparent);stroke-width:1.4;stroke-dasharray:3 3}
+.hexmap .coast{fill:none;stroke:var(--line-strong);stroke-width:1.8;stroke-linejoin:round}
+.hexmap .cur{fill:none;stroke:var(--text);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;opacity:.75}
+.hexmap .fort path{fill:var(--danger)}
+.hexmap .zt{fill:var(--text-dim);font:600 10px var(--font-ui);text-anchor:middle;letter-spacing:.04em}
+.hexmap .tok circle{stroke-width:2.5}
+.hexmap .tok.p circle{fill:var(--pir);stroke:var(--pir-2)}.hexmap .tok.c circle{fill:var(--com);stroke:var(--com-2)}
+.hexmap .tok.me circle{stroke:var(--focus);stroke-width:3.5}
+.hexmap .tok.sel circle{stroke:var(--focus);stroke-width:5}
+.hexmap .tok text{fill:#fff;font:700 13px var(--font-num);text-anchor:middle;dominant-baseline:central}
+.hexmap .seaname{fill:var(--text-dim);font:600 12px var(--font-ui);text-anchor:middle}
+.hexmap .seaname .k0{fill:color-mix(in srgb,var(--focus) 70%,transparent)}.hexmap .seaname .k12{fill:color-mix(in srgb,var(--focus) 40%,transparent)}
+.gridnote{position:absolute;left:8px;bottom:6px;font-size:var(--fs-xs);color:var(--text-faint);letter-spacing:.04em}
+
+/* ═══ look backdrops (static on the table: nothing moves under the cards — RULES §19) ═══ */
+[data-look="chart"] .tbd{background:radial-gradient(120% 80% at 50% 45%,#17383a,#0f2a2d 45%,#091a1d 100%)}
+[data-look="chart"] .tbd .a-chart{inset:0;width:100%;height:100%}
+[data-look="chart"] .a-rhumb{stroke:var(--bg-grid);stroke-width:1;fill:none}
+[data-look="chart"] .a-coast{fill:#1d3a33;stroke:#8fc4bb66;stroke-width:1.5}
+[data-look="chart"] .a-coast-h{fill:none;stroke:#8fc4bb33;stroke-width:1;stroke-dasharray:3 4}
+[data-look="chart"] .a-isle{fill:#1d3a33;stroke:#8fc4bb66;stroke-width:1.5}
+[data-look="chart"] .a-sound{fill:#8fc4bb55;font:italic 13px var(--font-note)}
+[data-look="chart"] .tbd .vig{inset:0;box-shadow:inset 0 0 120px #000c}
+[data-look="chart"] .a-hull{fill:#1a2a28;stroke:#f3e6c6;stroke-width:1.6;stroke-linejoin:round}
+[data-look="chart"] .a-sail{fill:#f3e6c6;stroke:#1d1407;stroke-width:1.1}
+[data-look="chart"] .a-ship--pir .a-sail{fill:#2a2722;stroke:#f3e6c6}
+[data-look="chart"] .a-ship--ghost .a-sail{fill:#3f6b62;stroke:#bfe8df}
+[data-look="chart"] .a-mast,[data-look="chart"] .a-yard{stroke:#f3e6c6;stroke-width:1.6;fill:none}
+[data-look="chart"] .a-line{stroke:#d8b25a88;stroke-width:1;fill:none}
+[data-look="chart"] .a-port{fill:#d8b25a}[data-look="chart"] .a-lamp{fill:#ffd27a}
+[data-look="chart"] .a-wake{display:none}
+[data-look="chart"] .a-flag--pir{fill:var(--pir)}[data-look="chart"] .a-flag--com{fill:var(--com)}[data-look="chart"] .a-flag--ghost{fill:#2f8a76}
+[data-look="chart"] .tile::after{content:"";position:absolute;inset:3px;pointer-events:none;border-radius:2px;z-index:0;
+  background:var(--mat-screw) 0 0/8px 8px no-repeat,var(--mat-screw) 100% 0/8px 8px no-repeat,var(--mat-screw) 0 100%/8px 8px no-repeat,var(--mat-screw) 100% 100%/8px 8px no-repeat}
+[data-look="chart"] .tile.sunk::after{display:none}
+
+[data-look="dusk"] .tbd{background:#0b1820}
+[data-look="dusk"] .tbd .a-sky{left:0;right:0;top:0;height:16%;width:100%}
+[data-look="dusk"] .tbd .sea{left:0;right:0;top:16%;bottom:0;background:linear-gradient(#a27a72 0,#5f6878 1%,#2c4352 6%,#18303c 24%,#0f222c 52%,#091319 100%)}
+[data-look="dusk"] .tbd .glit{top:16%;height:22%;left:48%;right:12%;background:repeating-linear-gradient(180deg,#ffd9a0 0 1.4px,transparent 1.4px 7px);opacity:.35;-webkit-mask-image:radial-gradient(55% 100% at 52% 0,#000,transparent 85%);mask-image:radial-gradient(55% 100% at 52% 0,#000,transparent 85%)}
+[data-look="dusk"] .tbd .low{left:0;right:0;bottom:0;height:42%;background:linear-gradient(transparent,#060c10e0 45%,#04080bf5)}
+[data-look="dusk"] .a-hull{fill:#17121c;stroke:#ff9a5a;stroke-width:1.1}
+[data-look="dusk"] .a-sail{fill:#e9dccb;stroke:#2a2030;stroke-width:.8}
+[data-look="dusk"] .a-ship--pir .a-sail{fill:#2a2030;stroke:#ff9a5a99}
+[data-look="dusk"] .a-ship--ghost .a-sail{fill:#3d5a5a;stroke:#9fe6d2aa}
+[data-look="dusk"] .a-mast,[data-look="dusk"] .a-yard{stroke:#e9dccb88;stroke-width:1.6;fill:none}
+[data-look="dusk"] .a-line{stroke:#ff9a5a55;stroke-width:1;fill:none}
+[data-look="dusk"] .a-port{fill:#ffcf7a}[data-look="dusk"] .a-lamp{fill:#ffe2a0}
+[data-look="dusk"] .a-wake{display:none}
+[data-look="dusk"] .a-flag--pir{fill:var(--pir)}[data-look="dusk"] .a-flag--com{fill:var(--com)}[data-look="dusk"] .a-flag--ghost{fill:#9fe6d2}
+[data-look="dusk"] .tile::before{content:"";position:absolute;left:0;right:0;top:0;height:1px;background:var(--mat-edge);z-index:1}
+[data-look="dusk"] .tile.me{box-shadow:var(--mat-surface-shadow),0 0 0 2px var(--accent)}
+[data-look="dusk"] .card{background:linear-gradient(180deg,#1d2c37,#121c24);color:var(--text);--ink:var(--text);--ink2:var(--text-dim);--ink3:var(--text-faint);box-shadow:inset 0 0 0 1px #f2b86a44}
+[data-look="dusk"] .card .cost{background:#0b141b}
+[data-look="dusk"] .card[data-type="ЗАРЯД"]{--ty:#ff9a6a}[data-look="dusk"] .card[data-type="РЕАКЦИЯ"]{--ty:#8cc8ff}[data-look="dusk"] .card[data-type="ПРИКАЗ"]{--ty:#c9a8ff}[data-look="dusk"] .card[data-type="РЕМОНТ"]{--ty:#8fe0a0}
+[data-look="dusk"] #csheet{--ty:#ff9a6a}
+[data-look="dusk"] .plans.face{background:linear-gradient(180deg,#1d2c37,#121c24);color:var(--text)}
+[data-look="dusk"] .t-ok::after,[data-look="dusk"] .t-no::after,[data-look="dusk"] .pre::after{background:#0b141b;color:var(--text);border-color:#f2b86a88}
+[data-look="dusk"] #top .ttl{text-transform:uppercase;font-weight:500;letter-spacing:.06em}
+[data-contrast="high"] .tbd{display:none}
+
+[data-look="chart"] .tile{background:linear-gradient(170deg,#173a3c,#0e2629 60%,#0b2023);--ink:var(--text);--ink2:var(--text-dim);--ink3:var(--text-faint);color:var(--text);
+  box-shadow:inset 0 0 0 1.5px #c9a24a,inset 0 0 0 3px #0b2023,inset 0 0 0 4px #c9a24a55,0 4px 10px #0008}
+[data-look="chart"] .tile.me{box-shadow:inset 0 0 0 2px #f6e2a4,inset 0 0 0 4px #0b2023,inset 0 0 0 5px #c9a24a,0 0 0 2px #fff0b8,0 4px 10px #0008}
+[data-look="chart"] .tile .bar{background:#f3e6c62e}
+[data-look="chart"] .tile.me .role{background:var(--mat-accent);color:var(--accent-ink);border:0}
+[data-look="chart"] .tile .hd b{color:#f6e2a4}
+[data-look="chart"] .tile.sunk{background:transparent;box-shadow:inset 0 0 0 1.5px #c9a24a66}
+.plans.face,.plans.face *{color:var(--surface-ink)}
+[data-look="dusk"] .plans.face,[data-look="dusk"] .plans.face *{color:var(--text)}
+.tile .tart{width:38%}
+.hullrow,.tile .stats{width:63%}
+svg.ic.gi{width:16px;height:16px}
+.tile .stats{gap:6px}
+.pc #keys kbd,.pc .memo kbd{background:transparent;border:0;box-shadow:inset 0 0 0 1px var(--line-strong);color:inherit;font-family:var(--font-num)}
+.pc .tile .tart{top:auto;bottom:8px;width:50%;max-width:230px}
+.pc .hullrow,.pc .tile .stats{width:48%}
+[data-look="chart"] .pc #calc,[data-look="chart"] .pc #cardInfo{background:linear-gradient(170deg,#173a3c,#0e2629 60%,#0b2023);color:var(--text);--ink:var(--text);--ink2:var(--text-dim);--ink3:var(--text-faint);
+  box-shadow:inset 0 0 0 1.5px #c9a24a,inset 0 0 0 3px #0b2023,inset 0 0 0 4px #c9a24a55}
+.pc #calc .h,.pc #cardInfo .h{color:var(--ink3)}
+/* «Последний бой» (flag survival.lastStand, ?last=1): Корпус 0, burns until the end of its team's turn */
+.tile.last{box-shadow:inset 0 0 0 2px var(--danger),0 0 0 2px color-mix(in srgb,var(--danger) 45%,transparent)!important}
+.tile.last .hullrow .n{color:var(--danger)}
+.tile.last::before{content:"";position:absolute;left:0;right:0;bottom:0;height:55%;z-index:0;pointer-events:none;
+  background:radial-gradient(60% 80% at 70% 100%,color-mix(in srgb,var(--danger) 45%,transparent),transparent 70%);animation:emb 1.6s ease-in-out infinite alternate}
+@keyframes emb{from{opacity:.55}to{opacity:1}}
+.lastb{display:inline-flex;align-items:center;padding:1px 7px;border-radius:var(--r-pill);font-weight:800;font-size:11px;letter-spacing:.04em;background:var(--mat-accent-hot);color:var(--accent-hot-ink);white-space:nowrap}
+.tile .grab{position:static;margin-left:auto}
+#modal .act button{min-height:var(--btn-h)}
+
+/* ——— round 2: novice and art director ——— */
+.menu{width:auto;min-width:44px;padding:0 10px;gap:6px;display:inline-flex;align-items:center;border-radius:var(--r-pill);box-shadow:inset 0 0 0 1.2px var(--line-strong);font-weight:700;font-size:var(--fs-s);height:34px;margin:0}
+.menu svg{width:16px;height:16px}
+.menu::before{content:"";position:absolute;inset:-5px}
+.menu{position:relative}
+.tile.dimmed{opacity:.45;transition:opacity var(--dur-sheet)}
+#banner{font-size:18px;padding:10px 18px}
+/* hand: names a little larger, two lines */
+.card .nm{font-size:13px;letter-spacing:-.01em;hyphens:manual;-webkit-hyphens:manual;overflow-wrap:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .bg{font-size:12px;opacity:.85}
+/* «Закат»: copper frame, warm top edge; your own ship in warm light */
+[data-look="dusk"] .tile{box-shadow:inset 0 0 0 1px #d9905a88,inset 0 1px 0 #ffd9a0,0 6px 18px #0008;background:linear-gradient(180deg,#2a2a36ee 0,#16222cee 30%,#0b141bf2)}
+[data-look="dusk"] .tile.me{box-shadow:inset 0 0 0 1.5px #ffb36a,inset 0 1px 0 #fff0d0,0 0 0 2px #ffb36a,0 0 22px #ff9a5a66}
+[data-look="dusk"] .tile.me .role{background:var(--mat-accent);color:var(--accent-ink);border:0}
+/* PC: a bigger field, a quieter journal, readable keys */
+.app.pc{grid-template-columns:250px minmax(0,1fr) 300px}
+.pc #field{--rowMax:280px;padding:4px 28px}
+.pc .strip{margin:2px 28px}
+.pc #side .log{font-size:12.5px;line-height:1.35}
+.pc #keys,.pc #keys *{color:var(--text)}
+.pc #calc,.pc #cardInfo{color:var(--text)}
+[data-look="chart"] .pc #side{background:linear-gradient(90deg,#0e2629,#123033);color:var(--text);--ink:var(--text);--ink2:var(--text-dim);--ink3:var(--text-dim);box-shadow:inset -1.5px 0 0 #c9a24a}
+[data-look="dusk"] .pc #side{background:linear-gradient(90deg,#0b141b,#101c24);color:var(--text);--ink:var(--text);--ink2:var(--text-dim);--ink3:var(--text-dim);box-shadow:inset -1px 0 0 #f2b86a66}
+
+/* novice round 2: "Текст карты" right in the coach line */
+.cread{display:inline-flex;align-items:center;min-height:30px;margin-left:6px;padding:0 10px;border:0;border-radius:var(--r-pill);background:var(--mat-accent);color:var(--accent-ink);font:inherit;font-weight:700;position:relative;vertical-align:middle}
+.cread::before{content:"";position:absolute;inset:-7px -2px}
+.card.long .nm{font-size:11px;letter-spacing:-.02em}
+.card .nm{flex:none}
+.card .bg{min-height:0;overflow:hidden}
+.card.long .bg{font-size:11px}
+/* the sea-card pill sits under the reaction question; hide it while the question is open */
+#mid .sea{transition:opacity var(--dur-tap) var(--ease-out)}
+#mid.dimmed .sea{opacity:0;pointer-events:none}
+.hexmap .lh{stroke:color-mix(in srgb,var(--bg) 70%,transparent);stroke-width:1.6}
+.pc .gridnote{display:none}
+#top .steps b{white-space:nowrap}

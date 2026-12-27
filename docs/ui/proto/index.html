@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Бортом к борту — сравнение стилей</title>
+<link rel="stylesheet" href="shared/fonts.css">
+<style>
+  :root { --bg: #f4ecda; --ink: #241d18; --ink-2: #5d5145; --line: rgba(36,29,24,.18); --accent: #7c1d15; --card: #fffaf0; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 500 16px/1.45 'Alegreya', Georgia, serif; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--bg); border-bottom: 1px solid var(--line);
+    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; }
+  h1 { font: 800 22px/1.1 'Alegreya SC', Georgia, serif; margin: 0; letter-spacing: .02em; }
+  .seg { display: inline-flex; border-radius: 22px; box-shadow: inset 0 0 0 1.5px var(--ink); overflow: hidden; }
+  .seg button { font: 700 15px/1 'Alegreya SC', Georgia, serif; min-height: 44px; padding: 0 16px; border: 0; background: none; color: var(--ink); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
+  main { padding: 16px max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); max-width: 1800px; margin: 0 auto; }
+  .intro { max-width: 900px; color: var(--ink-2); }
+  .styles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 16px 0 28px; }
+  .st { background: var(--card); border-radius: 10px; padding: 12px 14px; box-shadow: inset 0 0 0 1px var(--line); }
+  .st h2 { margin: 0 0 4px; font: 800 18px/1.1 'Alegreya SC', Georgia, serif; }
+  .st p { margin: 0 0 6px; font-size: 14px; color: var(--ink-2); }
+  .st a { color: var(--accent); font-weight: 700; }
+  .scores { font: 500 13px/1.4 'Old Standard TT', Georgia, serif; color: var(--ink-2); }
+  section.screen { margin: 0 0 36px; }
+  section.screen h3 { font: 800 20px/1.1 'Alegreya SC', Georgia, serif; margin: 0 0 10px; }
+  .row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  body[data-size="pc"] .row, body[data-size="land"] .row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  figure { margin: 0; background: var(--card); border-radius: 10px; padding: 8px; box-shadow: inset 0 0 0 1px var(--line); min-width: 0; }
+  figure img { display: block; width: 100%; height: auto; border-radius: 6px; background: #ddd; }
+  figcaption { display: flex; justify-content: space-between; gap: 8px; font: 700 14px/1.2 'Alegreya SC', Georgia, serif; padding: 8px 2px 0; }
+  figcaption a { color: var(--accent); font: 500 13px/1.2 'Alegreya', Georgia, serif; min-height: 24px; }
+  .none { display: grid; place-items: center; aspect-ratio: 390 / 844; color: var(--ink-2); font-style: italic; text-align: center; padding: 12px; border-radius: 6px; background: repeating-linear-gradient(-45deg, rgba(36,29,24,.05) 0 6px, transparent 6px 12px); }
+  body[data-size="pc"] .none { aspect-ratio: 1440 / 900; } body[data-size="land"] .none { aspect-ratio: 844 / 390; }
+  @media (max-width: 700px) { .row { grid-template-columns: repeat(2, minmax(0, 1fr)); } body[data-size="pc"] .row, body[data-size="land"] .row { grid-template-columns: minmax(0, 1fr); } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body data-size="phone">
+<header>
+  <h1>Три стиля рядом</h1>
+  <div class="seg" role="group" aria-label="Размер экрана">
+    <button type="button" data-size="phone" aria-pressed="true">Телефон</button>
+    <button type="button" data-size="land" aria-pressed="false">Телефон лёжа</button>
+    <button type="button" data-size="pc" aria-pressed="false">Компьютер</button>
+  </div>
+</header>
+<main>
+  <p class="intro">Каждая картинка — снимок кликабельного прототипа. Ссылка «открыть» ведёт на живой экран: там можно нажимать карты, корабли, «Залп», «Перестроение», открывать окна. Добавьте к адресу <code>&amp;notch=1</code>, чтобы увидеть вырезы телефона, и <code>&amp;q=low</code> — для упрощённой графики. Игра не менялась: это только образцы интерфейса.</p>
+  <div class="styles" id="styles"></div>
+  <div id="screens"></div>
+</main>
+<script>
+  const STYLES = [
+    { key: 'current', name: 'Как сейчас', dir: null, note: 'Снимки текущей игры для сравнения.' },
+    { key: 'A', name: 'A · Печать', dir: 'A-print', note: 'Как наши печатные карты: пергамент, чернь, киноварь, латунь, гравюра.' },
+    { key: 'B', name: 'B · Бумажный театр', dir: 'theatre', note: 'Игрушечный театр: вырезанное из бумаги море слоями, занавес, афишные шрифты.' },
+    { key: 'C', name: 'C · Ночь у фонаря', dir: 'lantern', note: 'Тёмная палуба и один фонарь: тёплый свет — вы, холодная луна — Компания.' },
+  ];
+  const SCORES = {
+    A: 'Проверка: цельность 4 · оригинальность 4 · мастерство 3 · удобство 3 · безопасные зоны 4 · вес 3 (до правок)',
+    B: 'Проверка: цельность 4 · оригинальность 4 · мастерство 3 · удобство 3 · безопасные зоны 4 · вес 3 (до правок)',
+    C: 'Проверка: цельность 4 · оригинальность 4 · мастерство 3 · удобство 3 · безопасные зоны 4 · вес 3 (до правок)',
+  };
+  const SCREENS = { '01-menu': 'Меню', '02-lobby': 'Лобби', '03-table-my': 'Стол — мой ход', '04-table-enemy': 'Стол — ход противника', '05-hand': 'Рука, выбрана карта', '06-card': 'Окно карты', '07-ship': 'Окно корабля', '08-rules': 'Окно правил', '09-powder': 'Трюм и Порох', '10-sea': 'Карта моря', '11-end': 'Итог боя' };
+  const LAND = ['03-table-my', '04-table-enemy'];
+  const CURRENT = new Set(['01-menu-pc', '01-menu-phone', '02-lobby-pc', '02-lobby-phone', '03-table-my-pc', '03-table-my-phone', '04-table-enemy-phone', '05-hand-pc', '05-hand-phone', '06-card-phone', '07-ship-pc', '07-ship-phone', '08-rules-pc', '08-rules-phone']);
+  document.getElementById('styles').innerHTML = STYLES.map((s) => `<div class="st"><h2>${s.name}</h2><p>${s.note}</p>${s.dir ? `<p><a href="styles/${s.dir}/index.html?screen=03-table-my">Открыть прототип</a> · <a href="BRIEF-${s.key}.md">бриф</a></p><div class="scores">${SCORES[s.key]}</div>` : ''}</div>`).join('');
+  function render(size) {
+    document.body.dataset.size = size;
+    const list = Object.entries(SCREENS).filter(([k]) => size !== 'land' || LAND.includes(k));
+    document.getElementById('screens').innerHTML = list.map(([k, title]) => `<section class="screen"><h3>${title}</h3><div class="row">${STYLES.map((s) => {
+      const id = `${k}-${size}`;
+      if (s.key === 'current') return CURRENT.has(id) ? `<figure><img src="shots/current/${id}.jpg" alt="Как сейчас: ${title}" loading="lazy" decoding="async"><figcaption><span>${s.name}</span></figcaption></figure>` : (size === 'phone' ? `<figure><div class="none">В текущей игре такого экрана нет или он не снялся</div><figcaption><span>${s.name}</span></figcaption></figure>` : '');
+      return `<figure><img src="shots/${s.key}/${id}.jpg" alt="${s.name}: ${title}" loading="lazy" decoding="async"><figcaption><span>${s.name}</span><a href="styles/${s.dir}/index.html?screen=${k}">открыть</a></figcaption></figure>`;
+    }).join('')}</div></section>`).join('');
+  }
+  document.querySelector('.seg').addEventListener('click', (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    document.querySelectorAll('.seg button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    render(b.dataset.size);
+  });
+  render('phone');
+</script>
+</body>
+</html>

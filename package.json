@@ -19,7 +19,17 @@
     "sim": "vite-node scripts/sim.ts --",
     "sim:check": "vite-node scripts/sim-check.ts",
     "e2e": "playwright test",
-    "card-art": "node tools/card-art/export.mjs"
+    "card-art": "node tools/card-art/export.mjs",
+    "fuzz": "vite-node scripts/fuzz.ts --",
+    "sim:redesign": "vite-node scripts/sim-redesign.ts --",
+    "sim:rules2": "vite-node scripts/sim-rules2.ts --",
+    "sim:smart": "vite-node scripts/smart-bots.ts --",
+    "sim:smart2": "vite-node scripts/smart-bots-2.ts --",
+    "sim:impact": "vite-node scripts/legend-impact.ts --",
+    "sim:survival": "vite-node scripts/sim-survival.ts --",
+    "sound:build": "node scripts/sound-build.mjs",
+    "sound:measure": "node scripts/sound-measure.mjs",
+    "sound:listen": "node scripts/sound-listen.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^5.3.0",

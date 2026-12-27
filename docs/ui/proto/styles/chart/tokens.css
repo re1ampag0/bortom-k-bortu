@@ -1,0 +1,10 @@
+/* «Адмиралтейская синька»: a navigator's plotting chart on cyanotype paper. White ink lines, drafting grid,
+   sides told apart by line style (Pirates — solid white, Company — hatched), signal orange for "now". */
+:root {
+  --blue: #0f3b6e; --blue-d: #082447; --blue-dd: #04162d; --blue-l: #2f6aa6;
+  --line: #e9f2ff; --line-2: rgba(233, 242, 255, .72); --line-3: rgba(233, 242, 255, .38); --line-4: rgba(233, 242, 255, .16);
+  --signal: #ff9a3c; --signal-d: #c25a0a; --hatch: #ffd0a8;
+  --t-charge: #ff9a6a; --t-order: #c9b3ff; --t-repair: #8fe0a0; --t-reaction: #8fd0ff;
+  --f-head: 'Old Standard TT', Georgia, serif; --f-sc: 'Alegreya SC', Georgia, serif; --f-body: 'Alegreya Sans', 'Alegreya', sans-serif; --f-num: 'Old Standard TT', Georgia, serif;
+  --focus: #ff9a3c;
+}

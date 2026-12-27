@@ -116,10 +116,10 @@
  :where(body[data-menuscale="1"][data-menu-layout="phone"]) #stage .menus-start .menu-save-x{right:10px;top:50%;transform:translateY(-50%);width:28px;height:28px;font-size:16px}
  :where(body[data-menuscale="1"][data-menu-layout="phone"]) .menu-window-backdrop.menu-window-backdrop.menu-window-backdrop .menu-rules-layout>nav>button:nth-child(2){padding-left:12px}
 }
-/* Hulls cross the waterline; the room note clears the last 80px berth. */
+/* Hulls cross the waterline; the room note clears the last 80px berth (online-fixes: 58px — at 66px it touched the berth of «Голландец» by 4px at 1366×660). */
 #stage .menu-curtain .menu-curtain-sea .menu-boat{top:-127px}
-@media(min-width:1000px){:where(body:not([data-menuscale="1"])) #stage .menu-net.room .menu-room-start-note{bottom:66px;height:18px;line-height:18px;color:#c8d6dc}}
-@media all{:where(body[data-menuscale="1"][data-menu-layout="scene"]) #stage .menu-net.room .menu-room-start-note{bottom:66px;height:18px;line-height:18px;color:#c8d6dc}}
+@media(min-width:1000px){:where(body:not([data-menuscale="1"])) #stage .menu-net.room .menu-room-start-note{bottom:58px;height:18px;line-height:18px;color:#c8d6dc}}
+@media all{:where(body[data-menuscale="1"][data-menu-layout="scene"]) #stage .menu-net.room .menu-room-start-note{bottom:58px;height:18px;line-height:18px;color:#c8d6dc}}
 @media(max-width:700px){:where(body:not([data-menuscale="1"])) #stage .menu-curtain .menu-curtain-sea .menu-boat{top:-92px}}
 @media all{:where(body[data-menuscale="1"][data-menu-layout="phone"]) #stage .menu-curtain .menu-curtain-sea .menu-boat{top:-92px}}
 @media(max-width:700px){:where(body:not([data-menuscale="1"])) #stage .menus-start .menu-save{grid-template-columns:minmax(0,1fr) 132px}:where(body:not([data-menuscale="1"])) #stage .menus-start .menu-save>.menu-primary{width:132px;font-size:20px!important}}

@@ -7,6 +7,8 @@ import { deckCards, legendCards, seaCards } from '../src/engine/data';
 import type { Action, GameEvent } from '../src/engine/state';
 import { applyVisible, displayFrom, displayRules } from '../src/ui/game/fx/display';
 import { createPlanner, type FxCards, type FxClip } from '../src/ui/game/fx/planFx';
+import { seaGameRedesign } from '../src/engine/seaPlay';
+import { FULL } from '../scripts/battlefield-configs';
 import { playGame, SIDES } from './fx-games';
 import { data } from './helpers';
 
@@ -80,6 +82,7 @@ function loadReference() {
   sandbox.window = sandbox;
   runInNewContext(readFileSync(new URL('planfx.js', dir), 'utf8'), sandbox);
   runInNewContext(readFileSync(new URL('scenes.js', dir), 'utf8'), sandbox);
+  runInNewContext(readFileSync(new URL('scenes-wave2.js', dir), 'utf8'), sandbox);
   return sandbox as {
     FX: { createPlanner: (opts: unknown) => { feed: (events: unknown[], action: unknown) => unknown[] & { quiet: number[] } } };
     SCENES: { id: string; viewer: string[]; start: { sea: string | null } | null; actions: { a: Action; ev: GameEvent[] }[] }[];
@@ -90,7 +93,9 @@ describe('animation planner against the reference planfx.js', () => {
   const ref = loadReference();
   const json = (x: unknown) => JSON.parse(JSON.stringify(x));
 
-  for (const id of ['plain', 'wind', 'kraken']) {
+  // wave 2: the sea map, «Последний бой», the team Legend (scenes-wave2.js, made by build-wave2.ts)
+  const wave2 = ['sm-move', 'sm-reef', 'sm-shoal', 'sm-current', 'sm-fog', 'sm-flag', 'sm-fort', 'sm-loot', 'stand-burn', 'l3-board', 'l3-depth'];
+  for (const id of ['plain', 'wind', 'kraken', ...wave2]) {
     it(`gives the same clips as the reference in the scene «${id}»`, () => {
       const scene = ref.SCENES.find((s) => s.id === id)!;
       expect(scene.start).not.toBeNull();
@@ -104,6 +109,51 @@ describe('animation planner against the reference planfx.js', () => {
         expect(json(got)).toEqual(json(want));
         expect(got.quiet).toEqual([...want.quiet]);
       }
+    });
+  }
+});
+
+// Wave 2: rules behind flags (the sea map, «Последний бой», the team Legend). The port gives the same clips as the
+// reference, every event is in one clip, no fallback. (The displayed state is checked by validate.cjs: the engine
+// does not yet report some changes of the team Legend and of set 09.12 — told to «Механика».)
+describe('animation planner on bot games with the wave-2 rules', () => {
+  const ref = loadReference();
+  const json = (x: unknown) => JSON.parse(JSON.stringify(x));
+  const sets = [
+    { name: 'full+sea:fort-strait', redesign: { ...FULL, ...seaGameRedesign('fort-strait') }, seed: 3001 },
+    { name: 'sea:archipelago', redesign: seaGameRedesign('archipelago'), seed: 3101 },
+    { name: 'sea:open-sea', redesign: seaGameRedesign('open-sea'), seed: 4101 },
+    { name: 'full', redesign: { ...FULL }, seed: 3201 },
+  ];
+  for (const set of sets) {
+    it(`same clips as the reference, each event once («${set.name}», 6 games, both sides)`, () => {
+      const problems: string[] = [];
+      const kinds = new Set<string>();
+      for (let k = 0; k < 6; k++) {
+        const { start, steps } = playGame(set.seed + k, false, set.redesign);
+        for (const side of ['P', 'C'] as const) {
+          const opts = { cards, ships, viewer: SIDES[side], sea: start.sea?.current ?? null, seaKey };
+          const ours = createPlanner(opts);
+          const theirs = ref.FX.createPlanner(opts);
+          for (const st of steps) {
+            const ev = st.events[side];
+            const where = `seed ${set.seed + k}, ${side}, действие ${st.n}`;
+            const got = ours.feed(json(ev), json(st.action));
+            const want = theirs.feed(json(ev), json(st.action));
+            if (JSON.stringify(json(got)) !== JSON.stringify(json(want)) || JSON.stringify(got.quiet) !== JSON.stringify([...want.quiet])) {
+              problems.push(`${where}: клипы ${got.map((c) => c.kind).join(',')} ≠ эталон ${json(want).map((c: FxClip) => c.kind).join(',')}`);
+            }
+            const seen = new Array(ev.length).fill(0);
+            for (const c of got) { for (const i of c.ev) seen[i]++; kinds.add(c.kind); }
+            for (const i of got.quiet) seen[i]++;
+            if (seen.some((x) => x !== 1)) problems.push(`${where}: события в клипах ${ev.map((e, i) => `${e.type}×${seen[i]}`).join(', ')}`);
+            // wave on the sea map after a sinking at the turn's start — a known edge (journal), not in the new scenes
+            for (const c of got) if (c.kind === 'fallback' && !(c.type === 'seaEffect' && c.key === 'wave')) problems.push(`${where}: fallback ${c.type}`);
+          }
+        }
+      }
+      expect(problems.slice(0, 20)).toEqual([]);
+      if (set.name !== 'full') expect(kinds.has('seaMove')).toBe(true);
     });
   }
 });

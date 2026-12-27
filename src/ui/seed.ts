@@ -1,5 +1,6 @@
 // Seeds of new games: random, or fixed by «?seed=N» in the address (tests, repeating a game).
 import { createRng } from '../engine/rng';
+import { isSharedSeaMap } from '../engine/seaMaps';
 
 let calls = 0;
 /** A random seed; the counter keeps two calls in the same millisecond apart. */
@@ -20,3 +21,15 @@ export function seedFrom(text: string | null): number {
 export const tossSeed = (text: string, current: number) => (isFixedSeed(text) ? current : newSeed());
 
 export const urlSeedText = () => new URLSearchParams(location.search).get('seed') ?? '';
+
+/**
+ * Window «Поле и мир»: «?seaGame=<map>» starts the games of this device on the sea map (archipelago, fort-strait,
+ * open-sea, random-<n>; «?seaGame» alone — open-sea). A stand-in for the setup toggle «Морская карта», which the window
+ * «Удобство» draws (RoomSettings.seaMap, GameOptions.seaMap); off when absent.
+ */
+export function urlSeaMap(): string | null {
+  const v = new URLSearchParams(location.search).get('seaGame');
+  if (v === null) return null;
+  const id = v.trim() || 'open-sea';
+  return isSharedSeaMap(id) ? id : null;
+}

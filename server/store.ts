@@ -13,11 +13,28 @@ export class RoomStore {
     mkdirSync(this.dir, { recursive: true });
   }
 
-  save(record: RoomRecord): void {
+  /**
+   * online-fixes: a failed write (the folder removed, the disk full) must not stop the server with every game on it —
+   * the folder is made again and the write tried once more; if it still fails, the error is reported and the games go
+   * on in memory (the next change writes the room again).
+   */
+  save(record: RoomRecord, onError: (error: unknown) => void = (e) => console.error(`Room ${record.code} not saved:`, e)): void {
     const file = join(this.dir, `${record.code}.json`);
     const tmp = `${file}.tmp`;
-    writeFileSync(tmp, JSON.stringify(record));
-    renameSync(tmp, file);
+    const write = () => {
+      writeFileSync(tmp, JSON.stringify(record));
+      renameSync(tmp, file);
+    };
+    try {
+      write();
+    } catch {
+      try {
+        mkdirSync(this.dir, { recursive: true });
+        write();
+      } catch (e) {
+        onError(e);
+      }
+    }
   }
 
   remove(code: string): void {

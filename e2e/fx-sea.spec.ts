@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { clickMisses, expectResult, open, playing, readCover, watchCover } from './fx-scene';
+import { clickMisses, expectResult, open, playing, readCover, waitDone, watchCover } from './fx-scene';
 
 const SHOTS = 'e2e-shots/s1';
 const TIMES = `${SHOTS}/times.json`;
@@ -290,7 +290,7 @@ test('the 17 sea cards play in Safari without errors @iphone', async ({ page }) 
   for (const k of KEYS) {
     scene = `sea-${k}`;
     await open(page, scene, 'fast');
-    await page.waitForFunction(() => document.body.dataset.fxDone === '1', null, { timeout: 30_000 });
+    await waitDone(page, scene);
     expect(errors, scene).toEqual([]);
     expect(await page.evaluate(() => (window as unknown as { __sawSea: boolean }).__sawSea), `${scene}: the layer showed the card`).toBe(true);
     expect(await page.locator('.fx-layer > *').count(), scene).toBe(0);
