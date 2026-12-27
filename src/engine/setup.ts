@@ -5,7 +5,7 @@ import { newTurn, type Ctx, type GameEvent, type GameState, type LegendyKind, ty
 import { probyData, probyOf, probyRedesign } from './proby';
 import { runQueue } from './queue';
 import { startCols } from './field';
-import { seaGameRedesign, seaSetup, seaStartsOf } from './seaPlay';
+import { seaGameRedesign, seaSetup, seaStartsOf, withPole } from './seaPlay';
 import { drawUp } from './turn';
 import { newLeg } from './legendy';
 import { mehOn } from './mehaniki';
@@ -48,7 +48,7 @@ export function createGame(mainData: GameData, options: GameOptions): { state: G
   const first: Side = options.first ?? 'ПИРАТЫ';
   const second: Side = first === 'ПИРАТЫ' ? 'КОМПАНИЯ' : 'ПИРАТЫ';
   const ships: Record<string, ShipState> = {};
-  const redesign = probyRedesign(options.proby, options.redesign ?? (options.seaMap ? seaGameRedesign(options.seaMap) : undefined));
+  const redesign = withPole(probyRedesign(options.proby, options.redesign ?? (options.seaMap ? seaGameRedesign(options.seaMap) : undefined)));
 
   for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as Side[]) {
     const codes = data.ships.filter((x) => x.side === side).map((x) => x.code);

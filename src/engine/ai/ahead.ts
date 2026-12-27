@@ -16,7 +16,7 @@ import { applyAction } from '../engine';
 import { legalReactions } from '../reactions';
 import { flagRefusal } from '../legend3';
 import { fistMax, legAnswerRefusal } from '../legendy';
-import { seaMapOf } from '../seaPlay';
+import { seaMapOf, seaRulesOf } from '../seaPlay';
 import { createRng, type Rng } from '../rng';
 import {
   ABILITY,
@@ -439,15 +439,18 @@ function fieldCandidates(s: GameState, data: GameData, side: Side, al: ShipState
 
 /**
  * Window «Боты и баланс»: the sea map of the window «Поле и мир» (seaPlay.ts, field kind 'sea'): a move of each ship
- * to every zone up to 3 steps by water, taking the fort instead of the Volley, and the Sword moving an enemy to a zone
+ * to every zone it can reach by water, the turn on the spot (the proba «pole»), a flag over the fort or the galleon instead of the Volley, and the Sword moving an enemy to a zone
  * next to it. Refused ones (too far, reefs, shoals, the team's limit) are dropped by the search.
  */
 function seaCandidates(s: GameState, data: GameData, side: Side, al: ShipState[], enemies: ShipState[], add: (label: string, a: Action) => void): void {
   const map = seaMapOf(s);
+  // «Клетки»: the Pearl goes 3 cells, one more with «Попутный ветер» or from «Пассат».
+  const far = map.grid === 'hex' ? 5 : 3;
   for (const x of al) {
     map.dist[x.pos]?.forEach((d, to) => {
-      if (d >= 1 && d <= 3) add(`ход ${x.code} → зона ${to}`, { type: 'bfMove', side, ship: x.code, to });
+      if (d >= 1 && d <= far) add(`ход ${x.code} → зона ${to}`, { type: 'bfMove', side, ship: x.code, to });
     });
+    if (seaRulesOf(s)?.bow) add(`разворот ${x.code}`, { type: 'seaTurn', side, ship: x.code });
     add(`форт ${x.code}`, { type: 'seaFort', side, ship: x.code });
     if (!hasAbility(data, x, ABILITY.sword)) continue;
     for (const e of enemies) {

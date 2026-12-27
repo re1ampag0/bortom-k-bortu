@@ -107,7 +107,9 @@
       "l"
     ]
   },
+  "pole": ["galleon"],
   "mech": {
+    "galleon": ["f", "m", "g", "h"],
     "shelter": [
       "d",
       "i"

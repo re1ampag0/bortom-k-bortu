@@ -93,7 +93,9 @@
       "j"
     ]
   },
+  "pole": ["maelpool"],
   "mech": {
+    "maelpool": ["e", "h"],
     "shelter": [
       "e",
       "h"

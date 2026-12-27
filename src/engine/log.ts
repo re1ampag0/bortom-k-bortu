@@ -23,6 +23,8 @@ export interface LogLine {
    * the reader may not see is «карту» there and is not listed, so the codes tell nothing beyond the text.
    */
   cards: string[];
+  /** Why the bot moved so, one phrase without hidden cards: only on the first line of a bot's move. */
+  why?: string;
   /** The sea card the line reveals («Море: …»). */
   sea?: string;
 }
@@ -184,7 +186,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         break;
       case 'powderGained': {
         powder[e.side] += e.amount;
-        const why = e.reason === 'hold' ? 'Трюм' : e.reason === 'sell' ? 'продажа' : e.reason === 'sea' ? 'море' : 'карта';
+        const why = e.reason === 'hold' ? 'Трюм' : e.reason === 'sell' ? 'продажа' : e.reason === 'sea' ? 'море' : e.reason === 'galleon' ? 'галеон' : 'карта';
         if (e.reason === 'sell') {
           append(` +${e.amount} Порох → ${powder[e.side]}.`);
           break;
@@ -351,9 +353,12 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       case 'covered':
         push(`${name(e.seat)} прикрывает союзника: Залп по ${name(e.target)} попадёт в него.`, 'action');
         break;
+      case 'seaTurned':
+        push(`${name(e.ship)} разворачивается ${e.axis === 'h' ? 'вдоль' : 'поперёк'} карты.`, 'action');
+        break;
       case 'seaMoved': {
         const zone = seaZoneName(before, e.to);
-        const why = { move: '', sword: ' (Меч Тритона)', jack: ' (Джек ускользает)', current: ' (Течение)' }[e.reason];
+        const why = { move: '', sword: ' (Меч Тритона)', jack: ' (Джек ускользает)', current: ' (Течение)', whirl: ' (Водоворот)' }[e.reason];
         push(`${name(e.ship)} → ${zone}${why}.`, e.reason === 'move' ? 'action' : undefined);
         break;
       }
@@ -401,6 +406,15 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         push(`Джонс свободен: ${name(e.ship)} восстанавливает Пушки и Команду.`);
         break;
       case 'seaEffect':
+        if (e.key === 'galleonTaken') push(`${e.ship ? name(e.ship) : 'Корабль'} поднимает флаг над галеоном: в начале раунда он платит Порох.`, 'action');
+        if (e.key === 'fortTaken') push(`${e.ship ? name(e.ship) : 'Корабль'} поднимает флаг над фортом.`, 'action');
+        if (e.key === 'fort') push('Форт бьёт по врагам в своей зоне.');
+        break;
+      case 'botWhy':
+        {
+        const line = out.find((x) => x.kind === 'action') ?? out[0];
+        if (line) line.why = e.text;
+      }
         break;
       case 'cardResolved':
         if (e.to === 'stolen' && e.seat) push(`${name(e.seat)} забирает ${card(e.card)} себе в руку.`);

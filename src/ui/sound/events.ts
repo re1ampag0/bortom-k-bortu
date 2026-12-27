@@ -113,14 +113,18 @@ export function cuesForEvents(events: readonly GameEvent[], ctx: SoundCtx): CueC
       case 'seaMoved': {
         moved = true;
         if (ctx.cell(e.to) === 'fog') add('sea-fog', 0);
-        if (e.reason === 'current') add('sea-current', 0);
+        if (e.reason === 'current' || e.reason === 'whirl') add('sea-current', 0);
         else add(ctx.sails(e.ship) > 0 ? 'sea-sail' : 'sea-oars', 0);
         break;
       }
+      case 'seaTurned':
+        moved = true;
+        add('sea-sail', 0);
+        break;
       case 'seaEffect':
         if (e.key === 'loot') add('sea-loot', 250);
         else if (e.key === 'fort') add('sea-fort', 0);
-        else if (e.key === 'fortTaken') add('sea-flag', 0);
+        else if (e.key === 'fortTaken' || e.key === 'galleonTaken') add('sea-flag', 0);
         break;
       // wave 2, «Последний бой» and the team Legend (the same sounds as their clips, clips.ts)
       case 'burning':

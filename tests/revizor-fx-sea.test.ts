@@ -17,9 +17,9 @@ const seaKeyOf = Object.fromEntries(seaCards(data).map((c) => [c.code, c.key]));
 const ships = Object.fromEntries(data.ships.map((s) => [s.code, { side: s.side }]));
 
 /** A bot game on the sea map, as tests/fx-games.ts playGame plays a classic one. */
-function playSea(seed: number, map: string): { start: GameState; steps: { events: Record<'P' | 'C', GameEvent[]>; action: Action }[] } {
+function playSea(seed: number, map: string, pole = false): { start: GameState; steps: { events: Record<'P' | 'C', GameEvent[]>; action: Action }[] } {
   const mem = newBotMemory(seed ^ 0x2545f491);
-  const created = createGame(data, { seed, variant: 'standard', redesign: seaGameRedesign(map) });
+  const created = createGame(data, { seed, variant: 'standard', redesign: seaGameRedesign(map), ...(pole ? { proby: ['pole'] } : {}) });
   let state = created.state;
   const start = state;
   const steps: { events: Record<'P' | 'C', GameEvent[]>; action: Action }[] = [];
@@ -55,11 +55,11 @@ function playSea(seed: number, map: string): { start: GameState; steps: { events
   return { start, steps };
 }
 
-function fallbacks(map: string, seeds: number[]): { types: Set<string>; seaMoved: number } {
+function fallbacks(map: string, seeds: number[], pole = false): { types: Set<string>; seaMoved: number } {
   const types = new Set<string>();
   let seaMoved = 0;
   for (const seed of seeds) {
-    const { start, steps } = playSea(seed, map);
+    const { start, steps } = playSea(seed, map, pole);
     for (const side of ['P', 'C'] as const) {
       const planner = createPlanner({ cards, ships, viewer: SIDES[side], sea: start.sea?.current ?? null, seaKey: (c: string) => seaKeyOf[c] });
       for (const st of steps) {
@@ -85,6 +85,12 @@ describe('Revizor: the animation planner on the sea map', () => {
 
   it('a taken fort does not fall back to the raw type tag «SeaEffect»', () => {
     expect([...fallbacks('fort-strait', [11, 12]).types]).not.toContain('seaEffect:fortTaken');
+  }, 120_000);
+
+  it('nor do the turns, the galleon and the whirlpool of the proba «pole»', () => {
+    const all = new Set<string>();
+    for (const map of ['open-sea', 'archipelago']) for (const t of fallbacks(map, [11, 12, 13], true).types) all.add(t);
+    expect([...all]).toEqual([]);
   }, 120_000);
 
   it('no other event of a sea-map game falls back (open-sea, archipelago, fort-strait)', () => {
