@@ -34,7 +34,14 @@ export interface Proba {
   data?: DataPatch;
 }
 
-export const PROBY: readonly Proba[] = [];
+export const PROBY: readonly Proba[] = [
+  {
+    id: 'pole',
+    name: 'Живое поле',
+    note: 'Только на морской карте: корабль бьёт бортом, а не носом, и у каждой карты своё — галеон или водоворот.',
+    redesign: { pole: true },
+  },
+];
 
 /** Only the known ids, each once, in the order of the list: for the address, the settings of a room, old storage. */
 export function cleanProby(ids: unknown, list: readonly Proba[] = PROBY): string[] {

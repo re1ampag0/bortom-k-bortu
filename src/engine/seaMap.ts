@@ -30,11 +30,16 @@ export const CELL_TYPES: CellType[] = ['sea', 'island', 'reef', 'shoal', 'curren
  *   lighthouse — «Маяк»: a ship in its zone or next to it fires into and out of fog as on open sea;
  *   tide — «Прилив»: in even rounds any ship may enter a shoal;
  *   convoy — «Строй»: a ship that starts its move in one zone with an ally goes one zone farther.
+ * The proba «pole» (27.12, docs/rules-2/pole-zamysel.md):
+ *   galleon — «Галеон»: sails its way, a zone a round; a ship in its zone raises the flag over it instead of its Volley;
+ *     at the start of a round it pays Powder to the team of its flag;
+ *   maelpool — «Водоворот» of the proba: a ship that did not sail in its turn and stands next to it is pulled in; whoever
+ *     gets into it, in any way, loses Sails (once a round).
  */
-export type SeaMech = 'wind' | 'shelter' | 'whirlpool' | 'treasure' | 'storm' | 'lighthouse' | 'tide' | 'convoy';
-export const SEA_MECHS: SeaMech[] = ['wind', 'shelter', 'whirlpool', 'treasure', 'storm', 'lighthouse', 'tide', 'convoy'];
+export type SeaMech = 'wind' | 'shelter' | 'whirlpool' | 'treasure' | 'storm' | 'lighthouse' | 'tide' | 'convoy' | 'galleon' | 'maelpool';
+export const SEA_MECHS: SeaMech[] = ['wind', 'shelter', 'whirlpool', 'treasure', 'storm', 'lighthouse', 'tide', 'convoy', 'galleon', 'maelpool'];
 /** The mechanics a map places on its zones (the rest work on any map). `storm` — the storm's way, in order. */
-export type SeaMechPlaces = Partial<Record<'shelter' | 'whirlpool' | 'treasure' | 'storm' | 'lighthouse', number[]>>;
+export type SeaMechPlaces = Partial<Record<'shelter' | 'whirlpool' | 'treasure' | 'storm' | 'lighthouse' | 'galleon' | 'maelpool', number[]>>;
 
 /** One zone of a zone map: its type, the zones next to it, the centre for the screen and print. */
 export interface SeaZoneFile {
@@ -71,6 +76,8 @@ export interface SeaMapFile {
   /** Island shapes for the drawing of a zone map (SVG paths, not cells). */
   islands?: { path: string; label?: string }[];
   starts: Record<Side, (string | [number, number])[]>;
+  /** The mechanics this map plays with the proba «pole» (src/engine/proby.ts): at most one, its character. */
+  pole?: SeaMech[];
   /** Where the new mechanics stand (zone ids); they work only with their flag in `SeaRules.mech`. */
   mech?: Partial<Record<keyof SeaMechPlaces, string[]>>;
   notes?: string;
@@ -156,6 +163,35 @@ export interface SeaRules {
    * `sails` — a ship in it loses 1 Sail (default true); `all` — at the end of every turn it pulls the ships of both teams (default true since wave 4).
    */
   whirl?: { pull?: boolean; sails?: boolean; all?: boolean };
+  /**
+   * «Борт и нос» (the proba «pole»): a ship lies along the chart (west–east) or across it (north–south), as it last sailed
+   * or turned (a turn takes the place of its move). At a distance it fires only over its sides; a Volley at a ship that
+   * shows its bow or stern is `rake` stronger. «В упор» nothing of this counts. `chase` — over the bow and the stern it
+   * still fires so many Guns at most.
+   */
+  bow?: { rake: number; chase?: number };
+  /** «Штиль» (the proba «pole»): the ships still go one zone «на вёслах» for Powder; without it nobody moves. */
+  calmOars?: boolean;
+  /** Powder the galleon pays at the start of a round to the team of its flag (2). */
+  galleon?: number;
+  /** Sails lost by a ship that gets into the whirlpool of the proba (1). */
+  maelpool?: number;
+}
+
+/** How a ship lies on the chart: along it ('h', west–east) or across it ('v', north–south). */
+export type SeaAxis = 'h' | 'v';
+
+/** The line between two zones, by their centres: rather along the chart or rather across it. */
+export function lineOf(map: SeaMap, a: number, b: number): SeaAxis {
+  const x = (i: number) => map.cells[i].x + (map.grid === 'hex' && map.cells[i].y % 2 === 1 ? 0.5 : 0);
+  return Math.abs(x(a) - x(b)) >= Math.abs(map.cells[a].y - map.cells[b].y) * ROW ? 'h' : 'v';
+}
+/** The height of a row of hexes in widths of a hex. */
+const ROW = Math.sqrt(3) / 2;
+
+/** The zone of the galleon in a round, or null: not yet out, or gone from the chart. */
+export function galleonZone(map: SeaMap, r: SeaRules, round: number): number | null {
+  return hasMech(r, 'galleon') ? (map.mech.galleon?.[round - 1] ?? null) : null;
 }
 
 /** Whether a new mechanic is on. */
@@ -416,6 +452,8 @@ export function seaNumbers(r: SeaRules) {
     loot: r.loot ?? 2,
     cove: r.cove ?? 2,
     fortFrom: r.fortFrom ?? 1,
+    galleon: r.galleon ?? 2,
+    maelpool: r.maelpool ?? 1,
   };
 }
 

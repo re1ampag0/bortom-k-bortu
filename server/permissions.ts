@@ -56,6 +56,7 @@ export function refusal(state: GameState, data: GameData, seats: readonly Seat[]
     // Window «Поле и мир»: a game on the sea map (RoomSettings.seaMap) — a player moves and raises the flag with own ships.
     case 'bfMove':
     case 'seaFort':
+    case 'seaTurn':
       if (state.redesign?.field?.kind !== 'sea') return 'Этого действия нет в основной игре';
       return mine(action.ship) && action.side === side ? turnAction() : NOT_YOURS;
     case 'dive':

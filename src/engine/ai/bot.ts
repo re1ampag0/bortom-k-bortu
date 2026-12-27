@@ -34,6 +34,7 @@ import type { CardInstance, Fx, GameData, Op, Side, Track } from '../types';
 import { volleyDamage, volleyTerms } from '../volley';
 import { boardable, hookLock, inReach, isHook, isRange, partner, rangeOf } from '../field';
 import { fieldMoves, fieldSword, hookSwordMove } from './fieldBot';
+import { isSea, seaChase, seaRake } from '../seaPlay';
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 const TRACK_W: Record<Track, number> = { hull: 1.0, guns: 1.3, crew: 0.9, sails: 0.5 };
@@ -594,6 +595,7 @@ export class TurnBot extends View {
         if (spot2 === e.code) d += 1;
         if (theirs === 'attack') d += 1;
         if (e.pos !== s.pos && !noDiag) d -= 1;
+        if (isSea(this.s)) d += seaRake(this.s, s, e) - seaChase(this.s, s, e);
         if (e.pos === s.pos && sea === 'clear') d += this.data.rules.seaClear;
         if (sea === 'storm') d -= this.data.rules.seaStorm;
         if (fx.if_fire && e.fires) d += fx.if_fire;

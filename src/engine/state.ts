@@ -15,6 +15,8 @@ export type Variant = 'standard' | 'first' | 'quick';
  * the main game has no `redesign` at all.
  */
 export interface Redesign {
+  /** The proba «pole» (27.12): on the sea map — «Борт и нос» and the map's own mechanic (seaPlay.ts, withPole). */
+  pole?: boolean;
   /** What the bots do not do under these rules (BotOff of ai/bot.ts), added to their own `off`. */
   botOff?: string[];
   /** No «Перестроение» at all (the base game, «Прикрыть союзника»). */
@@ -333,6 +335,8 @@ export interface TurnState {
   bfPearl?: boolean;
   /** Window «Поле и мир»: the ships that moved on the sea map this turn. */
   seaMoved?: string[];
+  /** «Борт и нос» (the proba «pole»): ships that turned on the spot this turn instead of sailing. */
+  seaTurned?: string[];
   /** «Сцепка»: ships grappled this turn. */
   bfHooked?: string[];
 }
@@ -381,6 +385,10 @@ export interface VolleyState {
   guns: number;
   diagonal: boolean;
   /** «Мальстрём»: no diagonal penalty. */
+/** «Борт и нос» (the proba «pole»): how much stronger the Volley is along the deck. */
+  rake?: number;
+  /** «Борт и нос»: over the bow or the stern the Volley has so many Guns at most. */
+  chase?: number;
   seaNoDiag: boolean;
   joint: boolean;
   storm: number;
@@ -476,7 +484,7 @@ export type Pending =
     };
 
 export type SwapReason = 'regroup' | 'sword' | 'jack' | 'current' | 'maelstrom';
-export type SeaMoveReason = 'move' | 'sword' | 'jack' | 'current';
+export type SeaMoveReason = 'move' | 'sword' | 'jack' | 'current' | 'whirl';
 
 /**
  * A piece of work left to do. A step deals damage at most once, as its last action, so «Джек ускользает» can pause
@@ -536,7 +544,17 @@ export interface GameState {
   /** Window «Поле боя», «Дистанция»: the marker of the battle (0 «Далеко» … 2 «Борт к борту»). */
   bfRange?: 0 | 1 | 2;
   /** Window «Поле и мир» (bot games, `?seaMap`): who holds each fort (by cell), the loot tokens left, the round a reef last hurt a ship. */
-  seaCells?: { fort: Record<number, Side>; loot: number[]; reefHit?: Record<string, number> };
+  seaCells?: {
+    fort: Record<number, Side>;
+    loot: number[];
+    reefHit?: Record<string, number>;
+    /** «Борт и нос» (the proba «pole»): how each ship lies — along the chart ('h') or across it ('v'). */
+    axis?: Record<string, 'h' | 'v'>;
+    /** «Галеон»: the team whose flag it carries. */
+    prize?: Side;
+    /** «Водоворот» of the proba: the round it last took Sails of a ship. */
+    poolHit?: Record<string, number>;
+  };
   r2?: R2State;
   /** «Живучесть» (bot games only): who was taken in tow (a side or a ship code, by the rule). */
   surv?: { towed?: string[] };
@@ -606,6 +624,8 @@ export type Action =
   | { type: 'bfHook'; side: Side; ship: string; target?: string }
   /** Window «Поле и мир» (bot games, `?seaMap`): the ship raises its team's flag over a fort next to it instead of its Volley. */
   | { type: 'seaFort'; side: Side; ship: string }
+  /** «Борт и нос» (the proba «pole»): the ship turns on the spot instead of its move. */
+  | { type: 'seaTurn'; side: Side; ship: string }
   | { type: 'treasury'; ship: string }
   | { type: 'souls'; ship: string; track: Track }
   /** At the end of the turn the Black Pearl may put cards from her hand into Plans (RULES.md 14.1). */
@@ -681,6 +701,8 @@ export type GameEvent =
   | { type: 'swapped'; side: Side; reason: SwapReason; ships: string[] }
   /** Window «Поле и мир»: a ship goes from zone to zone of the sea map (its move, a current, the Sword, Jack). */
   | { type: 'seaMoved'; side: Side; ship: string; from: number; to: number; reason: SeaMoveReason }
+  /** «Борт и нос» (the proba «pole»): the ship turned on the spot. */
+  | { type: 'seaTurned'; side: Side; ship: string; axis: 'h' | 'v' }
   | { type: 'hit'; ship: string; target: string; damage: number; track: Track; terms: Term[] }
   | { type: 'volleyCancelled'; ship: string; target: string }
   | { type: 'windowOpened'; window: ReactionWindow; side: Side; seats: string[] }

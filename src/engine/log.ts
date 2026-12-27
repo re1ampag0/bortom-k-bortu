@@ -259,9 +259,12 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       case 'covered':
         push(`${name(e.seat)} прикрывает союзника: Залп по ${name(e.target)} попадёт в него.`, 'action');
         break;
+      case 'seaTurned':
+        push(`${name(e.ship)} разворачивается ${e.axis === 'h' ? 'вдоль' : 'поперёк'} карты.`, 'action');
+        break;
       case 'seaMoved': {
         const zone = seaZoneName(before, e.to);
-        const why = { move: '', sword: ' (Меч Тритона)', jack: ' (Джек ускользает)', current: ' (Течение)' }[e.reason];
+        const why = { move: '', sword: ' (Меч Тритона)', jack: ' (Джек ускользает)', current: ' (Течение)', whirl: ' (Водоворот)' }[e.reason];
         push(`${name(e.ship)} → ${zone}${why}.`, e.reason === 'move' ? 'action' : undefined);
         break;
       }
@@ -309,6 +312,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         push(`Джонс свободен: ${name(e.ship)} восстанавливает Пушки и Команду.`);
         break;
       case 'seaEffect':
+        if (e.key === 'galleonTaken') push('Над галеоном поднят флаг: в начале раунда он платит Порох.', 'action');
         break;
       case 'cardResolved':
         if (e.to === 'stolen' && e.seat) push(`${name(e.seat)} забирает ${card(e.card)} себе в руку.`);
