@@ -111,6 +111,7 @@ export const LEGENDY_POWERS: Record<LegendyKind, readonly LegendyForce[]> = {
   ],
   depth: [
     { id: 'vanish', name: 'Выстрелить и уйти', big: 'Спрятаться после Залпа', who: '«Голландец», сразу после своего Залпа', text: '«Голландец» уходит под воду, хотя уже стрелял. По нему не стреляют до вашего хода, зато весь огонь достанется «Индевору».' },
+    { id: 'raise', name: 'Поднять со дна', big: 'Карта из сброса снова в руке', who: 'Любой корабль Компании, Залп остаётся', text: 'Просмотрите сброс этого корабля и возьмите из него в руку любую карту. Её можно сыграть уже в этот ход, за обычную цену.' },
     main('depth', 'Засада'),
   ],
   order: [
@@ -133,7 +134,7 @@ export const LEGENDY_N = {
   boarding: 4,
   flag: 4,
   boat: 3,
-  depth: 4,
+  depth: 5,
   order: 4,
   deal: 4,
   hooks: 2,
@@ -143,6 +144,7 @@ export const LEGENDY_N = {
   spy: 2,
   fireboat: 5,
   vanish: 2,
+  raise: 4,
   disarm: 3,
   sweep: 5,
   toll: 2,
@@ -202,7 +204,7 @@ export const legKindOf = (side: Side, pick: unknown): LegendyKind =>
 const INSTEAD: readonly LegendyPower[] = ['boarding', 'depth', 'threat'];
 
 /** The powers played without a target. */
-export const noTarget = (power: LegendyPower): boolean => ['depth', 'vanish', 'sweep', 'lights', 'white'].includes(power);
+export const noTarget = (power: LegendyPower): boolean => ['depth', 'vanish', 'raise', 'sweep', 'lights', 'white'].includes(power);
 
 /** The powers of a Legend, the cheapest first. */
 export const powersOf = (kind: LegendyKind): readonly LegendyPower[] => LEGENDY_POWERS[kind].map((x) => x.id);
@@ -281,6 +283,10 @@ export function legendyRefusal(ctx: Ctx, seat: string, target?: string, power?: 
     return foe.side !== side || foe.sunk || foe.burning ? 'Флаг кладут под свой корабль на плаву' : null;
   }
   // The other four are played instead of the ship's Volley.
+  if (act === 'raise') {
+    if (own.submerged) return 'Корабль под водой';
+    return own.discard.length === 0 ? 'Сброс этого корабля пуст' : null;
+  }
   if (kind === 'depth' && !hasAbility(data, own, ABILITY.dive)) return 'Нырять умеет только «Летучий голландец»';
   if (kind === 'order' && !hasAbility(data, own, ABILITY.heart)) return 'Сигнал подаёт «Индевор»';
   const free = !INSTEAD.includes(act);
@@ -362,6 +368,9 @@ export function legendy(ctx: Ctx, seat: string, target?: string, power?: Legendy
     case 'spy':
       takeFrom(ctx, seat, target!, legN(s, 'spyCards'));
       break;
+    case 'raise':
+      s.pending = { kind: 'choice', what: 'raise', seat, waiting: [seat], options: [...own.discard], picks: {} };
+      break;
     case 'vanish':
       own.submerged = true;
       own.fires = 0;
@@ -440,6 +449,7 @@ export function legChoice(s: GameState, p: Choice, seat: string): { from: string
       return { from: p.options, count: n, min: n };
     }
     case 'boat':
+    case 'raise':
     case 'deal':
       return { from: p.options, count: 1, min: 1 };
     default:
@@ -487,6 +497,11 @@ export function legChoose(ctx: Ctx, p: Choice, seat: string, cards: string[]): v
       getShip(s, seat).hand.push(card);
       ctx.events.push({ type: 'stolen', seat, from: from.code, card, chosen: true });
     }
+  } else if (p.what === 'raise') {
+    const own = getShip(s, seat);
+    takeCard(own.discard, cards[0], 'Этой карты нет в сбросе');
+    own.hand.push(cards[0]);
+    note(ctx, own.side, seat, 'raised', null, 1, { [seat]: cards }, 'raise');
   } else if (p.what === 'deal') {
     const { by, to, power } = leg.deal!;
     delete leg.deal;

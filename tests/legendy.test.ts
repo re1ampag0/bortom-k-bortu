@@ -407,6 +407,21 @@ describe('three powers of each Legend, each does another thing', () => {
     // 3 Guns − 2 − the diagonal: the Volley itself comes to nothing.
     expect(d.ships['И'].tracks.hull).toBe(hull - Math.max(0, guns - LEGENDY_N.depthGuns - 1));
   });
+  it('«Поднять со дна»: any card of the own discard, openly, also after the Dutchman sank', () => {
+    const s = bare('depth');
+    s.ships['И'].discard = ['Ядра', 'Картечь'];
+    s.ships['Г'].discard = [];
+    expect(() => act(s, { type: 'legendy', seat: 'Г', power: 'raise' })).toThrow('Сброс этого корабля пуст');
+    sunk(s, 'Г');
+    const r = act(s, { type: 'legendy', seat: 'И', power: 'raise' }).state;
+    // The discard lies open: the enemy sees the same cards, but does not choose.
+    expect(viewFor(r, ['Ж']).pending).toMatchObject({ what: 'raise', waiting: ['И'], options: r.ships['И'].discard });
+    const [left, want] = r.ships['И'].discard;
+    const done = pick(r, 'И', [want]).state;
+    expect([done.ships['И'].hand, done.ships['И'].discard, done.pending]).toEqual([[want], [left], null]);
+    expect(done.leg!.scale.КОМПАНИЯ).toBe(LEGENDY_N.depth - LEGENDY_N.raise);
+    expect(() => act(done, { type: 'volley', ship: 'И', target: 'Ж' })).not.toThrow();
+  });
   it('«Сбить пушки» — the place; «Накрыть море» — both ships, wherever they are', () => {
     const s = bare('order');
     const before = s.ships['М'].tracks.guns;

@@ -513,6 +513,8 @@ export function answerCandidates(state: GameState, data: GameData, mem: BotMemor
       const holder = s.ships[seat];
       const singles: string[] = p.what === 'spy' ? [...p.options] : p.what === 'bell' || p.what === 'toPlan' || p.what === 'pass' || p.what === 'dice' ? [...holder.hand] : [];
       if (p.what === 'boat' || p.what === 'deal') singles.push(...p.options);
+      // «Поднять со дна»: the discard may be long — the dearest cards only.
+      if (p.what === 'raise') singles.push(...[...p.options].sort((x, y) => cardByCode(data, y).v - cardByCode(data, x).v).slice(0, 4));
       if (p.what === 'fist') {
         const cheap = [...holder.hand].sort((a, b) => cardByCode(data, a).v - cardByCode(data, b).v);
         for (let n = 0; n <= fistMax(s, seat); n++) add(`в кулак ${seat}: ${n}`, { type: 'choose', seat, cards: cheap.slice(0, n) });

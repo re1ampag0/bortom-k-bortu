@@ -57,7 +57,7 @@ export function viewFor(state: GameState, viewer: Viewer, options: ViewOptions =
   // Who decides on a Reaction tells which ships hold one: the enemy sees the whole defending team deciding.
   if (p?.kind === 'reactions' && !sides.has(p.side)) p.waiting = defenders(state, p.side);
   if (p?.kind === 'choice') {
-    if (!viewer.includes(p.seat) && p.what !== 'bell' && p.what !== 'dice' && p.what !== 'boat' && p.what !== 'deal') p.options = hide(p.options);
+    if (!viewer.includes(p.seat) && p.what !== 'bell' && p.what !== 'dice' && p.what !== 'boat' && p.what !== 'deal' && p.what !== 'raise') p.options = hide(p.options);
     if (p.give && !viewer.includes(p.seat)) p.give = HIDDEN;
     for (const seat of Object.keys(p.picks)) if (!viewer.includes(seat)) p.picks[seat] = HIDDEN;
   }
