@@ -108,6 +108,15 @@ describe('«Свежие газеты»', () => {
     });
     expect(gazetteFacts(data, g.setup, g.actions).facts.find((f) => f.kind === 'best' && f.side === 'ПИРАТЫ')?.n).toBe(best);
   });
+  it('a miss is the deed of the ship that fired: its own paper speaks as the gunner', () => {
+    let seen = 0;
+    for (const g of games) {
+      const misses = gazetteFacts(data, g.setup, g.actions).facts.filter((f) => f.kind === 'miss');
+      for (const f of misses) expect(f.side).toBe(newGame().ships[f.ship].side);
+      seen += misses.length;
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
   it('has a phrase for each kind in both voices', () => {
     const both = ['win', 'winClose', 'lose', 'loseClose', 'draw', 'sunkOur', 'sunkFoe', 'bestOur', 'bestFoe', 'legendOur', 'legendFoe', 'missOur', 'missFoe', 'leadOur', 'leadFoe', 'burned', 'calm', 'ads'];
     for (const [side, kinds] of [['ПИРАТЫ', [...both, 'jackOur']], ['КОМПАНИЯ', [...both, 'jackFoe']]] as const) {

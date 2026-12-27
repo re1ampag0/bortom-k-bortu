@@ -57,9 +57,9 @@ async function page(req) {
   }
 }
 
-/** The kept file, or the one kept for the show. */
+/** The kept file, or the one kept for the show (listed by its name: «picture.webp?no-inline» of the build is the same file). */
 async function kept(cache, req) {
-  return (await cache.match(req)) ?? (await caches.match(req, { cacheName: SHOW }));
+  return (await cache.match(req)) ?? (await caches.match(req, { cacheName: SHOW, ignoreSearch: true }));
 }
 
 async function cacheFirst(req) {
