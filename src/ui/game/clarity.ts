@@ -30,5 +30,5 @@ export function reactionWait(s: GameState, data: GameData, side: Side, deciders:
       : bots
         ? 'Бот думает…'
         : `${decidesWord(side)}…`;
-  return { line: `${what}. ${decidesWord(side)}, ответить ли Реакцией…`, who };
+  return { line: `${what}. ${decidesWord(side)}, ${s.volley?.swapOnly ? 'перестроиться ли' : 'ответить ли Реакцией'}…`, who };
 }

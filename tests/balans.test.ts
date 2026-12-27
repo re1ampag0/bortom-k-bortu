@@ -72,6 +72,14 @@ describe('«Пираты перестраиваются в чужой ход»',
     expect(act(plain, { type: 'volley', ship: 'Г', target: 'Ж' }).state.pending).toBeNull();
   });
 
+  it('the button does not count the damage twice when the window after the hit opens at once', () => {
+    const s = start('КОМПАНИЯ', balans);
+    setHand(s, 'М', ['Огненная стена']);
+    const v = act(s, { type: 'volley', ship: 'И', target: 'Ж' }).state;
+    expect(dodgeNow(v, main, ['Ж', 'М'])!.what).toBe('Залп примет «Месть»: Корпус 11 → 8');
+    expect(act(v, { type: 'cover', seat: 'М' }).state.ships['М'].tracks.hull).toBe(8);
+  });
+
   it('«Рифы»: the button names the price in Hull; a ship that would sink on the reef does not move', () => {
     const s = start('КОМПАНИЯ', balans);
     s.sea = { deck: [], discard: [], current: seaCards(main).find((c) => c.key === 'reefs')!.code };

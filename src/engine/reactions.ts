@@ -60,7 +60,8 @@ export function openWindow(ctx: Ctx, window: ReactionWindow, subject: Subject): 
         // Proba «Командные Легенды»: «Ложный флаг», «Удар из глубины».
         (!!ctx.s.leg && subject === 'volley' && !legAnswerRefusal(ctx, seat, window, true)),
     );
-  if (seats.length === 0 && !ctx.s.pauseEmptyWindows) return;
+  // With only the change of places left («после всплытия») an empty window would hide nothing.
+  if (seats.length === 0 && (!ctx.s.pauseEmptyWindows || (subject === 'volley' && ctx.s.volley?.swapOnly))) return;
   ctx.s.pending = { kind: 'reactions', window, subject, side, waiting: seats };
   ctx.events.push({ type: 'windowOpened', window, side, seats });
 }

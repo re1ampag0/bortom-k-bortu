@@ -61,16 +61,19 @@ export function alarmInfo(s: GameState, data: GameData): AlarmInfo | null {
 function coverFate(s: GameState, data: GameData, seat: string): string {
   const r = tryAction(s, { type: 'cover', seat }, data);
   if (!r.ok) return '';
-  const now = r.state.ships[seat];
-  const v = r.state.volley;
+  const now = r.state.ships[seat].tracks;
   const was = s.ships[seat].tracks;
-  if (!v) {
-    if (now.tracks.hull < was.hull) return `: Корпус ${was.hull} → ${now.tracks.hull}`;
-    return (Object.keys(was) as Track[]).every((t) => now.tracks[t] === was[t]) ? ': урона не будет' : '';
+  const v = r.state.volley;
+  const p = r.state.pending;
+  // Nobody else may answer: the Volley has already hit, also when the window «after the hit» is open.
+  if (!v || p?.kind !== 'reactions' || p.window !== 'before') {
+    const lost = (Object.keys(was) as Track[]).filter((t) => now[t] < was[t]).sort((a, b) => Number(b === 'hull') - Number(a === 'hull'));
+    return lost.length > 0 ? `: ${lost.map((t) => `${TRACK_NAME[t]} ${was[t]} → ${now[t]}`).join(', ')}` : ': урона не будет';
   }
   const n = volleyDamage({ s: r.state, data, rng: createRng(1), events: [] }, v);
-  const to = damageResult(now, v.track, n);
-  return v.track === 'hull' ? `: Корпус ${was.hull} → ${to.hullTo}` : `: ${TRACK_NAME[v.track]} ${was[v.track]} → ${to.to}`;
+  const to = damageResult(r.state.ships[seat], v.track, n);
+  const also = n > 0 ? alsoText(v.fx, v.chargeCancelled) : '';
+  return v.track === 'hull' ? `: Корпус ${was.hull} → ${to.hullTo}${also}` : `: ${TRACK_NAME[v.track]} ${was[v.track]} → ${to.to}${also}`;
 }
 
 /** «Подставить другой борт» (the proba «Баланс»): the button of the Reaction window, or null when the ships cannot move. */
@@ -81,7 +84,7 @@ export function dodgeNow(s: GameState, data: GameData, seats: readonly string[])
     if (sideCoverRefusal(ctx, seat)) continue;
     const cost = sideCoverCost(ctx, s.ships[seat].side, s.volley.target === seat);
     // «Рифы»: every ship that moves loses Hull.
-    const price = seaKey(ctx) === 'reefs' ? `−${data.rules.seaReefs} Корпус` : cost > 0 ? `${cost} П` : 'бесплатно';
+    const price = [cost > 0 ? `${cost} П` : '', seaKey(ctx) === 'reefs' ? `−${data.rules.seaReefs} Корпус` : ''].filter(Boolean).join(' и ') || 'бесплатно';
     const fate = coverFate(s, data, seat);
     return s.volley.target === seat
       ? { seat, label: `Уйти из-под борта · ${price}`, what: `Залп слабее на ${s.redesign.sideCover.loneCut ?? 1}${fate}` }
