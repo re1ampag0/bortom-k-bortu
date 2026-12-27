@@ -38,6 +38,7 @@ import { seedFrom, urlSeaMap, urlSeedText } from './seed';
 import { Prep, type StartRequest } from './start/Prep';
 import { Start, type Mode } from './start/Start';
 import { loadSettings, storeSave } from './storage';
+import { lessonFromUrl, lessonSetup } from './tutorial/lesson';
 
 /**
  * «?fxScene=<id>»: a scene of the animation reference on the table (FxScene.tsx), for checks. Only in the dev and e2e
@@ -55,6 +56,9 @@ const seaMapInUrl = () => new URLSearchParams(location.search).has('seaMap');
 /** Window «Фичи онлайн 2»: «Помощник за столом» — the phone leads a cardboard game; «?helper», its own chunk, offline. */
 const TableHelper = lazy(() => import('./helper/TableHelper'));
 const helperInUrl = () => new URLSearchParams(location.search).has('helper');
+/** Window «Фичи онлайн 2»: «Обучение первой партией» — «?tutorial=1» (the first game), «?tutorial=sea» (the sea map). */
+const Coach = lazy(() => import('./tutorial/Coach'));
+const lesson = lessonFromUrl();
 /** Window «Фичи онлайн 2»: «Матч ботов» for a show with the captions of the key moments — «?show», «?show=224». */
 const ShowMatch = lazy(() => import('./helper/ShowMatch'));
 /**
@@ -77,6 +81,12 @@ if (typeof window !== 'undefined') {
 /** The room code from «?room=ABCDE» (the same as roomFromUrl in net/Lobby.tsx, here so the menu does not load the lobby). */
 const roomFromUrl = () => normalizeCode(new URLSearchParams(location.search).get('room') ?? '');
 
+/** The table of a lesson at once (no setup, no placement: the ships stand as lessonSetup says). */
+function lessonScreen(l: NonNullable<typeof lesson>, base: Parameters<typeof dataFor>[1]): Screen {
+  const setup = lessonSetup(l);
+  return { k: 'game', game: new LocalGame(dataFor(setup, base), setup) };
+}
+
 type Screen =
   | { k: 'setup' }
   | { k: 'prep'; mode: Mode }
@@ -89,7 +99,9 @@ type Screen =
 
 export function App() {
   // A link to a room («…?room=ABCDE») opens the network screen at once.
-  const [screen, setScreen] = useState<Screen>(() => (roomFromUrl() ? { k: 'net' } : adminInUrl() ? { k: 'admin' } : seaMapInUrl() ? { k: 'seaMap' } : { k: 'setup' }));
+  const [screen, setScreen] = useState<Screen>(() => (roomFromUrl() ? { k: 'net' } : adminInUrl() ? { k: 'admin' } : seaMapInUrl() ? { k: 'seaMap' } : lesson && loaded.error === null ? lessonScreen(lesson, loaded.data) : { k: 'setup' }));
+  // The game of the lesson: the coach stands over it only (a new game from its end is an ordinary one).
+  const [lessonGame] = useState(() => (screen.k === 'game' ? screen.game : null));
   if (loaded.error !== null) {
     return (
       <main className="page">
@@ -203,12 +215,18 @@ export function App() {
       );
     case 'game':
       return (
-        <Game
-          key={screen.game.setup.game.seed}
-          game={screen.game}
-          onExit={() => setScreen({ k: 'setup' })}
-          onRestart={(setup) => start({ setup, note: '' })}
-        />
+        <>
+          <Game
+            key={screen.game.setup.game.seed}
+            game={screen.game}
+            onExit={() => {
+              if (lesson) history.replaceState(null, '', location.pathname);
+              setScreen({ k: 'setup' });
+            }}
+            onRestart={(setup) => start({ setup, note: '' })}
+          />
+          {lesson && screen.game === lessonGame && <Coach game={screen.game} lesson={lesson} />}
+        </>
       );
   }
   }
