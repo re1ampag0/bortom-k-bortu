@@ -34,7 +34,7 @@ import './game/fx/menuSea/liveSea.css';
 import './start/start-v3.css';
 import { dataFor, loaded } from './data';
 import { normalizeCode } from '../net/protocol';
-import { seedFrom, urlSeaMap, urlSeedText } from './seed';
+import { seedFrom, urlProby, urlSeaMap, urlSeedText } from './seed';
 import { Prep, type StartRequest } from './start/Prep';
 import { Start, type Mode } from './start/Start';
 import { loadSettings, storeSave } from './storage';
@@ -146,7 +146,8 @@ export function App() {
           onMode={(mode) => setScreen({ k: 'prep', mode })}
           onMatch={() => {
             const seaMap = urlSeaMap();
-            const game = { seed: seedFrom(urlSeedText()), variant: 'standard' as const, ...(seaMap ? { seaMap } : {}) };
+            const proby = urlProby() ?? [];
+            const game = { seed: seedFrom(urlSeedText()), variant: 'standard' as const, ...(seaMap ? { seaMap } : {}), ...(proby.length > 0 ? { proby } : {}) };
             startGame({ game, players: { ПИРАТЫ: 'bot', КОМПАНИЯ: 'bot' }, openHands: true, hints: loadSettings().hints ?? false });
           }}
           onResume={resume}
