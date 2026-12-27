@@ -49,11 +49,16 @@ export function viewFor(state: GameState, viewer: Viewer, options: ViewOptions =
   // Window «Механики»: «Ложный флаг» — which ship has the flag only its team knows.
   const trap = s.r2?.l3?.trap;
   if (trap?.flag && !sides.has(trap.side)) trap.flag = HIDDEN;
+  if (s.leg?.flag && !sides.has('ПИРАТЫ')) {
+    s.leg.flag = HIDDEN;
+    delete s.leg.flagDead;
+  }
   const p = s.pending;
   // Who decides on a Reaction tells which ships hold one: the enemy sees the whole defending team deciding.
   if (p?.kind === 'reactions' && !sides.has(p.side)) p.waiting = defenders(state, p.side);
   if (p?.kind === 'choice') {
-    if (!viewer.includes(p.seat) && p.what !== 'bell' && p.what !== 'dice') p.options = hide(p.options);
+    if (!viewer.includes(p.seat) && p.what !== 'bell' && p.what !== 'dice' && p.what !== 'boat' && p.what !== 'deal') p.options = hide(p.options);
+    if (p.give && !viewer.includes(p.seat)) p.give = HIDDEN;
     for (const seat of Object.keys(p.picks)) if (!viewer.includes(seat)) p.picks[seat] = HIDDEN;
   }
   return s;
@@ -82,6 +87,8 @@ export function eventFor(state: GameState, viewer: Viewer, event: GameEvent, opt
   // «Ложный флаг» 2/3 (window «Механики», finding R-05 of «Ревизор»): the target of the Legend is the flag ship — hidden
   // from the other side, as trap.flag in viewFor.
   if (event.type === 'legend3' && event.kind === 'ambush' && event.target && !onSide(state, viewer, event.side)) return { ...event, target: null };
+  // Proba «Командные Легенды»: under which ship «Ложный флаг» lies.
+  if (event.type === 'legendy' && event.kind === 'flag' && event.what === 'played' && !onSide(state, viewer, event.side)) return { ...event, target: null };
   return event;
 }
 

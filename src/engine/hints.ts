@@ -504,12 +504,33 @@ export function legendOptions(s: GameState, data: GameData, seat: string): { act
   return { actions, reason: actions.length > 0 ? null : reason };
 }
 
+/** Proba «Командные Легенды»: how the team may play its Legend now, or why it may not. */
+export function legendyActions(s: GameState, data: GameData, side: Side): { actions: Extract<Action, { type: 'legendy' }>[]; reason: string | null } {
+  if (!s.leg) return { actions: [], reason: null };
+  const seats = Object.keys(s.ships);
+  const targets = s.leg.pick[side] === 'depth' ? [undefined] : seats;
+  const actions: Extract<Action, { type: 'legendy' }>[] = [];
+  const reasons: string[] = [];
+  for (const seat of seats.filter((x) => s.ships[x].side === side)) {
+    for (const target of targets) {
+      const a: Extract<Action, { type: 'legendy' }> = { type: 'legendy', seat, ...(target ? { target } : {}) };
+      const r = tryAction(s, a, data);
+      // «Ложный флаг» goes under a ship, whichever ship of the team plays it: one row for each place.
+      if (r.ok) {
+        if (s.leg.pick[side] !== 'flag' || !actions.some((x) => x.target === target)) actions.push(a);
+      } else if (!target || s.ships[target].side !== side) reasons.push(r.reason);
+    }
+  }
+  return { actions, reason: actions.length > 0 ? null : (reasons.find((x) => !/умеет только|подаёт|посылает/.test(x)) ?? reasons[0] ?? 'Сейчас эту Легенду не сыграть') };
+}
+
 /**
  * Whether the team still has something useful to do: a card to play, a Volley, a Legend. Free actions and
  * abilities do not count. When nothing is left, «Ход окончен» turns green (docs/TZ.md, «Очередь хода», п. 3).
  */
 export function hasUsefulMoves(s: GameState, data: GameData, side: Side): boolean {
   if (s.pending || s.winner || s.active !== side) return false;
+  if (s.leg && legendyActions(s, data, side).actions.length > 0) return true;
   for (const seat of seatsOf(s, side)) {
     const holder = s.ships[seat.code];
     const ship = seatShip(s, seat.code);

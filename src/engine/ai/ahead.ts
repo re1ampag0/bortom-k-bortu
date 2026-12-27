@@ -15,6 +15,7 @@
 import { applyAction } from '../engine';
 import { legalReactions } from '../reactions';
 import { flagRefusal } from '../legend3';
+import { fistMax, legAnswerRefusal } from '../legendy';
 import { seaMapOf } from '../seaPlay';
 import { createRng, type Rng } from '../rng';
 import {
@@ -107,7 +108,10 @@ export function determinizeFor(state: GameState, side: Side, rng: Rng, data: Gam
   if (pend?.kind === 'choice') {
     for (const seat of Object.keys(pend.picks)) {
       const h = s.ships[seat];
-      if (h.side !== side && h.hand.length > 0) pend.picks[seat] = h.hand[rng.int(h.hand.length)];
+      if (h.side !== side && h.hand.length > 0) {
+        const n = pend.what === 'fist' ? Math.min(pend.picks[seat].split(',').filter(Boolean).length, h.hand.length) : 1;
+        pend.picks[seat] = pend.what === 'fist' ? h.hand.slice(0, n).join(',') : h.hand[rng.int(h.hand.length)];
+      }
     }
   }
   if (s.sea) {
@@ -120,6 +124,10 @@ export function determinizeFor(state: GameState, side: Side, rng: Rng, data: Gam
   if (trap?.flag && trap.side !== side) {
     const own = aliveShips(s, trap.side);
     if (own.length > 0) trap.flag = own[rng.int(own.length)].code;
+  }
+  if (s.leg?.flag && side !== 'ПИРАТЫ') {
+    const own = aliveShips(s, 'ПИРАТЫ');
+    if (own.length > 0) s.leg.flag = own[rng.int(own.length)].code;
   }
   s.rng = rng.int(0x7fffffff);
   return s;
@@ -484,6 +492,7 @@ export function answerCandidates(state: GameState, data: GameData, mem: BotMemor
         if (s.redesign?.cover) add(`прикрыть ${seat}`, { type: 'cover', seat });
         if (s.redesign?.holdFire) add(`ответный залп ${seat}`, { type: 'holdShot', seat });
         if (s.r2?.l3?.trap?.flag && !flagRefusal(ctx, seat)) add(`открыть флаг ${seat}`, { type: 'openFlag', seat });
+        if (s.leg && !legAnswerRefusal(ctx, seat, p.window)) add(`ответить Легендой ${seat}`, { type: 'legendyAnswer', seat });
       }
       add('без Реакции', { type: 'noReaction', seat: p.waiting[0] });
       break;
@@ -495,7 +504,12 @@ export function answerCandidates(state: GameState, data: GameData, mem: BotMemor
     case 'choice': {
       const seat = p.waiting[0];
       const holder = s.ships[seat];
-      const singles = p.what === 'spy' ? p.options : p.what === 'bell' || p.what === 'toPlan' || p.what === 'pass' || p.what === 'dice' ? holder.hand : [];
+      const singles: string[] = p.what === 'spy' ? [...p.options] : p.what === 'bell' || p.what === 'toPlan' || p.what === 'pass' || p.what === 'dice' ? [...holder.hand] : [];
+      if (p.what === 'boat' || p.what === 'deal') singles.push(...p.options);
+      if (p.what === 'fist') {
+        const cheap = [...holder.hand].sort((a, b) => cardByCode(data, a).v - cardByCode(data, b).v);
+        for (let n = 0; n <= fistMax(s, seat); n++) add(`в кулак ${seat}: ${n}`, { type: 'choose', seat, cards: cheap.slice(0, n) });
+      }
       for (const c of new Set(singles)) add(`выбор ${seat}: ${c}`, { type: 'choose', seat, cards: [c] });
       if (p.what === 'compass' && p.options.length >= 2) {
         const o = p.options;
@@ -622,7 +636,7 @@ export function prune(state: GameState, data: GameData, cands: Cand[], max: numb
   return base ? [base, ...rest.slice(0, max - 1)] : rest.slice(0, max);
 }
 
-const kindOf = (a: Action) => (a.type === 'legend2' || a.type === 'legend3' ? 'legend' : a.type);
+const kindOf = (a: Action) => (a.type === 'legend2' || a.type === 'legend3' || a.type === 'legendy' ? 'legend' : a.type);
 
 /**
  * Window «Боты и баланс», the search for levers: is the action banned — by its kind (`sell`, `dive`, …) or, for a card

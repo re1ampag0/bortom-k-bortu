@@ -6,9 +6,11 @@ import { checkGameOver } from './damage';
 import { jack, playLegend } from './legends';
 import { runQueue } from './queue';
 import { legend3, openFlag } from './legend3';
+import { legAnswer, legendy } from './legendy';
 import { aid } from './team';
 import { crewMove, hold, holdShot, legend2, setStance, signal, spot, teamUlt } from './rules2';
 import { closeWindow, cover, noReaction, react } from './reactions';
+import { mehSettle, mehanika } from './mehaniki';
 import { probyData } from './proby';
 import { createRng } from './rng';
 import { tortuga } from './sea';
@@ -23,7 +25,7 @@ export { createGame, type GameOptions } from './setup';
 
 /** Actions that answer each kind of pending decision; nothing else is allowed meanwhile. */
 const ANSWERS: Record<Pending['kind'], Action['type'][]> = {
-  reactions: ['react', 'cover', 'holdShot', 'openFlag', 'noReaction', 'closeWindow'],
+  reactions: ['react', 'cover', 'holdShot', 'openFlag', 'legendyAnswer', 'noReaction', 'closeWindow'],
   jack: ['jack'],
   tortuga: ['tortuga'],
   choice: ['choose'],
@@ -146,6 +148,15 @@ export function applyAction(
     case 'openFlag':
       openFlag(ctx, action.seat);
       break;
+    case 'legendy':
+      legendy(ctx, action.seat, action.target);
+      break;
+    case 'legendyAnswer':
+      legAnswer(ctx, action.seat);
+      break;
+    case 'mehanika':
+      mehanika(ctx, action);
+      break;
     case 'aid':
       aid(ctx, action.ship);
       break;
@@ -172,6 +183,7 @@ export function applyAction(
   }
   checkGameOver(ctx);
   runQueue(ctx);
+  if (s.mk) mehSettle(s);
   s.rng = rng.state;
   return { state: s, events: ctx.events };
 }

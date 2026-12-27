@@ -6,6 +6,9 @@
 // (botAnswer) and resumes the generator with the new state. Numbers below are sim.py's weights for its greedy
 // estimates, not rule numbers: those come from GameData.
 import { legend3Bot } from './legend3Bot';
+import { legN } from '../legendy';
+import { lootKind, mehBefore, mehEnd, wantMend } from './mehanikiBot';
+import { legAnswerOf, legChoiceAnswer, legendyBot } from './legendyBot';
 import { flagRefusal, flagWorth, l3VolleyMod } from '../legend3';
 import { aidRefusal, heartRefusal, sharedShipLeft, squadDamage, squadRefusal } from '../team';
 import { jointAllowed, legendRefusal, survTerms, untargetable, volleysAllowed } from '../survival';
@@ -673,6 +676,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
   yield* legends();
   yield* teamUlt();
   yield* legend2('before');
+  if (bot.s.mk) yield* mehBefore(bot, act);
   yield* playPhase('setup');
   yield* sword();
   yield* signal();
@@ -683,6 +687,10 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     if (bot.ship(code).sunk) continue;
     if (yield* maybeDive(code)) continue;
     if (yield* maybeAid(code)) continue;
+    if (bot.s.redesign?.mend) {
+      const mend = wantMend(bot, code);
+      if (mend && (yield* act(mend))) continue;
+    }
     if (yield* maybeHold(code)) continue;
     yield* doVolley(code, false);
     yield* fieldMove(true);
@@ -712,6 +720,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     yield* legends();
     yield* legend2('end');
     yield* playPhase('main');
+    if (bot.s.mk && !bot.winner) yield* mehEnd(bot, act);
   }
   if (!bot.winner) {
     yield* sellOne(false);
@@ -932,6 +941,8 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
    * team keeps the charges and plays the full version as soon as it has it.
    */
   function* legend2(when: 'before' | 'end'): Generator<Action, void, BotFeedback> {
+    // Proba «Командные Легенды» (src/engine/ai/legendyBot.ts).
+    if (bot.s.leg) return yield* legendyBot(bot, act, when);
     // Runs 3, item A: the variants of the team Legend (src/engine/ai/legend3Bot.ts).
     if (bot.s.redesign?.legend3) return yield* legend3Bot(bot, act, when);
     const rule = bot.s.redesign?.legend2;
@@ -1016,6 +1027,14 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     };
     const d0 = danger({ [al[0].code]: al[0].pos, [al[1].code]: al[1].pos });
     const d1 = danger({ [al[0].code]: al[1].pos, [al[1].code]: al[0].pos });
+    // Proba «Командные Легенды», «Сигнал»: the healthier ship goes to the marked place when the blow would sink the other.
+    const order = side === 'ПИРАТЫ' ? bot.s.leg?.order : undefined;
+    if (order) {
+      const there = al.find((x) => x.pos === order.pos);
+      const other = al.find((x) => x !== there);
+      if (there && other && other.tracks.hull > there.tracks.hull && there.tracks.hull <= legN(bot.s, 'orderHull') + 2) yield* act({ type: 'regroup', side });
+      return;
+    }
     // «eager:regroup» (scripts/sim-rules2.ts): Regroup on any gain, not only a clear one.
     if (d1 < d0 - (off.has('eager:regroup') ? 0 : 0.12)) yield* act({ type: 'regroup', side });
   }
@@ -1190,14 +1209,26 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     // when its part is at least 2 or the Powder is short for two Volleys.
     if (bot.s.redesign?.team?.squadron && !heartVolley && !squadRefusal(bot.ctx, s, v.target.code)) {
       const part = squadDamage(bot.ctx, s, v.target.code);
-      if (part >= 2 || bot.powder(side) < 2 * cost) action.squad = true;
+      const squadCost = bot.s.redesign.team.squadCost;
+      // Proba «Залп эскадры» (2 Powder, no diagonal): when the ally or the ship has a diagonal to lose.
+      if (squadCost !== undefined ? bot.powder(side) >= squadCost + (v.card ? bot.card(v.card).cost : 0) + v.paid && squadWorth(s, v.target) : part >= 2 || bot.powder(side) < 2 * cost) action.squad = true;
     }
+    // Proba «Грабёж».
+    if (bot.s.redesign?.loot && !heartVolley && !action.squad) action.loot = lootKind(bot, s, v.target, v.card);
     if (v.card) Object.assign(action, { charge: v.card, chargeFrom: v.holder!.code, paid: v.paid || undefined });
     if (yield* act(action)) return;
     // The engine refused the Charge (e.g. «Залп с обоих бортов» at a diagonal target in «Туман»): fire without it.
     if (!v.card) return;
     const plain = bot.chooseVolley(bot.ship(code), false);
     if (plain.target) yield* act({ type: 'volley', ship: code, target: plain.target.code, heart: heartVolley || undefined });
+  }
+
+  /** «Залп эскадры»: both ships would fire at this target anyway, and one of them stands on its diagonal. */
+  function squadWorth(s: ShipState, t: ShipState): boolean {
+    const ally = bot.allyOf(s);
+    if (!ally || (s.pos === t.pos && ally.pos === t.pos)) return false;
+    const other = bot.chooseVolley(ally, false).target;
+    return other?.code === t.code || s.tracks.guns + ally.tracks.guns >= t.tracks.hull;
   }
 
   function* sellOne(force: boolean): Generator<Action, boolean, BotFeedback> {
@@ -1271,6 +1302,11 @@ export function botAnswer(state: GameState, data: GameData, mem: BotMemory): Act
         const seat = p.waiting.find((x) => !flagRefusal(ctx, x));
         if (seat && flagWorth(ctx, volleyDamage(ctx, state.volley))) return { type: 'openFlag', seat };
       }
+      // Proba «Командные Легенды»: «Ложный флаг», «Удар из глубины».
+      if (state.leg && state.volley) {
+        const answer = legAnswerOf(view, p.waiting, volleyDamage(view.ctx, state.volley));
+        if (answer) return answer;
+      }
       const cover = state.redesign?.sideCover ? bestSideCover(view) : bestCover(view);
       if (cover) return { type: 'cover', seat: cover };
       const best = mem.reactionsInWindow < MAX_REACTIONS ? bestReaction(view) : null;
@@ -1295,6 +1331,7 @@ function choiceAnswer(view: View, seat: string, mem: BotMemory): string[] {
     case 'tia':
       return [...p.options];
     case 'spy':
+    case 'stowTake':
       return [maxBy(p.options, byV)!];
     case 'bell':
       return [minBy(holder.hand, byV)!];
@@ -1305,6 +1342,8 @@ function choiceAnswer(view: View, seat: string, mem: BotMemory): string[] {
     case 'dice':
       if (seat === p.seat) return [maxBy(holder.hand, (c) => view.card(c).cost)!];
       return [holder.hand[mem.rng.int(holder.hand.length)]];
+    default:
+      return legChoiceAnswer(view, seat, p, mem.rng);
   }
 }
 

@@ -3,6 +3,7 @@
 import { formatTerms, TRACK_DATIVE, TRACK_NAME } from './hints';
 import { cardByCode, seaCardByCode, shipData, type Action, type GameEvent, type GameState } from './state';
 import type { GameData, Side, Track } from './types';
+import { LEGENDY_N, LEGENDY_TEXT } from './legendy';
 import { isSea, seaZoneName } from './seaPlay';
 import { HIDDEN } from './view';
 
@@ -71,6 +72,75 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       last.cards.push(...named);
       named = [];
     } else push(text.trim(), 'damage');
+  };
+  /** Proba «Командные Легенды»: what a team Legend did, in the words of docs/rules-2/legenda/pasporta.md. */
+  const legendyLine = (e: Extract<GameEvent, { type: 'legendy' }>): [string, LogKind] => {
+    const own = name(e.ship);
+    const foe = e.target ? name(e.target) : '';
+    const legend = `«${LEGENDY_TEXT[e.kind].name.replace('«', '„').replace('»', '“')}»`;
+    switch (e.what) {
+      case 'played': {
+        const how: Record<typeof e.kind, string> = {
+          boarding: `${own} идёт на ${foe}. Все кладут карты в кулак`,
+          flag: e.target ? `флаг лежит под ${name(e.target)} (враг этого не знает)` : 'под одним из кораблей лежит флаг, под каким — тайна',
+          boat: `капитан корабля ${own} плывёт к кораблю ${foe}`,
+          depth: 'корабль ждёт под водой и ударит первым',
+          order: `в начале следующего хода Компании корабль на месте, где сейчас ${foe}, потеряет ${LEGENDY_N.orderHull} Корпуса`,
+          deal: `${own} предлагает кораблю ${foe} 2 Пороха`,
+        };
+        return [`Легенда ${legend}: ${how[e.kind]}.`, 'action'];
+      }
+      case 'won':
+      case 'lost':
+      case 'draw': {
+        const fists = Object.entries(e.cards ?? {}).map(([seat, cards]) => `${name(seat)}: ${cards.length ? cards.map(card).join(', ') : 'пусто'}`).join('; ');
+        const end = e.what === 'won' ? `абордаж удался, сильнее на ${e.n}` : e.what === 'lost' ? `абордаж отбит, слабее на ${-e.n}` : 'силы равны';
+        return [`Кулаки. ${fists}. ${own} против ${foe}: ${end}.`, 'action'];
+      }
+      case 'opened':
+        return [`${legend}! Залп по ${own} пропал${foe && e.n > 0 ? `, ядра летят в ${foe}` : ''}.`, 'action'];
+      case 'unused':
+        return [e.kind === 'flag' ? `${legend} не открыли: флаг снят.` : `${own} всплывает, не ударив: Порох возвращается.`, 'info'];
+      case 'caught':
+        return [`${foe} ловит шлюпку: в этот ход без Залпа и без Погружения.`, 'action'];
+      case 'endured':
+        return [e.n > 0 ? `${foe} терпит шлюпку: капитан корабля ${own} смотрит руку и забирает карты (${e.n}).` : `${foe} терпит шлюпку, но рука пуста.`, 'action'];
+      case 'struck':
+        return [e.kind === 'depth' ? `${own} всплывает и бьёт ${foe} первым.` : `${legend}: удар по назначенному месту, ${foe}.`, 'action'];
+      case 'broken':
+        return [`${legend}: приказ сорван, ${e.n < LEGENDY_N.orderBreak ? `${own} утонул` : `${own} потерял ${e.n} Корпуса`}.`, 'info'];
+      case 'taken':
+        return [`${foe} берёт ${e.n} Пороха: в свой следующий ход без Залпов.`, 'action'];
+      case 'refused':
+        return [`${foe} отказывается, и ${own} сразу бьёт.`, 'action'];
+    }
+  };
+  /** Proby of «Новые механики» (mehaniki.ts), one sentence a deed. */
+  const mehLine = (e: Extract<GameEvent, { type: 'mehanika' }>): [string, LogKind] => {
+    const own = name(e.ship);
+    const foe = e.target ? name(e.target) : '';
+    switch (e.what) {
+      case 'loot':
+        return [`Грабёж: ${own} бьёт слабее и забирает ${e.n > 0 ? `${e.n} Пороха` : 'карту'} (${foe}).`, 'action'];
+      case 'morrow':
+        return [`${own}: приказ на завтра — ${card(e.card!)}. Сорвётся, если корабль потеряет 4 Корпуса.`, 'action'];
+      case 'ready':
+        return [`${own}: вчерашний приказ ${card(e.card!)} готов, он играется сверх Команды и бесплатно.`, 'action'];
+      case 'broken':
+        return [`${own} потерял ${e.n} Корпуса: приказ ${card(e.card!)} сорван.`, 'info'];
+      case 'mend':
+        return [`${own} чинится всей командой вместо Залпа. До своего следующего хода он без Реакций.`, 'action'];
+      case 'board':
+        return [`Капитан корабля ${own} пробрался на чужой корабль: ${foe}.`, 'action'];
+      case 'home':
+        return [`Капитан корабля ${own} вернулся к союзнику.`, 'action'];
+      case 'swap':
+        return [`Капитан корабля ${own} смотрит чужую руку (${foe}) и подменяет одну карту.`, 'action'];
+      case 'wet':
+        return [`Капитан корабля ${own} подмочил Заряды: ${foe} в свой следующий ход стреляет без Зарядов.`, 'action'];
+      case 'catch':
+        return [`${own} поймал безбилетника: капитан корабля ${foe} снова у союзника.`, 'action'];
+    }
   };
   let lastHit: string | null = null;
 
@@ -163,7 +233,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         break;
       case 'volley': {
         const charge = e.charge ? ` с ${card(e.charge)}` : '';
-        push(`${name(e.ship)}: Залп по ${to(e.target)}${charge}${e.diagonal ? (isSea(before) ? ' (на дистанции)' : ' (по диагонали)') : ''} — ${e.damage} по ${TRACK_DATIVE[e.track]}.`, 'action');
+        push(`${name(e.ship)}: ${action?.type === 'volley' && action.squad ? 'Залп эскадры' : 'Залп'} по ${to(e.target)}${charge}${e.diagonal ? (isSea(before) ? ' (на дистанции)' : ' (по диагонали)') : ''} — ${e.damage} по ${TRACK_DATIVE[e.track]}.`, 'action');
         break;
       }
       case 'hit':
@@ -314,7 +384,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         if (e.to === 'stolen' && e.seat) push(`${name(e.seat)} забирает ${card(e.card)} себе в руку.`);
         break;
       case 'stolen':
-        push(`${name(e.seat)} забирает случайную карту из руки противника — ${name(e.from)}.`);
+        push(`${name(e.seat)} забирает ${e.chosen ? 'выбранную' : 'случайную'} карту из руки противника — ${name(e.from)}.`);
         break;
       case 'discarded':
         push(`${name(e.seat)} сбрасывает ${card(e.card)}.`);
@@ -343,6 +413,12 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       }
       case 'limitRaised':
         push(`${name(e.ship)}: ещё ${cardsWord(e.n)} сверх Команды.`);
+        break;
+      case 'legendy':
+        push(...legendyLine(e));
+        break;
+      case 'mehanika':
+        push(...mehLine(e));
         break;
       case 'turnEnded':
         break;
