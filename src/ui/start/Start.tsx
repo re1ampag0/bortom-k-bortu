@@ -5,7 +5,7 @@ import { replay, type MatchRecord, type MatchSetup } from '../../engine/match';
 import type { GameData } from '../../engine/types';
 import { loadNetSaved } from '../../net/ws';
 import { dataFor } from '../data';
-import { RulesSheet, SettingsSheet } from '../game/Overlays';
+import { RulesSheet, SettingsSheet } from '../settings';
 import { SIDE_LABEL } from '../game/text';
 import { loadSave, loadSettings, storeSave, storeSettings, type Settings } from '../storage';
 import {MenuSurface,MenuScene,Icon,Arrow,Flourish} from '../menus/Menus';

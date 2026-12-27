@@ -3,6 +3,7 @@
 // but with only the player's view. The connection comes back by itself: after a phone slept or Safari was in the
 // background, on `visibilitychange`, `pageshow` and `online` the client reconnects at once with the same token.
 import { DataError, loadGameData } from '../engine/data';
+import { probyData } from '../engine/proby';
 import { decider, type Decider } from '../engine/hints';
 import type { Signal, SignalKind } from './signals';
 import type { LogLine } from '../engine/log';
@@ -305,7 +306,7 @@ export class NetClient {
   }
 
   private takeGame(info: GameInfo): void {
-    if (!this.game || !this.room) this.game = new NetGame(this, this.roomData!, info, this.room!, this.saved?.seen ?? null);
+    if (!this.game || !this.room) this.game = new NetGame(this, probyData(this.roomData!, info.view.proby), info, this.room!, this.saved?.seen ?? null);
     else this.game.update(info);
   }
 
