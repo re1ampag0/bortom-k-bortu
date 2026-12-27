@@ -25,7 +25,7 @@ export function alarmInfo(s: GameState, data: GameData): AlarmInfo | null {
     if (p.window === 'after') {
       return {
         kind: 'after',
-        line: `${name(v.shooter)} выстрелил по ${to(v.target)}. Ответите Реакцией?`,
+        line: `${name(v.shooter)}: попадание по ${to(v.target)}. Ответите Реакцией?`,
         shooter: v.shooter,
         target: v.target,
         hit: null,

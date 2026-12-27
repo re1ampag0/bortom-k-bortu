@@ -5,6 +5,7 @@ import { decider } from '../src/engine/hints';
 import { regroupPreview } from '../src/engine/regroupPreview';
 import { playGame } from '../src/engine/sim/sim';
 import { viewFor } from '../src/engine/view';
+import { seaCards } from '../src/engine/data';
 import { data, newGame } from './helpers';
 
 const guns = (code: string) => data.ships.find((x) => x.code === code)!.guns;
@@ -40,6 +41,16 @@ describe('regroup preview', () => {
     const t = newGame();
     t.ships.Ж.tracks.sails = 0;
     expect(regroupPreview(t, data, 'ПИРАТЫ')).toEqual({ ok: false, reason: 'Перестроение невозможно: у корабля Паруса 0' });
+  });
+
+  it('«Рифы»: what the swap costs the Hull comes first, as the engine will do it', () => {
+    const s = newGame({ sea: true });
+    s.sea!.current = seaCards(data).find((c) => c.key === 'reefs')!.code;
+    const p = regroupPreview(s, data, 'ПИРАТЫ');
+    if (!p.ok) throw new Error(p.reason);
+    const [h, n] = [s.ships.Ж.tracks.hull, data.rules.seaReefs];
+    expect(p.lines[0]).toBe(`«Жемчужина» при смене мест: Корпус ${h} → ${h - n}`);
+    expect(p.lines).toHaveLength(6);
   });
 
   it('the Dutchman under water surfaces for the enemy’s turn: it threatens again with +1', () => {

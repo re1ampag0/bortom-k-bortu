@@ -1,0 +1,147 @@
+/* The proba «sayt»: the papers, «А если бы?», the strip of the guess. Only the colours and the fonts of the table. */
+.gz-note {
+  margin: 0 0 10px;
+  color: var(--muted);
+}
+.gz-papers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  align-items: start;
+}
+.gz-paper {
+  padding: 14px 16px 16px;
+  border: 1px solid var(--brass-dark);
+  background: var(--paper-hi);
+  color: var(--ink);
+  font: 15px/1.42 var(--font-text);
+}
+.gz-paper header {
+  padding-bottom: 6px;
+  border-bottom: 3px double var(--ink);
+  text-align: center;
+}
+.sheet .gz-paper h2 {
+  margin: 0;
+  color: var(--ink);
+  font: 700 24px/1.15 var(--font-head);
+  letter-spacing: 0.03em;
+}
+.gz-paper header small {
+  color: var(--ink-soft);
+  font-style: italic;
+}
+.sheet .gz-paper h3 {
+  margin: 10px 0 8px;
+  color: var(--ink);
+  font: 700 19px/1.2 var(--font-head);
+  text-align: center;
+  text-wrap: balance;
+}
+.sheet .gz-paper p {
+  margin: 0 0 7px;
+}
+.sheet .gz-paper .gz-ad {
+  margin-top: 10px;
+  padding: 7px 9px;
+  border: 1px dashed var(--brass-dark);
+  font-size: 13.5px;
+}
+.gz-paper .btn {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+}
+/* the page of a friend's link */
+.fork-page {
+  max-width: 640px;
+  padding-top: 8vh;
+}
+.fork-lines {
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  line-height: 1.5;
+}
+.fork-seats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.fork-seats .btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 60px;
+  padding: 6px;
+  text-align: center;
+  text-decoration: none;
+  white-space: normal;
+}
+.fork-sheet [data-testid='fork-copy'] {
+  width: 100%;
+  min-height: 44px;
+}
+.fork-note {
+  color: var(--muted);
+}
+.fork-result {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 12px 0 0;
+  padding: 10px 14px;
+  border: 1px solid var(--brass-dark);
+  background: var(--paper-hi);
+  color: var(--ink);
+  text-align: center;
+}
+.fork-result > b {
+  font: 700 19px/1.3 var(--font-head);
+}
+.fork-result .fork-lines {
+  margin: 4px 0 8px;
+}
+.fork-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.fork-row .btn {
+  min-height: 44px;
+}
+.turn-steps.instinct {
+  gap: 0;
+}
+.instinct .in-ask {
+  padding: 3px 10px;
+  font-weight: 600;
+}
+.instinct .in-ok {
+  border-color: var(--green);
+  background: var(--green-soft);
+}
+.v-instinct {
+  margin: 12px 0 0;
+  text-align: center;
+  font-weight: 600;
+}
+@media (max-width: 700px) {
+  .gz-papers,
+  .fork-seats {
+    grid-template-columns: 1fr;
+  }
+  .fork-seats .btn {
+    min-height: 48px;
+  }
+}
+@media (min-width: 701px) {
+  .fork-result .fork-lines {
+    display: flex;
+    justify-content: center;
+    gap: 22px;
+  }
+}

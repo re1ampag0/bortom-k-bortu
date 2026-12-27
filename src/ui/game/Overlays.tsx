@@ -182,6 +182,7 @@ export const LogList = reactMemo(function LogList({
   fresh,
   onCard,
   onSea,
+  why,
 }: {
   data: GameData;
   log: LogLine[];
@@ -192,6 +193,8 @@ export const LogList = reactMemo(function LogList({
   fresh: number;
   onCard: (code: string) => void;
   onSea: (code: string) => void;
+  /** «Почему бот так сходил» under its lines (proba «zhurnal»). */
+  why?: boolean;
 }) {
   const all = full ?? log;
   // the log grows in place (the same array): its length is a dependency too
@@ -234,6 +237,7 @@ export const LogList = reactMemo(function LogList({
                     </button>
                   ),
                 )}
+                {why && l.why && <small className="log-why">Почему: {l.why}</small>}
               </span>
             </>
           )}

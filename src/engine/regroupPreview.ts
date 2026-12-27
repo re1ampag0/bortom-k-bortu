@@ -5,7 +5,7 @@
 // Charges and Reactions — the cards in the hands are not read, so the preview works on a player's view and tells the
 // enemy nothing it does not know.
 import { previewVolley, tryAction } from './hints';
-import { aliveShips, newTurn, otherSide, shipData, type GameState } from './state';
+import { aliveShips, newTurn, otherSide, shipData, TRACK_NAME, type GameState } from './state';
 import type { GameData, Side } from './types';
 import { manoeuvreName } from './movePreview';
 
@@ -115,6 +115,12 @@ export function regroupPreview(s: GameState, data: GameData, side: Side): Regrou
   const ours = ships.map((ship) => ({ ship, before: ob.get(ship) ?? null, after: oa.get(ship) ?? null }));
   const theirs = ships.map((ship) => ({ ship, before: tb.get(ship) ?? null, after: ta.get(ship) ?? null }));
   const lines: string[] = [];
+  // What the swap itself costs the ships («Рифы»): the first thing to know.
+  for (const code of ships) {
+    const [b, a] = [s.ships[code].tracks, after.ships[code].tracks];
+    const lost = (['hull', 'sails', 'guns', 'crew'] as const).filter((k) => a[k] !== b[k]).map((k) => `${TRACK_NAME[k]} ${b[k]} → ${a[k]}`);
+    if (lost.length > 0) lines.push(`${nick(data, code)} при смене мест: ${lost.join(', ')}${after.ships[code].sunk ? ', утонет' : ''}`);
+  }
   for (const x of ours) {
     if ((s.turn.volleys[x.ship] ?? 0) > 0) continue;
     lines.push(`${nick(data, x.ship)} стреляет: сейчас ${shotWords(data, x.before, 'target')} → после ${shotWords(data, x.after, 'target')}`);

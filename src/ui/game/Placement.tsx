@@ -5,6 +5,7 @@ import type { MatchSetup } from '../../engine/match';
 import type { GameData, Side } from '../../engine/types';
 import { Curtain } from './Curtain';
 import { SIDE_LABEL } from './text';
+import { rememberPlacement, rememberedPlacement } from '../../net/comfort';
 import {MenuSurface,Icon,Arrow} from '../menus/Menus';
 import {PlacementBoard} from '../menus/PlacementBoard';
 
@@ -26,8 +27,12 @@ export function Placement({
   const [hidden, setHidden] = useState(false);
   const [positions, setPositions] = useState<Partial<Record<Side, [string, string]>>>({});
   const side = humans[index];
-  const ships = data.ships.filter((x) => x.side === side).map((x) => x.code);
-  const [order, setOrder] = useState<[string, string]>([ships[0], ships[1]]);
+  /** ⚙ «Запомнить расстановку»: the team's last one on this device first; else the order of the data. */
+  const firstOrder = (of: Side): [string, string] => {
+    const ships = data.ships.filter((x) => x.side === of).map((x) => x.code);
+    return rememberedPlacement(of, ships) ?? [ships[0], ships[1]];
+  };
+  const [order, setOrder] = useState<[string, string]>(() => firstOrder(side));
 
   if (hidden) {
     return (
@@ -43,12 +48,12 @@ export function Placement({
 
   const done = () => {
     const all = { ...positions, [side]: order };
+    rememberPlacement(side, order);
     if (index + 1 < humans.length) {
       const next = humans[index + 1];
-      const nextShips = data.ships.filter((x) => x.side === next).map((x) => x.code);
       setPositions(all);
       setIndex(index + 1);
-      setOrder([nextShips[0], nextShips[1]]);
+      setOrder(firstOrder(next));
       if (!setup.openHands) setHidden(true);
       return;
     }

@@ -17,6 +17,9 @@ import {SIDE_LABEL} from '../text';
 import type {FxStore} from '../fx/FxLayer';
 import {statuses} from '../Table';
 import {shipNotes} from '../../../engine/explain';
+import {legendNow,teamLegendNow} from '../../../engine/legendNow';
+import {siteProba} from '../../proba';
+import {LegendStrip} from '../sayt/LegendStrip';
 import catalogue from './catalogue.json';
 import '../scene-window/fonts.css';
 import '../scene-window/scene.css';
@@ -75,6 +78,7 @@ export const ShipWindow=memo(function ShipWindow({s,data,code,store,onClose,onDi
  },[ready,code]);
  useEffect(()=>{if(!ready)return;const old=document.activeElement as HTMLElement|null;close.current?.focus({preventScroll:true});return()=>{if(old?.isConnected)old.focus({preventScroll:true});};},[ready]);
  const played=log.some(l=>l.kind==='action'&&l.cards.includes(`${code}-Л`)&&l.text.includes(': Легенда '));
+ const legendView=siteProba(s,'legenda-ryadom')&&<LegendStrip list={[legendNow(shown,data,code,played),teamLegendNow(shown,d.side)].filter(x=>x!==null)}/>;
  const stamp=played?'СЫГРАНА':'НЕ В ИГРЕ';
  const asset=(part:string)=>shipArt(`${name}-${part}`);
  const bodySrc=useNailless(asset('body.svg')),phoneSrc=useNailless(code==='Г'?shipArt('Phone-body.svg'):undefined);
@@ -83,6 +87,7 @@ export const ShipWindow=memo(function ShipWindow({s,data,code,store,onClose,onDi
    {<section className="ship-window" style={st('root')} role="dialog" aria-modal="true" aria-label={d.name} data-testid="ship-sheet" data-ship-window={code} onClick={e=>e.stopPropagation()}>
     <header className="sw-scene" style={st('scene')} aria-label={`Сцена ${d.name}`}>
      <img className="sw-scene-still" src={shipPoster(code)} alt=""/><img className="sw-scene-still" style={{opacity:ready?1:0}} src={asset('scene.png')} alt=""/>{marks&&<ShipDamageMarks code={code} damage={{hull:ship.tracks.hull,hullMax:d.hull,sails:ship.tracks.sails,sailsMax:d.sails,guns:ship.tracks.guns,gunsMax:d.guns,burning:!!ship.burning}}/>}{entered&&<ShipScene code={code} ready={ready&&entered&&mayWarmScenes()} store={store}/>}
+     {!phone&&legendView}
      <div className="sw-plaque" style={st('plaque')}>
       {[0,1,2,3].map(i=><i key={i} className={'sw-rivet sw-rivet-'+i}/>)}
       <div style={st('plaqueText')}><span style={st('team')}>{SIDE_LABEL[d.side].name}</span><h1 style={st('title')}>{d.name.startsWith("«")?d.name:`«${d.name}»`}</h1><span style={st('captain')}>{d.captain}</span></div>
@@ -94,6 +99,7 @@ export const ShipWindow=memo(function ShipWindow({s,data,code,store,onClose,onDi
     <div className="sw-body" style={st('body')}>
      <div className="sw-main" style={st('left')}>
       <p className="sw-motto" style={st('motto')}>{d.motto}</p>
+      {phone&&legendView}
       <div className="sw-tracks" style={st('tracks')}>
        {TRACKS.map(track=><div className="sw-track" key={track} data-sw-track={track}>
         <span className="sw-track-label">{LABELS[track]}</span>

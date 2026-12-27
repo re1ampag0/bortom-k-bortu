@@ -4,6 +4,7 @@ import { createRng } from './rng';
 import { newTurn, type Ctx, type GameEvent, type GameState, type LegendyKind, type Pos, type Redesign, type ShipState, type Variant } from './state';
 import { probyData, probyOf, probyRedesign } from './proby';
 import { runQueue } from './queue';
+import { layOut, type LayoutId } from './showcase';
 import { startCols } from './field';
 import { seaGameRedesign, seaSetup, seaStartsOf, withPole } from './seaPlay';
 import { drawUp } from './turn';
@@ -35,6 +36,8 @@ export interface GameOptions {
   seaMap?: string;
   /** Ids of the «Пробы» the game is played with (src/engine/proby.ts); none by default. */
   proby?: string[];
+  /** A table laid out beforehand instead of a new battle (src/engine/showcase.ts); none by default. */
+  layout?: LayoutId;
   /** Proba «Командные Легенды»: the Legend each team has taken; the first of its list by default. */
   legendy?: Partial<Record<Side, LegendyKind>>;
 }
@@ -116,6 +119,7 @@ export function createGame(mainData: GameData, options: GameOptions): { state: G
 
   const ctx: Ctx = { s: state, data, rng, events: [] };
   for (const code of Object.keys(ships)) drawUp(ctx, code);
+  if (options.layout) layOut(state, data, options.layout);
   runQueue(ctx);
   state.rng = rng.state;
   return { state, events: ctx.events };

@@ -189,7 +189,7 @@ export function ReactionSheet({
   items.sort((a, b) => Number(!!alarmOf(a.seat, a.card)?.why) - Number(!!alarmOf(b.seat, b.card)?.why));
   const side = s.ships[seats[0]]?.side;
   const threat=desktop?alarmInfo(s,data):null;
-  const heading=threat?.shooter&&threat.target?`«${shipData(data,threat.shooter).nick}» ${threat.kind==='after'?'выстрелил':'даёт Залп'} по «${shipData(data,threat.target).nickDative}»`:threat?.line.replace(/\. Ответите Реакцией\?$/,'');
+  const heading=threat?.shooter&&threat.target?`«${shipData(data,threat.shooter).nick}»${threat.kind==='after'?': попадание':' даёт Залп'} по «${shipData(data,threat.target).nickDative}»`:threat?.line.replace(/\. Ответите Реакцией\?$/,'');
   const allowed = items.filter(it => alarmOf(it.seat, it.card)?.kind === 'ok');
   const validPick = allowed.find(it => it.seat === pick?.seat && it.card === pick.card);
   const sole = allowed.length === 1 ? allowed[0] : null;

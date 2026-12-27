@@ -4,6 +4,7 @@ import { applyAction, createGame, type GameOptions } from './engine';
 import type { Action, GameEvent, GameState } from './state';
 import type { BotLevel } from './ai/levels';
 import type { GameData, Side } from './types';
+import type { Fork } from './whatIf';
 
 export type Controller = 'human' | 'bot';
 
@@ -25,6 +26,8 @@ export interface MatchSetup {
   preset?: { name: string; data: Record<string, unknown> };
   /** «Сложность ботов» (src/engine/ai/levels.ts): absent — «Обычный», the base bot. */
   bots?: BotLevel;
+  /** «А если бы?»: the game goes on from a step of a finished one (src/engine/whatIf.ts); absent in every other game. */
+  fork?: Fork;
 }
 
 export interface MatchRecord {

@@ -81,6 +81,10 @@ import {pressOpen, pressRender} from './perf/press';
 import { onSeaMap, teamColumns } from './seaTable';
 import { seaMapOf } from '../../engine/seaPlay';
 import { SeaMapSheet } from './SeaMapSheet';
+import { siteProba } from '../proba';
+import './sayt/log-line.css';
+import { InstinctStrip, useInstinct } from './sayt/Instinct';
+import { instinctLine } from '../../engine/instinct';
 
 /** V7: the victory sheet is a chunk of its own (the big ships of its panorama). */
 const Victory = lazy(() => import('./Victory').then((m) => ({ default: m.Victory })));
@@ -91,6 +95,8 @@ type Mode =
   | CardMode
   | { k: 'legend'; seat: string; target: string | null; confirmed: boolean }
   | { k: 'confirmEnd'; text: string }
+  /** A phone has no hover: «Что даст Перестроение» opens here before the swap. */
+  | { k: 'regroup'; lines: string[]; cost: number }
   | { k: 'plans'; seat: string }
   | { k: 'concede'; side: Side }
   /** By network: leave the room. */
@@ -133,10 +139,16 @@ export function Game({
   game,
   onExit,
   onRestart,
+  seaNote,
+  onFork,
 }: {
   game: LocalGame | NetGame;
   onExit: () => void;
   onRestart: (setup: MatchSetup) => void;
+  /** Stands on the water between the ships («Витрина для экзамена»: «Сначала»). */
+  seaNote?: ReactNode;
+  /** «А если бы?» (proba «sayt»): opens a fork of the finished game; absent (a room, a show) — it opens in a new tab. */
+  onFork?: (record: MatchRecord) => void;
 }) {
   // ?perf=1: how long a render of the table takes (render + commit, up to the layout effect); off — no clock at all
   const perfT0 = getPerf().enabled ? performance.now() : 0;
@@ -290,7 +302,7 @@ export function Game({
   const [held, setHeld] = useState(false);
   const [endClosed, setEndClosed] = useState(false);
   // V7: the minutes of the game (this device counts them) and the record for the numbers of the victory sheet
-  const clockId = `${net ? `net:${net.room.code}` : 'local'}:${game.setup.game.seed}`;
+  const clockId = `${net ? `net:${net.room.code}` : 'local'}:${game.setup.game.seed}${local?.setup.fork ? `:fork${local.setup.fork.n}` : ''}`;
   // a game that starts now (not one loaded half-way): its clock starts at 0
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const freshGame = useMemo(() => (local ? local.actions.length === 0 : s.round === 1), [clockId]);
@@ -432,7 +444,8 @@ export function Game({
   },[cardDecision,look.play,mode.k,curtainSide]);
 
   useEffect(() => {
-    if (local) storeSave(s.winner ? null : local.record());
+    // a fork of a finished game (perhaps from a friend's link) must not take the place of the player's own game
+    if (local && !local.setup.fork && !local.setup.game.layout) storeSave(s.winner ? null : local.record());
   }, [version, local, s.winner]);
 
   useEffect(() => {
@@ -523,6 +536,15 @@ export function Game({
   }, [version, mode]);
 
   const nick = (code: string) => `«${shipData(data, code).nick}»`;
+
+  // The proba «Фишки сайта»: «Чую, куда ударит» — one team plays here against the enemy, or nobody (the room guesses)
+  const sayt = siteProba(s, 'sayt');
+  /** «Журнал одной строкой»: the last event and «почему» on the water, the whole log by a press. */
+  const logLine = siteProba(s, 'zhurnal') || !!game.setup.game.layout;
+  const guessSide = net ? net.side : humans.length === 1 ? humans[0] : null;
+  const instinct = useInstinct(game, sayt && (net ? mySeats.length > 0 : humans.length < 2), guessSide);
+  const guessFor = guessSide ?? other(s.active);
+  const guessOpen = guessSide === null || s.active !== guessSide || mode.k === 'ending' || iAmDone;
 
   // the layout of the table (V1b): where the tools stand, the measure of the water for the weather
   useSeaLabelRoom();
@@ -769,7 +791,7 @@ export function Game({
   const SEA_MAP_TIP = 'Морская карта: где стоят корабли, куда можно плыть, кого вы достаёте';
   // online-fixes: nobody used «Перестроение» at the table — the button says what it does
   const REGROUP_TIP = 'Поменять свои корабли местами (раз в ход): цели напротив и по диагонали поменяются';
-  const regroupBtn = (side: Side): Btn | null => cached(`regroup:${side}`, engineDeps, () => regroupNow(side));
+  const regroupBtn = (side: Side): Btn | null => cached(`regroup:${side}`, [...engineDeps, phone], () => regroupNow(side));
   const regroupNow = (side: Side): Btn | null => {
     if (side !== bottom) return null;
     // Window «Поле и мир»: on the sea map the ships go by zones, the place of «Перестроение» opens the map.
@@ -784,8 +806,9 @@ export function Game({
     // «Что даст Перестроение» (src/engine/regroupPreview.ts): with the hints on, the tip tells the Volleys and threats
     // before and after the swap.
     const preview = hints && r.ok ? regroupPreview(s, data, side) : null;
-    const tip = preview?.ok ? `${REGROUP_TIP}. ${preview.lines.join('. ')}` : REGROUP_TIP;
-    return { key: 'regroup', label: cost ? `Перестроение · ${cost} П` : 'Перестроение · бесплатно', short: `Перестроение · ${cost}`, tip, disabled: r.ok ? null : r.reason, onClick: () => act({ type: 'regroup', side }) };
+    const tip = preview?.ok ? [REGROUP_TIP, ...preview.lines].join('\n') : REGROUP_TIP;
+    const lines = phone && preview?.ok ? preview.lines : null;
+    return { key: 'regroup', label: cost ? `Перестроение · ${cost} П` : 'Перестроение · бесплатно', short: `Перестроение · ${cost}`, tip, disabled: r.ok ? null : r.reason, onClick: () => (lines ? setMode({ k: 'regroup', lines, cost }) : act({ type: 'regroup', side })) };
   };
 
   /** «Совместный залп»: the ally whose Volley at the first target gets +N this turn, and the full text of it (on its «Залп»). */
@@ -918,6 +941,8 @@ export function Game({
       );
     } else if (mode.k === 'confirmEnd') {
       dock = <ConfirmPanel title="Закончить ход?" sub={mode.text} yes="Закончить ход" no="Вернуться" onYes={() => endFlow('confirmed')} onNo={cancel} testid="confirm-end" />;
+    } else if (mode.k === 'regroup') {
+      dock = <ConfirmPanel title="Перестроение" price={mode.cost} sub={mode.lines.join('\n')} yes="Поменять местами" no="Вернуться" onYes={() => act({ type: 'regroup', side: bottom })} onNo={cancel} testid="regroup-preview" />;
     } else if (mode.k === 'plans') {
       dockSheet = true;
       oakDock = true;
@@ -1201,7 +1226,8 @@ export function Game({
   const rematch = () => {
     const seed = createRng((Date.now() ^ game.setup.game.seed) >>> 0).int(2 ** 31 - 1) + 1;
     const { positions: _positions, ...rest } = game.setup.game;
-    onRestart({ ...game.setup, game: { ...rest, seed } });
+    const { fork: _fork, ...setup } = game.setup;
+    onRestart({ ...setup, game: { ...rest, seed } });
   };
 
   const top = other(bottom);
@@ -1338,7 +1364,7 @@ export function Game({
     <div
       // ui-press: the state of a sheet is a class of the nearest box of what it changes (.board, .middle, .board-bottom), not of
       // the root — only `decision-open` stays here: it is about the root itself (overflow: clip, decision-sheet.css)
-      className={`game ${perf.classes} ${s.winner ? 'over' : ''} ${oakDock && dock ? 'decision-open' : ''} ${effects === 'simple' || simpleFx ? 'fx-simple' : ''} ${look.frame === 'bulwark' ? 'frame-bulwark' : ''} view-guns-${look.guns} view-hand-${look.hand} ${sheet?.k === 'log' ? 'book-open' : ''}`}
+      className={`game ${perf.classes} ${s.winner ? 'over' : ''} ${oakDock && dock ? 'decision-open' : ''} ${effects === 'simple' || simpleFx ? 'fx-simple' : ''} ${look.frame === 'bulwark' ? 'frame-bulwark' : ''} view-guns-${look.guns} view-hand-${look.hand} ${sheet?.k === 'log' ? 'book-open' : ''} ${logLine ? 'log-line' : ''}`}
       data-play-layout={look.play}
       data-testid="game"
       data-bottom={bottom}
@@ -1355,7 +1381,7 @@ export function Game({
           s={shown}
           data={data}
           fxHint={fx.hintStore}
-          instruction={flash ?? (waitNote ? `Противник может ответить Реакцией… · ${instruction}` : instruction)}
+          instruction={flash ?? (waitNote && !instruction.startsWith('Противник может ответить') ? `Противник может ответить Реакцией… · ${instruction}` : instruction)}
           waiting={!myDecision || !!flash}
           onSea={() => setSheet({ k: 'sea' })}
           extra={wideLog ? null : toolButtons}
@@ -1370,19 +1396,23 @@ export function Game({
           <div className="planks top">{/* a plank is built again when what it shows changes (its revision rebuilds the tracks) */}<PlankRow fx={fx} view={view} stamp={tableInteraction} render={renderRow(top)} /></div>
           <div className={`middle ${dock ? 'has-dock' : ''}`} data-fx-gap>
             <BannerView data={data} banner={banner} />
+            {seaNote}
             {s.leg && !dock && !alarmOn && !s.winner && <LegendyBar s={s} bottom={bottom} myTurn={myTurn} onOpen={(side) => setSheet({ k: 'legendy', side })} />}
             {s.redesign?.stowaway && !dock && !alarmOn && !s.winner && <StowChip s={s} data={data} side={bottom} myTurn={myTurn} onOpen={() => setSheet({ k: 'stow' })} />}
-            {myTurn && hints && switches.steps && !dock && !alarmOn && !s.winner && <TurnSteps s={view} data={data} side={bottom} />}
+            {instinct && !dock && !alarmOn && !s.winner && !curtainSide && <FxBusy fx={fx}>{(busy) => <InstinctStrip store={instinct} s={s} data={data} defender={guessFor} open={guessOpen} busy={busy} />}</FxBusy>}
+            {myTurn && hints && switches.steps && !dock && !alarmOn && !s.winner && !(instinct && mode.k === 'ending') && <TurnSteps s={view} data={data} side={bottom} />}
             {dock && !oakDock && <div className={`dock ${dockSheet ? 'sheet-dock' : ''} ${alarmDock ? 'alarm-dock' : ''}`}>{dock}</div>}
             {/* Б1: a translucent line along the bottom of the open sea; the hint «выберите карту или действие» is in the top plaque already */}
             {!dock && !s.winner && !alarmOn && (
               <ShownLog fx={fx} log={game.log} over={!!s.winner}>{(shownLog) => {
                 const lastEvent = lastEventOf(shownLog);
+                const why = logLine ? lastWhy(shownLog) : null;
                 return (lastEvent || offerInfo) && (
                   <button type="button" className="middle-info" ref={infoFlag} data-testid="middle-info" title={lastEvent ?? undefined} onClick={() => setSheet({ k: 'log' })} aria-label={`Открыть журнал. Последнее: ${lastEvent ?? ''}`}>
                     {offerInfo && <b data-testid="offer-info">{offerInfo}</b>}
                     {offerInfo && lastEvent && ' · '}
                     {lastEvent && <>Последнее: {lastEvent}</>}
+                    {why && <span className="mi-why" data-testid="middle-why">Почему: {why}</span>}
                   </button>
                 );
               }}</ShownLog>
@@ -1415,7 +1445,7 @@ export function Game({
         )}
         <div className="log-paper">
           <h2>Судовой журнал</h2>
-          <ShownLog fx={fx} log={game.log} over={!!s.winner}>{(shownLog, freshFrom) => <LogList data={data} log={shownLog} fresh={freshFrom} onCard={stable('log-card', (code: string) => setSheet({ k: 'info', code }))} onSea={stable('log-sea', (code: string) => setSheet({ k: 'sea', code }))} />}</ShownLog>
+          <ShownLog fx={fx} log={game.log} over={!!s.winner}>{(shownLog, freshFrom) => <LogList data={data} log={shownLog} fresh={freshFrom} onCard={stable('log-card', (code: string) => setSheet({ k: 'info', code }))} onSea={stable('log-sea', (code: string) => setSheet({ k: 'sea', code }))} why={logLine} />}</ShownLog>
           <div className="log-actions">
             <button className="brs-btn" onClick={() => setSheet({ k: 'log' })}>
               Весь журнал
@@ -1525,6 +1555,7 @@ export function Game({
           onSea={(code) => setSheet({ k: 'sea', code, back: 'log' })}
           onDownload={downloadLog}
           onClose={() => setSheet(null)}
+          why={logLine}
         />}</ShownLog>
       )}
       {sheet?.k === 'lastTurn' && (
@@ -1586,6 +1617,9 @@ export function Game({
             onDownloadLog={downloadLog}
             onDownloadGame={downloadGame}
             onClose={() => setEndClosed(true)}
+            sayt={sayt}
+            onFork={onFork}
+            instinct={instinct && instinctLine(instinct.get())}
           />
         </Suspense>
       )}
@@ -1660,6 +1694,16 @@ const MemoContent = memo(function MemoContent({children}: {stamp: object; childr
 }, (a,b) => a.stamp === b.stamp);
 
 type LogLine = LocalGame['log'][number];
+
+/** The last «почему» of the turn the last event belongs to (LogLine.why, written for the moves of the bots). */
+function lastWhy(log: LogLine[]): string | null {
+  let i = log.length - 1;
+  while (i >= 0 && log[i].kind !== 'action' && log[i].kind !== 'damage') i--;
+  if (i < 0) return null;
+  const { round, turn } = log[i];
+  for (; i >= 0 && log[i].round === round && log[i].turn === turn; i--) if (log[i].why) return log[i].why!;
+  return null;
+}
 
 /** «busy» of the show as the attribute data-fx-busy of the root of the table: set by the snapshot, not by a render. */
 function useBusyAttr(fx: FxQueue) {

@@ -26,6 +26,8 @@ export interface LogLine {
   why?: string;
   /** The sea card the line reveals («Море: …»). */
   sea?: string;
+  /** «Почему бот так сходил»: one ready phrase without hidden cards (the stream «Боты» writes it). */
+  why?: string;
 }
 
 const SIDE_NAME: Record<Side, string> = { ПИРАТЫ: 'Пираты', КОМПАНИЯ: 'Компания' };
