@@ -3,7 +3,8 @@
 import { formatTerms, TRACK_DATIVE, TRACK_NAME } from './hints';
 import { cardByCode, seaCardByCode, shipData, type Action, type GameEvent, type GameState } from './state';
 import type { GameData, Side, Track } from './types';
-import { LEGENDY_N, LEGENDY_TEXT } from './legendy';
+import { LEGENDY_N, LEGENDY_TEXT, forceOf } from './legendy';
+import { MEH_N } from './mehaniki';
 import { isSea, seaZoneName } from './seaPlay';
 import { HIDDEN } from './view';
 
@@ -82,38 +83,59 @@ export function describe(data: GameData, before: GameState, action: Action | nul
     const legend = `«${LEGENDY_TEXT[e.kind].name.replace('«', '„').replace('»', '“')}»`;
     switch (e.what) {
       case 'played': {
-        const how: Record<typeof e.kind, string> = {
+        const how: Record<typeof e.power, string> = {
           boarding: `${own} идёт на ${foe}. Все кладут карты в кулак`,
-          flag: e.target ? `флаг лежит под ${name(e.target)} (враг этого не знает)` : 'под одним из кораблей лежит флаг, под каким — тайна',
+          hooks: `${own} держит ${foe}: в свой ход он стреляет только по кораблю ${own}`,
+          raid: `${own} идёт на ${foe} за добычей. Все кладут карты в кулак`,
+          flag: e.target ? `флаг лежит под кораблём ${name(e.target)} (враг этого не знает)` : 'под одним из кораблей лежит флаг, под каким — тайна',
+          lights: 'корабли Компании путают места',
+          white: `по кораблю ${own} не стреляют до следующего хода Пиратов`,
           boat: `капитан корабля ${own} плывёт к кораблю ${foe}`,
+          spy: `капитан корабля ${own} смотрит чужую руку (${foe}) и забирает карту`,
+          fireboat: `капитан корабля ${own} пускает горящую шлюпку в корабль ${foe}`,
           depth: 'корабль ждёт под водой и ударит первым',
+          vanish: `${own} уходит под воду после Залпа`,
           order: `в начале следующего хода Компании корабль на месте, где сейчас ${foe}, потеряет ${LEGENDY_N.orderHull} Корпуса`,
+          disarm: `в начале следующего хода Компании корабль на месте, где сейчас ${foe}, потеряет ${LEGENDY_N.disarmGuns} Пушки`,
+          sweep: `в начале следующего хода Компании каждый корабль Пиратов потеряет ${LEGENDY_N.sweepHull} Корпуса`,
           deal: `${own} предлагает кораблю ${foe} 2 Пороха`,
+          toll: `${own} требует с корабля ${foe} 2 Пороха или досмотр`,
+          threat: `${own} требует: ${foe} сбрасывает всю руку или теряет ${LEGENDY_N.threatHull} Корпуса`,
         };
-        return [`Легенда ${legend}: ${how[e.kind]}.`, 'action'];
+        const force = forceOf(e.kind, e.power).name;
+        return [`Легенда ${legend}${force === LEGENDY_TEXT[e.kind].name ? '' : `, «${force}»`}: ${how[e.power]}.`, 'action'];
       }
       case 'won':
       case 'lost':
       case 'draw': {
         const fists = Object.entries(e.cards ?? {}).map(([seat, cards]) => `${name(seat)}: ${cards.length ? cards.map(card).join(', ') : 'пусто'}`).join('; ');
-        const end = e.what === 'won' ? `абордаж удался, сильнее на ${e.n}` : e.what === 'lost' ? `абордаж отбит, слабее на ${-e.n}` : 'силы равны';
+        const end = e.what === 'won' ? `${e.power === 'raid' ? 'набег' : 'абордаж'} удался, сильнее на ${e.n}` : e.what === 'lost' ? `${e.power === 'raid' ? 'набег' : 'абордаж'} отбит, слабее на ${-e.n}` : 'силы равны';
         return [`Кулаки. ${fists}. ${own} против ${foe}: ${end}.`, 'action'];
       }
       case 'opened':
-        return [`${legend}! Залп по ${own} пропал${foe && e.n > 0 ? `, ядра летят в ${foe}` : ''}.`, 'action'];
+        return [`${legend}! Залп по кораблю ${own} пропал${foe && e.n > 0 ? `, ядра летят в ${foe}` : ''}.`, 'action'];
       case 'unused':
+        if (e.power === 'disarm') return [`${legend}: на назначенном месте никого нет.`, 'info'];
         return [e.kind === 'flag' ? `${legend} не открыли: флаг снят.` : `${own} всплывает, не ударив: Порох возвращается.`, 'info'];
       case 'caught':
         return [`${foe} ловит шлюпку: в этот ход без Залпа и без Погружения.`, 'action'];
       case 'endured':
+        if (e.power === 'fireboat') return [`${foe} не ловит горящую шлюпку.`, 'action'];
         return [e.n > 0 ? `${foe} терпит шлюпку: капитан корабля ${own} смотрит руку и забирает карты (${e.n}).` : `${foe} терпит шлюпку, но рука пуста.`, 'action'];
       case 'struck':
         return [e.kind === 'depth' ? `${own} всплывает и бьёт ${foe} первым.` : `${legend}: удар по назначенному месту, ${foe}.`, 'action'];
       case 'broken':
         return [`${legend}: приказ сорван, ${e.n < LEGENDY_N.orderBreak ? `${own} утонул` : `${own} потерял ${e.n} Корпуса`}.`, 'info'];
+      case 'paid':
+        return [`${foe} платит ${e.n} Пороха.`, 'action'];
+      case 'inspected':
+        return [e.n > 0 ? `Досмотр: ${own} смотрит руку корабля ${foe} и забирает карту.` : `Досмотр: рука корабля ${foe} пуста.`, 'action'];
+      case 'thrown':
+        return [`${foe} бросает за борт всю руку: ${cardsWord(e.n)}.`, 'action'];
       case 'taken':
         return [`${foe} берёт ${e.n} Пороха: в свой следующий ход без Залпов.`, 'action'];
       case 'refused':
+        if (e.power === 'threat') return [`${foe} карты не отдаёт, и ${own} бьёт.`, 'action'];
         return [`${foe} отказывается, и ${own} сразу бьёт.`, 'action'];
     }
   };
@@ -123,13 +145,13 @@ export function describe(data: GameData, before: GameState, action: Action | nul
     const foe = e.target ? name(e.target) : '';
     switch (e.what) {
       case 'loot':
-        return [`Грабёж: ${own} бьёт слабее и забирает ${e.n > 0 ? `${e.n} Пороха` : 'карту'} (${foe}).`, 'action'];
+        return [`Грабёж: ${own} бьёт слабее и забирает ${e.n > 0 ? '1 Порох' : 'карту'} (${foe}).`, 'action'];
       case 'morrow':
-        return [`${own}: приказ на завтра — ${card(e.card!)}. Сорвётся, если корабль потеряет 4 Корпуса.`, 'action'];
+        return [`${own}: приказ на завтра — ${card(e.card!)}. Сорвётся, если корабль потеряет ${MEH_N.morrowBreak} Корпуса.`, 'action'];
       case 'ready':
         return [`${own}: вчерашний приказ ${card(e.card!)} готов, он играется сверх Команды и бесплатно.`, 'action'];
       case 'broken':
-        return [`${own} потерял ${e.n} Корпуса: приказ ${card(e.card!)} сорван.`, 'info'];
+        return [`Корабль ${own} потерял ${e.n} Корпуса: приказ ${card(e.card!)} сорван.`, 'info'];
       case 'mend':
         return [`${own} чинится всей командой вместо Залпа. До своего следующего хода он без Реакций.`, 'action'];
       case 'board':
@@ -141,7 +163,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       case 'wet':
         return [`Капитан корабля ${own} подмочил Заряды: ${foe} в свой следующий ход стреляет без Зарядов.`, 'action'];
       case 'catch':
-        return [`${own} поймал безбилетника: капитан корабля ${foe} снова у союзника.`, 'action'];
+        return [`На корабле ${own} пойман безбилетник: капитан корабля ${foe} снова у союзника и сюда больше не проберётся.`, 'action'];
     }
   };
   let lastHit: string | null = null;
@@ -341,7 +363,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         break;
       }
       case 'swapped': {
-        const why = { regroup: '', sword: ' (Меч Тритона)', jack: ' (Джек ускользает)', current: ' (Течение)', maelstrom: ' (Мальстрём)' }[e.reason];
+        const why = { regroup: '', sword: ' (Меч Тритона)', jack: ' (Джек ускользает)', current: ' (Течение)', maelstrom: ' (Мальстрём)', lights: ' (Ложные огни)' }[e.reason];
         push(`${SIDE_NAME[e.side]}: корабли поменялись местами${why}.`);
         break;
       }

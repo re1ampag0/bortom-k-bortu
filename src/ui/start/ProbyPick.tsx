@@ -1,7 +1,7 @@
 // The block «Пробы» of the game setup: new rules and features the author tries before saying «да» or «нет»
 // (src/engine/proby.ts). It is drawn only with «?proby» in the address.
 import { PROBY } from '../../engine/proby';
-import { LEGENDY, LEGENDY_TEXT, legKindOf } from '../../engine/legendy';
+import { LEGENDY, LEGENDY_POWERS, LEGENDY_TEXT, legKindOf } from '../../engine/legendy';
 import type { GameOptions } from '../../engine/engine';
 import type { Side } from '../../engine/types';
 import './proby-pick.css';
@@ -18,7 +18,7 @@ function LegendyPick({ value, onChange, disabled, testid }: { value: Pick; onCha
           {LEGENDY[side].map((kind) => (
             <label key={kind} className="proby-row">
               <input type="radio" name={`${testid}-${side}`} data-testid={`${testid}-${kind}`} checked={legKindOf(side, value[side]) === kind} onChange={() => onChange({ ...value, [side]: kind })} />
-              <span><b>{LEGENDY_TEXT[kind].name}</b> <small>{LEGENDY_TEXT[kind].big}. {LEGENDY_TEXT[kind].who}.</small></span>
+              <span><b>{LEGENDY_TEXT[kind].name}</b> <small>{LEGENDY_POWERS[kind].map((x) => `${x.name}: ${x.big.toLowerCase()}`).join('. ')}.</small></span>
             </label>
           ))}
         </fieldset>

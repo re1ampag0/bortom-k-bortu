@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { createGame, type GameOptions } from '../src/engine/engine';
 import { legendyActions } from '../src/engine/hints';
-import { LEGENDY, LEGENDY_N, LEGENDY_TEXT } from '../src/engine/legendy';
+import { LEGENDY, LEGENDY_N, LEGENDY_POWERS, LEGENDY_TEXT } from '../src/engine/legendy';
 import { describe as describeLog } from '../src/engine/log';
 import { playGame, runSims } from '../src/engine/sim/sim';
 import type { Action, GameState, LegendyKind } from '../src/engine/state';
@@ -44,10 +44,10 @@ describe('without the key', () => {
 });
 
 describe('the scale', () => {
-  it('one Legend for a team, the ships have none; an unknown pick is the first of the list', () => {
+  it('one Legend for a team, the ships keep theirs; an unknown pick is the first of the list', () => {
     const s = newGame({ proby: ['legendy'], legendy: { ПИРАТЫ: 'depth' } as GameOptions['legendy'] });
     expect(s.leg!.pick).toEqual({ ПИРАТЫ: 'boarding', КОМПАНИЯ: 'depth' });
-    expect(Object.values(s.ships).some((x) => x.legend)).toBe(false);
+    expect(Object.values(s.ships).every((x) => x.legend)).toBe(true);
   });
   it('+1 at the start of the own turn and +1 for every 3 Hull one ship has lost; the rest is kept', () => {
     let s = newGame({ proby: ['legendy'] });
@@ -62,7 +62,7 @@ describe('the scale', () => {
     s = passTo(s, 'КОМПАНИЯ');
     expect(s.leg!.scale.КОМПАНИЯ).toBe(Math.floor(lost / 3) + 1);
   });
-  it('a Legend needs the full scale and one card play, and empties the scale', () => {
+  it('a power needs its price and one card play, and takes the price off the scale', () => {
     const s = game('flag');
     s.leg!.scale.ПИРАТЫ--;
     expect(() => act(s, { type: 'legendy', seat: 'Ж', target: 'Ж' })).toThrow('Шкала');
@@ -331,4 +331,116 @@ describe('bot games of every pair', () => {
       });
     }
   }
+});
+
+describe('three powers of each Legend, each does another thing', () => {
+  const bare = (kind: LegendyKind) => {
+    const s = game(kind);
+    for (const x of ['Ж', 'М', 'И', 'Г']) setHand(s, x, []);
+    return s;
+  };
+  const sunk = (s: GameState, code: string) => {
+    s.ships[code].sunk = true;
+    s.ships[code].tracks.hull = 0;
+  };
+  it('a power of another Legend is refused; the cheap one leaves the rest of the scale', () => {
+    const s = bare('boarding');
+    expect(() => act(s, { type: 'legendy', seat: 'Ж', target: 'И', power: 'spy' })).toThrow('такой силы нет');
+    const r = act(s, { type: 'legendy', seat: 'Ж', target: 'И', power: 'hooks' }).state;
+    expect(r.leg!.scale.ПИРАТЫ).toBe(LEGENDY_N.boarding - LEGENDY_N.hooks);
+    for (const [kind, forces] of Object.entries(LEGENDY_POWERS)) expect([kind, forces.length >= 2, forces.some((x) => x.id === kind)]).toEqual([kind, true, true]);
+  });
+  it('«Крючья»: the held ship fires only at the holder, until the next Pirates’ turn', () => {
+    let s = act(bare('boarding'), { type: 'legendy', seat: 'Ж', target: 'И', power: 'hooks' }).state;
+    s = passTo(s, 'КОМПАНИЯ');
+    expect(() => act(s, { type: 'volley', ship: 'И', target: 'М' })).toThrow('Крючья');
+    expect(() => act(s, { type: 'volley', ship: 'Г', target: 'М' })).not.toThrow();
+    expect(() => act(s, { type: 'volley', ship: 'И', target: 'Ж' })).not.toThrow();
+    expect(passTo(s, 'ПИРАТЫ').leg!.hooks).toBeUndefined();
+  });
+  it('«Набег»: Powder and a card instead of damage, the Volley stays', () => {
+    const s = bare('boarding');
+    setHand(s, 'Ж', ['Ядра', 'Уйти по ветру']);
+    let r = act(s, { type: 'legendy', seat: 'Ж', target: 'И', power: 'raid' }).state;
+    r = pick(r, 'Ж', [...r.ships['Ж'].hand]).state;
+    expect(r.ships['И'].tracks).toMatchObject({ hull: 12, crew: 2 });
+    expect([r.teams.ПИРАТЫ.powder, r.teams.КОМПАНИЯ.powder]).toEqual([5 + LEGENDY_N.raidPowder, 5 - LEGENDY_N.raidPowder]);
+    expect(() => act(r, { type: 'volley', ship: 'Ж', target: 'И' })).not.toThrow();
+  });
+  it('«Ложные огни»: the enemy ships change places; «Белый флаг»: no Volleys at the ship', () => {
+    const s = bare('flag');
+    const at = s.ships['И'].pos;
+    const r = act(s, { type: 'legendy', seat: 'Ж', power: 'lights' }).state;
+    expect([r.ships['И'].pos, r.ships['Г'].pos]).toEqual([1 - at, at]);
+    let w = act(s, { type: 'legendy', seat: 'М', power: 'white' }).state;
+    w = passTo(w, 'КОМПАНИЯ');
+    expect(() => act(w, { type: 'volley', ship: 'И', target: 'М' })).toThrow('белым флагом');
+    expect(() => act(w, { type: 'volley', ship: 'И', target: 'Ж' })).not.toThrow();
+    expect(passTo(w, 'ПИРАТЫ').leg!.white).toBeUndefined();
+    sunk(s, 'Ж');
+    expect(() => act(s, { type: 'legendy', seat: 'М', power: 'white' })).toThrow('Последний');
+  });
+  it('«Лазутчик»: one card of the hand he sees; «Брандер»: caught or 5 Hull', () => {
+    const s = bare('boat');
+    sunk(s, 'М');
+    setHand(s, 'И', ['Ядра', 'Картечь']);
+    let r = act(s, { type: 'legendy', seat: 'М', target: 'И', power: 'spy' }).state;
+    expect(viewFor(r, ['Г']).pending).toMatchObject({ options: [HIDDEN, HIDDEN] });
+    const card = r.ships['И'].hand[1];
+    r = pick(r, 'М', [card]).state;
+    expect([r.ships['М'].hand, r.ships['И'].hand.length, r.pending]).toEqual([[card], 1, null]);
+    const f = act(act(s, { type: 'legendy', seat: 'М', target: 'И', power: 'fireboat' }).state, { type: 'endTurn', side: 'ПИРАТЫ' }).state;
+    expect(pick(f, 'И', ['endure']).state.ships['И'].tracks.hull).toBe(12 - LEGENDY_N.fireHull);
+    expect(() => act(pick(f, 'И', ['catch']).state, { type: 'volley', ship: 'И', target: 'Ж' })).toThrow();
+  });
+  it('«Выстрелить и уйти»: under water after the Volley; «Засада» at the Guns weakens the Volley', () => {
+    const s = bare('depth');
+    expect(() => act(s, { type: 'legendy', seat: 'Г', power: 'vanish' })).toThrow('Сначала Залп');
+    const r = act(declineAll(act(s, { type: 'volley', ship: 'Г', target: 'М' }).state), { type: 'legendy', seat: 'Г', power: 'vanish' }).state;
+    expect(r.ships['Г'].submerged).toBe(true);
+    let d = passTo(act(s, { type: 'legendy', seat: 'Г' }).state, 'ПИРАТЫ');
+    for (const x of ['Ж', 'М', 'И', 'Г']) setHand(d, x, []);
+    d = act(d, { type: 'volley', ship: 'М', target: 'И' }).state;
+    const [guns, hull] = [d.ships['М'].tracks.guns, d.ships['И'].tracks.hull];
+    d = declineAll(act(d, { type: 'legendyAnswer', seat: 'Г', aim: 'guns' }).state);
+    expect(d.ships['М'].tracks.guns).toBe(guns - LEGENDY_N.depthGuns);
+    // 3 Guns − 2 − the diagonal: the Volley itself comes to nothing.
+    expect(d.ships['И'].tracks.hull).toBe(hull - Math.max(0, guns - LEGENDY_N.depthGuns - 1));
+  });
+  it('«Сбить пушки» — the place; «Накрыть море» — both ships, wherever they are', () => {
+    const s = bare('order');
+    const before = s.ships['М'].tracks.guns;
+    const go = (power: 'disarm' | 'sweep') => {
+      const r = passTo(act(s, { type: 'legendy', seat: 'И', ...(power === 'disarm' ? { target: 'М' } : {}), power }).state, 'ПИРАТЫ');
+      return { hull: [r.ships['Ж'].tracks.hull, r.ships['М'].tracks.hull], after: passTo(r, 'КОМПАНИЯ') };
+    };
+    expect(go('disarm').after.ships['М'].tracks.guns).toBe(before - LEGENDY_N.disarmGuns);
+    const { hull, after } = go('sweep');
+    expect([after.ships['Ж'].tracks.hull, after.ships['М'].tracks.hull]).toEqual(hull.map((x) => x - LEGENDY_N.sweepHull));
+  });
+  it('«Досмотр»: 2 Powder or a card; «Ультиматум»: the whole hand or 4 Hull, instead of the Volley', () => {
+    const s = bare('deal');
+    setHand(s, 'М', ['Ядра', 'Картечь']);
+    const toll = act(s, { type: 'legendy', seat: 'И', target: 'М', power: 'toll' }).state;
+    expect(pick(toll, 'М', ['pay']).state.teams).toMatchObject({ ПИРАТЫ: { powder: 3 }, КОМПАНИЯ: { powder: 7 } });
+    const look = pick(toll, 'М', ['inspect']).state;
+    expect(look.pending).toMatchObject({ what: 'boatTake', waiting: ['И'] });
+    expect(pick(look, 'И', [look.ships['М'].hand[0]]).state.ships['И'].hand.length).toBe(1);
+    const threat = act(s, { type: 'legendy', seat: 'И', target: 'М', power: 'threat' }).state;
+    const hand = pick(threat, 'М', ['hand']).state;
+    expect([hand.ships['М'].hand.length, hand.ships['М'].tracks.hull]).toEqual([0, 11]);
+    expect(pick(threat, 'М', ['refuse']).state.ships['М'].tracks.hull).toBe(11 - LEGENDY_N.threatHull);
+    expect(() => act(hand, { type: 'volley', ship: 'И', target: 'Ж' })).toThrow('уже дал Залп');
+  });
+  it('the bots play every power', () => {
+    const seen = new Set<string>();
+    for (const p of LEGENDY.ПИРАТЫ) {
+      LEGENDY.КОМПАНИЯ.forEach((c, k) => {
+        for (let i = 0; i < 25; i++) {
+          playGame(data, 500 + 40 * k + i, 'standard', undefined, { proby: ['legendy'], legendy: { ПИРАТЫ: p, КОМПАНИЯ: c }, onEvents: (_b, _a, events) => events.forEach((e) => e.type === 'legendy' && e.what === 'played' && seen.add(e.power)) });
+        }
+      });
+    }
+    expect([...seen].sort()).toEqual(Object.values(LEGENDY_POWERS).flat().map((x) => x.id).sort());
+  });
 });

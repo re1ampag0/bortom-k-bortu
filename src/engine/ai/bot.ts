@@ -7,7 +7,7 @@
 // estimates, not rule numbers: those come from GameData.
 import { captainBurns, captainCharge, captainKeep, captainNerve, captainTaste, captainsOn } from './captains';
 import { legend3Bot } from './legend3Bot';
-import { legN } from '../legendy';
+import { legN, legTargetRefusal } from '../legendy';
 import { lootKind, mehBefore, mehEnd, wantMend } from './mehanikiBot';
 import { legAnswerOf, legChoiceAnswer, legendyBot } from './legendyBot';
 import { flagRefusal, flagWorth, l3VolleyMod } from '../legend3';
@@ -579,6 +579,7 @@ export class TurnBot extends View {
     const sea = this.sea();
     let es = this.enemies().filter((e) => inReach(this.s, s, e) && hookLock(this.s, s, e));
     if (sea === 'fog') es = es.filter((e) => e.pos === s.pos && (!isHook(this.s) || !!partner(this.s, e)));
+    if (this.s.leg) es = es.filter((e) => !legTargetRefusal(this.s, s, e));
     if (only) es = es.filter((e) => e.code === only);
     const none = { target: null, card: null, plan: false, holder: null, paid: 0 };
     if (es.length === 0) return none;
@@ -1057,7 +1058,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     const d1 = danger({ [al[0].code]: al[1].pos, [al[1].code]: al[0].pos });
     // Proba «Командные Легенды», «Сигнал»: the healthier ship goes to the marked place when the blow would sink the other.
     const order = side === 'ПИРАТЫ' ? bot.s.leg?.order : undefined;
-    if (order) {
+    if (order && !order.power) {
       const there = al.find((x) => x.pos === order.pos);
       const other = al.find((x) => x !== there);
       if (there && other && other.tracks.hull > there.tracks.hull && there.tracks.hull <= legN(bot.s, 'orderHull') + 2) yield* act({ type: 'regroup', side });

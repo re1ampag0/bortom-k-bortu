@@ -11,7 +11,7 @@
 //   position is scored by weighted features (WEIGHT_NAMES); scripts/smart-bots.ts evolves the weights by tournaments.
 import { applyAction } from '../engine';
 import { l3Kind, l3n } from '../legend3';
-import { legendyRefusal } from '../legendy';
+import { legendyRefusal, noTarget, powersOf } from '../legendy';
 import { charges } from '../rules2';
 import { createRng, type Rng } from '../rng';
 import { RuleError, aliveShips, otherSide, startValue, type Action, type Ctx, type GameState } from '../state';
@@ -133,9 +133,9 @@ function legendyPlans(state: GameState, data: GameData, side: Side): { label: st
   const seats = Object.keys(state.ships);
   return seats
     .filter((x) => state.ships[x].side === side)
-    .flatMap((seat) => (state.leg!.pick[side] === 'depth' ? [undefined] : seats).map((target) => ({ seat, target })))
-    .filter((o) => !legendyRefusal(ctx, o.seat, o.target))
-    .map((o) => ({ label: `Легенда ${o.seat}${o.target ? ` → ${o.target}` : ''}`, action: { type: 'legendy', ...o } as Action }));
+    .flatMap((seat) => powersOf(state.leg!.pick[side]).flatMap((power) => (noTarget(power) ? [undefined] : seats).map((target) => ({ seat, target, power }))))
+    .filter((o) => !legendyRefusal(ctx, o.seat, o.target, o.power))
+    .map((o) => ({ label: `Легенда ${o.power} ${o.seat}${o.target ? ` → ${o.target}` : ''}`, action: { type: 'legendy', ...o } as Action }));
 }
 
 /** The cheapest cards of the team's hands (Reactions last), as the base bot values them. */
