@@ -35,6 +35,7 @@ function readFacts(): CoachFacts {
     targetChosen: !!fire && shown(fire) && !fire.disabled && fire.getAttribute('aria-disabled') !== 'true',
     seaSheet: one('[data-testid="sea-sheet"]'),
     seaChart: one('[data-testid="sea-map"]'),
+    seaPlan: one('[data-testid="sea-plan-go"]'),
     alarm: one('[data-testid="alarm"]'),
     plans: one('[data-testid="plans-panel"]'),
     choice: one('[data-testid="choice-panel"], [data-testid="tortuga-panel"]'),
@@ -92,6 +93,8 @@ function anchorSelector(a: Anchor, side: Side, enemies: string[], chart: boolean
       // «К столу» when it is whole on the screen, else the ✕ of the chart: with «Флаг над фортом» in the foot «К столу»
       // stood off a phone's screen (17.12; «Поле и мир 2» pinned it to the right in PR #136).
       return [...(wholeOnScreen(BACK) ? [BACK] : []), '[data-testid="sea-map"] .close'];
+    case 'go':
+      return '[data-testid="sea-plan-go"]';
     case 'none':
       return '';
     case 'kinds':
@@ -133,7 +136,7 @@ function zoneShapes(sel: string, byKind = true): { points: string; kind: string;
 }
 
 /** Anchors of one thing: the first one on screen is enough (a button can be drawn twice, for the phone and the PC). */
-const SINGLE = new Set(['ship', 'volley', 'seaMove', 'end', 'fire', 'sea', 'plans', 'back']);
+const SINGLE = new Set(['ship', 'volley', 'seaMove', 'end', 'fire', 'sea', 'plans', 'back', 'go']);
 
 /** The sheet around an anchor: the bubble stands outside it, not over the cards it shows (the novice, 17.12). */
 const AROUND: Partial<Record<Anchor['kind'], string>> = {

@@ -30,7 +30,7 @@ import { LOOT_TERM, MEH_N, lootRefusal, takeLoot } from './mehaniki';
 import { burningDamage, jointAllowed, payGuard, survAimed, survPrize, untargetable, survTerms, volleysAllowed } from './survival';
 import type { Fx } from './types';
 import { hookLock, inReach, isHook, isRange, partner, rangeOf } from './field';
-import { isSea, seaReach, seaRulesOf } from './seaPlay';
+import { isSea, seaEndOn, seaRake, seaReach, seaRulesOf } from './seaPlay';
 
 export interface VolleyOrder {
   ship: string;
@@ -212,7 +212,7 @@ function volleyTargets(ctx: Ctx, shooter: ShipState, target: string, fx: Fx): st
   if (fog && isHook(ctx.s) && !partner(ctx.s, t)) throw new RuleError('Туман: стрелять только по сцепленному кораблю');
   if (!fx.both && !hookLock(ctx.s, shooter, t)) throw new RuleError('Сцепленный корабль стреляет только по тому, с кем сцеплен');
   // Window «Поле боя» (bot games only): a ship two columns away is out of reach.
-  if (!inReach(ctx.s, shooter, t)) throw new RuleError('Корабль вне выстрела');
+  if (!inReach(ctx.s, shooter, t)) throw new RuleError(isSea(ctx.s) && seaEndOn(ctx.s, shooter, t) ? 'Цель по носу или за кормой: пушки стоят по бортам' : 'Корабль вне выстрела');
   // Runs 3, item A: «Линия баталии» in full (bot games only).
   const line = l3TargetRefusal(ctx.s, shooter, t);
   if (line && !fx.both) throw new RuleError(line);
@@ -233,6 +233,9 @@ export function aim(ctx: Ctx, v: VolleyState, code: string): void {
   // «Дистанция»: «Далеко» works as the old diagonal (−1, removed by the same cards).
   // Window «Поле и мир»: on the sea map «на дистанции» is the diagonal.
   v.diagonal = isRange(s) ? rangeOf(s) === 0 : isSea(s) ? seaReach(s, shooter, target) !== 0 : shooter.pos !== target.pos;
+  // «Борт и нос» (the proba «pole»), fixed at the declared target, as the distance is («Прикрыть бортом»).
+  if (isSea(s) && seaRulesOf(s)!.bow) v.rake = v.both ? 0 : seaRake(s, shooter, target);
+  if (isSea(s) && seaRulesOf(s)!.bow?.chase !== undefined) v.chase = !v.both && seaEndOn(s, shooter, target) ? seaRulesOf(s)!.bow!.chase : undefined;
   v.seaNoDiag = key === 'maelstrom';
   v.lineNoDiag = s.turn.noDiag || !!v.squadFlat;
   v.bonus = s.turn.volleyBonus;
@@ -329,6 +332,9 @@ export function volleyTerms(ctx: Ctx, v: VolleyState): Term[] {
     // Window «Поле и мир»: on the sea map the same −1 is «на дистанции» (another zone in reach).
     terms.push({ what: isSea(ctx.s) ? 'дистанция' : 'диагональ', n, src: { kind: 'diag' } });
   }
+  // «Борт и нос» (the proba «pole»): the target shows its bow or stern — the balls go along its deck.
+  if (v.chase !== undefined && v.guns > v.chase) terms.push({ what: 'с носа', n: v.chase - v.guns, src: { kind: 'field' } });
+  if (v.rake) terms.push({ what: 'в нос', n: v.rake, src: { kind: 'field' } });
   // Window «Поле и мир»: «с хода» — a ship that moved this turn fires weaker.
   const moveFire = isSea(ctx.s) ? (seaRulesOf(ctx.s)!.moveFire ?? 0) : 0;
   if (moveFire && (ctx.s.turn.seaMoved ?? []).includes(v.shooter) && !(seaRulesOf(ctx.s)!.moveFireClose && v.diagonal)) terms.push({ what: 'с хода', n: -moveFire, src: { kind: 'field' } });

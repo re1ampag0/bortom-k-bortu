@@ -23,6 +23,8 @@ export interface CoachFacts {
   seaSheet: boolean;
   /** The sea map (the chart with the zones) is open. */
   seaChart: boolean;
+  /** On the chart a move is planned, not made yet («Плыть сюда» / «Отмена»). */
+  seaPlan: boolean;
   /** A Reaction window of the player is shown (the enemy acts, the player may answer). */
   alarm: boolean;
   /** The Plans of «Жемчужина» are asked at the end of the turn (the sheet «Закрома»). */
@@ -37,7 +39,7 @@ export interface CoachFacts {
   sheet: boolean;
 }
 
-export const NO_FACTS: CoachFacts = { aiming: false, targetChosen: false, seaSheet: false, seaChart: false, alarm: false, plans: false, choice: false, endReady: true, seaPop: false, sheet: false };
+export const NO_FACTS: CoachFacts = { aiming: false, targetChosen: false, seaSheet: false, seaChart: false, seaPlan: false, alarm: false, plans: false, choice: false, endReady: true, seaPop: false, sheet: false };
 
 /**
  * Where the bubble points: the coach finds the element of the page by it.
@@ -66,6 +68,7 @@ export type AnchorKind =
   | 'plans'
   | 'choice'
   | 'back'
+  | 'go'
   /** No place: the bubble stands in the upper part of the screen, off the hand. */
   | 'none';
 
@@ -308,6 +311,7 @@ const SEA: StepDef[] = [
     done: (c) => hasMoved(c.s) || c.anyVolley,
     // The zones from which a Volley reaches an enemy, when there are such (the novice, round 2, went where nobody was in reach).
     step: (c) => {
+      if (c.f.seaPlan) return { anchor: { kind: 'go' }, title: 'Ещё можно передумать', text: 'Карта показывает, что выйдет. «Плыть сюда» — корабль пойдёт, «Отмена» — выбери другую зону.' };
       const zones = reachZones(c.s, c.data, c.side);
       return zones.length > 0
         ? { anchor: { kind: 'zones', zones }, title: 'Ход по зонам', text: 'Из обведённых зон враг будет в зоне Залпа. Нажми одну.' }
@@ -320,7 +324,7 @@ const SEA: StepDef[] = [
     id: 'sea-reach',
     show: (c) => c.f.seaChart && hasMoved(c.s) && !c.f.aiming && canFire(c),
     done: (c) => c.f.aiming || c.anyVolley || (seen(c, 'sea-reach') && !c.f.seaChart),
-    step: () => ({ anchor: { kind: 'enemies' }, title: 'Кого достаёшь', text: '«в упор» — полный урон, «−1» — издали, «нет» — далеко. Нажми обведённого врага — Залп.' }),
+    step: () => ({ anchor: { kind: 'enemies' }, title: 'Кого достаёшь', text: '«урон 2» — столько снимет Залп, «нет» — далеко. Нажми обведённого врага — Залп.' }),
   },
   {
     // No Volley this turn (every enemy far away or no Powder): back to the table and end the turn.

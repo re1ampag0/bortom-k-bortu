@@ -13,7 +13,7 @@ import { Game } from '../game/Game';
 import { SIDE_LABEL } from '../game/text';
 import {MenuSurface,Icon,Dock,shipName,Arrow} from '../menus/Menus';
 import {PlacementBoard} from '../menus/PlacementBoard';
-import { SeaMapPick } from '../start/SeaMapPick';
+import { FieldPick, seaMapName } from '../start/SeaMapPick';
 import { loadSettings } from '../storage';
 import { probyNames } from '../../engine/proby';
 import { ProbyPick } from '../start/ProbyPick';
@@ -357,9 +357,10 @@ function RoomLobby({ data, client, room }: { data: GameData; client: NetClient; 
         </p>
       )}
 
-      <details className="menu-room-options" open={!phone}><summary><Icon name="flags" size={24}/><span>Партия<small>{[room.preset&&`пресет «${room.preset.name}»`,st.variant==='standard'?'Обычная':st.variant==='first'?'Первая':'Быстрый бой',st.sea&&'Колода моря',st.legends&&'Легенды',st.hints&&'подсказки',st.proby?.length>0&&`пробы: ${probyNames(st.proby)}`].filter(Boolean).join(', ')}</small></span><Arrow chevron/></summary>
+      <details className="menu-room-options" open={!phone}><summary><Icon name="flags" size={24}/><span>Партия<small>{[room.preset&&`пресет «${room.preset.name}»`,st.variant==='standard'?'Обычная':st.variant==='first'?'Первая':'Быстрый бой',st.seaMap&&`морская карта «${seaMapName(st.seaMap)}»`,st.sea&&'Колода моря',st.legends&&'Легенды',st.hints&&'подсказки',st.proby?.length>0&&`пробы: ${probyNames(st.proby)}`].filter(Boolean).join(', ')}</small></span><Arrow chevron/></summary>
       <section className="more-body room-settings"><h2><Icon name="flags"/> Партия</h2>
         {room.preset&&<p className="menu-room-preset-name" data-testid="room-preset">Данные игры: пресет «{room.preset.name}»</p>}
+        <FieldPick testid="room-sea-map" disabled={!creator} value={st.seaMap} onChange={(v) => set({ seaMap: v })} />
         <div className="menu-variants" role="group" aria-label="Вариант партии">{(['standard','first','quick'] as Variant[]).map(v=><button key={v} disabled={!creator} aria-pressed={st.variant===v} className={st.variant===v?'on':''} onClick={()=>set({variant:v,sea:v!=='first',legends:v!=='first'})}>{{standard:'Обычная',first:'Первая',quick:'Быстрый бой'}[v]}</button>)}</div>
         <Check disabled={!creator} value={st.sea} label="Колода моря" onChange={(v) => set({ sea: v })} />
         <Check disabled={!creator} value={st.legends} label="Легенды" onChange={(v) => set({ legends: v })} />
@@ -370,7 +371,6 @@ function RoomLobby({ data, client, room }: { data: GameData; client: NetClient; 
         <p className="menu-room-permissions">Настройки меняет создатель комнаты.</p>
         <details className="menu-advanced"><summary><Arrow chevron/>Ещё</summary>
         <Check disabled={!creator} value={st.allOpen} label="Всё открыто: все руки видны всем (для тестов)" onChange={(v) => set({ allOpen: v })} />
-        <SeaMapPick testid="room-sea-map" disabled={!creator} value={st.seaMap} onChange={(v) => set({ seaMap: v })} />
         <label className="row"><span>Адрес сервера</span><input readOnly value={storedServer()||location.origin}/></label>
         <label className="row">
           <span>Номер партии</span>

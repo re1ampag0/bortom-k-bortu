@@ -239,6 +239,9 @@ test.describe('tutorial', () => {
     const all = await page.locator('[data-testid="sea-map"] .sm-hex.sm-can').count();
     expect(await page.locator('[data-testid="coach-zones"] .coach-zone').count()).toBeLessThan(all);
     await page.locator(`[data-testid="sea-map"] .sm-hex.sm-can[data-zone="${zone}"]`).first().click({ force: true });
+    // The move is shown first; the coach points at «Плыть сюда».
+    await expectPointsAt(page, page.getByTestId('sea-plan-go'));
+    await page.getByTestId('sea-plan-go').click();
     // «Кого достаёшь» goes away with the Volley panel (or the chart closed).
     await waitStep(page, 'sea-reach');
     await page.screenshot({ path: `${SHOTS}/sea-4-reach.png` });
@@ -266,6 +269,9 @@ test.describe('tutorial', () => {
     const far = legal.find((z) => !meant.has(z));
     expect(far).toBeTruthy();
     await page.locator(`[data-testid="sea-map"] .sm-hex.sm-can[data-zone="${far}"]`).first().click({ force: true });
+    // The move is shown first; the coach points at «Плыть сюда».
+    await expectPointsAt(page, page.getByTestId('sea-plan-go'));
+    await page.getByTestId('sea-plan-go').click();
     await waitStep(page, 'sea-back');
     // «К столу» when it is whole on the screen, else the ✕ (with «Флаг над фортом» «К столу» could stand off a phone's screen).
     const toTable = page.locator('[data-testid="sea-map"] .sheet-foot .btn.primary');

@@ -19,7 +19,7 @@ import { endTurn, extinguish, passCard, regroup, sell } from './turn';
 import type { GameData, Side } from './types';
 import { volley } from './volley';
 import { hookAct, isRange, move, rangeMove } from './field';
-import { takeFort } from './seaPlay';
+import { seaTurn, takeFort } from './seaPlay';
 
 export { createGame, type GameOptions } from './setup';
 
@@ -98,6 +98,9 @@ export function applyAction(
       break;
     case 'bfHook':
       hookAct(ctx, action.side, action.ship, action.target);
+      break;
+    case 'seaTurn':
+      seaTurn(ctx, action.side, action.ship);
       break;
     case 'seaFort':
       takeFort(ctx, action.side, action.ship);
