@@ -1,7 +1,7 @@
 // «Витрина для экзамена» (?vitrina): the table of the show on 21.01 laid out beforehand (src/engine/showcase.ts), both teams at
 // this screen, open hands, larger text for a projector, «Сначала» always at hand. The page keeps its files on the device, so
 // the show goes on without the internet; the line beside the button says when that is so.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { showcaseSetup } from '../../engine/showcase';
 import type { GameData } from '../../engine/types';
 import { LocalGame } from '../../net/local';
@@ -30,6 +30,7 @@ export default function ExamShow({ data, onExit }: { data: GameData; onExit: () 
     document.body.classList.add('exam-show');
     return () => document.body.classList.remove('exam-show');
   }, []);
+  const played = useSyncExternalStore((f) => game.subscribe(f), () => game.actions.length > 0);
   const restart = () => {
     clearTimeout(timer.current);
     setAsk(false);
@@ -38,13 +39,13 @@ export default function ExamShow({ data, onExit }: { data: GameData; onExit: () 
   };
   const press = () => {
     // nothing has been played yet: nothing to lose, no question
-    if (ask || game.actions.length === 0) return restart();
+    if (ask || !played) return restart();
     setAsk(true);
     clearTimeout(timer.current);
     timer.current = setTimeout(() => setAsk(false), ASK);
   };
   const bar = (
-    <div className="exam-bar" data-testid="exam-bar" data-offline={offline}>
+    <div className="exam-bar" data-testid="exam-bar" data-offline={offline} data-played={played || undefined}>
       <button className="btn exam-again" data-testid="exam-again" onClick={press}>
         {ask ? 'Точно сначала?' : 'Сначала'}
       </button>

@@ -215,6 +215,9 @@ function SeaStrip({ h, data, onOpen }: { h: Helper; data: GameData; onOpen: () =
   );
 }
 
+/** «ходят Пираты», «ходит Компания». */
+const goes = (side: Side) => (side === 'ПИРАТЫ' ? 'ходят Пираты' : 'ходит Компания');
+
 /** The step of the turn, big: its title, what to do, and the few acts the step needs (pay Powder, a Legend, a Fire). */
 function StepCard({ h, data, step, onAct }: { h: Helper; data: GameData; step: TurnStep; onAct: (a: HelperAct) => void }) {
   const side = h.active;
@@ -226,7 +229,7 @@ function StepCard({ h, data, step, onAct }: { h: Helper; data: GameData; step: T
     <section className="th-card" data-testid="helper-step" data-key={step.key} aria-live="polite">
       <span className="th-card-who">Ход {SIDE_LABEL[side].gen}</span>
       <h1 className="th-card-title">{step.title}</h1>
-      <p className="th-card-detail">{step.key === 'end' ? `Все шаги отмечены. Дальше ходит ${SIDE_LABEL[other(side)].name}.` : step.detail}</p>
+      <p className="th-card-detail">{step.key === 'end' ? `Все шаги отмечены. Дальше ${goes(other(side))}.` : step.detail}</p>
       {pays[step.key] && (
         <div className="th-card-acts">
           <button className="th-act" data-testid="helper-pay" disabled={h.powder[side] === 0} onClick={() => onAct({ type: 'powder', side, n: -1 })}>
@@ -311,7 +314,7 @@ function RoundWindow({ h, data, again = false, onDone }: { h: Helper; data: Game
             </span>
           ))}
         </div>
-        <p className="th-window-note">{again ? '' : `Ходят ${SIDE_LABEL[h.active].name}: в Трюм уже положено.`}</p>
+        <p className="th-window-note">{again ? '' : `Сейчас ${goes(h.active)}: доход хода уже в Трюме. То, что велит карта моря, отметьте сами.`}</p>
         <button className="btn oak-btn th-next ready" data-testid="helper-round-ok" onClick={onDone}>
           <span className="oak-med" aria-hidden dangerouslySetInnerHTML={html(OAK)} />
           <span className="oak-pan">

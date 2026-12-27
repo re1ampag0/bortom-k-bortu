@@ -143,13 +143,13 @@ export function Victory({
             </p>
           )}
           <div className="v-pano" data-testid="victory-pano" dangerouslySetInnerHTML={{ __html: pano }} />
+          {record?.setup.fork && <ForkResult data={data} fork={record.setup.fork} record={record} state={s} onFork={onFork} />}
+          {instinct && (
+            <p className="v-instinct" data-testid="victory-instinct">
+              {instinct}
+            </p>
+          )}
           <div className="v-body">
-            {record?.setup.fork && <ForkResult data={data} fork={record.setup.fork} record={record} state={s} onFork={onFork} />}
-            {instinct && (
-              <p className="v-instinct" data-testid="victory-instinct">
-                {instinct}
-              </p>
-            )}
             {best && (
               <div className="v-best" data-testid="best-captain">
                 <span className="v-medal" dangerouslySetInnerHTML={{ __html: medal }} />

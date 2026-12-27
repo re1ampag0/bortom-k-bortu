@@ -65,7 +65,7 @@
     line-height: 1.25;
   }
   .exam-show .log-tools .sea-name {
-    font-size: 18px;
+    font-size: 17px;
   }
   .exam-show .log-tools .sea-phone {
     display: none;
@@ -73,8 +73,11 @@
   /* the hand: the name and the number of the card (card-art.css sets them with !important); the whole text of the card opens
      by a press, as before */
   .exam-show .game .hand-cards > .hcard.has-card-art:not(.lift-open) .hcard-name {
-    font-size: 14.5px !important;
+    font-size: 14px !important;
     height: 2.2em !important;
+    /* the next card of the fan lies over the right edge */
+    padding-right: 14px !important;
+    box-sizing: border-box;
   }
   .exam-show .game .hand-cards > .hcard.has-card-art:not(.lift-open) .hcard-big {
     font-size: 14px !important;
@@ -88,9 +91,8 @@
     left: auto;
     right: 6px;
     top: auto;
-    bottom: 12px;
-    flex-direction: row-reverse;
-    align-items: center;
+    bottom: 58px;
+    align-items: flex-end;
     max-width: none;
     translate: none;
   }
@@ -102,6 +104,14 @@
   .exam-net {
     font-size: 11px;
     white-space: nowrap;
+  }
+  /* the note is for before the show; in the game its place is the last event's */
+  .exam-bar[data-played] .exam-net {
+    display: none;
+  }
+  .exam-show .turn-steps .ts-line {
+    align-self: flex-start;
+    max-width: calc(100% - 92px);
   }
 }
 @media (max-width: 700px) {

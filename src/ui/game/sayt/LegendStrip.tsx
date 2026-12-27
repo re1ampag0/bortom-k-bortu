@@ -20,7 +20,7 @@ export function LegendStrip({ list }: { list: LegendNow[] }) {
           </p>
           {l.now.length > 0 && (
             <p className="ls-now">
-              <i>Сейчас:</i> {l.now.join('. ')}
+              <i>{l.charge && !l.ready && l.now.some((x) => x.includes('→')) ? 'Когда хватит:' : 'Сейчас:'}</i> {l.now.join('. ')}
             </p>
           )}
         </div>

@@ -4,7 +4,6 @@
 /** Percent kept so far; 'ready' — the show needs no internet; 'none' — this browser or this address cannot keep it. */
 export type Offline = number | 'ready' | 'none';
 
-const PAGE = 'bkb-page-v1';
 export const SHOW = 'bkb-show-v1';
 const AT_ONCE = 6;
 
@@ -47,9 +46,10 @@ export async function keepOffline(onStep: (x: Offline) => void): Promise<void> {
     await Promise.all(Array.from({ length: AT_ONCE }, next));
     // the page of the same build as the files
     const index = await fetch(base, { cache: 'no-cache' });
-    if (index.ok) await (await caches.open(PAGE)).put(base, index);
+    if (!index.ok) throw new Error(`${index.status} ${base}`);
+    await cache.put(base, index);
     await cache.put(listUrl, list);
-    const now = new Set([...urls, listUrl]);
+    const now = new Set([...urls, listUrl, base]);
     await Promise.all([...kept].filter((u) => !now.has(u)).map((u) => cache.delete(u)));
     await navigator.serviceWorker.ready;
     onStep('ready');

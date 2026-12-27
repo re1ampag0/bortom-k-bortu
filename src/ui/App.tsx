@@ -1,5 +1,5 @@
 // Screens: start → preparation → secret placement → the table → the end of the game; the card catalog from the start.
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { MatchRecord, MatchSetup } from '../engine/match';
 import type { Side } from '../engine/types';
 import { LocalGame } from '../net/local';
@@ -123,6 +123,12 @@ export function App() {
   const [screen, setScreen] = useState<Screen>(() => (forkInUrl() ? { k: 'fork' } : roomFromUrl() ? { k: 'net' } : adminInUrl() ? { k: 'admin' } : seaMapInUrl() ? { k: 'seaMap' } : lesson && loaded.error === null ? lessonScreen(lesson, loaded.data) : { k: 'setup' }));
   // The game of the lesson: the coach stands over it only (a new game from its end is an ordinary one).
   const [lessonGame] = useState(() => (screen.k === 'game' ? screen.game : null));
+  // a friend's link put into a tab that is open already
+  useEffect(() => {
+    const open = () => forkInUrl() && location.reload();
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+  }, []);
   if (loaded.error !== null) {
     return (
       <main className="page">
@@ -235,10 +241,8 @@ export function App() {
         <ForkOpen
           data={data}
           hash={location.hash}
-          onPlay={(record) => {
-            dropHash();
-            resume(record);
-          }}
+          // the link stays in the address: a reload opens the fork again (it is not saved, not to touch the person's own game)
+          onPlay={resume}
           onBack={() => {
             dropHash();
             setScreen({ k: 'setup' });
@@ -266,9 +270,13 @@ export function App() {
             game={screen.game}
             onExit={() => {
               if (lesson) history.replaceState(null, '', location.pathname);
+              dropHash();
               setScreen({ k: 'setup' });
             }}
-            onRestart={(setup) => start({ setup, note: '' })}
+            onRestart={(setup) => {
+              dropHash();
+              start({ setup, note: '' });
+            }}
           />
           {lesson && screen.game === lessonGame && <Coach game={screen.game} lesson={lesson} />}
         </>

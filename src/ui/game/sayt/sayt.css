@@ -89,7 +89,9 @@
   color: var(--muted);
 }
 .fork-result {
-  margin: 0 0 14px;
+  box-sizing: border-box;
+  width: 100%;
+  margin: 12px 0 0;
   padding: 10px 14px;
   border: 1px solid var(--brass-dark);
   background: var(--paper-hi);
@@ -123,7 +125,7 @@
   background: var(--green-soft);
 }
 .v-instinct {
-  margin: 0 0 12px;
+  margin: 12px 0 0;
   text-align: center;
   font-weight: 600;
 }
@@ -134,5 +136,12 @@
   }
   .fork-seats .btn {
     min-height: 48px;
+  }
+}
+@media (min-width: 701px) {
+  .fork-result .fork-lines {
+    display: flex;
+    justify-content: center;
+    gap: 22px;
   }
 }

@@ -51,7 +51,9 @@ async function page(req) {
     if (res.ok) await cache.put(INDEX, res.clone());
     return res;
   } catch {
-    return (await cache.match(INDEX)) ?? fetch(req);
+    // «Витрина»: the page of the same build as the files kept for the show, not a newer one without its files
+    const show = new URL(req.url).searchParams.has('vitrina') && (await caches.match(INDEX, { cacheName: SHOW }));
+    return show || ((await cache.match(INDEX)) ?? fetch(req));
   }
 }
 

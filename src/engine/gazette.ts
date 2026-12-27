@@ -32,6 +32,7 @@ export interface Fact {
   card?: string;
 }
 
+/* The side of a fact is whose deed it is; of a miss — the ship that fired. */
 const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
 const other = (side: Side): Side => (side === 'ПИРАТЫ' ? 'КОМПАНИЯ' : 'ПИРАТЫ');
 /** News items of a paper, without the advertisement. */
@@ -51,7 +52,7 @@ export function gazetteFacts(data: GameData, setup: MatchSetup, actions: Action[
       else if (e.type === 'sunk') facts.push({ kind: 'sunk', side: other(after.ships[e.ship].side), action, round, ship: e.ship });
       else if (e.type === 'jackEscaped') facts.push({ kind: 'jack', side: after.ships[e.ship].side, action, round, ship: e.ship });
       else if (e.type === 'legendPlayed') facts.push({ kind: 'legend', side: after.ships[e.seat].side, action, round, ship: e.seat, card: e.card });
-      else if (e.type === 'volleyCancelled') facts.push({ kind: 'miss', side: other(after.ships[e.ship].side), action, round, ship: e.ship, foe: e.target });
+      else if (e.type === 'volleyCancelled') facts.push({ kind: 'miss', side: after.ships[e.ship].side, action, round, ship: e.ship, foe: e.target });
       else if (e.type === 'hit') {
         const side = after.ships[e.ship].side;
         if (e.damage > 0 && e.damage > (best[side]?.n ?? 0)) best[side] = { kind: 'best', side, action, round, ship: e.ship, foe: e.target, n: e.damage };
