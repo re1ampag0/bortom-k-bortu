@@ -1362,6 +1362,7 @@ export function Game({
           <div className="planks top">{/* a plank is built again when what it shows changes (its revision rebuilds the tracks) */}<PlankRow fx={fx} view={view} stamp={tableInteraction} render={renderRow(top)} /></div>
           <div className={`middle ${dock ? 'has-dock' : ''}`} data-fx-gap>
             <BannerView data={data} banner={banner} />
+            {s.leg && !dock && !alarmOn && !s.winner && <LegendyBar s={s} bottom={bottom} myTurn={myTurn} onOpen={(side) => setSheet({ k: 'legendy', side })} />}
             {myTurn && hints && switches.steps && !dock && !alarmOn && !s.winner && <TurnSteps s={view} data={data} side={bottom} />}
             {dock && !oakDock && <div className={`dock ${dockSheet ? 'sheet-dock' : ''} ${alarmDock ? 'alarm-dock' : ''}`}>{dock}</div>}
             {/* Б1: a translucent line along the bottom of the open sea; the hint «выберите карту или действие» is in the top plaque already */}
@@ -1379,7 +1380,6 @@ export function Game({
             )}
           </div>
           <div className="planks bottom"><PlankRow fx={fx} view={view} stamp={tableInteraction} render={renderRow(bottom)} /></div>
-          {s.leg && !dock && !alarmOn && !s.winner && <LegendyBar s={s} bottom={bottom} myTurn={myTurn} onOpen={(side) => setSheet({ k: 'legendy', side })} />}
           {alarm?.kind === 'volley' && alarm.shooter && alarm.target && <AlarmArrow box={seaRef} from={alarm.shooter} to={alarm.target} label={alarm.hit?.pill ?? null} />}
         </div>
         {/* the bottom of the table for the weather and the darkening of FX (sea.ts tableCtx: the last row of the board) — the

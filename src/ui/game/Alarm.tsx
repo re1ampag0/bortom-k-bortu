@@ -286,7 +286,7 @@ export function ReactionSheet({
       </div>
       {fuse && <Fuse {...fuse} />}
       <div className="as-btns">
-        {legend && <OakButton b={{ key: 'legendy', label: legend.label, primary: true, testid: 'legendy-answer', onClick: () => onAct([legend.action]) }} className="reaction-play" />}
+        {legend && <OakButton b={{ key: 'legendy', label: legend.label, primary: true, testid: 'legendy-answer', onClick: () => onAct([legend.action]) }} className="reaction-play legendy-answer" />}
         <OakButton b={{ key: 'reaction', label: selected ? `Сыграть «${cardByCode(data, selected.card).name}»` : 'Сыграть Реакцию',
           disabled: selected ? null : 'Выберите доступную Реакцию', testid: 'play-reaction',
           onClick: () => selected && onAct([{ type: 'react', seat: selected.seat, card: selected.card }]) }} sign="muzzle" className="reaction-play" />

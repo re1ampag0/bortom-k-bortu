@@ -92,7 +92,7 @@ export function LegendySheet({ s, data, side, mine, onAct, onClose }: { s: GameS
         </p>
         <p><b>{text.big}.</b> {text.who}.</p>
         <p>{text.text}</p>
-        <p className="muted">Шкала растёт на 1 в начале своего хода и на 1 за каждые 3 Корпуса, которые потерял один ваш корабль. Легенда — это одна карта из лимита Команды.</p>
+        <p className="muted">Шкала растёт на 1 в начале своего хода и на 1 за каждые 3 Корпуса, которые потерял один ваш корабль. {kind === 'boat' ? 'Капитан может в тот же ход сыграть и карту.' : 'Легенда — это одна карта из лимита Команды.'}</p>
         {table && <p><b>{table}</b></p>}
         {options && options.actions.length === 0 && <p className="why" data-testid="legendy-why">{options.reason}</p>}
       </div>

@@ -100,7 +100,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       case 'opened':
         return [`${legend}! Залп по ${own} пропал${foe && e.n > 0 ? `, ядра летят в ${foe}` : ''}.`, 'action'];
       case 'unused':
-        return [e.kind === 'flag' ? `${legend} не открыли: на шкале остаётся ${e.n}.` : `${own} всплывает, не ударив: Порох возвращается.`, 'info'];
+        return [e.kind === 'flag' ? `${legend} не открыли: флаг снят.` : `${own} всплывает, не ударив: Порох возвращается.`, 'info'];
       case 'caught':
         return [`${foe} ловит шлюпку: в этот ход без Залпа и без Погружения.`, 'action'];
       case 'endured':
