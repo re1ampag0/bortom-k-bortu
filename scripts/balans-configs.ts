@@ -28,6 +28,7 @@ export const BALANS: Record<string, BalansConfig> = {
   dodgeSig1: { name: '5 + 3', redesign: { ...DODGE, balans: { signal: 'first' } } },
   dodgeSigA: { name: '5 + 3а', redesign: { ...DODGE, balans: { signal: 'always' } } },
   dodgeP2b: { name: '5 + 3а + П2б', redesign: { ...DODGE, perekos: { surfaceReact: true }, balans: { signal: 'always' } } },
+  dodgeP2b7: { name: '5 + 3а + П2б + Р7', redesign: { ...DODGE, perekos: { surfaceReact: true, legendFrom: 2 }, balans: { signal: 'always' } } },
   ram1: { name: 'Меч: столкнуть, по 1 Корпусу', redesign: { balans: { swordRam: 1 } } },
   ram2: { name: 'Меч: столкнуть, по 2 Корпуса', redesign: { balans: { swordRam: 2 } } },
   swordShot: { name: 'Меч: «Месть» отвечает выстрелом на Перестроение', redesign: { revengeShot: true } },
