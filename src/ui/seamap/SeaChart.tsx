@@ -2,12 +2,12 @@
 // «?seaMap» and for the table of a real game (ui/game/SeaMapSheet.tsx). It only draws and reports taps: what may be done
 // is decided by the caller from the real state (the engine), the picture follows the state it is given. Own SVG only.
 import { memo, useId, useMemo, useSyncExternalStore } from 'react';
-import { fireReach, type CellType, type SeaMap, type SeaMech, type SeaRules } from '../../engine/seaMap';
+import { fireReach, galleonZone, type CellType, type SeaMap, type SeaMech, type SeaRules } from '../../engine/seaMap';
 import type { GameState, ShipState } from '../../engine/state';
 import type { Side } from '../../engine/types';
 import { hexCentre, hexCorners, hexPoints, mapSize, neighbour, slot, zoneCentre, R } from './geometry';
 import { MECH_NAME, MECH_RULE, ZONE_NAME, zoneGain } from './texts';
-import { MechMarks, MechSwatch } from './MechMarks';
+import { markAt, MechMarks, MechSwatch } from './MechMarks';
 import { HEX_GAME_RULES, SEA_GAME_RULES } from '../../engine/seaPlay';
 import { useLookV3 } from '../look/look';
 
@@ -393,6 +393,10 @@ export const SeaChart = memo(function SeaChart(p: SeaChartProps) {
               const out: Box[] = [];
               if (c.type !== 'sea') out.push([cx - 15, cy - 33, cx + 15, cy - 11]);
               if (cells?.loot.includes(z)) out.push([cx + (v3 ? 18 : 8), cy - 31, cx + (v3 ? 34 : 24), cy - 13]);
+              // The mark of the proba in the zone: the galleon, the whirlpool.
+              const r = galleonZone(map, rulesNow, p.round ?? 1) === z ? 12 : rulesNow.mech?.includes('maelpool') && map.mech.maelpool?.includes(z) ? 9.5 : 0;
+              const m = markAt(map, z, st.centres[z]);
+              if (r) out.push([m.x - r, m.y - r, m.x + r, m.y + r]);
               return out;
             }),
           ],

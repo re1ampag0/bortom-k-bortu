@@ -11,7 +11,7 @@ type P = [number, number];
 const f = (n: number) => Math.round(n * 10) / 10;
 
 /** Where a zone's mechanic mark stands: left of its icon (the wreck is to the right); inside the hex on «Клетки». */
-function markAt(map: SeaMap, z: number, c: P): { x: number; y: number; s: number } {
+export function markAt(map: SeaMap, z: number, c: P): { x: number; y: number; s: number } {
   if (map.grid === 'hex') return { x: c[0] - 9.5, y: c[1] - 9, s: 0.5 };
   // The whole mark inside its zone: from its usual place towards the middle, the first point with water of the zone all round.
   const inside = (x: number, y: number) =>
@@ -24,7 +24,7 @@ function markAt(map: SeaMap, z: number, c: P): { x: number; y: number; s: number
   const [dx, dy] = PLACES.find(([px, py]) => inside(c[0] + px, c[1] + py)) ?? PLACES[0];
   return { x: c[0] + dx, y: c[1] + dy, s: 1 };
 }
-const PLACES: P[] = [[-30, -22], [-26, -16], [-20, -22], [-20, -14], [-30, 0], [-12, -24], [-24, 14], [20, -22], [0, -26]];
+const PLACES: P[] = [[-30, -22], [-20, -22], [-12, -24], [-26, -16], [-20, -14], [-30, 0], [-24, 14], [20, -22], [0, -26]];
 
 export function MechMarks({ map, rules, round, centres, w, prize }: { map: SeaMap; rules: SeaRules; round: number; centres: P[]; w: number; prize?: Side }) {
   const on = new Set<SeaMech>(rules.mech ?? []);
