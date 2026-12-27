@@ -33,6 +33,8 @@ export interface RoomSettings {
    * «open-sea», «archipelago», «fort-strait» or «random-<n>»; null — the ordinary table with places (the default).
    */
   seaMap: string | null;
+  /** Ids of the «Пробы» the game is played with (src/engine/proby.ts); [] — the main game (the default). */
+  proby: string[];
 }
 
 export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
@@ -46,6 +48,7 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
   seed: null,
   secretSignals: false,
   seaMap: null,
+  proby: [],
 };
 
 export interface SeatInfo {

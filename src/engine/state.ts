@@ -15,6 +15,8 @@ export type Variant = 'standard' | 'first' | 'quick';
  * the main game has no `redesign` at all.
  */
 export interface Redesign {
+  /** What the bots do not do under these rules (BotOff of ai/bot.ts), added to their own `off`. */
+  botOff?: string[];
   /** No «Перестроение» at all (the base game, «Прикрыть союзника»). */
   noRegroup?: boolean;
   /**
@@ -529,6 +531,8 @@ export interface GameState {
   sea: SeaState | null;
   /** Rules of the redesign proposal; absent in the main game. */
   redesign?: Redesign;
+  /** The «Пробы» of the game (src/engine/proby.ts), open to everybody; absent in the main game. */
+  proby?: string[];
   /** Window «Поле боя», «Дистанция»: the marker of the battle (0 «Далеко» … 2 «Борт к борту»). */
   bfRange?: 0 | 1 | 2;
   /** Window «Поле и мир» (bot games, `?seaMap`): who holds each fort (by cell), the loot tokens left, the round a reef last hurt a ship. */
