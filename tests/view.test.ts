@@ -3,7 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction, createGame } from '../src/engine/engine';
 import { describe as describeLog, rewind, type LogLine } from '../src/engine/log';
-import { cardByCode, type Action, type GameEvent, type GameState } from '../src/engine/state';
+import { PROBY } from '../src/engine/proby';
+import { cardByCode, type Action, type GameEvent, type GameState, type Redesign } from '../src/engine/state';
 import { HIDDEN, eventFor, eventsFor, viewFor, type Viewer, type ViewOptions } from '../src/engine/view';
 import { playGame } from '../src/engine/sim/sim';
 import { LocalGame } from '../src/net/local';
@@ -414,13 +415,16 @@ describe('bug hunt: random legal play, one player each, the allies’ hands hidd
 });
 
 describe('the enemy can follow the Powder and the ship under water by the events alone (trial rules)', () => {
-  for (const name of ['mhMain', 'mhFull', 'mhDutch', 'mhFlag', 'mhP1', 'mhL1', 'mhL3']) {
+  const trials: [string, { off?: Set<string>; redesign?: Redesign; proby?: string[] }][] = [
+    ...['mhMain', 'mhFull', 'mhDutch', 'mhFlag', 'mhP1', 'mhL1', 'mhL3'].map((x): [string, { off: Set<string>; redesign?: Redesign }] => [x, { off: new Set(MEH_CONFIGS[x].off), redesign: MEH_CONFIGS[x].redesign }]),
+    ...PROBY.map((p): [string, { proby: string[] }] => [`proba ${p.id}`, { proby: [p.id] }]),
+  ];
+  for (const [name, trial] of trials) {
     it(name, () => {
       const problems: string[] = [];
       for (let seed = 1; seed <= 25; seed++) {
         playGame(data, seed, 'standard', undefined, {
-          off: new Set(MEH_CONFIGS[name].off),
-          redesign: MEH_CONFIGS[name].redesign,
+          ...trial,
           onEvents: (before, action, events, after) => {
             if (!action) return;
             for (const viewer of [PIRATES, COMPANY]) {
