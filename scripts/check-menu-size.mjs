@@ -1,11 +1,12 @@
 // Guard of the light menu (CI, after `npm run build`): the entry script the menu waits for must not grow back to the
 // whole table. Counts the scripts of dist/index.html with everything they import statically, after gzip. The task allows
-// 300 KB; the budget is lower because the menu with the table's windows inside weighed 280 and has to fail here.
+// 300 KB. 27.12: the menu weighs 248 (the engine grew with the proby); with the table's windows inside it would be about
+// 67 more, over the budget.
 import { readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-const MAX_KB = 250;
+const MAX_KB = 280;
 
 const html = readFileSync('dist/index.html', 'utf8');
 const read = (f) => readFileSync(join('dist/assets', f));
