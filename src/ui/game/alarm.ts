@@ -37,7 +37,7 @@ export function alarmInfo(s: GameState, data: GameData): AlarmInfo | null {
     const n = Number(/: (\d+) по /.exec(threatLine(s, data) ?? '')?.[1] ?? 0);
     return {
       kind: 'volley',
-      line: `${name(v.shooter)} даёт Залп по ${to(v.target)}. Ответите Реакцией?`,
+      line: `${name(v.shooter)} даёт Залп по ${to(v.target)}. ${v.swapOnly ? 'Реакций нет. Перестроитесь?' : 'Ответите Реакцией?'}`,
       shooter: v.shooter,
       target: v.target,
       hit: { n, track: v.track, pill: `${n} по ${TRACK_DATIVE[v.track]}${alsoText(v.fx, v.chargeCancelled)}` },

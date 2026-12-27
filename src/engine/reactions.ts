@@ -228,6 +228,7 @@ export function react(ctx: Ctx, seat: string, card: string): void {
 }
 
 function reactionRefusal(ctx: Ctx, seat: string, card: string): string {
+  const { s } = ctx;
   try {
     findCard(ctx, seat, card);
   } catch {
@@ -235,6 +236,7 @@ function reactionRefusal(ctx: Ctx, seat: string, card: string): string {
   }
   const c = cardByCode(ctx.data, card);
   if (c.type !== 'РЕАКЦИЯ') return 'Это не Реакция';
+  if (s.volley?.swapOnly) return 'Первый Залп после всплытия — без Реакций, но перестроиться под ним можно';
   return 'Эту Реакцию сейчас сыграть нельзя: не то окно, не та цель, лимит Парусов или не хватает Пороха';
 }
 

@@ -62,7 +62,7 @@ describe('«Пираты перестраиваются в чужой ход»',
     s.ships['Г'].surfaced = true;
     const v = act(s, { type: 'volley', ship: 'Г', target: 'Ж' }).state;
     expect(v.pending).toMatchObject({ kind: 'reactions' });
-    expect(tryAction(v, { type: 'react', seat: 'М', card: cardIn(s, 'М', 'Прикрыть бортом') }, main).ok).toBe(false);
+    expect(tryAction(v, { type: 'react', seat: 'М', card: cardIn(s, 'М', 'Прикрыть бортом') }, main)).toMatchObject({ ok: false, reason: expect.stringContaining('перестроиться') });
     const r = act(v, { type: 'cover', seat: 'М' }).state;
     expect(r.pending).toBeNull();
     expect([r.ships['Ж'].tracks.hull, r.ships['М'].tracks.hull]).toEqual([9, 11 - (2 - 1 + 1)]); // 2 Guns, the diagonal, surfacing
