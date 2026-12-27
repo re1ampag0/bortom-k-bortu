@@ -187,7 +187,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         break;
       case 'powderGained': {
         powder[e.side] += e.amount;
-        const why = e.reason === 'hold' ? 'Трюм' : e.reason === 'sell' ? 'продажа' : e.reason === 'sea' ? 'море' : e.reason === 'galleon' ? 'галеон' : 'карта';
+        const why = e.reason === 'hold' ? 'Трюм' : e.reason === 'sell' ? 'продажа' : e.reason === 'sea' ? (action?.type === 'bfMove' ? 'обломки' : 'море') : e.reason === 'galleon' ? 'галеон' : 'карта';
         if (e.reason === 'sell') {
           append(` +${e.amount} Порох → ${powder[e.side]}.`);
           break;
@@ -386,7 +386,8 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         push(`${name(e.seat)}: без Реакции.`);
         break;
       case 'jackEscaped':
-        push(`${name(e.ship)}: Джек ускользает! Корпус → 2.`, 'action');
+        ships[e.ship].tracks.hull = Math.min(data.rules.jackHull, shipData(data, e.ship).hull);
+        push(`${name(e.ship)}: Джек ускользает! Корпус → ${ships[e.ship].tracks.hull}.`, 'action');
         break;
       case 'cardCancelled':
         push(`${card(e.card)} отменена.`);
