@@ -9,6 +9,7 @@ import { A4, BLEED, BLEED_BOX, CARD, FACE, GRID, backSheet, cutLines, deckSheets
 import { iconImg, ROSE_URI, typeIconUri } from './icons';
 import { backArtSvg, backSpec, backVariants, hasScene, makeArt, plainSvg, portraitSvg, profiled, type ArtInfo, type BackSpec } from './art';
 import { wxSvg } from '../../src/ui/game/art/wx';
+import { findNewArt, newArtSvg } from './art-new';
 import { LB_DX, LB_FILL, LB_FRAME_SVG, LB_GOLD, LEGEND_BACK_CREST, LEGEND_BACK_FONT, legendCrestHtml, legendLetteringSvg, shiftBack } from './legend-back';
 
 export const TXT = JSON.parse(fs.readFileSync(path.join(HERE, 'text/cards.json'), 'utf8'));
@@ -273,11 +274,12 @@ export async function prepareCards(ctx: Ctx, mode: Mode, only?: Set<string>): Pr
   const specs = new Map<string, FaceSpec>();
   for (const sh of [...deckSheets(data), ...legendSheets(data), ...seaSheets(data)]) for (const it of sh.items) if (it.kind === 'card' || it.kind === 'legend' || it.kind === 'sea') { const s = faceSpec(it, mode); if (!specs.has(s.key) && (!only || only.has(s.key))) specs.set(s.key, s); }
   const fits = await fitFaces(ctx, [...specs.values()]);
-  const art = new Map<string, ArtInfo>();
+  const art = new Map<string, ArtInfo>(), fresh = ctx.opts.noArt ? new Map<string, string>() : findNewArt();
   for (const s of specs.values()) {
     const fit = fits.get(s.key)!;
     let svg: string;
     if (ctx.opts.noArt) svg = plainSvg();
+    else if (fresh.has(s.name)) svg = newArtSvg(fresh.get(s.name)!);
     else if (s.sceneName && hasScene(s.sceneName, ctx.opts.draftArt)) svg = portraitSvg(s.sceneName, ctx.opts.draftArt);
     else if (s.key.startsWith('sea|')) { const c = data.sea.find(x => 'sea|' + x.name === s.key)!; svg = hasScene(c.name, ctx.opts.draftArt) ? portraitSvg(c.name, ctx.opts.draftArt) : seaTempSvg(c.key); }
     else { const deck = s.key[0] as DeckCode; svg = hasScene(s.name, ctx.opts.draftArt) ? portraitSvg(s.name, ctx.opts.draftArt) : legendTempSvg(deck); }

@@ -7,10 +7,11 @@
 // Writes out/print/*.pdf and the sample pictures out/print/obrazcy/. See tools/print/README.md.
 import path from 'node:path';
 import fs from 'node:fs';
-import { HERE, OUT, SAMPLES, esc, launch, makeCtx, type Opts, type Part } from './kit';
+import { HERE, OUT, ROOT, SAMPLES, esc, launch, makeCtx, type Opts, type Part } from './kit';
 import { mergePdf, writePdf, withControl } from './pdf';
 import { makeIcons } from './icons';
 import { pruneArt } from './art';
+import { findNewArt, newArtReport } from './art-new';
 import { cardParts } from './parts/cards';
 import { TEST_ONE, TEST_PARTS, TEST_TWO, buildTestSet } from './test-set';
 import { PNP_NAME, buildPnp } from './pnp';
@@ -33,6 +34,7 @@ const opts: Opts = {
 };
 
 const t0 = Date.now();
+if (!opts.noArt) findNewArt(); // a wrong file in art-new/ stops the build at once, not after the first parts
 const browser = await launch();
 const ctx = await makeCtx(opts, browser);
 await makeIcons(ctx);
@@ -76,6 +78,7 @@ if (!opts.only) {
 if (!opts.only || has('--test-set')) { const t = await buildTestSet(); console.log(`test/${TEST_TWO} — ${t.two} листов с двух сторон, test/${TEST_ONE} — ${t.one} листов с одной стороны`); }
 // the course pack (pnp.ts): the printed files in one folder and one zip, with the README — the full build only
 if (!opts.only) { const p = await buildPnp(); console.log(`pnp/${PNP_NAME}/ — ${p.all} листов (${p.thick} плотных, ${p.plain} обычных)${p.zip ? `, ${path.basename(p.zip)} — ${(fs.statSync(p.zip).size / 1048576).toFixed(1)} МБ` : ', zip не найден — без архива'}`); }
+if (!opts.noArt) console.log(newArtReport(ROOT));
 if (opts.check && !(await (await import('./check')).checkLayout(ctx))) process.exitCode = 1;
 await browser.close();
 if (opts.checkPdf && !(await (await import('./check')).checkPdf())) process.exitCode = 1;
