@@ -5,6 +5,7 @@
 // sold, put into a Plan, «без Реакции») have no line. No React, no Node API, no DOM.
 import { TRACK_DATIVE } from '../hints';
 import { createRng } from '../rng';
+import { isSea, seaReach } from '../seaPlay';
 import { TRACK_MIN, aliveShips, cardByCode, otherSide, planFx, shipData, startValue, type Action, type Ctx, type GameEvent, type GameState } from '../state';
 import type { GameData, Op, Track } from '../types';
 import { viewFor } from '../view';
@@ -41,7 +42,7 @@ export function whyMove(data: GameData, before: GameState, action: Action, event
       const other = foes.find((x) => x.code !== e.target);
       if (!other) return null;
       if (hull(e.target) < other.tracks.hull) return `у ${gen(e.target)} Корпуса меньше: ${hull(e.target)} против ${other.tracks.hull} у ${gen(other.code)}`;
-      if (!e.diagonal && other.pos !== s.ships[e.ship].pos) return `${nick(e.target)} стоит напротив: урон полный`;
+      if (!e.diagonal && other.pos !== s.ships[e.ship].pos) return isSea(s) ? `${nick(e.target)} рядом: Залп в упор` : `${nick(e.target)} стоит напротив: урон полный`;
       return null;
     }
     case 'playCard': {
@@ -80,6 +81,8 @@ export function whyMove(data: GameData, before: GameState, action: Action, event
     }
     case 'sword': {
       const m = s.ships[action.ship];
+      // The sea map has no «напротив»: the Sword brings a ship within the reach of the Guns.
+      if (isSea(s)) return action.target && seaReach(s, m, s.ships[action.target]) === 2 ? `иначе Залп до ${gen(action.target)} не достанет` : null;
       const t = aliveShips(s, otherSide(m.side)).filter((x) => x.pos !== m.pos && !x.submerged).sort((a, b) => a.tracks.hull - b.tracks.hull)[0];
       return t ? `${nick(t.code)} (${hurt(t.code)}) теперь напротив: урон будет полным` : null;
     }
