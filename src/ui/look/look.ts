@@ -1,6 +1,6 @@
 // The switch of the new look «Каюта капитана» (wave 2, owner: window «Вид: экраны»).
-// On: the address «?look=v3» or ⚙ «Новый вид (проба)». «?look=classic» forces the current look (checks of the old view).
-// Off by default: without both the site is as it was.
+// The author rejected it on 16.12 (docs/DECISIONS.md), so it has no switch in ⚙: only the address «?look=v3» shows it, and
+// a choice kept on a device from the time of the switch is not read. The parts of it that the site uses stay.
 // The look is also marked on <html data-look="v3">, so CSS of the new look is written under [data-look="v3"] and the
 // old CSS is not touched. The attribute changes only when the switch does (once), not on every press (RULES.md, 9).
 import { useSyncExternalStore } from 'react';
@@ -11,15 +11,15 @@ import './helper-v3.css';
 
 export type Look = 'classic' | 'v3';
 
-/** What the address says: 'v3', 'classic' or nothing (then the setting decides). */
+/** What the address says: 'v3', 'classic' or nothing. */
 export function lookFromUrl(search: string = typeof location === 'undefined' ? '' : location.search): Look | null {
   const v = new URLSearchParams(search).get('look');
   return v === 'v3' ? 'v3' : v === 'classic' || v === 'old' ? 'classic' : null;
 }
 
-/** The look now: the address first, then ⚙ «Новый вид (проба)». */
+/** The look now: the current one unless the address asks for the other. */
 export function currentLook(): Look {
-  return lookFromUrl() ?? (loadSettings().lookV3 ? 'v3' : 'classic');
+  return lookFromUrl() ?? 'classic';
 }
 
 /** True when the new look «Каюта капитана» is on. */
@@ -52,7 +52,7 @@ if (typeof document !== 'undefined') {
   });
 }
 
-/** React: the component re-renders when ⚙ «Новый вид (проба)» is switched. */
+/** React: the look of the page. */
 export function useLookV3(): boolean {
   return useSyncExternalStore(
     (fn) => {

@@ -1,6 +1,6 @@
 // ⚙ «Настройки» in the new look «Каюта капитана» (?look=v3): every switch of the site in seven sections, each with a line
 // «что это меняет» for a newcomer and, where it helps, a small live example. A change works at once and is kept
-// (src/ui/storage.ts). Switches whose logic another window has not given yet are shown off with «скоро».
+// (src/ui/storage.ts). Only what works is here: the rows «скоро» are gone (27.12), the trials live behind «?proby».
 // The same props as the current sheet (SettingsSheet.tsx), the same test ids for the same controls.
 import { useEffect, useState, type ReactNode } from 'react';
 import { TutorialLinks } from '../tutorial/TutorialLinks';
@@ -9,7 +9,6 @@ import { holdMenuMotion } from '../menus/motion';
 import { Sheet } from '../Sheet';
 import { loadName, storeName } from '../../net/ws';
 import { SeaMapPick } from '../start/SeaMapPick';
-import { lookFromUrl } from '../look/look';
 import { COMFORT_FIELDS, useComfort } from './comfort';
 import { clearTrace, loadTrace } from '../game/fx/trace';
 import {
@@ -45,17 +44,13 @@ const SPEED_NAMES: [Speed, string][] = [
   ['instant', 'Мгновенно'],
 ];
 
-/** One setting: its name, one line «что это меняет», the control; «скоро» — shown off, the logic is not there yet. */
-function Row({ title, note, soon, children, example, id }: { title: string; note: string; soon?: string; children: ReactNode; example?: ReactNode; id: string }) {
+/** One setting: its name, one line «что это меняет», the control. */
+function Row({ title, note, children, example, id }: { title: string; note: string; children: ReactNode; example?: ReactNode; id: string }) {
   return (
-    <div className={`v3-set-row${soon ? ' soon' : ''}`} data-setting={id}>
+    <div className="v3-set-row" data-setting={id}>
       <div className="v3-set-copy">
-        <b>
-          {title}
-          {soon && <span className="v3-soon">скоро</span>}
-        </b>
+        <b>{title}</b>
         <small>{note}</small>
-        {soon && <small className="v3-soon-note">Пока не действует: выбор сохранится. {soon}</small>}
       </div>
       <div className="v3-set-control">{children}</div>
       {example && (
@@ -155,11 +150,11 @@ export function SettingsV3(props: SettingsSheetProps) {
         <Row id="hints" title="Подсказки" note={hints === null ? 'В этой комнате подсказки выключены хозяином.' : 'Урон на целях до выстрела, «4 → 2» на Реакциях, выгодные ходы.'}>
           <Toggle label="Подсказки" value={hints ?? false} onChange={setHints} disabled={hints === null} testid="set-hints" />
         </Row>
-        <Row id="turnSteps" title="Шаги хода" note="Над морем — что осталось сделать в ход: карта моря, Порох, Залп." soon="Переключатель заработает со столом нового вида; сейчас шаги видны вместе с подсказками.">
-          <Toggle label="Шаги хода" value={own.turnSteps} onChange={(turnSteps) => keep({ turnSteps })} testid="set-turn-steps" disabled />
+        <Row id="turnSteps" title="Шаги хода" note="Над морем — что осталось сделать в ход: карта моря, Порох, Залп. Работает вместе с «Подсказками».">
+          <Toggle label="Шаги хода" value={own.turnSteps} onChange={(turnSteps) => keep({ turnSteps })} testid="set-turn-steps" disabled={!hints} />
         </Row>
-        <Row id="forgotCheck" title="«Не забыли?»" note="Перед «Ход окончен» спросит, если остался Залп или Порох." soon="Заработает со столом нового вида; сейчас — вместе с подсказками.">
-          <Toggle label="Не забыли?" value={own.forgotCheck} onChange={(forgotCheck) => keep({ forgotCheck })} testid="set-forgot" disabled />
+        <Row id="forgotCheck" title="«Не забыли?»" note="Перед «Ход окончен» спросит, если остался Залп или Порох. Работает вместе с «Подсказками».">
+          <Toggle label="Не забыли?" value={own.forgotCheck} onChange={(forgotCheck) => keep({ forgotCheck })} testid="set-forgot" disabled={!hints} />
         </Row>
         <h4 className="v3-set-sub">Помощь в партии</h4>
         <p className="v3-set-lead">Подсказки, которые ничего не решают за вас: только показывают, к чему приведёт ход.</p>
@@ -183,9 +178,6 @@ export function SettingsV3(props: SettingsSheetProps) {
     ),
     look: (
       <>
-        <Row id="lookV3" title="Новый вид (проба)" note={lookFromUrl() ? 'Сейчас вид задан адресом страницы (?look=…): переключатель сработает, когда откроете сайт без него.' : '«Каюта капитана»: новое оформление меню и окон. Выключите — вернётся прежний вид.'}>
-          <Toggle label="Новый вид (проба)" value={own.lookV3} onChange={(lookV3) => keep({ lookV3 })} testid="look-v3" />
-        </Row>
         <Row id="textSize" title="Размер текста" note="Крупнее надписи в меню и окнах нового вида." example={<span className={`v3-ex-text t-${own.textSize}`}>Залп: урон равен Пушкам</span>}>
           <Choice id="set-text" label="Размер текста" value={own.textSize} options={[['md', 'Обычный'], ['lg', 'Крупный'], ['xl', 'Очень крупный']]} onChange={(textSize) => keep({ textSize })} />
         </Row>
@@ -241,18 +233,6 @@ export function SettingsV3(props: SettingsSheetProps) {
         <Row id="trialSeaMap" title="Морская карта" note="Корабли ходят по зонам карты: дальность выстрела, течения, туман, форт.">
           <SeaMapPick testid="set-sea-map" value={own.trialSeaMap} onChange={(trialSeaMap) => keep({ trialSeaMap })} />
         </Row>
-        <Row id="cells" title="«Клетки»" note="Поле боя из клеток вместо двух колонок." soon="Ждёт окно «Поле и мир».">
-          <Toggle label="Клетки" value={false} onChange={() => {}} disabled />
-        </Row>
-        <Row id="set0912" title="Набор 09.12" note="Бесплатный манёвр после Залпа, «Месть» отвечает выстрелом, Порох одним шагом." soon="Ждёт решения автора.">
-          <Toggle label="Набор 09.12" value={false} onChange={() => {}} disabled />
-        </Row>
-        <Row id="legend3" title="Легенда команды" note="Общая Легенда на двоих: абордаж всей командой или удар из глубины." soon="Ждёт решения автора.">
-          <Toggle label="Легенда команды" value={false} onChange={() => {}} disabled />
-        </Row>
-        <Row id="lastStand" title="«Последний бой»" note="Корабль с Корпусом 0 воюет до конца хода своей команды." soon="Ждёт решения автора.">
-          <Toggle label="Последний бой" value={false} onChange={() => {}} disabled />
-        </Row>
       </>
     ),
     net: (
@@ -270,9 +250,6 @@ export function SettingsV3(props: SettingsSheetProps) {
               storeName(e.target.value.trim());
             }}
           />
-        </Row>
-        <Row id="signals" title="Сигналы союзнику" note="Короткие фразы союзнику за столом: «Бей по этому», «Нужен Порох»." soon="Выбор появится со столом нового вида; сейчас сигналы всегда включены.">
-          <Toggle label="Сигналы союзнику" value onChange={() => {}} disabled />
         </Row>
       </>
     ),
