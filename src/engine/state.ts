@@ -3,6 +3,9 @@ import { deckCards, legendCards, seaCards } from './data';
 import type { Rng } from './rng';
 import type { FieldRules } from './field';
 import type { TeamRules, TeamTurn } from './team';
+import type { PerekosRules } from './perekos';
+import type { BalansRules, LegendSignal } from './balans';
+import type { MehState } from './mehaniki';
 import type { HoleRules } from './holes';
 import type { SurvivalRules } from './survival';
 import type { CardInstance, Fx, GameData, SeaCardInstance, Ship, Side, Track } from './types';
@@ -15,6 +18,10 @@ export type Variant = 'standard' | 'first' | 'quick';
  * the main game has no `redesign` at all.
  */
 export interface Redesign {
+  /** The proba «pole» (27.12): on the sea map — «Борт и нос» and the map's own mechanic (seaPlay.ts, withPole). */
+  pole?: boolean;
+  /** What the bots do not do under these rules (BotOff of ai/bot.ts), added to their own `off`. */
+  botOff?: string[];
   /** No «Перестроение» at all (the base game, «Прикрыть союзника»). */
   noRegroup?: boolean;
   /**
@@ -72,7 +79,17 @@ export interface Redesign {
    * ship now in the target's place takes it, for `cost` Powder (0 for the Pirates with the Pearl afloat if `pearlFree`)
    * and a Reaction of that ship; a lone ship moves to the empty place for `lone` Powder, the Volley deals 1 less.
    */
-  sideCover?: { cost: number; pearlFree: boolean; lone: number };
+  sideCover?: {
+    cost: number;
+    pearlFree: boolean;
+    lone: number;
+    /** How much weaker the Volley at a lone ship gets (1 by default). */
+    loneCut?: number;
+    /** The flow «Баланс»: only this side has it (and has no Regroup in its own turn); the other side regroups as printed. */
+    side?: Side;
+    /** The flow «Баланс»: it takes no Reaction of the ship's Sails; «без Реакций» still forbids it. */
+    free?: boolean;
+  };
   /** C «Перебросить матросов» instead of «Передать карту»; extra card plays do not stack above the starting Crew + 1. */
   crewMove?: boolean;
   /** C «Наводка» 2: the ship opposite the target does not fire; one ally Volley at it — no diagonal penalty, +1. */
@@ -112,7 +129,56 @@ export interface Redesign {
   // ---- The window «Поле боя» (docs/rules-2/battlefield.md, src/engine/field.ts): bot games only.
   field?: FieldRules;
   team?: TeamRules; // mehaniki — new team mechanics (docs/rules-2/team-ideas.md), bot games only
+  perekos?: PerekosRules; // mehaniki, wave 3 — edits of «Погружение» 14.8 (docs/rules-2/perekos-pravki.md), bot games only
   holes?: HoleRules; // boty
+  balans?: BalansRules; // the flow «Баланс», 27.12 (docs/rules-2/balans-27-12.md)
+  // ---- Proba «Командные Легенды» (src/engine/legendy.ts, ?proby=legendy): playable on the site.
+  /** Each team has one Legend of three instead of the Legends of its ships; `n` overrides LEGENDY_N (runs). */
+  legendy?: { n?: Partial<Record<string, number>> };
+  // ---- Proby of «Новые механики» (src/engine/mehaniki.ts): «Грабёж», «Приказ на завтра», «Безбилетник», «Починка всей командой».
+  loot?: boolean;
+  morrow?: boolean;
+  stowaway?: boolean;
+  mend?: boolean;
+}
+/** The team Legends of the proba: the Pirates' three, the Company's three. */
+export type LegendyKind = 'boarding' | 'flag' | 'boat' | 'depth' | 'order' | 'deal';
+/** The powers of a team Legend: three each, every one with its own price; the kind itself is the main one. */
+export type LegendyPower = LegendyKind | 'hooks' | 'raid' | 'lights' | 'white' | 'spy' | 'fireboat' | 'vanish' | 'raise' | 'disarm' | 'sweep' | 'toll' | 'threat';
+/** What a seat does by the mechanics of the proby (src/engine/mehaniki.ts); the event has some more. */
+export type MehanikaDo = 'morrow' | 'mend' | 'board' | 'home' | 'swap' | 'wet' | 'catch';
+export type MehanikaWhat = MehanikaDo | 'loot' | 'ready' | 'broken';
+/** What happened with a team Legend (the event `legendy`). */
+export type LegendyWhat =
+  | 'played' | 'won' | 'lost' | 'draw' | 'opened' | 'unused' | 'caught' | 'endured' | 'struck' | 'broken' | 'taken' | 'refused' | 'paid' | 'inspected' | 'thrown' | 'raised';
+export interface LegState {
+  pick: Record<Side, LegendyKind>;
+  /** How long the scale is (the price of the dearest power); the scales. */
+  need: Record<Side, number>;
+  scale: Record<Side, number>;
+  /** Hull lost by each ship that has not given a division yet. */
+  lost: Record<string, number>;
+  played: Record<Side, number>;
+  /** «На абордаж»: who boards whom while the fists are filled; cards each seat draws less next time. */
+  board?: { from: string; to: string; raid?: boolean };
+  /** «Крючья»: until the Pirates' next turn the Volleys of `to` go at `from` only. «Белый флаг»: no Volleys at this ship. */
+  hooks?: { from: string; to: string };
+  white?: string;
+  less?: Record<string, number>;
+  /** «Ложный флаг»: the ship it lies under — secret (viewFor). */
+  flag?: string;
+  flagDead?: boolean;
+  /** «Шлюпка»: the captain and the ship; the ship that chases it; the hand it takes from. */
+  boat?: { from: string; to: string; fire?: boolean };
+  caught?: string;
+  robbed?: string;
+  /** How many cards are taken from `robbed`. */
+  take?: number;
+  /** «Удар из глубины»: the ship under water. */
+  depth?: string;
+  /** «Сигнал»: the place and the Hull the Endeavour has lost since. */
+  order?: { by: string; pos: Pos; lost: number; power?: 'disarm' | 'sweep' };
+  deal?: { by: string; to: string; power?: 'toll' | 'threat' };
 }
 /** Runs 3, item A: the Pirates' team Legends of the variants (docs/rules-2/legend-ideas.md). */
 export type L3Pirates = 'barrel' | 'wager' | 'hook' | 'fireship' | 'byShip' | 'ambush' | 'relay' | 'boarding' | 'ransom';
@@ -329,8 +395,14 @@ export interface TurnState {
   /** «Поле боя»: the team's moves made this turn, the Pearl's own step made. */
   bfMoves?: number;
   bfPearl?: boolean;
+  /** Proby of «Новые механики»: «Грабёж», «Приказ на завтра» used this turn. */
+  looted?: boolean;
+  morrow?: boolean;
+  boarded?: boolean;
   /** Window «Поле и мир»: the ships that moved on the sea map this turn. */
   seaMoved?: string[];
+  /** «Борт и нос» (the proba «pole»): ships that turned on the spot this turn instead of sailing. */
+  seaTurned?: string[];
   /** «Сцепка»: ships grappled this turn. */
   bfHooked?: string[];
 }
@@ -379,6 +451,10 @@ export interface VolleyState {
   guns: number;
   diagonal: boolean;
   /** «Мальстрём»: no diagonal penalty. */
+/** «Борт и нос» (the proba «pole»): how much stronger the Volley is along the deck. */
+  rake?: number;
+  /** «Борт и нос»: over the bow or the stern the Volley has so many Guns at most. */
+  chase?: number;
   seaNoDiag: boolean;
   joint: boolean;
   storm: number;
@@ -387,10 +463,16 @@ export interface VolleyState {
   reduceAll: Term[];
   ifFire: boolean;
   ifDamaged: boolean;
+  /** «Калёные ядра» of the proba «Баланс» (Fx.burst): the Fires on the ship the Volley hits now. */
+  fires?: number;
+  /** A Reaction («Прикрыть бортом») already gave the Volley to the ally: no «Подставить борт» after it. */
+  redirected?: boolean;
   /** Changes made by Reactions. */
   adjust: Term[];
   track: Track;
   noReact: boolean;
+  /** No Reactions, but the defenders may still change places (PerekosRules.surfaceReact 'swap'). */
+  swapOnly?: boolean;
   cancelled: boolean;
   crewCancelled: boolean;
   heart: boolean;
@@ -402,6 +484,10 @@ export interface VolleyState {
   /** Window «Механики»: «Сигнал цели» — the first declared Volley of the team; «Залп эскадры» — the ally's part. */
   signalFirst?: boolean;
   squad?: number;
+  /** Proba «Грабёж»: what the Pirates take for 2 less damage. */
+  loot?: 'card' | 'powder';
+  /** «Залп эскадры» without the diagonal (TeamRules.squadFlat). */
+  squadFlat?: boolean;
   /** The bonus of an extra Volley given by a card («Всплытие»). */
   extra: Term | null;
 }
@@ -451,7 +537,9 @@ export interface CardResolution {
  * «Безумный план» (a card to a Plan), «Анжелика» (a card to the ally), «Шпион Мерсер» (an enemy Reaction),
  * «Тиа Дальма» (the order of the sea cards), «Колокол» (each enemy discards), «Игра в кости лжеца» (both pick a card).
  */
-export type ChoiceWhat = 'compass' | 'toPlan' | 'pass' | 'spy' | 'tia' | 'bell' | 'dice';
+export type ChoiceWhat = 'compass' | 'toPlan' | 'pass' | 'spy' | 'tia' | 'bell' | 'dice' | 'stowTake' | LegChoiceWhat;
+/** Proba «Командные Легенды»: the fists of «На абордаж» (secret), «ловить / терпеть», the two cards, «взять / отказаться». */
+export type LegChoiceWhat = 'fist' | 'boat' | 'boatTake' | 'deal' | 'raise';
 
 export type ReactionWindow = 'before' | 'after';
 
@@ -469,12 +557,14 @@ export type Pending =
       waiting: string[];
       /** Cards to choose from when they are not in the chooser's hand (top of a deck, the enemy's Reactions). */
       options: string[];
-      /** «Игра в кости лжеца»: the cards picked so far, secret until both have picked. */
+      /** «Игра в кости лжеца», «На абордаж»: the cards picked so far (joined by «,»), secret until all have picked. */
       picks: Record<string, string>;
+      /** Proba «Безбилетник»: the card the captain leaves instead (his own secret, viewFor). */
+      give?: string;
     };
 
-export type SwapReason = 'regroup' | 'sword' | 'jack' | 'current' | 'maelstrom';
-export type SeaMoveReason = 'move' | 'sword' | 'jack' | 'current';
+export type SwapReason = 'regroup' | 'sword' | 'jack' | 'current' | 'maelstrom' | 'lights';
+export type SeaMoveReason = 'move' | 'sword' | 'jack' | 'current' | 'whirl';
 
 /**
  * A piece of work left to do. A step deals damage at most once, as its last action, so «Джек ускользает» can pause
@@ -488,6 +578,8 @@ type StepKind =
   | { k: 'startTurn'; side: Side }
   | { k: 'fire'; ship: string }
   | { k: 'surface'; side: Side }
+  /** «Сигнал» (balans.ts): the announced Legends act. */
+  | { k: 'signal'; side: Side }
   | { k: 'turnReady'; side: Side }
   /** B3 «Пробоина»: ships adrift sink unless the ally pumps the water out. */
   | { k: 'breach'; side: Side }
@@ -506,7 +598,11 @@ type StepKind =
   | { k: 'cardEffect' }
   | { k: 'cardOp'; i: number }
   | { k: 'cardPaid' }
-  | { k: 'cardEnd' };
+  | { k: 'cardEnd' }
+  /** Proba «Командные Легенды»: «Сигнал» hits, the boat is answered. */
+  | { k: 'legendy'; at: 'order' | 'boat' }
+  /** Proba «Приказ на завтра»: the laid Order after the draw. */
+  | { k: 'mehReady'; side: Side };
 
 export interface SeaState {
   deck: string[];
@@ -529,11 +625,29 @@ export interface GameState {
   sea: SeaState | null;
   /** Rules of the redesign proposal; absent in the main game. */
   redesign?: Redesign;
+  /** The «Пробы» of the game (src/engine/proby.ts), open to everybody; absent in the main game. */
+  proby?: string[];
+  /** Legends announced by «Сигнал» (src/engine/balans.ts), waiting for the start of their team's turn. */
+  signals?: LegendSignal[];
   /** Window «Поле боя», «Дистанция»: the marker of the battle (0 «Далеко» … 2 «Борт к борту»). */
   bfRange?: 0 | 1 | 2;
   /** Window «Поле и мир» (bot games, `?seaMap`): who holds each fort (by cell), the loot tokens left, the round a reef last hurt a ship. */
-  seaCells?: { fort: Record<number, Side>; loot: number[]; reefHit?: Record<string, number> };
+  seaCells?: {
+    fort: Record<number, Side>;
+    loot: number[];
+    reefHit?: Record<string, number>;
+    /** «Борт и нос» (the proba «pole»): how each ship lies — along the chart ('h') or across it ('v'). */
+    axis?: Record<string, 'h' | 'v'>;
+    /** «Галеон»: the team whose flag it carries. */
+    prize?: Side;
+    /** «Водоворот» of the proba: the round it last took Sails of a ship. */
+    poolHit?: Record<string, number>;
+  };
   r2?: R2State;
+  /** Proba «Командные Легенды» (src/engine/legendy.ts). */
+  leg?: LegState;
+  /** Proby of «Новые механики» (src/engine/mehaniki.ts). */
+  mk?: MehState;
   /** «Живучесть» (bot games only): who was taken in tow (a side or a ship code, by the rule). */
   surv?: { towed?: string[] };
   turn: TurnState;
@@ -569,6 +683,8 @@ export type Action =
       heart?: boolean;
       /** Window «Механики» (bot games only): «Залп эскадры» — the ally joins the Volley. */
       squad?: boolean;
+      /** Proba «Грабёж»: 2 damage less, the Pirates take a card or 1 Powder. */
+      loot?: 'card' | 'powder';
     }
   | ({ type: 'playCard'; seat: string; card: string } & CardParams)
   /** An answer to a `choice` decision; see ChoiceWhat for what the cards mean. */
@@ -594,6 +710,13 @@ export type Action =
    * ship it names, `cards` — the cards the team gives for it (from the hands of its ships).
    */
   | { type: 'legend3'; seat: string; full: boolean; target?: string; cards?: string[]; n?: number }
+  /** Proba «Командные Легенды»: play the team Legend; answer a declared Volley with it (open the flag, surface). */
+  /** `power` left out — the main power of the team's Legend. */
+  | { type: 'legendy'; seat: string; target?: string; power?: LegendyPower }
+  /** `aim`: «Засада» of the Dutchman — at the Guns of the shooter instead of its Hull. */
+  | { type: 'legendyAnswer'; seat: string; aim?: 'guns' }
+  /** Proby of «Новые механики» (src/engine/mehaniki.ts). */
+  | { type: 'mehanika'; what: MehanikaDo; seat: string; card?: string; target?: string; tracks?: Track[] }
   | { type: 'extinguish'; seat: string; card: string }
   | { type: 'dive'; ship: string }
   | { type: 'sword'; ship: string; target?: string; to?: number }
@@ -602,6 +725,8 @@ export type Action =
   | { type: 'bfHook'; side: Side; ship: string; target?: string }
   /** Window «Поле и мир» (bot games, `?seaMap`): the ship raises its team's flag over a fort next to it instead of its Volley. */
   | { type: 'seaFort'; side: Side; ship: string }
+  /** «Борт и нос» (the proba «pole»): the ship turns on the spot instead of its move. */
+  | { type: 'seaTurn'; side: Side; ship: string }
   | { type: 'treasury'; ship: string }
   | { type: 'souls'; ship: string; track: Track }
   /** At the end of the turn the Black Pearl may put cards from her hand into Plans (RULES.md 14.1). */
@@ -620,7 +745,7 @@ export type Action =
   /** The team gives up (docs/TZ.md, «Интерфейс → Детали», п. 4); allowed at any moment, also while the engine waits. */
   | { type: 'concede'; side: Side };
 
-export type PowderReason = 'hold' | 'sell' | 'sea' | 'card';
+export type PowderReason = 'hold' | 'sell' | 'sea' | 'galleon' | 'card';
 export type SpendReason = 'volley' | 'card' | 'regroup' | 'reaction' | 'ability' | 'sea';
 
 export type GameEvent =
@@ -671,12 +796,18 @@ export type GameEvent =
   | { type: 'legend2'; side: Side; ship: string; full: boolean; round: number }
   | { type: 'legend3'; side: Side; ship: string; kind: string; full: boolean; round: number; cards: number; target: string | null }
   | { type: 'legend3fx'; side: Side; what: string; n: number }
+  /** Proba «Командные Легенды»; `cards` — the opened fists by seat; the target of «Ложный флаг» is secret (eventFor). */
+  | { type: 'legendy'; side: Side; kind: LegendyKind; power: LegendyPower; ship: string; what: LegendyWhat; target: string | null; n: number; cards?: Record<string, string[]> }
+  /** Proby of «Новые механики»: `card` — only the Order laid in the open. */
+  | { type: 'mehanika'; side: Side; what: MehanikaWhat; ship: string; target: string | null; n: number; card?: string }
   | { type: 'teamFx'; side: Side; what: string; ship: string }
   | { type: 'swordBlock'; ship: string }
   | { type: 'revengeShot'; ship: string; target: string; damage: number }
   | { type: 'swapped'; side: Side; reason: SwapReason; ships: string[] }
   /** Window «Поле и мир»: a ship goes from zone to zone of the sea map (its move, a current, the Sword, Jack). */
   | { type: 'seaMoved'; side: Side; ship: string; from: number; to: number; reason: SeaMoveReason }
+  /** «Борт и нос» (the proba «pole»): the ship turned on the spot. */
+  | { type: 'seaTurned'; side: Side; ship: string; at: number; axis: 'h' | 'v' }
   | { type: 'hit'; ship: string; target: string; damage: number; track: Track; terms: Term[] }
   | { type: 'volleyCancelled'; ship: string; target: string }
   | { type: 'windowOpened'; window: ReactionWindow; side: Side; seats: string[] }
@@ -684,22 +815,29 @@ export type GameEvent =
   | { type: 'noReaction'; seat: string }
   | { type: 'jackEscaped'; ship: string }
   | { type: 'legendPlayed'; seat: string; card: string; target: string | null }
+  /** «Сигнал» (balans.ts): a Legend announced for the team's next turn; lost — its ship or target sank before. */
+  | { type: 'legendSignal'; seat: string; card: string; target: string | null }
+  | { type: 'signalLost'; seat: string; card: string }
+  | { type: 'fireBurst'; ship: string; n: number }
   | { type: 'cardCancelled'; card: string }
   | { type: 'cardLost'; card: string }
   | { type: 'planned'; seat: string; count: number }
   | { type: 'dived'; ship: string }
-  | { type: 'surfaced'; ship: string }
+  /** `strike` — «Удар из глубины» (team Legend): it comes up without the +1 of «Погружение». */
+  | { type: 'surfaced'; ship: string; strike?: boolean; reactable?: true }
   | { type: 'sword'; ship: string }
   | { type: 'treasury'; ship: string }
   | { type: 'heart'; ship: string }
   | { type: 'jonesFree'; ship: string }
   | { type: 'soulsGained'; ship: string; amount: number }
   | { type: 'soulsUsed'; ship: string; track: Track }
-  | { type: 'seaEffect'; key: string }
+  /** `ship` — the ship that raised the flag (keys fortTaken, galleonTaken). */
+  | { type: 'seaEffect'; key: string; ship?: string }
   | { type: 'powderLost'; side: Side; amount: number }
   | { type: 'restored'; ship: string; track: Track; amount: number }
   | { type: 'cardResolved'; card: string; to: 'discard' | 'stolen' | 'gone'; seat: string | null }
-  | { type: 'stolen'; seat: string; from: string; card: string }
+  /** `chosen` — the thief looked at the hand and chose (the proby); absent — a random card. */
+  | { type: 'stolen'; seat: string; from: string; card: string; chosen?: boolean }
   | { type: 'discarded'; seat: string; card: string }
   | { type: 'shown'; seat: string; to: string }
   | { type: 'seaLooked'; seat: string }
@@ -713,7 +851,9 @@ export type GameEvent =
   | { type: 'towed'; ship: string; by: string }
   | { type: 'struck'; side: Side }
   | { type: 'prize'; side: Side; target: string }
-  | { type: 'guarded'; ship: string; target: string };
+  | { type: 'guarded'; ship: string; target: string }
+  /** Stream «Боты»: why the bot moved so (ai/why.ts), added after the engine by the game that drives the bot; no hidden card in it. */
+  | { type: 'botWhy'; text: string };
 
 /** A move the rules forbid. The message is shown to the player. */
 export class RuleError extends Error {

@@ -3,6 +3,7 @@
 // play beyond them (7.5, 14.1, 17.3).
 import { payCardCost, discard, findCard } from './turn';
 import { flagRefusal } from './legend3';
+import { legAnswerRefusal } from './legendy';
 import { captainCan, gainGlory, holdRefusal, reactLimit, sideCover, sideCoverRefusal, spendFlag } from './rules2';
 import { cancelCharge } from './volley';
 import { pay } from './damage';
@@ -55,9 +56,12 @@ export function openWindow(ctx: Ctx, window: ReactionWindow, subject: Subject): 
         // Runs of December 2026: «Держать залп» (the window is pending only after it opens, see holdWanted).
         holdWanted(ctx, seat, side, window, subject) ||
         // Window «Механики»: «Ложный флаг» 3 — the Pirates answer «открываем / нет» at every Volley while it lies.
-        flagWanted(ctx, side, window, subject, seat),
+        flagWanted(ctx, side, window, subject, seat) ||
+        // Proba «Командные Легенды»: «Ложный флаг», «Удар из глубины».
+        (!!ctx.s.leg && subject === 'volley' && !legAnswerRefusal(ctx, seat, window, true)),
     );
-  if (seats.length === 0 && !ctx.s.pauseEmptyWindows) return;
+  // With only the change of places left («после всплытия») an empty window would hide nothing.
+  if (seats.length === 0 && (!ctx.s.pauseEmptyWindows || (subject === 'volley' && ctx.s.volley?.swapOnly))) return;
   ctx.s.pending = { kind: 'reactions', window, subject, side, waiting: seats };
   ctx.events.push({ type: 'windowOpened', window, side, seats });
 }
@@ -93,7 +97,10 @@ function reactionOptions(ctx: Ctx, seat: string, side: Side, window: ReactionWin
   const ship = seatShip(s, seat);
   if (!ship) return [];
   // Under water — no Reactions (14.8); «Ужас Карибского моря», «Подкуп» forbid them, also from Plans (12.8, Q17).
+  // Proba «Починка всей командой»: the whole crew is at the repair.
+  if (s.mk?.quiet?.includes(ship.code)) return [];
   if (ship.submerged || s.turn.noReact.includes(ship.code) || s.turn.noReactTeam) return [];
+  if (subject === 'volley' && s.volley?.swapOnly) return [];
 
   const captain = holder.sunk;
   const fromHand = captain ? captainCan(s, s.turn.captainReacted, seat) : (s.turn.reactions[ship.code] ?? 0) < reactLimit(s, ship);
@@ -161,7 +168,8 @@ function applies(ctx: Ctx, fx: Fx, ship: ShipState, window: ReactionWindow, subj
     case 'cancel_charge':
       return v.charge !== null && !v.chargeCancelled;
     case 'cancel_crew':
-      return v.track === 'crew' && !v.crewCancelled;
+      // With `n` («Морская пехота» of the proba «Баланс») it also weakens a Volley at another Track.
+      return (hitsCrew(v) || !!fx.n) && !v.crewCancelled;
     case 'redirect':
       // The window «Живучесть», «Последний бой»: a burning ship cannot take a Volley for the ally (bot games only).
       return v.target !== ship.code && !ship.burning;
@@ -169,6 +177,9 @@ function applies(ctx: Ctx, fx: Fx, ship: ShipState, window: ReactionWindow, subj
       return false;
   }
 }
+
+/** The Volley damages the Crew: aimed at it, or its Charge also does (Fx.also). */
+const hitsCrew = (v: VolleyState): boolean => v.track === 'crew' || (!v.chargeCancelled && v.fx.also?.[0] === 'crew');
 
 function appliesToCard(fx: Fx, ship: ShipState, c: CardResolution): boolean {
   // «Ловкость рук»: any card against the team except a Legend (15.1, 18.4); one thief is enough.
@@ -218,6 +229,7 @@ export function react(ctx: Ctx, seat: string, card: string): void {
 }
 
 function reactionRefusal(ctx: Ctx, seat: string, card: string): string {
+  const { s } = ctx;
   try {
     findCard(ctx, seat, card);
   } catch {
@@ -225,6 +237,7 @@ function reactionRefusal(ctx: Ctx, seat: string, card: string): string {
   }
   const c = cardByCode(ctx.data, card);
   if (c.type !== 'РЕАКЦИЯ') return 'Это не Реакция';
+  if (s.volley?.swapOnly) return 'Первый Залп после всплытия — без Реакций, но перестроиться под ним можно';
   return 'Эту Реакцию сейчас сыграть нельзя: не то окно, не та цель, лимит Парусов или не хватает Пороха';
 }
 
@@ -264,10 +277,13 @@ function applyToVolley(ctx: Ctx, fx: Fx, name: string, card: string, ship: ShipS
       break;
     case 'cancel_crew':
       v.crewCancelled = true;
+      if (fx.n && v.track !== 'crew') v.adjust.push({ what: name, n: -fx.n, src });
       break;
     case 'redirect':
       // «Прикрыть бортом»: the Volley hits the covering ship, −1; nothing else is recalculated (18.1, Q11, Q40).
       v.target = ship.code;
+      if (v.fires !== undefined) v.fires = ship.fires;
+      if (ctx.s.redesign?.sideCover) v.redirected = true;
       v.adjust.push({ what: name, n: -(fx.n ?? 0), src });
       break;
   }

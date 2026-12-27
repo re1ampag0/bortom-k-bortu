@@ -1,0 +1,45 @@
+.proby-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.proby-pick .proby-row {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  text-align: left;
+}
+.proby-pick .proby-row input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 2px 0 0;
+}
+.proby-pick .proby-row small {
+  display: block;
+  opacity: 0.8;
+}
+.proby-pick .proby-empty {
+  margin: 0;
+}
+.proby-pick > .menu-kicker {
+  margin: 0;
+}
+.legendy-pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 4px 16px;
+}
+.legendy-pick fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.legendy-pick legend {
+  padding: 0 0 4px;
+  font-weight: 700;
+  color: #f0d27a;
+}

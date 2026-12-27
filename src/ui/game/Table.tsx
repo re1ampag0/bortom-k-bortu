@@ -1,9 +1,13 @@
 // Presentational parts of the table: the status bar, a team row with its Hold, a ship board (plank).
 import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
+import { legN } from '../../engine/legendy';
+import { MEH_N } from '../../engine/mehaniki';
 import { cardByCode, seaCardByCode, shipData, startValue, type GameState, type ShipState } from '../../engine/state';
 import type { GameData, Side, Track } from '../../engine/types';
 import { cardsWord } from '../../engine/log';
 import { deckCards } from '../../engine/data';
+import { signalText } from '../../engine/balans';
+import { surfaceNoReact } from '../../engine/perekos';
 import {noFxHint, type FxHintStore} from './fx/hintStore';
 import { InfoTip } from './InfoTip';
 import { plainText, roman, SIDE_LABEL } from './text';
@@ -413,14 +417,34 @@ export function statuses(s: GameState, data: GameData, ship: ShipState): Status[
   // and then sinks — a lasting mark, or it looks like an ordinary ship that somehow did not sink (Анимации, 15.12)
   if (ship.burning) out.push({ label: 'Горит', hint: 'Корпус 0: до конца следующего хода своей команды действует, урона не получает, целью не выбирается; потом тонет', icon: 'fire' });
   if (ship.submerged) out.push({ label: 'Под водой', hint: 'До своего хода: нельзя выбрать целью, не играет Реакции', icon: 'under' });
-  if (ship.surfaced) out.push({ label: 'Всплыл', hint: 'Первый Залп в этот ход: +1 и без Реакций', flag: 'surfaced', icon: 'surfaced' });
+  if (ship.surfaced) out.push({ label: 'Всплыл', hint: `Первый Залп в этот ход: +1${surfaceNoReact(s) ? ' и без Реакций' : ', ответить на него можно'}`, flag: 'surfaced', icon: 'surfaced' });
   if (ship.blockaded) out.push({ label: 'Блокада', hint: 'До конца своего следующего хода: без Ремонта и смены мест', flag: 'blockade', icon: 'blockade' });
   if (ship.parley) out.push({ label: 'Переговоры', hint: 'В свой следующий ход не даёт Залпы', flag: 'parley', icon: 'parley' });
   if (ship.voodoo) {
     out.push({ label: 'Кукла вуду', hint: `В свой следующий ход теряет 1 Команду за каждую сыгранную карту (кукла «${shipData(data, ship.voodoo).nick}»)`, flag: 'voodoo', icon: 'voodoo' });
   }
+  // The proba «Баланс»: a Legend of the Company is announced and acts at the start of its next turn (src/engine/balans.ts).
+  for (const x of s.signals ?? []) {
+    if (x.seat === ship.code) out.push({ label: 'Легенда', hint: signalText(data, x), flag: 'signal', icon: 'parley' });
+    if (x.target === ship.code) out.push({ label: 'Цель Легенды', hint: signalText(data, x), flag: 'signalTarget', icon: 'mark' });
+  }
   const mark = s.turn.marks[ship.code];
   if (mark) out.push({ label: `Чёрная метка +${mark}`, hint: 'До конца этого хода: каждый Залп по кораблю сильнее', info: markText(data), mark: true, flag: 'mark', icon: 'mark' });
+  // Proba «Командные Легенды»: the place named by «Сигнал», the flag under an own ship.
+  const order = s.leg?.order;
+  if (order && ship.side === 'ПИРАТЫ' && (order.power === 'sweep' || order.pos === ship.pos)) {
+    const loss = order.power === 'sweep' ? `каждый корабль Пиратов потеряет ${legN(s, 'sweepHull')} Корпуса` : `корабль на этом месте потеряет ${order.power ? `${legN(s, 'disarmGuns')} Пушки` : `${legN(s, 'orderHull')} Корпуса`}`;
+    out.push({ label: order.power === 'sweep' ? 'Накрыть море' : 'Приказ на это место', hint: `В начале хода Компании ${loss}. «Индевор» потеряет ${legN(s, 'orderBreak')} Корпуса — приказ сорван`, icon: 'mark' });
+  }
+  if (s.leg?.white === ship.code) out.push({ label: 'Белый флаг', hint: 'До следующего хода Пиратов по этому кораблю не стреляют', icon: 'parley' });
+  if (s.leg?.hooks?.to === ship.code) out.push({ label: 'На крючьях', hint: `В свой ход стреляет только по кораблю «${shipData(data, s.leg.hooks.from).nick}», который его держит` });
+  if (s.leg?.flag === ship.code) out.push({ label: 'Ложный флаг', hint: 'Враг не знает, где флаг. На Залп по этому кораблю можно ответить: Залп пропадёт', icon: 'parley' });
+  // Proby of «Новые механики» (src/engine/mehaniki.ts).
+  const mk = s.mk;
+  if (mk?.stow?.on === ship.code) out.push({ label: 'Безбилетник', hint: `На борту капитан корабля «${shipData(data, mk.stow.captain).nick}»: подменяет карты и мочит Заряды. Поймать его стоит одной карты из лимита Команды` });
+  if (mk?.wet === ship.code) out.push({ label: 'Заряды подмочены', hint: 'В свой следующий ход стреляет без Зарядов' });
+  if (mk?.morrow?.seat === ship.code) out.push({ label: `Завтра: «${cardByCode(data, mk.morrow.card).name}»`, hint: `Приказ на завтра. Сорвётся, если корабль потеряет ${MEH_N.morrowBreak} Корпуса (уже ${mk.morrow.lost})` });
+  if (mk?.ready && ship.hand.includes(mk.ready)) out.push({ label: 'Приказ готов', hint: `«${cardByCode(data, mk.ready).name}»: в этот ход играется бесплатно и сверх Команды` });
   if (s.turn.noReact.includes(ship.code) || (s.turn.noReactTeam && ship.side !== s.active)) {
     out.push({ label: 'Без Реакций', hint: 'До конца этого хода не играет Реакции', flag: 'noReact', icon: 'noReact' });
   }
@@ -576,6 +600,7 @@ function PlankView({
       data-testid={plate ? `plate-${ship.code}` : `plank-${ship.code}`}
       data-has-souls={d.souls !== undefined ? '' : undefined}
       data-captain-on-board={captainOnBoard?'':undefined}
+      data-owner={role && role !== 'Вы' ? '' : undefined}
       data-ship={ship.code}
       data-fx-ship={ship.code}
       style={{ ['--ship' as string]: d.color }}
@@ -640,7 +665,7 @@ function PlankView({
           )}
           {/* a phone: the chosen plank is in a gold frame instead (A5Phone), the tag is not shown */}
           {selected && <span className="head-tag mine chosen-tag">ВЫБРАН</span>}
-          {role && <span className="head-tag mine">{role}</span>}
+          {role && <span className="head-tag mine" title={role}>{role}</span>}
           {ready && (
             // On a phone only «✓»: with «ВЫБРАН» next to it the name of the ship stays whole.
             <span className="head-tag ready" data-testid={`ready-${ship.code}`} title="Готов: ход окончен">

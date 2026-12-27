@@ -208,7 +208,7 @@ export function invalidateGeometry(board: HTMLElement): void { geometrySteps.del
 function stepOf(ctx: FxCtx): GeometryStep {
   let step = geometrySteps.get(ctx.board);
   if (!step) {
-    step = {board: ctx.board.getBoundingClientRect(), k: stageK(), boxes: new WeakMap(), w: ctx.board.clientWidth, h: ctx.board.clientHeight};
+    step = {board: ctx.board.getBoundingClientRect(), k: stageK(), boxes: new WeakMap(), w: ctx.layer.clientWidth || ctx.board.clientWidth, h: ctx.board.clientHeight};
     geometrySteps.set(ctx.board, step);
     const current = step;
     queueMicrotask(() => { if (geometrySteps.get(ctx.board) === current) geometrySteps.delete(ctx.board); });

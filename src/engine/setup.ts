@@ -1,11 +1,16 @@
 // Setting up a game (RULES.md 2, 20.1).
 import { deckCards, seaCards } from './data';
 import { createRng } from './rng';
-import { newTurn, type Ctx, type GameEvent, type GameState, type Pos, type Redesign, type ShipState, type Variant } from './state';
+import { newTurn, type Ctx, type GameEvent, type GameState, type LegendyKind, type Pos, type Redesign, type ShipState, type Variant } from './state';
+import { probyData, probyOf, probyRedesign } from './proby';
 import { runQueue } from './queue';
+import { layOut, type LayoutId } from './showcase';
 import { startCols } from './field';
-import { seaGameRedesign, seaSetup, seaStartsOf } from './seaPlay';
+import { seaGameRedesign, seaSetup, seaStartsOf, withPole } from './seaPlay';
 import { drawUp } from './turn';
+import { secondStart } from './perekos';
+import { newLeg } from './legendy';
+import { mehOn } from './mehaniki';
 import type { GameData, Side } from './types';
 
 export interface GameOptions {
@@ -30,9 +35,16 @@ export interface GameOptions {
    * «random-<n>»), with the rules of docs/rules-2/sea-map.md. Off when absent: the game has places and columns.
    */
   seaMap?: string;
+  /** Ids of the «Пробы» the game is played with (src/engine/proby.ts); none by default. */
+  proby?: string[];
+  /** A table laid out beforehand instead of a new battle (src/engine/showcase.ts); none by default. */
+  layout?: LayoutId;
+  /** Proba «Командные Легенды»: the Legend each team has taken; the first of its list by default. */
+  legendy?: Partial<Record<Side, LegendyKind>>;
 }
 
-export function createGame(data: GameData, options: GameOptions): { state: GameState; events: GameEvent[] } {
+export function createGame(mainData: GameData, options: GameOptions): { state: GameState; events: GameEvent[] } {
+  const data = probyData(mainData, options.proby);
   const variant = options.variant ?? 'standard';
   const withSea = options.sea ?? variant !== 'first';
   const withLegends = options.legends ?? variant !== 'first';
@@ -40,7 +52,7 @@ export function createGame(data: GameData, options: GameOptions): { state: GameS
   const first: Side = options.first ?? 'ПИРАТЫ';
   const second: Side = first === 'ПИРАТЫ' ? 'КОМПАНИЯ' : 'ПИРАТЫ';
   const ships: Record<string, ShipState> = {};
-  const redesign = options.redesign ?? (options.seaMap ? seaGameRedesign(options.seaMap) : undefined);
+  const redesign = withPole(probyRedesign(options.proby, options.redesign ?? (options.seaMap ? seaGameRedesign(options.seaMap) : undefined)));
 
   for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as Side[]) {
     const codes = data.ships.filter((x) => x.side === side).map((x) => x.code);
@@ -88,7 +100,7 @@ export function createGame(data: GameData, options: GameOptions): { state: GameS
     ships,
     teams: {
       [first]: { powder: 0 },
-      [second]: { powder: variant === 'first' ? data.rules.firstGameSecondStart : data.econ.second_start },
+      [second]: { powder: variant === 'first' ? data.rules.firstGameSecondStart : secondStart(redesign, data.econ.second_start) },
     } as GameState['teams'],
     sea: !withSea ? null : { deck: rng.shuffle(seaCards(data).map((c) => c.code)), discard: [], current: null },
     turn: newTurn(),
@@ -101,10 +113,14 @@ export function createGame(data: GameData, options: GameOptions): { state: GameS
   if (options.pauseEmptyWindows) state.pauseEmptyWindows = true;
   if (first !== 'ПИРАТЫ') state.first = first;
   if (redesign) state.redesign = redesign;
+  if (options.proby?.length) state.proby = probyOf(options.proby).map((p) => p.id);
+  if (redesign?.legendy && withLegends) state.leg = newLeg(state, options.legendy);
+  if (mehOn(state)) state.mk = {};
   if (redesign?.field?.kind === 'sea') seaSetup(state);
 
   const ctx: Ctx = { s: state, data, rng, events: [] };
   for (const code of Object.keys(ships)) drawUp(ctx, code);
+  if (options.layout) layOut(state, data, options.layout);
   runQueue(ctx);
   state.rng = rng.state;
   return { state, events: ctx.events };

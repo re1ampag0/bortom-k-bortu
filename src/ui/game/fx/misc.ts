@@ -69,7 +69,7 @@ export async function flipTo(ctx: FxCtx, evs: readonly GameEvent[], d = 650, fil
   opt.onMoves?.(moves);
   await wait(ctx, delay + d + 80);
 }
-export const SWAP_LABEL: Record<string, string> = { regroup: 'Перестроение', maelstrom: 'Мальстрём', current: 'Течение', jack: 'Джек ускользает', sword: 'Меч Тритона', card: 'Смена мест', sink: 'Капитан уходит к союзнику' };
+export const SWAP_LABEL: Record<string, string> = { regroup: 'Перестроение', maelstrom: 'Мальстрём', current: 'Течение', jack: 'Джек ускользает', sword: 'Меч Тритона', lights: 'Ложные огни', card: 'Смена мест', sink: 'Капитан уходит к союзнику' };
 /** «Манёвр» (set 09.12, the field): the same regroup is called so in these rules (ctx.manoeuvre — from the real game). */
 const swapWord = (ctx: FxCtx, reason: string, dflt: string) => (reason === 'regroup' && ctx.manoeuvre ? 'Манёвр' : SWAP_LABEL[reason] || dflt);
 export function banner(ctx: FxCtx, text: string, cls = 'small', d = 1200, y?: number): HTMLElement {
@@ -337,7 +337,7 @@ export function diveFx(ctx: FxCtx, code: string, delay: number): number {
  * Surfacing (the «surface» branch of runFx): the water runs off the plank in streams, the plank bobs up, two spouts at
  * its edge, then a green frame (T.dive).
  */
-export function surfaceFx(ctx: FxCtx, code: string, delay: number): number {
+export function surfaceFx(ctx: FxCtx, code: string, delay: number, reactable = false): number {
   const D = T.dive, el = plank(ctx, code), b = bx(ctx, el), fy = facingY(ctx, code), toGap = dirOf(ctx, code), svg = fxSvg(ctx);
   const w = mk(ctx, 'underwater', 0, 0); w.style.width = b.w + 'px'; w.style.height = b.h + 'px'; w.style.transformOrigin = '50% 100%';
   A(ctx, w, [{ opacity: 1, transform: `translate(${b.x}px,${b.y}px) scaleY(1)` }, { opacity: 1, transform: `translate(${b.x}px,${b.y}px) scaleY(0)` }], D.up, delay + 300, 'ease-in', 'forwards');
@@ -349,11 +349,11 @@ export function surfaceFx(ctx: FxCtx, code: string, delay: number): number {
   waterColumn(ctx, svg, b.x + Math.min(40, b.w * 0.15), fy + toGap * 10, 40, delay + 300);
   waterColumn(ctx, svg, b.r - Math.min(40, b.w * 0.15), fy + toGap * 10, 34, delay + 380);
   A(ctx, el, [{ boxShadow: '0 0 0 3px #7fd59a, 0 0 24px rgba(127,213,154,.8)' }, { boxShadow: '0 0 0 0 rgba(0,0,0,0)' }], D.glow, delay + 1300, 'ease-out', 'none');
-  tag(ctx, b.cx, b.y - 14, 'Всплытие: первый Залп +1 и без Реакций', delay + 500, 'plus', 1600);
+  tag(ctx, b.cx, b.y - 14, reactable ? 'Всплытие: первый Залп +1' : 'Всплытие: первый Залп +1 и без Реакций', delay + 500, 'plus', 1600);
   return delay + 1300 + D.glow;
 }
 PLAY.dive = async (c, ctx) => { hint(ctx, `${nick(ctx, c.ship)} уходит под воду`); await wait(ctx, diveFx(ctx, c.ship, 0) + 100); };
-PLAY.surface = async (c, ctx) => { hint(ctx, `${nick(ctx, c.ship)} всплывает`); await wait(ctx, surfaceFx(ctx, c.ship, 0) + 100); };
+PLAY.surface = async (c, ctx) => { hint(ctx, `${nick(ctx, c.ship)} всплывает`); await wait(ctx, surfaceFx(ctx, c.ship, 0, c.reactable) + 100); };
 
 /** The key of the sea card on the table («wave», «reefs» …): seaKeyOf(D.sea) of the reference. */
 function seaKey(ctx: FxCtx): string | null {
@@ -545,7 +545,7 @@ PLAY.turn = async (c, ctx) => {
       if (wave && !perfOff('particles')) { const b = bx(ctx, plank(ctx, e.ship)), fy = facingY(ctx, e.ship); const wv = mk(ctx, 'splash', 0, 0, '<svg viewBox="0 0 44 30" width="44" height="30"><g fill="#9CC3DA"><path d="M22 30 C18 18 14 10 10 4 C16 10 19 16 22 22 C25 16 28 10 34 4 C30 10 26 18 22 30Z"/></g></svg>'); A(ctx, wv, [{ opacity: 0, transform: `translate(${b.x}px,${fy}px) scale(.5)` }, { opacity: 1, transform: `translate(${b.cx}px,${fy}px) scale(1.4)`, offset: 0.5 }, { opacity: 0, transform: `translate(${b.r}px,${fy}px) scale(.8)` }], 900, 0); }
       await wait(ctx, last + 900);
     } else if (e.type === 'surfaced') {
-      await wait(ctx, surfaceFx(ctx, e.ship, 0));
+      await wait(ctx, surfaceFx(ctx, e.ship, 0, e.reactable));
     } else if (e.type === 'swapped') {
       tag(ctx, boardW(ctx) / 2, gapBox(ctx).cy, swapWord(ctx, e.reason, 'Смена мест'), 0, '', 1200);
       await flipTo(ctx, done.concat(e), 650);
@@ -653,9 +653,9 @@ function cardDamage(ctx: FxCtx, e: { ship: string; track: Track; amount: number;
 
 /** «Чёрная метка +N»: N from the data (the op «mark» of the card), as MARK_N of the reference. */
 export const markN = (ctx: Pick<FxCtx, 'data'>) => (deckCards(ctx.data).map((c) => (c.fx.ops || []).find((o) => o[0] === 'mark')).find(Boolean) || [0, 0, 2])[2] as number;
-const FLAG_LABEL = (ctx: FxCtx): Record<string, string> => ({ parley: 'Право на переговоры', voodoo: 'Кукла вуду', blockade: 'Блокада', mark: `Чёрная метка +${markN(ctx)}`, noReact: 'Без Реакций', limit: 'Карт сверх Команды', volleyBonus: 'Залпы +', noDiag: 'Диагональ без штрафа', noReactTeam: 'Противник без Реакций' });
+const FLAG_LABEL = (ctx: FxCtx): Record<string, string> => ({ parley: 'Право на переговоры', voodoo: 'Кукла вуду', blockade: 'Блокада', mark: `Чёрная метка +${markN(ctx)}`, noReact: 'Без Реакций', signal: 'Сигнал: Легенда через ход', signalLost: 'Легенда пропала', limit: 'Карт сверх Команды', volleyBonus: 'Залпы +', noDiag: 'Диагональ без штрафа', noReactTeam: 'Противник без Реакций' });
 /** game: the chip of the status as the plank of the game draws it (statuses() in Table.tsx); null — the plank has none. */
-const CHIP_OF: Record<string, string | null> = { parley: 'Переговоры', voodoo: 'Кукла вуду', blockade: 'Блокада', noReact: 'Без Реакций' };
+const CHIP_OF: Record<string, string | null> = { parley: 'Переговоры', voodoo: 'Кукла вуду', blockade: 'Блокада', noReact: 'Без Реакций', signal: 'Сигнал' };
 const BLOT = '<svg viewBox="0 0 30 26" width="30" height="26"><path d="M15 2 C21 1 27 5 28 11 C29 17 25 23 18 24 C12 25 5 23 3 17 C1 11 4 5 9 3 C11 2 13 2 15 2Z" fill="#1a1612"/><circle cx="27" cy="22" r="2" fill="#1a1612"/><circle cx="4" cy="5" r="1.4" fill="#1a1612"/></svg>';
 export interface StatusEv {
   ship?: string;

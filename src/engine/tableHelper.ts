@@ -8,6 +8,7 @@
 // table. Pure functions: every act returns a new Helper; the only randomness is the seeded sea deck (rng.ts).
 import { seaCards } from './data';
 import { createRng } from './rng';
+import { showcaseTable, type LayoutId } from './showcase';
 import { ABILITY, cardByCode, seaCardByCode, shipData } from './state';
 import type { StepKey, StepStatus, TurnStep, Reminder } from './turnSteps';
 import type { GameData, Side } from './types';
@@ -24,10 +25,14 @@ export interface HelperOptions {
   first?: Side;
   /** The change of places: the Regroup of RULES.md 8.3 (default), the manoeuvre of the set 09.12, or none. */
   manoeuvre?: 'regroup' | 'manoeuvre' | 'none';
+  /** A table laid out beforehand (the show of the exam, src/engine/showcase.ts): its round, Holds, sea and played Legends. */
+  layout?: LayoutId;
 }
 
+type HelperSetup = Required<Omit<HelperOptions, 'layout'>> & Pick<HelperOptions, 'layout'>;
+
 export interface Helper {
-  options: Required<HelperOptions>;
+  options: HelperSetup;
   /** The state of the sea deck's generator (reshuffles go on from it). */
   rng: number;
   round: number;
@@ -129,7 +134,7 @@ function startRound(h: Helper, data: GameData): void {
 
 /** A new game at the table: the sea deck shuffled, the second team's starting Powder, the first turn begun. */
 export function helperStart(data: GameData, options: HelperOptions): Helper {
-  const o: Required<HelperOptions> = { sea: true, legends: true, firstGame: false, first: 'ПИРАТЫ', manoeuvre: 'regroup', ...options };
+  const o: HelperSetup = { sea: true, legends: true, firstGame: false, first: 'ПИРАТЫ', manoeuvre: 'regroup', ...options };
   const rng = createRng(o.seed);
   const deck = o.sea ? rng.shuffle(seaCards(data).map((c) => c.code)) : null;
   const powder = { ПИРАТЫ: 0, КОМПАНИЯ: 0 } as Record<Side, number>;
@@ -149,6 +154,16 @@ export function helperStart(data: GameData, options: HelperOptions): Helper {
     log: [],
     history: [],
   };
+  if (o.layout) {
+    const table = showcaseTable(data, o.layout);
+    h.round = table.round;
+    h.powder = { ...table.powder };
+    h.legendsUsed = [...table.legendsPlayed];
+    if (h.sea) {
+      const { open, top } = table.sea;
+      h.sea = { deck: [...top, ...h.sea.deck.filter((c) => c !== open && !top.includes(c))], discard: [], current: open };
+    }
+  }
   startRound(h, data);
   startTurn(h, data);
   return h;

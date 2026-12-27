@@ -1,5 +1,5 @@
 // Screens: start → preparation → secret placement → the table → the end of the game; the card catalog from the start.
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { MatchRecord, MatchSetup } from '../engine/match';
 import type { Side } from '../engine/types';
 import { LocalGame } from '../net/local';
@@ -32,12 +32,16 @@ import './seamap/chart-v3.css';
 import './start/prep-more.css';
 import './game/fx/menuSea/liveSea.css';
 import './start/start-v3.css';
+import './game/sayt/sayt.css';
+import './game/sayt/log-line.css';
+import './game/sayt/legend-strip.css';
 import { dataFor, loaded } from './data';
 import { normalizeCode } from '../net/protocol';
-import { seedFrom, urlSeaMap, urlSeedText } from './seed';
+import { seedFrom, urlProby, urlSeaMap, urlSeedText } from './seed';
 import { Prep, type StartRequest } from './start/Prep';
 import { Start, type Mode } from './start/Start';
 import { loadSettings, storeSave } from './storage';
+import { lessonFromUrl, lessonSetup } from './tutorial/lesson';
 
 /**
  * «?fxScene=<id>»: a scene of the animation reference on the table (FxScene.tsx), for checks. Only in the dev and e2e
@@ -55,8 +59,14 @@ const seaMapInUrl = () => new URLSearchParams(location.search).has('seaMap');
 /** Window «Фичи онлайн 2»: «Помощник за столом» — the phone leads a cardboard game; «?helper», its own chunk, offline. */
 const TableHelper = lazy(() => import('./helper/TableHelper'));
 const helperInUrl = () => new URLSearchParams(location.search).has('helper');
+/** Window «Фичи онлайн 2»: «Обучение первой партией» — «?tutorial=1» (the first game), «?tutorial=sea» (the sea map). */
+const Coach = lazy(() => import('./tutorial/Coach'));
+const lesson = lessonFromUrl();
 /** Window «Фичи онлайн 2»: «Матч ботов» for a show with the captions of the key moments — «?show», «?show=224». */
 const ShowMatch = lazy(() => import('./helper/ShowMatch'));
+/** «Витрина для экзамена» — «?vitrina»: the laid-out table of the show, its own chunk, offline. */
+const ExamShow = lazy(() => import('./helper/ExamShow'));
+const examInUrl = () => new URLSearchParams(location.search).has('vitrina');
 /**
  * The table, the placement, the network screen and the card collection: their own chunks, so the first screen (the menu)
  * loads only what it shows. A screen comes from the cache on the next visit.
@@ -64,6 +74,20 @@ const ShowMatch = lazy(() => import('./helper/ShowMatch'));
 const Game = lazy(() => import('./game/Game').then((m) => ({ default: m.Game })));
 const Placement = lazy(() => import('./game/Placement').then((m) => ({ default: m.Placement })));
 const NetScreen = lazy(() => import('./net/Lobby').then((m) => ({ default: m.NetScreen })));
+/** «А если бы?» of a friend's link (proba «sayt»): «#razvilka=…». */
+const ForkOpen = lazy(() => import('./ForkOpen'));
+const forkInUrl = () => location.hash.startsWith('#razvilka=');
+const dropHash = () => {
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+};
+/** A table for each game: a fork has the seed of the game it was taken from. */
+const tableKeys = new WeakMap<LocalGame, number>();
+let tables = 0;
+function tableKey(game: LocalGame): number {
+  let k = tableKeys.get(game);
+  if (k === undefined) tableKeys.set(game, (k = ++tables));
+  return k;
+}
 const Catalog = lazy(() => import('./Catalog').then((m) => ({ default: m.Catalog })));
 /** After the menu has loaded, fetch the table and the lobby in the background: the first «Начать» opens without a wait. */
 if (typeof window !== 'undefined') {
@@ -77,6 +101,12 @@ if (typeof window !== 'undefined') {
 /** The room code from «?room=ABCDE» (the same as roomFromUrl in net/Lobby.tsx, here so the menu does not load the lobby). */
 const roomFromUrl = () => normalizeCode(new URLSearchParams(location.search).get('room') ?? '');
 
+/** The table of a lesson at once (no setup, no placement: the ships stand as lessonSetup says). */
+function lessonScreen(l: NonNullable<typeof lesson>, base: Parameters<typeof dataFor>[1]): Screen {
+  const setup = lessonSetup(l);
+  return { k: 'game', game: new LocalGame(dataFor(setup, base), setup) };
+}
+
 type Screen =
   | { k: 'setup' }
   | { k: 'prep'; mode: Mode }
@@ -84,12 +114,21 @@ type Screen =
   | { k: 'net' }
   | { k: 'admin' }
   | { k: 'seaMap' }
+  | { k: 'fork' }
   | { k: 'placement'; setup: MatchSetup; note: string }
   | { k: 'game'; game: LocalGame };
 
 export function App() {
   // A link to a room («…?room=ABCDE») opens the network screen at once.
-  const [screen, setScreen] = useState<Screen>(() => (roomFromUrl() ? { k: 'net' } : adminInUrl() ? { k: 'admin' } : seaMapInUrl() ? { k: 'seaMap' } : { k: 'setup' }));
+  const [screen, setScreen] = useState<Screen>(() => (forkInUrl() ? { k: 'fork' } : roomFromUrl() ? { k: 'net' } : adminInUrl() ? { k: 'admin' } : seaMapInUrl() ? { k: 'seaMap' } : lesson && loaded.error === null ? lessonScreen(lesson, loaded.data) : { k: 'setup' }));
+  // The game of the lesson: the coach stands over it only (a new game from its end is an ordinary one).
+  const [lessonGame] = useState(() => (screen.k === 'game' ? screen.game : null));
+  // a friend's link put into a tab that is open already
+  useEffect(() => {
+    const open = () => forkInUrl() && location.reload();
+    window.addEventListener('hashchange', open);
+    return () => window.removeEventListener('hashchange', open);
+  }, []);
   if (loaded.error !== null) {
     return (
       <main className="page">
@@ -103,6 +142,13 @@ export function App() {
     return (
       <Suspense fallback={null}>
         <TableHelper data={data} onBack={() => location.assign(location.pathname)} />
+      </Suspense>
+    );
+  }
+  if (examInUrl()) {
+    return (
+      <Suspense fallback={null}>
+        <ExamShow data={data} onExit={() => location.assign(location.pathname)} />
       </Suspense>
     );
   }
@@ -146,7 +192,8 @@ export function App() {
           onMode={(mode) => setScreen({ k: 'prep', mode })}
           onMatch={() => {
             const seaMap = urlSeaMap();
-            const game = { seed: seedFrom(urlSeedText()), variant: 'standard' as const, ...(seaMap ? { seaMap } : {}) };
+            const proby = urlProby() ?? [];
+            const game = { seed: seedFrom(urlSeedText()), variant: 'standard' as const, ...(seaMap ? { seaMap } : {}), ...(proby.length > 0 ? { proby } : {}) };
             startGame({ game, players: { ПИРАТЫ: 'bot', КОМПАНИЯ: 'bot' }, openHands: true, hints: loadSettings().hints ?? false });
           }}
           onResume={resume}
@@ -189,6 +236,19 @@ export function App() {
           />
         </Suspense>
       );
+    case 'fork':
+      return (
+        <ForkOpen
+          data={data}
+          hash={location.hash}
+          // the link stays in the address: a reload opens the fork again (it is not saved, not to touch the person's own game)
+          onPlay={resume}
+          onBack={() => {
+            dropHash();
+            setScreen({ k: 'setup' });
+          }}
+        />
+      );
     case 'cards':
       return <Catalog data={data} onBack={() => setScreen({ k: 'setup' })} />;
     case 'placement':
@@ -203,12 +263,23 @@ export function App() {
       );
     case 'game':
       return (
-        <Game
-          key={screen.game.setup.game.seed}
-          game={screen.game}
-          onExit={() => setScreen({ k: 'setup' })}
-          onRestart={(setup) => start({ setup, note: '' })}
-        />
+        <>
+          <Game
+            key={tableKey(screen.game)}
+            onFork={resume}
+            game={screen.game}
+            onExit={() => {
+              if (lesson) history.replaceState(null, '', location.pathname);
+              dropHash();
+              setScreen({ k: 'setup' });
+            }}
+            onRestart={(setup) => {
+              dropHash();
+              start({ setup, note: '' });
+            }}
+          />
+          {lesson && screen.game === lessonGame && <Coach game={screen.game} lesson={lesson} />}
+        </>
       );
   }
   }

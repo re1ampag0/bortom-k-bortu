@@ -22,6 +22,10 @@ export interface Fx {
   fire?: number;
   if_fire?: number;
   if_damaged?: number;
+  /** The proba «Баланс», «Калёные ядра»: this much damage for each Fire on the target, and its Fires go out. */
+  burst?: number;
+  /** The proba «Баланс», «Книппели», «Огонь по орудиям», «Картечь»: the Volley also does this damage to another Track. */
+  also?: [Track, number];
   vs?: string;
   self_only?: boolean;
   no_diag?: boolean;
@@ -167,6 +171,8 @@ export interface Rules {
 
 export interface GameData {
   version: string;
+  /** The proby laid over the data (src/engine/proby.ts); absent in data/game-data.json. */
+  proby?: string;
   econ: Econ;
   rules: Rules;
   ships: Ship[];

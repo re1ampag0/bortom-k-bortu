@@ -1,5 +1,6 @@
 // Browser storage for per-device conveniences: the autosave and the settings. Storage may be unavailable
 // (private window, blocked site data), so every access is guarded and the game works without it.
+import { cleanBotLevel, type BotLevel } from '../engine/ai/levels';
 import { parseRecord, type MatchRecord } from '../engine/match';
 
 const SAVE = 'bortom-k-bortu.save';
@@ -24,8 +25,6 @@ export interface Settings {
   tapSkip: boolean;
   /** ⚙ «Вид стола» (rig, г): the first variant of each switch is the default. */
   view: TableView;
-  /** ⚙ «Новый вид (проба)»: the look «Каюта капитана» (src/ui/look/look.ts); off by default. */
-  lookV3: boolean;
   /** ⚙ «Размер текста» of the new look: md (default), lg (+15 %), xl (+30 %). */
   textSize: TextSize;
   /** ⚙ «Контраст» of the new look. */
@@ -39,7 +38,7 @@ export interface Settings {
   /** ⚙ «Правила партии → Морская карта (проба)»: the map new local games start with; null — the main game. */
   trialSeaMap: string | null;
   /** «Сложность ботов» by default in the setup (MatchSetup.bots, src/net/strongBot.ts). */
-  botLevel: 'normal' | 'strong';
+  botLevel: BotLevel;
 }
 
 export type TextSize = 'md' | 'lg' | 'xl';
@@ -62,7 +61,7 @@ export interface TableView {
 
 export const DEFAULT_VIEW: TableView = { guns: 'icons', hand: 'deck', frame: 'bulwark', damage: 'show', play: 'sheet' };
 
-export const DEFAULT_SETTINGS: Settings = { speed: 'normal', effects: 'rich', hints: null, sound: false, fastEnd: false, tapSkip: false, view: DEFAULT_VIEW, lookV3: false, textSize: 'md', contrast: 'normal', lessMotion: false, turnSteps: true, forgotCheck: true, trialSeaMap: null, botLevel: 'normal' };
+export const DEFAULT_SETTINGS: Settings = { speed: 'normal', effects: 'rich', hints: null, sound: false, fastEnd: false, tapSkip: false, view: DEFAULT_VIEW, textSize: 'md', contrast: 'normal', lessMotion: false, turnSteps: true, forgotCheck: true, trialSeaMap: null, botLevel: 'normal' };
 
 function read(key: string): string | null {
   try {
@@ -161,7 +160,7 @@ export function loadSettings(): Settings {
     void _old;
     void _vol;
     void _muted;
-    return { ...DEFAULT_SETTINGS, ...stored, view: readView(stored.view) };
+    return { ...DEFAULT_SETTINGS, ...stored, view: readView(stored.view), botLevel: cleanBotLevel(stored.botLevel) ?? 'normal' };
   } catch {
     return DEFAULT_SETTINGS;
   }

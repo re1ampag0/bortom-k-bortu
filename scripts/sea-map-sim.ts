@@ -31,6 +31,11 @@ for (const m of mech) if (!SEA_MECHS.includes(m)) throw new Error(`No mechanic $
 if (mech.length) redesign.field!.sea!.mech = mech;
 // --treasure N — powder of «Сокровище на мели» (default 3).
 if (process.argv.includes('--treasure')) redesign.field!.sea!.treasure = Number(arg('treasure', '3'));
+// --whirl nopull,nosails,own — the variants of «Водоворот» (wave 4; own — it pulls only the ships of the team that ends its turn).
+if (process.argv.includes('--whirl')) {
+  const w = arg('whirl', '').split(',');
+  redesign.field!.sea!.whirl = { pull: !w.includes('nopull'), sails: !w.includes('nosails'), all: !w.includes('own') };
+}
 const map = mapOf(seaMapFile(mapId));
 const data = labData(loadGameData(raw), []);
 const off = new Set(['trick:regroup']);

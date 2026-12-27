@@ -436,6 +436,24 @@ describe('game server', () => {
     for (const c of [a, b]) expect(c.log.some((l) => l.includes('→'))).toBe(true);
   }, 180_000);
 
+  it('«Пробы»: a room with «balans» plays its rules to the end; the enemy sees only what the rules show', async () => {
+    const { srv } = await server();
+    const { all } = await table(srv, { Аня: ['Ж'], Вера: ['Г'] }, { seed: 7, proby: ['balans'] });
+    expect(all[0].room!.settings.proby).toEqual(['balans']);
+    const [a, b] = all;
+    expect(b.view.proby).toEqual(['balans']);
+    // The Pirates change places in the enemy's turn only: the server refuses the Regroup of their own turn.
+    a.act({ type: 'regroup', side: 'ПИРАТЫ' });
+    await a.until(() => a.refused.length === 1, 'отказ');
+    expect(a.refused[0]).toContain('в ход врага');
+    for (const c of all) {
+      c.auto = true;
+      c.autoplay();
+    }
+    for (const c of all) await c.until(() => finished(c), 'конец партии', 120_000);
+    for (const c of all) expect(c.problems).toEqual([]);
+  }, 180_000);
+
   it('actions of another seat, after «Ход окончен» and «Ход окончен» of the enemy are refused', async () => {
     const { srv } = await server();
     const { all } = await table(srv, { Аня: ['Ж'], Боря: ['М'], Вера: ['И', 'Г'] });
@@ -981,6 +999,45 @@ describe('bug hunt: the end of the turn on the server', () => {
     expect(uncaught.map(String)).toEqual([]);
   });
 
+  it('«Бот-союзник»: a signal of the enemy does not cancel the person’s request; signals do not stop the bot', async () => {
+    const options = { seed: 7, positions: { ПИРАТЫ: ['Ж', 'М'] as [string, string], КОМПАНИЯ: ['И', 'Г'] as [string, string] }, sea: false, proby: ['soyuznik'] };
+    const t = new Table(data, options, settings, ['М'], { bot: [40, 40], pause: [1, 1] }, () => {});
+    const said = () => t.signals.filter((x) => x.from === 'М').map((x) => x.kind);
+    for (let i = 0; i < 40 && said().length === 0; i++) await wait(5);
+    expect(said()).toEqual(['target']);
+    // The person asks, then for 0.4 s the enemy and the person signal by turns, faster than the bot's pause.
+    t.addSignal('Ж', 'target', 'И');
+    t.addSignal('И', 'target', 'Ж');
+    // Only the last few signals are kept: the answers are collected as they come.
+    const answers = new Map<number, string>();
+    for (let i = 0; i < 20; i++) {
+      await wait(20);
+      for (const x of t.signals) if (x.from === 'М' && x.kind !== 'target') answers.set(x.n, x.kind);
+      t.addSignal(i % 2 ? 'И' : 'Ж', 'target', i % 2 ? 'Ж' : 'И');
+    }
+    expect(answers.size).toBeGreaterThan(2);
+    expect(new Set(answers.values())).toEqual(new Set(['yes']));
+    t.setReady(['Ж'], true);
+    const shot = () => t.actions.find((x) => x.type === 'volley' && x.ship === 'М');
+    for (let i = 0; i < 100 && !shot(); i++) await wait(10);
+    expect(shot()).toMatchObject({ target: 'И' });
+    t.dispose();
+  });
+
+  it('the reasons of the bots’ moves stay in the log after a restart of the server', async () => {
+    const options = { seed: 3, positions: { ПИРАТЫ: ['Ж', 'М'] as [string, string], КОМПАНИЯ: ['И', 'Г'] as [string, string] }, sea: false };
+    const t = new Table(data, options, settings, ['Ж', 'М', 'И', 'Г'], fast, () => {});
+    const reasons = (x: Table) => x.infoFor([], 0).log.filter((l) => l.why).map((l) => `${l.text} ${l.why}`);
+    for (let i = 0; i < 400 && reasons(t).length < 3; i++) await wait(5);
+    const record = structuredClone(t.record());
+    const before = reasons(t);
+    t.dispose();
+    expect(before.length).toBeGreaterThanOrEqual(3);
+    const restored = new Table(data, options, settings, record.bots, fast, () => {}, record);
+    expect(reasons(restored)).toEqual(before);
+    restored.dispose();
+  });
+
   it('№5: a game restored after a restart of the server goes on: the bots of the Company move', async () => {
     const options = () => ({ seed: 3, positions: { ПИРАТЫ: ['Ж', 'М'] as [string, string], КОМПАНИЯ: ['И', 'Г'] as [string, string] }, sea: false });
     const t = new Table(data, options(), settings, ['И', 'Г'], fast, () => {});
@@ -1194,6 +1251,46 @@ describe('game server: «Сигналы за столом»', () => {
     expect(w.game!.signals).toEqual([]);
     expect(a.game!.signals!.some((x) => x.from === 'И')).toBe(false);
   }, 30_000);
+});
+
+// Stream «Боты» (docs/tasks/boty.md, items 2 and 3).
+describe('game server: the bot next to a person, the proba «Бот-союзник»', () => {
+  it('says its target before the person moves, answers their signal, fires there; the reasons of its moves tell the enemy no card', async () => {
+    const { srv } = await server();
+    const { all } = await table(srv, { Аня: ['Ж'], Вера: ['И', 'Г'] }, { seed: 7, sea: false, proby: ['soyuznik'] });
+    const [a, v] = all;
+    const said = (c: Client) => (c.game!.signals ?? []).filter((x) => x.from === 'М');
+    await a.until(() => said(a).length === 1, 'бот назвал цель');
+    expect(said(a)[0]).toMatchObject({ kind: 'target' });
+    expect(a.game!.view.turn.volleys).not.toHaveProperty('М', 1);
+    // The person wants the other ship: the bot answers and its Volley goes there.
+    const other = said(a)[0].target === 'И' ? 'Г' : 'И';
+    a.send({ t: 'signal', seat: 'Ж', kind: 'target', target: other });
+    await a.until(() => said(a).length === 2, 'бот ответил');
+    expect(said(a)[1].kind).toBe('yes');
+    a.send({ t: 'ready' });
+    const shot = (c: Client) => c.log.find((x) => x.startsWith('«Месть»: Залп по'));
+    for (let i = 0; i < 40 && !shot(v); i++) {
+      const p = v.game!.view.pending;
+      if (p?.kind === 'reactions' && p.side === 'КОМПАНИЯ') v.send({ t: 'act', action: { type: 'noReaction', seat: p.waiting.find((x) => x !== 'М')! } });
+      await new Promise((r) => setTimeout(r, 25));
+    }
+    expect(shot(v)).toContain(other === 'И' ? '«Индевору»' : '«Голландцу»');
+    // The enemy gets the same reasons as the bot's team, and none with a passed card.
+    const reasons = (c: Client) => c.game!.recent.flatMap((x) => x.events).filter((e) => e.type === 'botWhy');
+    await a.until(() => a.game!.actions === v.game!.actions, 'одна и та же партия');
+    expect(reasons(v)).toEqual(reasons(a));
+    for (const x of v.game!.recent) if (x.events.some((e) => e.type === 'passed')) expect(x.events.some((e) => e.type === 'botWhy')).toBe(false);
+    for (const c of all) expect(c.problems).toEqual([]);
+  });
+
+  it('without the proba the bot beside a person is silent, as before', async () => {
+    const { srv } = await server();
+    const { all } = await table(srv, { Аня: ['Ж'], Вера: ['И', 'Г'] }, { seed: 7 });
+    await new Promise((r) => setTimeout(r, 150));
+    expect(all[0].game!.signals ?? []).toEqual([]);
+    expect(all[0].log.some((x) => x.includes('передаёт карту'))).toBe(false);
+  });
 });
 
 // Window «Ревизор» (docs/review/2026-12.md): a hung turn. Both bugs are older than PR #120 (they are in main) and wait

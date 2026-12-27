@@ -100,4 +100,26 @@ test.describe('table helper', () => {
     await expect(page.getByTestId('helper')).toHaveAttribute('data-active', 'КОМПАНИЯ');
     expect(await powder(page, 'КОМПАНИЯ')).toBe(7);
   });
+
+  test('the show of the exam: round 3 by its own sea cards, and the steps of the turn never run off the edge', async ({ page }) => {
+    for (const [width, height] of [[390, 844], [360, 640]]) {
+      await page.setViewportSize({ width, height });
+      await fresh(page);
+      await page.getByTestId('helper-exam').click();
+      await expect(page.getByTestId('helper-round-window')).toContainText('Раунд 3');
+      await expect(page.getByTestId('helper-round-window')).toContainText('Туман');
+      await page.getByTestId('helper-round-ok').click();
+      expect(await powder(page, 'ПИРАТЫ')).toBe(4);
+      expect(await powder(page, 'КОМПАНИЯ')).toBe(1);
+      for (let i = 0; i < 7; i++) {
+        const boxes = await page.locator('.th-ribbon .th-chip').evaluateAll((all) => all.map((e) => e.getBoundingClientRect()).map((r) => [r.left, r.right]));
+        expect(Math.min(...boxes.map((b) => b[0]))).toBeGreaterThanOrEqual(0);
+        expect(Math.max(...boxes.map((b) => b[1]))).toBeLessThanOrEqual(width);
+        if (i === 3) await page.screenshot({ path: `${SHOTS}/5-exam-${width}.png` });
+        await page.getByTestId('helper-next').click();
+      }
+      await expect(page.getByTestId('helper')).toHaveAttribute('data-active', 'КОМПАНИЯ');
+      expect(await powder(page, 'КОМПАНИЯ')).toBe(4);
+    }
+  });
 });

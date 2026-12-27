@@ -76,6 +76,9 @@ jobs:
         if: needs.changes.outputs.code == 'true'
         env:
           VITE_SERVER_URL: ${{ vars.VITE_SERVER_URL }}
+      # The menu must not load the table with it (scripts/check-menu-size.mjs).
+      - run: node scripts/check-menu-size.mjs
+        if: needs.changes.outputs.code == 'true'
       - run: npm run build:server
         if: needs.changes.outputs.code == 'true'
       - uses: actions/upload-pages-artifact@v3

@@ -1,6 +1,7 @@
 // The step queue: rules that may wait for a decision (a Reaction window, «Джек ускользает», «Тортуга»)
 // are split into steps kept in the state, so the state stays plain JSON while the engine waits.
 import { abilityStep } from './abilities';
+import { signalStep } from './balans';
 import { cardStep } from './cards';
 import { addFire, checkGameOver, dealDamage, sinkOrJack } from './damage';
 import { openWindow } from './reactions';
@@ -8,6 +9,8 @@ import { swapPlaces, tortugaStep } from './sea';
 import type { Ctx, Step } from './state';
 import { fireStep, startRound, startTurn, turnReady } from './turn';
 import { volleyStep } from './volley';
+import { legStep } from './legendy';
+import { mehReady } from './mehaniki';
 import { breachStep } from './rules2';
 
 /** Runs queued steps until the queue is empty, the engine waits for a decision or the game is over. */
@@ -33,6 +36,8 @@ function runStep(ctx: Ctx, step: Step): void {
       return fireStep(ctx, step.ship);
     case 'surface':
       return abilityStep(ctx, step);
+    case 'signal':
+      return signalStep(ctx, step.side);
     case 'turnReady':
       return turnReady(ctx, step.side);
     case 'breach':
@@ -59,6 +64,10 @@ function runStep(ctx: Ctx, step: Step): void {
     case 'volleyFire':
     case 'volleyEnd':
       return volleyStep(ctx, step);
+    case 'legendy':
+      return legStep(ctx, step);
+    case 'mehReady':
+      return mehReady(ctx, step.side);
     case 'cardEffect':
     case 'cardOp':
     case 'cardPaid':

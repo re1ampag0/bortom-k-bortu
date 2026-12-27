@@ -2,6 +2,8 @@
 // the state after it and its lines of the log, forward and back, by turns and by the key moments. Built from the record
 // (setup + actions) after the end of the game, when every card is open, as «Скачать партию» gives it; nothing is hidden
 // here, so it must not be shown before the end of a network game.
+import { withWhy } from './ai/why';
+import { decider } from './hints';
 import { describe, rewind, type LogLine } from './log';
 import { applyAction, createGame } from './engine';
 import type { MatchSetup } from './match';
@@ -39,13 +41,16 @@ export function replayFrames(data: GameData, setup: MatchSetup, actions: readonl
   ];
   actions.forEach((action, i) => {
     const r = applyAction(state, action, data);
+    // The reasons of the bots' moves, as in the log of the game (src/engine/ai/why.ts).
+    const side = decider(state)?.side;
+    const byBot = action.type !== 'concede' && !!side && setup.players[side] === 'bot';
     frames.push({
       n: i + 1,
       round: r.state.round,
       active: r.state.active,
       state: r.state,
       action,
-      lines: describe(data, state, action, r.events, i),
+      lines: describe(data, state, action, byBot ? withWhy(data, state, action, r.events) : r.events, i),
       turnStart: r.events.some((e) => e.type === 'turnStarted'),
     });
     state = r.state;

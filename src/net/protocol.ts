@@ -2,7 +2,7 @@
 // Shared by the client (src/net/ws.ts) and the server (server/); no Node or browser API here.
 import type { LogLine } from '../engine/log';
 import type { MatchRecord, SideTotals } from '../engine/match';
-import type { Action, GameEvent, GameState, Variant } from '../engine/state';
+import type { Action, GameEvent, GameState, LegendyKind, Variant } from '../engine/state';
 import type { Side } from '../engine/types';
 import type { Signal, SignalKind } from './signals';
 
@@ -33,6 +33,10 @@ export interface RoomSettings {
    * «open-sea», «archipelago», «fort-strait» or «random-<n>»; null — the ordinary table with places (the default).
    */
   seaMap: string | null;
+  /** Ids of the «Пробы» the game is played with (src/engine/proby.ts); [] — the main game (the default). */
+  proby: string[];
+  /** Proba «Командные Легенды»: the Legend each team has taken; {} — the first of its list. */
+  legendy: Partial<Record<Side, LegendyKind>>;
 }
 
 export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
@@ -46,6 +50,8 @@ export const DEFAULT_ROOM_SETTINGS: RoomSettings = {
   seed: null,
   secretSignals: false,
   seaMap: null,
+  proby: [],
+  legendy: {},
 };
 
 export interface SeatInfo {

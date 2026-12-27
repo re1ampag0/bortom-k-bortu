@@ -3,12 +3,14 @@
 import { describe, expect, it } from 'vitest';
 import { applyAction, createGame } from '../src/engine/engine';
 import { describe as describeLog, rewind, type LogLine } from '../src/engine/log';
-import { cardByCode, type Action, type GameEvent, type GameState } from '../src/engine/state';
+import { PROBY } from '../src/engine/proby';
+import { cardByCode, type Action, type GameEvent, type GameState, type Redesign } from '../src/engine/state';
 import { HIDDEN, eventFor, eventsFor, viewFor, type Viewer, type ViewOptions } from '../src/engine/view';
 import { playGame } from '../src/engine/sim/sim';
 import { LocalGame } from '../src/net/local';
 import { act, cardIn, data, passTo, POSITIONS, turnOf } from './helpers';
 import { fuzzGame } from '../scripts/fuzz';
+import { MEH_CONFIGS } from '../scripts/mehaniki-configs';
 
 const play = (s: GameState, seat: string, name: string, extra: Partial<Extract<Action, { type: 'playCard' }>> = {}) =>
   act(s, { type: 'playCard', seat, card: cardIn(s, seat, name), ...extra });
@@ -337,9 +339,10 @@ describe('log lines name only the cards the reader sees', () => {
 
 describe('the sea map in a real game (window «Поле и мир»): nothing new to hide, the moves are public', () => {
   it('in 6 bot games on each map no team view holds an enemy card; every seaMoved reaches both teams whole', () => {
-    for (const seaMap of ['open-sea', 'archipelago', 'fort-strait', 'random-15']) {
+    // with the proba «pole» too: how the ships lie, the turns, the flag over the galleon — all on the table
+    for (const [seaMap, proby] of [['open-sea', []], ['archipelago', []], ['fort-strait', []], ['random-15', []], ['open-sea', ['pole']], ['archipelago', ['pole']]] as [string, string[]][]) {
       for (let seed = 1; seed <= 6; seed++) {
-        const g = new LocalGame(data, { game: { seed, seaMap }, players: { ПИРАТЫ: 'bot', КОМПАНИЯ: 'bot' }, openHands: true });
+        const g = new LocalGame(data, { game: { seed, seaMap, ...(proby.length ? { proby } : {}) }, players: { ПИРАТЫ: 'bot', КОМПАНИЯ: 'bot' }, openHands: true });
         expect(g.state.redesign?.field?.sea?.map).toBe(seaMap);
         for (let i = 0; i < 20000 && !g.state.winner; i++) if (!g.botStep()) throw new Error(`${seaMap} ${seed}: the game waits for nobody`);
         expect(g.state.winner).toBeTruthy();
@@ -354,8 +357,10 @@ describe('the sea map in a real game (window «Поле и мир»): nothing ne
             if (leaked.length > 0) throw new Error(`${seaMap} ${seed}: ${mine.join('')} sees ${leaked.join(', ')}`);
             // The card events are the ordinary ones (checked above in this file); the sea map adds only seaMoved, with no card.
             const evs = eventsFor(r.state, mine, r.events);
-            const sea = r.events.filter((e) => e.type === 'seaMoved');
-            expect(evs.filter((e) => e.type === 'seaMoved')).toEqual(sea);
+            const own = ['seaMoved', 'seaTurned', 'seaEffect'];
+            const sea = r.events.filter((e) => own.includes(e.type));
+            expect(evs.filter((e) => own.includes(e.type))).toEqual(sea);
+            expect(v.seaCells).toEqual(r.state.seaCells);
             moved += sea.length;
           }
           s = r.state;
@@ -410,4 +415,41 @@ describe('bug hunt: random legal play, one player each, the allies’ hands hidd
     }
     expect(problems.slice(0, 5)).toEqual([]);
   }, 60_000);
+});
+
+describe('the enemy can follow the Powder and the ship under water by the events alone (trial rules)', () => {
+  const trials: [string, { off?: Set<string>; redesign?: Redesign; proby?: string[] }][] = [
+    ...['mhMain', 'mhFull', 'mhDutch', 'mhFlag', 'mhP1', 'mhL1', 'mhL3'].map((x): [string, { off: Set<string>; redesign?: Redesign }] => [x, { off: new Set(MEH_CONFIGS[x].off), redesign: MEH_CONFIGS[x].redesign }]),
+    ...PROBY.map((p): [string, { proby: string[] }] => [`proba ${p.id}`, { proby: [p.id] }]),
+  ];
+  for (const [name, trial] of trials) {
+    it(name, () => {
+      const problems: string[] = [];
+      for (let seed = 1; seed <= 25; seed++) {
+        playGame(data, seed, 'standard', undefined, {
+          ...trial,
+          onEvents: (before, action, events, after) => {
+            if (!action) return;
+            for (const viewer of [PIRATES, COMPANY]) {
+              const seen = eventsFor(after, viewer, events);
+              for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as const) {
+                let n = before.teams[side].powder;
+                for (const e of seen) {
+                  if (e.type === 'powderGained' && e.side === side) n += e.amount;
+                  if ((e.type === 'powderSpent' || e.type === 'powderLost') && e.side === side) n -= e.amount;
+                }
+                if (n !== after.teams[side].powder) problems.push(`${seed} ${action.type}: Порох ${side} ${n} ≠ ${after.teams[side].powder}`);
+              }
+              for (const code of [...PIRATES, ...COMPANY]) {
+                let under = before.ships[code].submerged;
+                for (const e of seen) if ((e.type === 'dived' || e.type === 'surfaced') && e.ship === code) under = e.type === 'dived';
+                if (under !== after.ships[code].submerged && !after.ships[code].sunk) problems.push(`${seed} ${action.type}: ${code} под водой ${under}`);
+              }
+            }
+          },
+        });
+      }
+      expect(problems.slice(0, 5)).toEqual([]);
+    }, 60_000);
+  }
 });

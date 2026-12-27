@@ -13,9 +13,11 @@ import { Game } from '../game/Game';
 import { SIDE_LABEL } from '../game/text';
 import {MenuSurface,Icon,Dock,shipName,Arrow} from '../menus/Menus';
 import {PlacementBoard} from '../menus/PlacementBoard';
-import { SeaMapPick } from '../start/SeaMapPick';
+import { FieldPick, seaMapName } from '../start/SeaMapPick';
 import { loadSettings } from '../storage';
-import { urlSeaMap } from '../seed';
+import { probyNames } from '../../engine/proby';
+import { ProbyPick } from '../start/ProbyPick';
+import { urlProby, urlSeaMap } from '../seed';
 import { rememberPlacement, rememberedPlacement } from '../../net/comfort';
 
 const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
@@ -187,7 +189,7 @@ function Entry({
       <section className="quick">
         <section className="quick-btn">
           <span className="menu-medal"><Icon name="bell" size={50}/></span><b>Создать комнату</b>
-          <span>Вы получите код и ссылку для друзей, рассадите всех по кораблям и начнёте бой.</span><button className="menu-primary" data-testid="net-create" disabled={!client&&okName} onClick={()=>{if(!okName){setNameError(true);nameField.current?.focus();return;}{const seaMap=urlSeaMap()??loadSettings().trialSeaMap;client?.create(name.trim(),seaMap?{seaMap}:undefined,preset||undefined);}}}>Создать комнату</button>{presets.length>0&&<label className="menu-room-preset"><span>Данные игры</span><select data-testid="net-preset" value={preset} onChange={e=>setPreset(e.target.value)}><option value="">Основной</option>{presets.map(p=><option key={p.name} value={p.name}>Пресет «{p.name}»</option>)}</select></label>}
+          <span>Вы получите код и ссылку для друзей, рассадите всех по кораблям и начнёте бой.</span><button className="menu-primary" data-testid="net-create" disabled={!client&&okName} onClick={()=>{if(!okName){setNameError(true);nameField.current?.focus();return;}{const seaMap=urlSeaMap()??loadSettings().trialSeaMap;const proby=urlProby()??[];client?.create(name.trim(),{...(seaMap?{seaMap}:{}),...(proby.length>0?{proby}:{})},preset||undefined);}}}>Создать комнату</button>{presets.length>0&&<label className="menu-room-preset"><span>Данные игры</span><select data-testid="net-preset" value={preset} onChange={e=>setPreset(e.target.value)}><option value="">Основной</option>{presets.map(p=><option key={p.name} value={p.name}>Пресет «{p.name}»</option>)}</select></label>}
         </section>
         <div className={`quick-btn join-box${error||client?.error?' has-error':''}`} style={fromLink ? { order: -1 } : undefined} data-from-link={fromLink ? '' : undefined}>
           <span className="menu-medal"><Icon name="key" size={50}/></span><b>Войти по коду</b>
@@ -355,19 +357,20 @@ function RoomLobby({ data, client, room }: { data: GameData; client: NetClient; 
         </p>
       )}
 
-      <details className="menu-room-options" open={!phone}><summary><Icon name="flags" size={24}/><span>Партия<small>{[room.preset&&`пресет «${room.preset.name}»`,st.variant==='standard'?'Обычная':st.variant==='first'?'Первая':'Быстрый бой',st.sea&&'Колода моря',st.legends&&'Легенды',st.hints&&'подсказки'].filter(Boolean).join(', ')}</small></span><Arrow chevron/></summary>
+      <details className="menu-room-options" open={!phone}><summary><Icon name="flags" size={24}/><span>Партия<small>{[room.preset&&`пресет «${room.preset.name}»`,st.variant==='standard'?'Обычная':st.variant==='first'?'Первая':'Быстрый бой',st.seaMap&&`морская карта «${seaMapName(st.seaMap)}»`,st.sea&&'Колода моря',st.legends&&'Легенды',st.hints&&'подсказки',st.proby?.length>0&&`пробы: ${probyNames(st.proby)}`].filter(Boolean).join(', ')}</small></span><Arrow chevron/></summary>
       <section className="more-body room-settings"><h2><Icon name="flags"/> Партия</h2>
         {room.preset&&<p className="menu-room-preset-name" data-testid="room-preset">Данные игры: пресет «{room.preset.name}»</p>}
+        <FieldPick testid="room-sea-map" disabled={!creator} value={st.seaMap} onChange={(v) => set({ seaMap: v })} />
         <div className="menu-variants" role="group" aria-label="Вариант партии">{(['standard','first','quick'] as Variant[]).map(v=><button key={v} disabled={!creator} aria-pressed={st.variant===v} className={st.variant===v?'on':''} onClick={()=>set({variant:v,sea:v!=='first',legends:v!=='first'})}>{{standard:'Обычная',first:'Первая',quick:'Быстрый бой'}[v]}</button>)}</div>
         <Check disabled={!creator} value={st.sea} label="Колода моря" onChange={(v) => set({ sea: v })} />
         <Check disabled={!creator} value={st.legends} label="Легенды" onChange={(v) => set({ legends: v })} />
         <Check disabled={!creator} value={st.allyHands} label="Союзники видят руки друг друга" onChange={(v) => set({ allyHands: v })} />
         <Check disabled={!creator} value={st.hints} label={<>Подсказки <span className="menu-hint-per-player">(каждый включает у себя в <Icon name="wheel" size={16}/>)</span></>} onChange={(v) => set({ hints: v })} />
         <div className="menu-reaction-timer"><Icon name="hourglass" size={26}/><span>Время на Реакцию</span><div><button disabled={!creator||st.reactionTimer<=0} aria-label="Уменьшить время на Реакцию" onClick={()=>set({reactionTimer:Math.max(0,st.reactionTimer-15)})}>−</button><output>{st.reactionTimer?st.reactionTimer+' с':'не ограничено'}</output><button disabled={!creator} aria-label="Увеличить время на Реакцию" onClick={()=>set({reactionTimer:st.reactionTimer+15})}>+</button></div></div>
+        {(urlProby() !== null || st.proby?.length > 0) && <ProbyPick testid="room-proby" disabled={!creator} value={st.proby ?? []} onChange={(v) => set({ proby: v })} legendy={st.legendy ?? {}} onLegendy={(v) => set({ legendy: v })} />}
         <p className="menu-room-permissions">Настройки меняет создатель комнаты.</p>
         <details className="menu-advanced"><summary><Arrow chevron/>Ещё</summary>
         <Check disabled={!creator} value={st.allOpen} label="Всё открыто: все руки видны всем (для тестов)" onChange={(v) => set({ allOpen: v })} />
-        <SeaMapPick testid="room-sea-map" disabled={!creator} value={st.seaMap} onChange={(v) => set({ seaMap: v })} />
         <label className="row"><span>Адрес сервера</span><input readOnly value={storedServer()||location.origin}/></label>
         <label className="row">
           <span>Номер партии</span>

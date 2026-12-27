@@ -2,7 +2,7 @@
 // bot games only (scripts/sim-rules2.ts). The charges and their thresholds are those of Redesign.legend2 (the author's
 // decision of 09.12); only the effect changes. Choices the defending team makes in the enemy turn (the reserve, the split,
 // the trap) are made here, as rules2.ts swordBlockCheck does: bot games have nobody to ask.
-import { addFire, addPowder, dealDamage, restore } from './damage';
+import { addFire, addPowder, dealDamage, pay, restore } from './damage';
 import { charges } from './rules2';
 import { discard, useCardPlay } from './turn';
 import { aim } from './volley';
@@ -275,7 +275,7 @@ export function legend3(ctx: Ctx, seat: string, full: boolean, target?: string, 
       t.wager = { target: target!, full };
       if (l3n(s, 'wagerV2')) {
         t.wager.stake = l3n(s, 'wagerStake');
-        s.teams[side].powder -= t.wager.stake;
+        pay(ctx, side, t.wager.stake, 'ability');
       }
       break;
     case 'ransom':
@@ -338,7 +338,11 @@ export function legend3(ctx: Ctx, seat: string, full: boolean, target?: string, 
       ship.lastDive = s.round;
       s.turn.dived.push(seat);
       st.depth = { ship: seat, n: max('depthWeak', 'depthFull'), round: s.round };
-      if (l3n(s, 'depthPayNow')) s.teams[side].powder -= 1;
+      // The board's events (the animations follow them, window «Анимации»): the dive and the Powder laid on the board.
+      ctx.events.push({ type: 'dived', ship: seat });
+      if (l3n(s, 'depthPayNow')) {
+        pay(ctx, side, 1, 'ability');
+      }
       break;
     case 'smoke':
       st.smoke = { full };
@@ -490,7 +494,7 @@ function byShip(ctx: Ctx, ship: ShipState, full: boolean): void {
 }
 
 /** At the start of a team's turn: what the team put on the table in its last turn ends. */
-export function l3StartTurn(s: GameState, side: Side): void {
+export function l3StartTurn(s: GameState, side: Side, ctx?: Ctx): void {
   const st = s.r2?.l3;
   if (!st) return;
   if (side === COMPANY) {
@@ -502,10 +506,17 @@ export function l3StartTurn(s: GameState, side: Side): void {
     // «Удар из глубины»: not surfaced in the Pirates' turn — the ship surfaces now (the round stays: no dive twice in a row).
     if (st.depth) {
       // The Powder laid on the board for the strike goes back to the Hold when the ship did not strike.
-      if (!st.depth.used && l3n(s, 'depthPayNow')) s.teams[COMPANY].powder = Math.min(8, s.teams[COMPANY].powder + 1);
+      // The Powder goes back with its event when the turn's context is given (the animations follow the events).
+      if (!st.depth.used && l3n(s, 'depthPayNow')) {
+        if (ctx) addPowder(ctx, COMPANY, 1, 'card');
+        else s.teams[COMPANY].powder = Math.min(8, s.teams[COMPANY].powder + 1);
+      }
       st.depth.used = true;
       const d = getShip(s, st.depth.ship);
-      if (d.submerged && !d.sunk) d.submerged = false;
+      if (d.submerged && !d.sunk) {
+        d.submerged = false;
+        ctx?.events.push({ type: 'surfaced', ship: d.code, strike: true });
+      }
     }
     if (st.hookRisk && !s.turn.noReact.includes(st.hookRisk)) s.turn.noReact.push(st.hookRisk);
   } else {
@@ -676,7 +687,7 @@ function ransom(ctx: Ctx, target: ShipState, full: boolean): void {
   (s.turn.l3 ??= {}).ransom = { target: target.code, paid, full };
   ctx.events.push({ type: 'legend3fx', side: PIRATES, what: paid ? 'ransomPaid' : 'ransomFight', n: paid ? cost : 0 });
   if (paid) {
-    s.teams[COMPANY].powder -= cost;
+    pay(ctx, COMPANY, cost, 'ability');
     addPowder(ctx, PIRATES, cost, 'card');
   }
 }
@@ -698,7 +709,7 @@ function deal(ctx: Ctx, ship: ShipState, target: ShipState, bribe: number, full:
   ctx.events.push({ type: 'legend3fx', side: ship.side, what: take ? 'dealTaken' : 'dealRefused', n: bribe });
   if (l3n(s, 'dealInstead')) s.turn.volleys[ship.code] = shipData(data, ship.code).volleysPerTurn;
   if (take) {
-    s.teams[ship.side].powder -= bribe;
+    pay(ctx, ship.side, bribe, 'ability');
     addPowder(ctx, target.side, bribe, 'card');
     target.parley = true;
     return;
@@ -719,8 +730,8 @@ export function l3AfterVolley(ctx: Ctx, v: VolleyState): void {
   if (!d || d.used || s.active !== PIRATES || l3n(s, 'depthBefore')) return;
   const ship = getShip(s, d.ship);
   const shooter = getShip(s, v.shooter);
-  const pay = l3n(s, 'depthPayNow') ? 0 : 1;
-  if (!ship.submerged || ship.sunk || shooter.sunk || ship.tracks.guns <= 0 || s.teams[COMPANY].powder < pay) return;
+  const cost = l3n(s, 'depthPayNow') ? 0 : 1;
+  if (!ship.submerged || ship.sunk || shooter.sunk || ship.tracks.guns <= 0 || s.teams[COMPANY].powder < cost) return;
   if (seaKey(ctx) === 'fog' && ship.pos !== shooter.pos) return;
   // Window «Механики» (cells): the ship surfaces at a shooter in its reach only (on the old field everyone is in reach).
   if (l3n(s, 'depthReach') && !inReach(s, ship, shooter)) return;
@@ -729,7 +740,8 @@ export function l3AfterVolley(ctx: Ctx, v: VolleyState): void {
   if (dmg < shooter.tracks.hull && more) return;
   d.used = true;
   ship.submerged = false;
-  s.teams[COMPANY].powder -= pay;
+  ctx.events.push({ type: 'surfaced', ship: ship.code, strike: true });
+  pay(ctx, COMPANY, cost, 'ability');
   ctx.events.push({ type: 'legend3fx', side: COMPANY, what: 'depth', n: dmg });
   dealDamage(ctx, shooter.code, 'hull', dmg, ship.code);
 }
@@ -746,8 +758,8 @@ function depthBefore(ctx: Ctx, v: VolleyState, damage: number): void {
   const ship = getShip(s, d.ship);
   const shooter = getShip(s, v.shooter);
   const target = getShip(s, v.target);
-  const pay = l3n(s, 'depthPayNow') ? 0 : 1;
-  if (!ship.submerged || ship.sunk || shooter.sunk || ship.tracks.guns <= 0 || s.teams[COMPANY].powder < pay) return;
+  const cost = l3n(s, 'depthPayNow') ? 0 : 1;
+  if (!ship.submerged || ship.sunk || shooter.sunk || ship.tracks.guns <= 0 || s.teams[COMPANY].powder < cost) return;
   if (seaKey(ctx) === 'fog' && ship.pos !== shooter.pos) return;
   // Window «Механики» (cells): the ship surfaces at a shooter in its reach only (on the old field everyone is in reach).
   if (l3n(s, 'depthReach') && !inReach(s, ship, shooter)) return;
@@ -756,7 +768,8 @@ function depthBefore(ctx: Ctx, v: VolleyState, damage: number): void {
   if (dmg < shooter.tracks.hull && damage < target.tracks.hull && more) return;
   d.used = true;
   ship.submerged = false;
-  s.teams[COMPANY].powder -= pay;
+  ctx.events.push({ type: 'surfaced', ship: ship.code, strike: true });
+  pay(ctx, COMPANY, cost, 'ability');
   ctx.events.push({ type: 'legend3fx', side: COMPANY, what: 'depth', n: dmg });
   dealDamage(ctx, shooter.code, 'hull', dmg, ship.code);
   if (shooter.sunk) v.cancelled = true;
@@ -806,7 +819,7 @@ export function flagRefusal(ctx: Ctx, seat: string, any = false): string | null 
   const p = s.pending;
   if (!trap?.flag || trap.side !== PIRATES) return 'Флаг не взведён';
   if (p?.kind !== 'reactions' || p.window !== 'before' || p.subject !== 'volley' || !v) return 'Флаг открывают после объявления Залпа, до урона';
-  if (s.active !== COMPANY || v.noReact || v.cancelled) return 'Флаг открывают только на Залп Компании, на который можно ответить';
+  if (s.active !== COMPANY || v.noReact || v.swapOnly || v.cancelled) return 'Флаг открывают только на Залп Компании, на который можно ответить';
   const ship = getShip(s, seat);
   const target = getShip(s, v.target);
   if (ship.side !== PIRATES || ship.sunk || target.side !== PIRATES) return 'Залп не по Пиратам';

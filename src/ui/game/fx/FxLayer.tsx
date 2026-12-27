@@ -435,6 +435,8 @@ export function useFxQueue({
         // The table from D before a clip reads it (shownTrack, the places): the render asked by bump() may not have
         // come yet, and the table would still show the real state the new action brought (the reference draws at once).
         flushSync(bump);
+        // that render can end the show (a press, a decision): its queue is empty then
+        if (run !== RUN.current) throw ABORT;
         const item = queue.current[0];
         while (item.done < item.clips.length) {
           await gate(run);

@@ -23,6 +23,8 @@ import { l3SwapRefusal } from './legend3';
 import { isSea, seaSwordMove, seaSwordRefusal } from './seaPlay';
 import { hookSword, isGrid, isHook, isRange, rangeMove, swordMove, swordRefusal } from './field';
 import type { Track } from './types';
+import { ram } from './balans';
+import { diveCost, perekos, soulsCrewOnly, surfaceNoReact, treasuryCost } from './perekos';
 
 /** The ship of the active team that has the ability and is afloat; the action is made in its own turn. */
 function abilityShip(ctx: Ctx, code: string, ability: string): ShipState {
@@ -46,12 +48,15 @@ export function dive(ctx: Ctx, code: string): void {
     throw new RuleError(`${name} уже дал Залп в этот ход`);
   }
   if (ship.lastDive === s.round - 1) throw new RuleError(`${name} не уходит под воду два своих хода подряд`);
+  if (s.leg?.caught === code) throw new RuleError(`${name} ловит шлюпку и в этот ход не ныряет`);
   // Runs 3, item A: «Флагман принимает огонь» (bot games only).
   if (s.r2?.l3?.flag?.ship === code) throw new RuleError(`${name} принял огонь на себя и не уходит под воду`);
   // Window «Легенда 4»: «Удар из глубины» — the ally does not dive in the same turn.
   if (s.r2?.l3?.depth?.round === s.round && s.r2.l3.depth.ship !== code) throw new RuleError('Союзник уже под водой');
+  // Window «Механики», wave 3: П1 — the dive costs Powder; П3 — the Fires stay.
+  pay(ctx, ship.side, diveCost(s), 'ability');
   ship.submerged = true;
-  ship.fires = 0;
+  if (!perekos(s)?.diveKeepsFires) ship.fires = 0;
   ship.lastDive = s.round;
   s.turn.dived.push(code);
   ctx.events.push({ type: 'dived', ship: code });
@@ -68,7 +73,8 @@ export function abilityStep(ctx: Ctx, step: Extract<Step, { k: 'surface' }>): vo
     if (!ship.submerged) continue;
     ship.submerged = false;
     ship.surfaced = true;
-    ctx.events.push({ type: 'surfaced', ship: ship.code });
+    // П2б (Redesign.perekos): the table must not promise «без Реакций».
+    ctx.events.push(surfaceNoReact(ctx.s) ? { type: 'surfaced', ship: ship.code } : { type: 'surfaced', ship: ship.code, reactable: true });
   }
 }
 
@@ -80,6 +86,7 @@ export function sword(ctx: Ctx, code: string, target?: string, to?: number): voi
   const { s, data } = ctx;
   const ship = abilityShip(ctx, code, ABILITY.sword);
   if (s.turn.swordUsed) throw new RuleError('Меч Тритона — раз в ход');
+  if (s.redesign?.balans?.swordRam && !s.redesign.field) return ram(ctx, ship);
   // Window «Поле боя» (bot games only): the Sword moves one enemy ship a cell (or swaps two adjacent enemies).
   if (s.redesign?.field?.kind === 'open') throw new RuleError('Без мест Меч Тритона никого не двигает');
   if (isHook(s)) {
@@ -150,10 +157,11 @@ export function sword(ctx: Ctx, code: string, target?: string, to?: number): voi
 export function treasury(ctx: Ctx, code: string): void {
   const { s, data } = ctx;
   const ship = abilityShip(ctx, code, ABILITY.treasury);
+  if (s.redesign?.morrow) throw new RuleError('Вместо Казны — «Приказ на завтра»');
   if (s.turn.treasuryUsed) throw new RuleError('Казна Компании — раз в ход');
   // Runs of December 2026, C: extra card plays do not stack above the starting Crew + 1.
   if (s.redesign?.crewMove && s.turn.limit[code] >= shipData(data, code).crew + 1) throw new RuleError('Лишние карты не складываются');
-  pay(ctx, ship.side, data.rules.treasuryCost, 'ability');
+  pay(ctx, ship.side, treasuryCost(s, data.rules.treasuryCost), 'ability');
   s.turn.treasuryUsed = true;
   s.turn.limit[code] += data.rules.treasuryPlays;
   ctx.events.push({ type: 'treasury', ship: code });
@@ -163,6 +171,7 @@ export function treasury(ctx: Ctx, code: string): void {
 export function useSoul(ctx: Ctx, code: string, track: Track): void {
   const ship = abilityShip(ctx, code, ABILITY.eternalService);
   if (track !== 'hull' && track !== 'crew') throw new RuleError('Души восстанавливают только Корпус или Команду');
+  if (track === 'hull' && soulsCrewOnly(ctx.s)) throw new RuleError('Души восстанавливают только Команду');
   if (ship.souls < 1) throw new RuleError('Нет Душ');
   if (restore(ctx, code, track, 1) === 0) throw new RuleError('Шкала уже на стартовом значении');
   getShip(ctx.s, code).souls--;

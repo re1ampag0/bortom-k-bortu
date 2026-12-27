@@ -2,10 +2,13 @@
 // human ally pressed «Ход окончен», spends what Powder is left, and decides Reactions and choices for its own seat.
 // It uses the estimates of the sim.py bot (TurnBot) in the same order of a turn, but only for its ship; the team
 // bot of bot.ts is left as it is, for the simulator and the balance. Its games are not counted in any statistics.
+import { ramRefusal } from '../balans';
 import { choiceFor } from '../cards';
+import { treasuryCost } from '../perekos';
 import type { Rng } from '../rng';
 import { ABILITY, aliveShips, hasAbility, shipData, type Action, type GameState, type ShipState } from '../state';
 import type { GameData, Side } from '../types';
+import { allyFired, volleyFocus } from './allyBot';
 import { botAnswer, minBy, maxBy, TurnBot, type BotFeedback, type BotMemory } from './bot';
 
 /** Most actions in one turn of the ship bot: a guard against a loop. */
@@ -23,6 +26,14 @@ export interface ShipBotRun {
 }
 
 export type ShipBots = Record<string, ShipBotRun>;
+
+/** The bot plays as a good ally (allyBot.ts). */
+export interface AllyMode {
+  /** The enemy ship its ally asked to fire at, or null. */
+  asked: string | null;
+  /** The enemy ship the bot itself has named aloud this turn, or null. */
+  said?: string | null;
+}
 
 /** The bot sees the team's captains only through its own seat: it does not play the cards of a person. */
 class ShipTurnBot extends TurnBot {
@@ -45,11 +56,11 @@ class ShipTurnBot extends TurnBot {
  * The next action of the ship bot of `seat`, or null when its turn is over. The caller applies the action and calls
  * again; a refusal of the engine goes in `runs[seat].error` (see refusedShipBot).
  */
-export function shipBotStep(runs: ShipBots, state: GameState, data: GameData, rng: Rng, seat: string): Action | null {
+export function shipBotStep(runs: ShipBots, state: GameState, data: GameData, rng: Rng, seat: string, ally?: AllyMode): Action | null {
   let run = runs[seat];
   let next: IteratorResult<Action, void>;
   if (!run) {
-    run = runs[seat] = { gen: shipTurn(state, data, rng, seat), done: false };
+    run = runs[seat] = { gen: shipTurn(state, data, rng, seat, ally), done: false };
     next = run.gen.next();
   } else {
     if (run.done) return null;
@@ -104,7 +115,7 @@ export function fallbackAnswer(state: GameState, seat: string): Action | null {
  * No Regroup: it is the team's decision, and the person has made theirs. The last action is `endTurn` with the
  * Plans; the driver ends the turn of the team, not the bot.
  */
-export function* shipTurn(state: GameState, data: GameData, rng: Rng, seat: string): Generator<Action, void, BotFeedback> {
+export function* shipTurn(state: GameState, data: GameData, rng: Rng, seat: string, ally?: AllyMode): Generator<Action, void, BotFeedback> {
   const side = state.ships[seat].side;
   const bot = new ShipTurnBot(state, data, side, rng, seat);
   let actions = 0;
@@ -191,7 +202,7 @@ export function* shipTurn(state: GameState, data: GameData, rng: Rng, seat: stri
   /** «Казна Компании»: the Endeavour buys one more card play for 2 Powder. */
   function* treasury(phase: 'setup' | 'main'): Generator<Action, void, BotFeedback> {
     const ship = me();
-    const cost = data.rules.treasuryCost;
+    const cost = treasuryCost(bot.s, data.rules.treasuryCost);
     const powder = bot.powder(side);
     const res = bot.reserve();
     if (ship.sunk || !hasAbility(data, ship, ABILITY.treasury) || bot.playsLeft(ship) > 0 || bot.s.turn.treasuryUsed || powder < cost + res) return;
@@ -205,6 +216,14 @@ export function* shipTurn(state: GameState, data: GameData, rng: Rng, seat: stri
   function* sword(): Generator<Action, void, BotFeedback> {
     const m = me();
     if (!hasAbility(data, m, ABILITY.sword) || bot.s.turn.swordUsed || m.tracks.guns === 0) return;
+    // The proba «Меч Тритона»: the ships are thrown at each other instead of the Volley of this ship.
+    if (bot.s.redesign?.balans?.swordRam && !bot.s.redesign.field) {
+      const n = bot.s.redesign.balans.swordRam;
+      if (ramRefusal(bot.ctx, m)) return;
+      const v = bot.chooseVolley(m);
+      if (!v.target || bot.enemies().reduce((sum, e) => sum + bot.dmgValue(e, 'hull', n, m), 0) > (v.v ?? 0)) yield* act({ type: 'sword', ship: seat });
+      return;
+    }
     const es = bot.enemies();
     if (es.length === 0 || bot.powder(side) < data.rules.swordCost + shipData(data, seat).volleyCost + bot.reactReserve()) return;
     const weakest = minBy(es, (e) => e.tracks.hull)!;
@@ -242,13 +261,25 @@ export function* shipTurn(state: GameState, data: GameData, rng: Rng, seat: stri
       yield* sellOne(true);
       if (bot.powder(side) < cost) return;
     }
-    const v = bot.chooseVolley(bot.ship(code));
+    const at = heartVolley ? null : allyTarget();
+    const aimed = at ? bot.chooseVolley(bot.ship(code), true, 0, at) : null;
+    const v = aimed?.target ? aimed : bot.chooseVolley(bot.ship(code));
     if (!v.target) return;
     const action: Action = { type: 'volley', ship: code, target: v.target.code, heart: heartVolley || undefined };
     if (v.card) Object.assign(action, { charge: v.card, chargeFrom: v.holder!.code, paid: v.paid || undefined });
     if ((yield* act(action)) || !v.card) return;
     const plain = bot.chooseVolley(bot.ship(code), false);
     if (plain.target) yield* act({ type: 'volley', ship: code, target: plain.target.code, heart: heartVolley || undefined });
+  }
+
+  /**
+   * A good ally: the ship the person asked for (the bot has said «Согласен» to it), else the one they fired at, else the
+   * one the bot has named; null — the bot chooses itself.
+   */
+  function allyTarget(): string | null {
+    if (!ally) return null;
+    const at = [ally.asked, allyFired(bot.s, seat), ally.said].find((x) => x && !bot.ship(x).sunk);
+    return at ? volleyFocus(bot.s, data, seat, at) : null;
   }
 
   function* sellOne(force: boolean): Generator<Action, boolean, BotFeedback> {

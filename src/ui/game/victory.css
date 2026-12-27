@@ -210,7 +210,7 @@
 }
 .v-a {
   display: grid;
-  grid-template-columns: 9px minmax(0, 1fr) minmax(60px, 200px) 28px;
+  grid-template-columns: 9px minmax(0, 1fr) minmax(48px, 24%) 28px;
   align-items: center;
   gap: 7px;
 }

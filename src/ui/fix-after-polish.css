@@ -136,3 +136,15 @@
 @media(min-width:701px){
  .hand-actions.charge-mode .charge-btns{min-width:260px}
 }
+/* A window of 701–1100 px (an old projector, a tablet lying down): in one's own turn only «Отменить» stands over «Ход окончен»,
+   and the column shrank to it: the words of the button were cut off. */
+@media(min-width:701px) and (max-width:1100px){.game .hand-row>.hand-actions{min-width:210px}}
+/* 390 px, a game by network: the line of the plaque stands in its middle; the lantern hangs behind the Reaction sheet */
+@media(max-width:700px){
+ .game[data-game-scale] .status-text{align-content:center}
+ .game:has(.board.alarm-open) .backdrop .deck-piece[data-piece='lantern']{display:none}
+ /* the name of the player who holds the ship: «Жемчужина» stays whole beside it */
+ .game[data-game-scale] .plank[data-owner] .plank-name{font-size:clamp(10px,2.75vw,12px);letter-spacing:0}
+ .game[data-game-scale] .plank[data-owner]:not([data-has-souls]) .plank-head .star{width:17px;height:17px;margin-right:5px}
+ .game[data-game-scale] .plank[data-owner] .head-tag.mine{max-width:32px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px}
+}

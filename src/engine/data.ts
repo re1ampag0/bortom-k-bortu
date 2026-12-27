@@ -60,7 +60,7 @@ export const REACTIONS = [
   'steal',
 ] as const;
 
-const FX_NUMBER_KEYS = ['dmg', 'n', 'fire', 'if_fire', 'if_damaged'] as const;
+const FX_NUMBER_KEYS = ['dmg', 'n', 'fire', 'if_fire', 'if_damaged', 'burst'] as const;
 const FX_FLAG_KEYS = ['self_only', 'no_diag', 'cards', 'both', 'diag_only', 'plan_any', 'paid', 'no_react'] as const;
 const FX_KEYS = new Set<string>([
   ...FX_NUMBER_KEYS,
@@ -71,6 +71,7 @@ const FX_KEYS = new Set<string>([
   'counter',
   'counter2',
   'boarding',
+  'also',
   'plan',
   'vs',
 ]);
@@ -237,7 +238,7 @@ class Checker {
         }
       } else if (key === 'track') {
         if (!TRACKS.includes(value as (typeof TRACKS)[number])) this.fail(where, `неизвестная шкала ${show(value)} в fx.track`);
-      } else if (key === 'counter' || key === 'counter2' || key === 'boarding') {
+      } else if (key === 'counter' || key === 'counter2' || key === 'boarding' || key === 'also') {
         const ok =
           Array.isArray(value) &&
           value.length === 2 &&

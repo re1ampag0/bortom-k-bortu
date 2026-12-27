@@ -5,12 +5,16 @@
 // A bot's turn is a generator of actions: the driver applies each action, answers pending decisions
 // (botAnswer) and resumes the generator with the new state. Numbers below are sim.py's weights for its greedy
 // estimates, not rule numbers: those come from GameData.
+import { captainBurns, captainCharge, captainKeep, captainNerve, captainTaste, captainsOn } from './captains';
 import { legend3Bot } from './legend3Bot';
+import { legN, legTargetRefusal } from '../legendy';
+import { lootKind, mehBefore, mehEnd, wantMend } from './mehanikiBot';
+import { legAnswerOf, legChoiceAnswer, legendyBot } from './legendyBot';
 import { flagRefusal, flagWorth, l3VolleyMod } from '../legend3';
 import { aidRefusal, heartRefusal, sharedShipLeft, squadDamage, squadRefusal } from '../team';
 import { jointAllowed, legendRefusal, survTerms, untargetable, volleysAllowed } from '../survival';
 import { coverCost, coverRefusal, legalReactions } from '../reactions';
-import { captainCan, charges, holdDamage, holdRefusal, hullRoom, sideCoverCost, sideCoverRefusal } from '../rules2';
+import { captainCan, charges, holdDamage, holdRefusal, hullRoom, sideCoverCost, sideCoverOf, sideCoverRefusal } from '../rules2';
 import { regroupPrice, regroupRefusal } from '../turn';
 import { createRng, type Rng } from '../rng';
 import {
@@ -34,6 +38,9 @@ import type { CardInstance, Fx, GameData, Op, Side, Track } from '../types';
 import { volleyDamage, volleyTerms } from '../volley';
 import { boardable, hookLock, inReach, isHook, isRange, partner, rangeOf } from '../field';
 import { fieldMoves, fieldSword, hookSwordMove } from './fieldBot';
+import { ramRefusal } from '../balans';
+import { diveCost, heartCost, heartCrew, heartNoCharge, legendTooEarly, soulsCrewOnly, surfaceBonus, treasuryCost } from '../perekos';
+import { isSea, seaChase, seaRake, seaRulesOf } from '../seaPlay';
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
 const TRACK_W: Record<Track, number> = { hull: 1.0, guns: 1.3, crew: 0.9, sails: 0.5 };
@@ -121,10 +128,16 @@ export const minBy = <T>(items: T[], key: (x: T) => number) => maxBy(items, (x) 
 
 /** Read-only queries about a game state, shared by the turn and the answers. */
 export class View {
+  /** «Характеры капитанов» (captains.ts): off in the main game and in the balance. */
+  captainsPlay: boolean;
+
   constructor(
     public s: GameState,
     public data: GameData,
-  ) {}
+    off: BotOff = NO_OFF,
+  ) {
+    this.captainsPlay = captainsOn(s, off);
+  }
 
   get ctx(): Ctx {
     return { s: this.s, data: this.data, rng: createRng(this.s.rng), events: [] };
@@ -198,6 +211,10 @@ export class View {
 
   /** How much the bot wants to keep a card (sim.py AI.keep_value). */
   keepValue(p: ShipState, code: string): number {
+    return this.captainsPlay ? this.baseKeep(p, code) + captainKeep(p.code, this.card(code)) : this.baseKeep(p, code);
+  }
+
+  private baseKeep(p: ShipState, code: string): number {
     const c = this.card(code);
     const alive = this.alive(p.side);
     const ship = !p.sunk ? p : (alive[0] ?? p);
@@ -234,7 +251,7 @@ export class TurnBot extends View {
     readonly rng: Rng,
     readonly off: BotOff = NO_OFF,
   ) {
-    super(s, data);
+    super(s, data, off);
     this.enemy = otherSide(side);
   }
 
@@ -466,6 +483,7 @@ export class TurnBot extends View {
         }
       }
     }
+    if (this.captainsPlay) total += captainTaste(s.code, card, powder);
     return [total, tgt];
   }
 
@@ -547,15 +565,24 @@ export class TurnBot extends View {
     return opts;
   }
 
+  /** «С хода»: what a ship that moved this turn loses of its Volley on the sea map. */
+  private seaMoveFire(s: ShipState): number {
+    return (this.s.turn.seaMoved ?? []).includes(s.code) ? (seaRulesOf(this.s)?.moveFire ?? 0) : 0;
+  }
+
   /** The best target and Charge for a Volley (sim.py AI.choose_volley). */
   chooseVolley(
     s: ShipState,
     allowCharge = true,
     extra = 0,
-  ): { target: Target; card: string | null; plan: boolean; holder: ShipState | null; paid: number } {
+    /** Only at this enemy ship (the bot as an ally: allyBot.ts). */
+    only: string | null = null,
+  ): { v?: number; target: Target; card: string | null; plan: boolean; holder: ShipState | null; paid: number } {
     const sea = this.sea();
     let es = this.enemies().filter((e) => inReach(this.s, s, e) && hookLock(this.s, s, e));
     if (sea === 'fog') es = es.filter((e) => e.pos === s.pos && (!isHook(this.s) || !!partner(this.s, e)));
+    if (this.s.leg) es = es.filter((e) => !legTargetRefusal(this.s, s, e));
+    if (only) es = es.filter((e) => e.code === only);
     const none = { target: null, card: null, plan: false, holder: null, paid: 0 };
     if (es.length === 0) return none;
     let best = { v: -99, ...none } as { v: number; target: Target; card: string | null; plan: boolean; holder: ShipState | null; paid: number };
@@ -572,13 +599,16 @@ export class TurnBot extends View {
       const c = card ? this.card(card) : null;
       const fx: Fx = c ? planFx(c.fx, plan) : {};
       const cost = c ? c.cost : 0;
-      if (c && cost > freePowder) continue;
+      // «Характеры капитанов»: Blackbeard in a rage burns with the Powder others keep for a Reaction.
+      const spend = this.captainsPlay && captainBurns(s.code, fx, s.tracks.hull, shipData(this.data, s.code).hull) ? freePowder + res : freePowder;
+      if (c && cost > spend) continue;
       if (c && holder === s && this.playsLeft(s) <= 0 && !plan) continue;
       // A Charge from a Plan uses the Crew limit too (RULES.md 7.4, 21.1): the engine refuses it.
       if (c && plan && this.playsLeft(s) <= 0) continue;
       let paid = 0;
-      if (fx.paid) paid = Math.max(0, Math.min(this.data.rules.paidChargeMax, freePowder - cost));
+      if (fx.paid) paid = Math.max(0, Math.min(this.data.rules.paidChargeMax, spend - cost));
       if (fx.both) {
+        if (only) continue;
         let v = this.enemies().reduce((sum, e) => sum + this.dmgValue(e, 'hull', s.tracks.guns, s), 0);
         v -= cost * this.pv() + 0.8;
         if (v > best.v) best = { v, target: this.enemies()[0], card, plan, holder, paid: 0 };
@@ -594,11 +624,14 @@ export class TurnBot extends View {
         if (spot2 === e.code) d += 1;
         if (theirs === 'attack') d += 1;
         if (e.pos !== s.pos && !noDiag) d -= 1;
+        if (isSea(this.s)) d += seaRake(this.s, s, e) - seaChase(this.s, s, e);
         if (e.pos === s.pos && sea === 'clear') d += this.data.rules.seaClear;
         if (sea === 'storm') d -= this.data.rules.seaStorm;
         if (fx.if_fire && e.fires) d += fx.if_fire;
+        // «Калёные ядра» of the proba «Баланс»: the Fires turn into damage now and stop burning.
+        if (fx.burst) d += fx.burst * e.fires;
         if (fx.if_damaged && turn.damaged.includes(e.code)) d += fx.if_damaged;
-        if (s.surfaced) d += this.data.rules.surfaceBonus;
+        if (s.surfaced) d += surfaceBonus(this.s, this.data.rules.surfaceBonus);
         // The window «Живучесть»: its addends as the engine counts them (survival.ts survTerms).
         if (this.s.redesign?.survival) d += survTerms(this.s, s, e).reduce((sum, t) => sum + t.n, 0);
         const tr = this.s.redesign?.team;
@@ -609,11 +642,17 @@ export class TurnBot extends View {
           d += this.data.rules.jointBonus + (mine === 'attack' ? 1 : 0);
         }
         d += storm;
+        // On the sea map a shot «на дистанции», «с хода» may do nothing at all: no Powder and no Crew for it.
+        if (isSea(this.s) && !fx.fire && !e.adrift && d - this.seaMoveFire(s) <= 0) continue;
         // B3 «Пробоина»: any Volley sinks a ship adrift.
         let v = e.adrift ? 10 : this.dmgValue(e, track, d, s);
         if (fx.fire && e.fires < this.data.rules.maxFires) v += 1.5;
+        // The second damage is worth playing the card for, not changing the target for: the same for every target.
+        if (fx.also && d > 0 && e.tracks[fx.also[0]] > TRACK_MIN[fx.also[0]]) v += 0.7;
+        if (fx.burst && d < e.tracks.hull) v -= 1.1 * e.fires;
         if (fx.no_react) v += 0.6;
         if (c) v -= (cost + paid) * this.pv() + (!plan ? 0.5 : 0.9);
+        if (c && this.captainsPlay) v += captainCharge(s.code, fx, cost);
         // Let the second ship finish off the same target.
         if (turn.firstTarget === null && this.alive(this.side).length === 2) v += 0.3 * (1.0 / (e.tracks.hull + 1)) * 10;
         if (v > best.v) best = { v, target: e, card, plan, holder, paid };
@@ -629,6 +668,7 @@ export class TurnBot extends View {
  */
 export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff = NO_OFF): Generator<Action, void, BotFeedback> {
   const side = state.active;
+  if (state.redesign?.botOff) off = new Set([...off, ...state.redesign.botOff]);
   const bot = new TurnBot(state, data, side, rng, off);
   let actions = 0;
   /** Sends an action; true if the engine accepted it. */
@@ -649,8 +689,9 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     const keep = dutch.legend && dutch.tracks.hull > 4 ? 3 : 0;
     for (;;) {
       const d = bot.ship(dutch.code);
-      if (d.sunk || !(d.souls > keep && (bot.missing(d, 'hull') >= 1 || bot.missing(d, 'crew') >= 1))) break;
-      const crew = d.tracks.crew === 1 || (bot.missing(d, 'crew') > 0 && bot.missing(d, 'hull') <= 1);
+      const crewOnly = soulsCrewOnly(bot.s);
+      if (d.sunk || !(d.souls > keep && ((!crewOnly && bot.missing(d, 'hull') >= 1) || bot.missing(d, 'crew') >= 1))) break;
+      const crew = crewOnly || d.tracks.crew === 1 || (bot.missing(d, 'crew') > 0 && bot.missing(d, 'hull') <= 1);
       if (!(yield* act({ type: 'souls', ship: d.code, track: crew ? 'crew' : 'hull' }))) break;
     }
   }
@@ -672,6 +713,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
   yield* legends();
   yield* teamUlt();
   yield* legend2('before');
+  if (bot.s.mk) yield* mehBefore(bot, act);
   yield* playPhase('setup');
   yield* sword();
   yield* signal();
@@ -682,6 +724,10 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     if (bot.ship(code).sunk) continue;
     if (yield* maybeDive(code)) continue;
     if (yield* maybeAid(code)) continue;
+    if (bot.s.redesign?.mend) {
+      const mend = wantMend(bot, code);
+      if (mend && (yield* act(mend))) continue;
+    }
     if (yield* maybeHold(code)) continue;
     yield* doVolley(code, false);
     yield* fieldMove(true);
@@ -711,6 +757,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     yield* legends();
     yield* legend2('end');
     yield* playPhase('main');
+    if (bot.s.mk && !bot.winner) yield* mehEnd(bot, act);
   }
   if (!bot.winner) {
     yield* sellOne(false);
@@ -931,6 +978,8 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
    * team keeps the charges and plays the full version as soon as it has it.
    */
   function* legend2(when: 'before' | 'end'): Generator<Action, void, BotFeedback> {
+    // Proba «Командные Легенды» (src/engine/ai/legendyBot.ts).
+    if (bot.s.leg) return yield* legendyBot(bot, act, when);
     // Runs 3, item A: the variants of the team Legend (src/engine/ai/legend3Bot.ts).
     if (bot.s.redesign?.legend3) return yield* legend3Bot(bot, act, when);
     const rule = bot.s.redesign?.legend2;
@@ -988,7 +1037,8 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     const sea = bot.sea();
     if (bot.s.redesign?.noRegroup || bot.s.redesign?.cover) return;
     const maneuver = bot.s.r2?.stance?.[side] === 'manoeuvre' && !bot.s.turn.maneuverUsed;
-    if (bot.s.redesign?.sideCover && bot.sea() !== 'wind' && !maneuver) return;
+    if (sideCoverOf(bot.s, side) && bot.sea() !== 'wind' && !maneuver) return;
+    if (bot.s.redesign?.balans?.lateRegroup) return;
     // D «Манёвр»: the free swap puts the stronger shooter opposite the weakest enemy.
     if (maneuver) {
       const shooters = bot.alive(side).filter((x) => x.tracks.guns > 0 && !x.submerged);
@@ -1015,8 +1065,18 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     };
     const d0 = danger({ [al[0].code]: al[0].pos, [al[1].code]: al[1].pos });
     const d1 = danger({ [al[0].code]: al[1].pos, [al[1].code]: al[0].pos });
+    // Proba «Командные Легенды», «Сигнал»: the healthier ship goes to the marked place when the blow would sink the other.
+    const order = side === 'ПИРАТЫ' ? bot.s.leg?.order : undefined;
+    if (order && !order.power) {
+      const there = al.find((x) => x.pos === order.pos);
+      const other = al.find((x) => x !== there);
+      if (there && other && other.tracks.hull > there.tracks.hull && there.tracks.hull <= legN(bot.s, 'orderHull') + 2) yield* act({ type: 'regroup', side });
+      return;
+    }
+    // «Характеры капитанов»: Jack slips away from the Guns sooner than the others.
+    const jack = bot.captainsPlay && al.some((x) => hasAbility(data, x, ABILITY.fasterThanWind));
     // «eager:regroup» (scripts/sim-rules2.ts): Regroup on any gain, not only a clear one.
-    if (d1 < d0 - (off.has('eager:regroup') ? 0 : 0.12)) yield* act({ type: 'regroup', side });
+    if (d1 < d0 - (off.has('eager:regroup') ? 0 : jack ? 0.025 : 0.12)) yield* act({ type: 'regroup', side });
   }
 
   /** Window «Поле боя»: the Manoeuvre on the field (fieldBot.ts); before the Volleys the Sword may follow it. */
@@ -1034,7 +1094,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
       return;
     }
     const m = bot.alive(side).find((x) => hasAbility(data, x, ABILITY.sword));
-    if (!m || off.has('sword') || bot.s.turn.swordUsed || m.tracks.guns === 0 || bot.s.redesign?.swordPairs) return;
+    if (!m || off.has('sword') || bot.s.turn.swordUsed || m.tracks.guns === 0 || bot.s.redesign?.swordPairs || bot.s.redesign?.balans?.swordRam) return;
     const es = bot.enemies();
     const volleyCost = shipData(data, m.code).volleyCost;
     if (es.length === 0 || bot.powder(side) < data.rules.swordCost + volleyCost + bot.reactReserve()) return;
@@ -1056,7 +1116,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
       if (bot.s.redesign?.teamLegend && !bot.alive(side).some((x) => x.code !== code && bot.playsLeft(x) > 0)) continue;
       const L = bot.card(`${code}-Л`);
       if (L.type !== 'ПРИКАЗ') continue;
-      if (legendRefusal(bot.s)) continue;
+      if (legendRefusal(bot.s) ?? legendTooEarly(bot.s)) continue;
       if (L.soul && s.souls < L.soul) continue;
       if (bot.powder(side) < L.cost) continue;
       const [sc] = bot.cardScore(s, L, 'main');
@@ -1115,7 +1175,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
       if (!best) {
         // «Казна Компании»: the Endeavour buys one more card play for 2 Powder.
         const ship = bot.alive(side).find((x) => hasAbility(data, x, ABILITY.treasury));
-        const cost = data.rules.treasuryCost;
+        const cost = treasuryCost(bot.s, data.rules.treasuryCost);
         if (ship && !off.has('treasury') && bot.playsLeft(ship) <= 0 && !bot.s.turn.treasuryUsed && powder >= cost + res) {
           const scores = ship.hand
             .map((code) => bot.card(code))
@@ -1140,6 +1200,8 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     if (!ally) return false;
     // Not two own turns in a row (RULES.md 14.8, 21.10): the engine refuses, the bot fires instead.
     if (s.lastDive === bot.s.round - 1) return false;
+    // Window «Механики», wave 3, П1: the dive costs Powder.
+    if (bot.s.teams[s.side].powder < diveCost(bot.s)) return false;
     const threat = bot.alive(bot.enemy).reduce((sum, e) => sum + e.tracks.guns, 0) + 2;
     const hull = s.tracks.hull;
     if ((hull <= 4 || (hull <= 6 && threat >= hull)) && hull < ally.tracks.hull) {
@@ -1169,15 +1231,16 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     const d = i && bot.allyOf(i);
     if (!i || !d || d.submerged || bot.s.turn.heartUsed || off.has('heart')) return;
     if (bot.s.redesign?.team && heartRefusal(bot.s, d.code)) return;
-    if (d.tracks.guns === 0 || (d.tracks.crew <= 1 && d.souls === 0)) return;
-    if (bot.powder(side) < shipData(data, d.code).volleyCost + bot.reactReserve()) return;
+    if (d.tracks.guns === 0 || (d.tracks.crew <= heartCrew(bot.s, 1) && d.souls === 0)) return;
+    if (bot.powder(side) < heartCost(bot.s, shipData(data, d.code).volleyCost) + bot.reactReserve()) return;
     yield* doVolley(d.code, true);
   }
 
   function* doVolley(code: string, heartVolley: boolean): Generator<Action, void, BotFeedback> {
     const s = bot.ship(code);
+    if (!heartVolley && !off.has('sword') && ramWorth(s) && (yield* act({ type: 'sword', ship: code }))) return;
     if (s.tracks.guns <= 0 || s.submerged || s.parley || s.sunk) return;
-    const cost = shipData(data, code).volleyCost;
+    const cost = heartVolley ? heartCost(bot.s, shipData(data, code).volleyCost) : shipData(data, code).volleyCost;
     if (bot.powder(side) < cost) {
       yield* sellOne(true);
       if (bot.powder(side) < cost) return;
@@ -1189,8 +1252,13 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     // when its part is at least 2 or the Powder is short for two Volleys.
     if (bot.s.redesign?.team?.squadron && !heartVolley && !squadRefusal(bot.ctx, s, v.target.code)) {
       const part = squadDamage(bot.ctx, s, v.target.code);
-      if (part >= 2 || bot.powder(side) < 2 * cost) action.squad = true;
+      const squadCost = bot.s.redesign.team.squadCost;
+      // Proba «Залп эскадры» (2 Powder, no diagonal): when the ally or the ship has a diagonal to lose.
+      if (squadCost !== undefined ? bot.powder(side) >= squadCost + (v.card ? bot.card(v.card).cost : 0) + v.paid && squadWorth(s, v.target) : part >= 2 || bot.powder(side) < 2 * cost) action.squad = true;
     }
+    if (v.card && heartVolley && heartNoCharge(bot.s)) v.card = null;
+    // Proba «Грабёж».
+    if (bot.s.redesign?.loot && !heartVolley && !action.squad) action.loot = lootKind(bot, s, v.target, v.card);
     if (v.card) Object.assign(action, { charge: v.card, chargeFrom: v.holder!.code, paid: v.paid || undefined });
     if (yield* act(action)) return;
     // The engine refused the Charge (e.g. «Залп с обоих бортов» at a diagonal target in «Туман»): fire without it.
@@ -1199,14 +1267,36 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     if (plain.target) yield* act({ type: 'volley', ship: code, target: plain.target.code, heart: heartVolley || undefined });
   }
 
+  /** «Столкнуть корабли» (balans.ts): better than the plain Volley of this ship. */
+  function ramWorth(s: ShipState): boolean {
+    const n = bot.s.redesign?.balans?.swordRam;
+    if (!n || ramRefusal(bot.ctx, s)) return false;
+    const value = bot.enemies().reduce((sum, e) => sum + bot.dmgValue(e, 'hull', n, s), 0);
+    if (s.tracks.guns <= 0) return value > 0;
+    const v = bot.chooseVolley(s);
+    return !v.target || value > (v.v ?? 0);
+  }
+
+  /** «Залп эскадры»: both ships would fire at this target anyway, and one of them stands on its diagonal. */
+  function squadWorth(s: ShipState, t: ShipState): boolean {
+    const ally = bot.allyOf(s);
+    if (!ally || (s.pos === t.pos && ally.pos === t.pos)) return false;
+    const other = bot.chooseVolley(ally, false).target;
+    return other?.code === t.code || s.tracks.guns + ally.tracks.guns >= t.tracks.hull;
+  }
+
   function* sellOne(force: boolean): Generator<Action, boolean, BotFeedback> {
+    // «sell» (window «Боты и баланс», clean bans of the strong bot's rollouts): this side never sells a card.
+    if (off.has('sell')) return false;
     for (const code of bot.players(side).map((x) => x.code)) {
       const p = bot.ship(code);
       if (bot.s.turn.sold.includes(code) || p.hand.length === 0) continue;
       if (data.econ.cap - bot.powder(side) <= 0) continue;
       const c = minBy(p.hand, (card) => bot.keepValue(p, card))!;
       const kv = bot.keepValue(p, c);
-      if (force || (kv < 1.1 && bot.powder(side) < 4)) {
+      // «Характеры капитанов»: Beckett turns spare cards into Powder also with a fuller Hold.
+      const low = bot.captainsPlay && hasAbility(data, p, ABILITY.treasury) ? 6 : 4;
+      if (force || (kv < 1.1 && bot.powder(side) < low)) {
         yield* act({ type: 'sell', seat: code, card: c });
         if (force) return true;
       }
@@ -1236,7 +1326,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
 export function botAnswer(state: GameState, data: GameData, mem: BotMemory): Action {
   const p = state.pending;
   if (!p) throw new Error('Nothing to answer');
-  const view = new View(state, data);
+  const view = new View(state, data, mem.off);
   switch (p.kind) {
     case 'jack':
       return { type: 'jack', play: !mem.off.has('jack') };
@@ -1268,6 +1358,11 @@ export function botAnswer(state: GameState, data: GameData, mem: BotMemory): Act
         const seat = p.waiting.find((x) => !flagRefusal(ctx, x));
         if (seat && flagWorth(ctx, volleyDamage(ctx, state.volley))) return { type: 'openFlag', seat };
       }
+      // Proba «Командные Легенды»: «Ложный флаг», «Удар из глубины».
+      if (state.leg && state.volley) {
+        const answer = legAnswerOf(view, p.waiting, volleyDamage(view.ctx, state.volley));
+        if (answer) return answer;
+      }
       const cover = state.redesign?.sideCover ? bestSideCover(view) : bestCover(view);
       if (cover) return { type: 'cover', seat: cover };
       const best = mem.reactionsInWindow < MAX_REACTIONS ? bestReaction(view) : null;
@@ -1292,6 +1387,7 @@ function choiceAnswer(view: View, seat: string, mem: BotMemory): string[] {
     case 'tia':
       return [...p.options];
     case 'spy':
+    case 'stowTake':
       return [maxBy(p.options, byV)!];
     case 'bell':
       return [minBy(holder.hand, byV)!];
@@ -1302,6 +1398,8 @@ function choiceAnswer(view: View, seat: string, mem: BotMemory): string[] {
     case 'dice':
       if (seat === p.seat) return [maxBy(holder.hand, (c) => view.card(c).cost)!];
       return [holder.hand[mem.rng.int(holder.hand.length)]];
+    default:
+      return legChoiceAnswer(view, seat, p, mem.rng);
   }
 }
 
@@ -1345,7 +1443,7 @@ function bestSideCover(view: View): string | null {
     const lone = view.alive(sub.side).length === 1;
     const cost = sideCoverCost(ctx, sub.side, lone);
     const val = lone
-      ? view.dmgValue(tgt, v.track, dmg, shooter) - view.dmgValue(tgt, v.track, dmg - 1, shooter)
+      ? view.dmgValue(tgt, v.track, dmg, shooter) - view.dmgValue(tgt, v.track, Math.max(0, dmg - (view.s.redesign?.sideCover?.loneCut ?? 1)), shooter)
       : view.dmgValue(tgt, v.track, dmg, shooter) - view.dmgValue(sub, v.track, dmg, shooter);
     const thr = 1.2 + 1.1 * cost + (view.powder(p.side) - cost < 1 && cost ? 0.3 : 0);
     if (val - thr > 0 && (!best || val - thr > best.score)) best = { score: val - thr, seat };
@@ -1394,6 +1492,7 @@ function bestReaction(view: View): { seat: string; card: string } | null {
       const val = reactValue(view, c, o.fromPlan, view.s.ships[o.ship], p.window, p.subject);
       let thr = 0.9 + 1.1 * c.cost;
       if (powder - c.cost < 1 && c.cost) thr += 0.3;
+      if (val > 0 && view.captainsPlay) thr -= captainNerve(o.ship);
       const score = val - thr;
       if (score > 0 && (!best || score > best.score)) best = { score, seat, card: o.card };
     }
@@ -1470,7 +1569,7 @@ function reactValue(
       if (!v.charge) return 0;
       return (vfx.dmg ?? 0) + (vfx.fire ? 1.5 : 0) + (vfx.track ? 0.7 : 0);
     case 'cancel_crew':
-      return v.track === 'crew' ? dmg : 0;
+      return v.track === 'crew' ? dmg : n ? Math.min(n, dmg) + (vfx.also?.[0] === 'crew' ? 0.9 : 0) + (raw - n < tgt.tracks.hull ? lethalBonus : 0) : vfx.also?.[0] === 'crew' ? 0.9 : 0;
     default:
       return 0;
   }

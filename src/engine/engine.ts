@@ -6,9 +6,12 @@ import { checkGameOver } from './damage';
 import { jack, playLegend } from './legends';
 import { runQueue } from './queue';
 import { legend3, openFlag } from './legend3';
+import { legAnswer, legendy } from './legendy';
 import { aid } from './team';
 import { crewMove, hold, holdShot, legend2, setStance, signal, spot, teamUlt } from './rules2';
 import { closeWindow, cover, noReaction, react } from './reactions';
+import { mehSettle, mehanika } from './mehaniki';
+import { probyData } from './proby';
 import { createRng } from './rng';
 import { tortuga } from './sea';
 import { RuleError, otherSide, type Action, type Ctx, type GameEvent, type GameState, type Pending } from './state';
@@ -16,13 +19,13 @@ import { endTurn, extinguish, passCard, regroup, sell } from './turn';
 import type { GameData, Side } from './types';
 import { volley } from './volley';
 import { hookAct, isRange, move, rangeMove } from './field';
-import { takeFort } from './seaPlay';
+import { seaTurn, takeFort } from './seaPlay';
 
 export { createGame, type GameOptions } from './setup';
 
 /** Actions that answer each kind of pending decision; nothing else is allowed meanwhile. */
 const ANSWERS: Record<Pending['kind'], Action['type'][]> = {
-  reactions: ['react', 'cover', 'holdShot', 'openFlag', 'noReaction', 'closeWindow'],
+  reactions: ['react', 'cover', 'holdShot', 'openFlag', 'legendyAnswer', 'noReaction', 'closeWindow'],
   jack: ['jack'],
   tortuga: ['tortuga'],
   choice: ['choose'],
@@ -49,8 +52,9 @@ function concede(ctx: Ctx, side: Side): void {
 export function applyAction(
   state: GameState,
   action: Action,
-  data: GameData,
+  mainData: GameData,
 ): { state: GameState; events: GameEvent[] } {
+  const data = probyData(mainData, state.proby);
   if (state.winner) throw new RuleError('Партия окончена');
   if (state.pending && action.type !== 'concede' && !ANSWERS[state.pending.kind].includes(action.type)) {
     throw new RuleError(`Ждём решения: ${WAITING_FOR[state.pending.kind]}`);
@@ -94,6 +98,9 @@ export function applyAction(
       break;
     case 'bfHook':
       hookAct(ctx, action.side, action.ship, action.target);
+      break;
+    case 'seaTurn':
+      seaTurn(ctx, action.side, action.ship);
       break;
     case 'seaFort':
       takeFort(ctx, action.side, action.ship);
@@ -144,6 +151,15 @@ export function applyAction(
     case 'openFlag':
       openFlag(ctx, action.seat);
       break;
+    case 'legendy':
+      legendy(ctx, action.seat, action.target, action.power);
+      break;
+    case 'legendyAnswer':
+      legAnswer(ctx, action.seat, action.aim);
+      break;
+    case 'mehanika':
+      mehanika(ctx, action);
+      break;
     case 'aid':
       aid(ctx, action.ship);
       break;
@@ -170,6 +186,7 @@ export function applyAction(
   }
   checkGameOver(ctx);
   runQueue(ctx);
+  if (s.mk) mehSettle(s);
   s.rng = rng.state;
   return { state: s, events: ctx.events };
 }

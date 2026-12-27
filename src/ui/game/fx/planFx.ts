@@ -189,6 +189,8 @@ export interface DiveClip extends ClipBase {
 export interface SurfaceClip extends ClipBase {
   kind: 'surface';
   ship: string;
+  /** The proba «Баланс» (П2б): the enemy may answer the first Volley. */
+  reactable?: true;
 }
 export interface SinkClip extends ClipBase {
   kind: 'sink';
@@ -311,7 +313,8 @@ export interface FxHit {
 export interface SeaMoveClip extends ClipBase {
   kind: 'seaMove';
   side: Side;
-  moves: { ship: string; from: number; to: number; reason: SeaMoveReason }[];
+  /** `turn` — the ship turns on the spot (the proba «pole», event «seaTurned»). */
+  moves: { ship: string; from: number; to: number; reason: SeaMoveReason | 'turn' }[];
   hits: FxHit[];
   /** Powder from wreckage: −1 while the event «loot» waits for its Powder. */
   loot: number;
@@ -327,6 +330,8 @@ export interface FlagClip extends ClipBase {
   kind: 'flag';
   side: Side | null;
   ship: string | null;
+  /** Over the galleon (the proba «pole»), not over a fort. */
+  galleon?: true;
 }
 /** Wave 2, «Последний бой»: Hull 0 — the ship burns but fights on. */
 export interface BurningClip extends ClipBase {
@@ -466,7 +471,7 @@ function plusKind(src: FxTermSrc, base: BallKind, chargeFx: Fx | null): BallKind
     case 'charge':
       if (!chargeFx) return base;
       if (chargeFx.fire) return 'fire';
-      if (chargeFx.if_fire) return 'hot';
+      if (chargeFx.if_fire || chargeFx.burst) return 'hot';
       if (chargeFx.if_damaged) return 'ghost';
       if (chargeFx.no_react && chargeFx.no_diag) return 'under';
       return base;
@@ -580,7 +585,7 @@ export const ABSORB: Partial<Record<FxKind, GameEvent['type'][]>> = {
 };
 
 /** Events that show nothing by themselves (they belong to neighbouring clips). */
-export const QUIET = new Set<GameEvent['type']>(['noReaction', 'cardResolved', 'deckReshuffled']);
+export const QUIET = new Set<GameEvent['type']>(['noReaction', 'cardResolved', 'deckReshuffled', 'sideCovered', 'fireBurst']);
 
 export interface PlannerOptions {
   cards: FxCards;
@@ -728,6 +733,12 @@ export function createPlanner(opts: PlannerOptions) {
           return;
         }
         case 'damage': {
+          // «Книппели» of the proba «Баланс»: the same Volley also breaks another Track — a hit of its own after the balls.
+          if (st.shot && e.ship === st.shot.target && e.track !== st.shot.track && st.shot.charge && cards[st.shot.charge]?.fx.also) {
+            closeShot();
+            push({ kind: 'impact', ship: e.ship, track: e.track, amount: e.amount, toHull: e.toHull, cause: null }, i);
+            return;
+          }
           if (st.shot && e.ship === st.shot.target) { st.shot.amount += e.amount; st.shot.toHull += e.toHull; st.shot.ev.push(i); return; }
           if (st.counter && e.ship === st.counter.against) {
             const c = last();
@@ -808,7 +819,8 @@ export function createPlanner(opts: PlannerOptions) {
         case 'seaEffect': {
           // wave 2, the sea map: a fort fires, a flag over a fort (the ship — from the action), wreckage on the way
           if (e.key === 'fort') { push({ kind: 'fort', hits: [] }, i); return; }
-          if (e.key === 'fortTaken') { const f = action && action.type === 'seaFort' ? action : null; push({ kind: 'flag', side: f ? f.side : null, ship: f ? f.ship : null }, i); return; }
+          if (e.key === 'fortTaken') { const f = action && action.type === 'seaFort' ? action : null; push({ kind: 'flag', side: f ? f.side : null, ship: f ? f.ship : e.ship ?? null }, i); return; }
+          if (e.key === 'galleonTaken') { const f = action && action.type === 'seaFort' ? action : null; push({ kind: 'flag', side: f ? f.side : null, ship: f ? f.ship : e.ship ?? null, galleon: true }, i); return; }
           { const lc = last(); if (e.key === 'loot' && lc && lc.kind === 'seaMove') { lc.loot = -1; lc.ev.push(i); return; } }
           if (absorb(e, i, ['sea', 'turn'])) return;
           push({ kind: 'fallback', type: e.type, key: e.key }, i);
@@ -848,7 +860,7 @@ export function createPlanner(opts: PlannerOptions) {
         case 'dived': push({ kind: 'dive', ship: e.ship }, i); return;
         case 'surfaced': {
           if (absorb(e, i, ['turn'])) return;
-          push({ kind: 'surface', ship: e.ship }, i);
+          push(e.reactable ? { kind: 'surface', ship: e.ship, reactable: true } : { kind: 'surface', ship: e.ship }, i);
           return;
         }
         case 'fireDamage': {
@@ -891,6 +903,9 @@ export function createPlanner(opts: PlannerOptions) {
         case 'seaLooked': if (absorb(e, i, ['card'])) return; push({ kind: 'peek', seat: e.seat, sea: true }, i); return;
         case 'dice': if (absorb(e, i, ['card'])) return; push({ kind: 'dice', cards: e.cards, winner: e.winner }, i); return;
         case 'fireOut': push({ kind: 'fireOut', seat: e.seat, card: e.card, fires: e.fires }, i); return;
+        // The proba «Баланс» (src/engine/balans.ts): the Legend is only announced, or lost with its ship.
+        case 'legendSignal': push({ kind: 'status', ship: e.seat, flag: 'signal' }, i); return;
+        case 'signalLost': push({ kind: 'status', ship: e.seat, flag: 'signalLost' }, i); return;
         case 'flagSet': {
           if (e.flag === 'noReact') st.noReact[e.ship] = true;
           if (absorb(e, i, ['card'])) return;
@@ -913,6 +928,7 @@ export function createPlanner(opts: PlannerOptions) {
           if (cr) clip.ev.push(cr.i);
           return;
         }
+        case 'seaTurned': push({ kind: 'seaMove', side: e.side, moves: [{ ship: e.ship, from: e.at, to: e.at, reason: 'turn' }], hits: [], loot: 0, cost: 0 }, i); return;
         // wave 2, «Последний бой»: Hull 0 — the ship burns but fights; a tow, a guard, a prize, a flag struck
         case 'burning': push({ kind: 'burning', ship: e.ship }, i); return;
         case 'towed': case 'guarded': case 'prize': case 'struck': {

@@ -31,6 +31,9 @@ export interface AimMode {
   heart: boolean;
   target: string | null;
   paid: number;
+  /** Proby «Залп эскадры», «Грабёж» (src/engine/mehaniki.ts): the ticks of the sheet. */
+  squad?: boolean;
+  loot?: 'card' | 'powder';
 }
 
 /** A Charge for the Volley; `offered` — the captain (another person) offered it (P6). */
@@ -59,6 +62,8 @@ export const volleyOrder = (m: AimMode, target: string) => ({
   ...(m.charge && m.chargeFrom && m.chargeFrom !== m.shooter ? { chargeFrom: m.chargeFrom } : {}),
   ...(m.paid ? { paid: m.paid } : {}),
   ...(m.heart ? { heart: true } : {}),
+  ...(m.squad ? { squad: true } : {}),
+  ...(m.loot ? { loot: m.loot } : {}),
 });
 
 /** «4 напротив», «2 диагональ −1»; on the sea map (window «Поле и мир») «4 в упор», «2 дистанция −1». */
@@ -71,12 +76,12 @@ export function plateLabel(p: VolleyPreview, sea = false): { label: string; sub:
 /** The Volley as it would go now: its preview (a target chosen), the Powder, the line under «Огонь!». */
 export function volleyNow(s: GameState, data: GameData, mode: AimMode) {
   const p = mode.target ? previewVolley(s, data, volleyOrder(mode, mode.target)) : null;
-  const cost = shipData(data, mode.shooter).volleyCost + (mode.charge ? cardByCode(data, mode.charge).cost : 0) + mode.paid;
+  const cost = (mode.squad ? (s.redesign?.team?.squadCost ?? 1) : shipData(data, mode.shooter).volleyCost) + (mode.charge ? cardByCode(data, mode.charge).cost : 0) + mode.paid;
   // the short result always (the user's call), the sum of the terms only with «Подсказки» (the slip)
   const sub = !mode.target
     ? 'выберите цель на столе'
     : p?.ok
-      ? `по «${shipData(data, p.target).nickDative}» · ${p.damage} по ${TRACK_DATIVE[p.track]} · ${powderWord(cost)}`
+      ? `по «${shipData(data, p.target).nickDative}» · ${p.damage} по ${TRACK_DATIVE[p.track]}${p.also} · ${powderWord(cost)}`
       : 'Залп невозможен';
   // «Последний Порох» (window «Фичи онлайн 2», idea 33 → 28): the ally left without Powder for a Volley
   const last = p?.ok && mode.target && loadComfort().lastPowder ? lastPowderWarning(s, data, s.ships[mode.shooter].side, { type: 'volley', ...volleyOrder(mode, mode.target) }) : null;
@@ -156,6 +161,7 @@ export function ChargeSheet({
           </span>
         </span>
       </div>
+      <VolleyExtras s={s} data={data} mode={mode} setMode={setMode} />
       <div className="cs-cards">
         {/* fix-ui: no Charges — the words in the middle of the sheet (the head line kept only the Hold) */}
         {charges.length === 0 && !mode.heart && (
@@ -234,7 +240,7 @@ export function ChargeSheet({
         p?.ok && (
           <div className="slipw">
             <p className="slip" data-testid="volley-slip">
-              {formatTerms(p.terms)} = <b>{p.damage} по {TRACK_DATIVE[p.track]}</b>
+              {formatTerms(p.terms)} = <b>{p.damage} по {TRACK_DATIVE[p.track]}{p.also}</b>
               {p.change.track !== 'hull' && p.change.hullTo !== p.change.hullFrom ? ` · Корпус ${p.change.hullFrom} → ${p.change.hullTo}` : ''}
               {p.noReact ? ' · без Реакций' : ''}
             </p>
@@ -243,6 +249,30 @@ export function ChargeSheet({
       )}
       {buttons}
     </section>
+  );
+}
+
+/** The ticks of the proby «Залп эскадры» and «Грабёж» in the head of the sheet; nothing without them. */
+function VolleyExtras({ s, data, mode, setMode }: { s: GameState; data: GameData; mode: AimMode; setMode: (m: AimMode) => void }) {
+  const squad = !!s.redesign?.team?.squadron;
+  const loot = !!s.redesign?.loot && s.ships[mode.shooter].side === 'ПИРАТЫ';
+  if (mode.heart || (!squad && !loot)) return null;
+  const ally = Object.values(s.ships).find((x) => x.side === s.ships[mode.shooter].side && x.code !== mode.shooter);
+  const tick = (key: string, label: string, on: boolean, next: Partial<AimMode>) => {
+    const p = mode.target && !on ? previewVolley(s, data, volleyOrder({ ...mode, ...next }, mode.target)) : null;
+    const why = p && !p.ok ? p.reason : null;
+    return (
+      <button key={key} type="button" className={`btn small cs-tick ${on ? 'on' : ''}`} aria-pressed={on} disabled={!!why} title={why ?? undefined} data-testid={`volley-${key}`} onClick={() => setMode({ ...mode, ...next })}>
+        {label}
+      </button>
+    );
+  };
+  return (
+    <div className="cs-extras">
+      {squad && ally && !ally.sunk && tick('squad', `Эскадрой: и ${nick(data, ally.code)} · ${s.redesign!.team!.squadCost} П`, !!mode.squad, { squad: !mode.squad, loot: undefined })}
+      {loot && tick('loot-powder', 'Грабёж: −2 урона, 1 Порох', mode.loot === 'powder', { loot: mode.loot === 'powder' ? undefined : 'powder', squad: false })}
+      {loot && tick('loot-card', 'Грабёж: −2 урона, карта', mode.loot === 'card', { loot: mode.loot === 'card' ? undefined : 'card', squad: false })}
+    </div>
   );
 }
 
@@ -337,6 +367,10 @@ const CHOICE_TEXT: Record<string, { title: string; sub: string }> = {
   spy: { title: 'Шпион Мерсер', sub: 'Выберите Реакцию противника: он её сбросит.' },
   tia: { title: 'Тиа Дальма', sub: 'Разложите карты моря. Первая выбранная откроется первой. Нажмите «i», чтобы прочитать карту целиком.' },
   bell: { title: 'Колокол «Голландца»', sub: 'Выберите карту с руки и сбросьте её.' },
+  fist: { title: 'На абордаж всей командой', sub: 'втайне положите карты в кулак. Каждая карта даёт 1 к силе; сколько положите, на столько меньше возьмёте в следующий добор.' },
+  stowTake: { title: 'Безбилетник', sub: 'вы видите руку врага. Заберите одну карту, вместо неё ляжет ваша.' },
+  raise: { title: 'Поднять со дна', sub: 'сброс вашего корабля. Одна карта вернётся в руку.' },
+  boatTake: { title: 'Чужая рука', sub: 'вы видите руку врага. Заберите карты себе.' },
   dice: { title: 'Игра в кости лжеца', sub: 'Втайне выберите карту с руки. Дороже в Порохе: забирает обе.' },
 };
 
@@ -399,6 +433,7 @@ export function ChoicePanel({
   const allowed = choiceFor(s, seat);
   const [picks, setPicks] = useState<string[]>([]);
   if (p?.kind !== 'choice' || !allowed) return null;
+  const min = allowed.min ?? allowed.count;
   const text = CHOICE_TEXT[p.what];
   const tia = p.what === 'tia';
   const toggle = (card: string) =>
@@ -407,6 +442,7 @@ export function ChoicePanel({
     const i = picks.indexOf(card);
     if (i < 0) return undefined;
     if (p.what === 'compass') return i === 0 ? 'в руку' : 'в План';
+    if (p.what === 'fist') return 'в кулак';
     return 'выбрана';
   };
   return (
@@ -414,8 +450,8 @@ export function ChoicePanel({
       hold={{powder: s.teams[s.ships[seat].side].powder, cap: data.econ.cap}}
       actions={<DecisionActions
         cancel={<button className="btn" onClick={() => setPicks([])}>Сбросить выбор</button>}
-        primary={{key: 'choice-done', label: `Готово (${picks.length} из ${allowed.count})`,
-          disabled: picks.length !== allowed.count ? `Выберите ${allowed.count}` : null,
+        primary={{key: 'choice-done', label: min < allowed.count && picks.length === 0 ? 'Пустой кулак' : `Готово (${picks.length} из ${allowed.count})`,
+          disabled: picks.length < min ? `Выберите ${allowed.count}` : null,
           onClick: () => onAct({type: 'choose', seat, cards: picks})}} />}>
       {tia ? (
         <div className="tia-opts">
@@ -578,8 +614,10 @@ export function ConfirmPanel({
   onNo,
   testid,
   hold,
+  price,
   card,
 }: {
+  price?: number;
   hold?: {powder: number; cap: number};
   card?:{data:GameData;code:string};
   title: string;
@@ -591,7 +629,7 @@ export function ConfirmPanel({
   testid?: string;
 }) {
   return (
-    <PlaySheet card={card} title={title} sub={sub} testid={testid} hold={hold}
+    <PlaySheet card={card} title={title} sub={sub} testid={testid} hold={hold} price={price}
       actions={<DecisionActions cancel={<button className="btn" onClick={onNo}>{no}</button>}
         primary={{key:'confirm-yes',testid:'confirm-yes',label:yes,onClick:onYes}} />} />
   );

@@ -1,8 +1,11 @@
 // The game log in words (docs/TZ.md, «Журнал»): every event with its numbers, e.g.
 // «„Месть“: Залп по „Голландцу“. 3 Пушки + 1 Ядра − 1 Водоворот = 3 по Корпусу. Корпус 5 → 2».
 import { formatTerms, TRACK_DATIVE, TRACK_NAME } from './hints';
+import { surfaceText } from './perekos';
 import { cardByCode, seaCardByCode, shipData, type Action, type GameEvent, type GameState } from './state';
 import type { GameData, Side, Track } from './types';
+import { LEGENDY_N, LEGENDY_TEXT, forceOf } from './legendy';
+import { MEH_N } from './mehaniki';
 import { isSea, seaZoneName } from './seaPlay';
 import { HIDDEN } from './view';
 
@@ -21,6 +24,8 @@ export interface LogLine {
    * the reader may not see is «карту» there and is not listed, so the codes tell nothing beyond the text.
    */
   cards: string[];
+  /** Why the bot moved so, one phrase without hidden cards: only on the first line of a bot's move. */
+  why?: string;
   /** The sea card the line reveals («Море: …»). */
   sea?: string;
 }
@@ -72,6 +77,99 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       named = [];
     } else push(text.trim(), 'damage');
   };
+  /** Proba «Командные Легенды»: what a team Legend did, in the words of docs/rules-2/legenda/pasporta.md. */
+  const legendyLine = (e: Extract<GameEvent, { type: 'legendy' }>): [string, LogKind] => {
+    const own = name(e.ship);
+    const foe = e.target ? name(e.target) : '';
+    const legend = `«${LEGENDY_TEXT[e.kind].name.replace('«', '„').replace('»', '“')}»`;
+    switch (e.what) {
+      case 'played': {
+        const how: Record<typeof e.power, string> = {
+          boarding: `${own} идёт на ${foe}. Все кладут карты в кулак`,
+          hooks: `${own} держит ${foe}: в свой ход он стреляет только по кораблю ${own}`,
+          raid: `${own} идёт на ${foe} за добычей. Все кладут карты в кулак`,
+          flag: e.target ? `флаг лежит под кораблём ${name(e.target)} (враг этого не знает)` : 'под одним из кораблей лежит флаг, под каким — тайна',
+          lights: 'корабли Компании путают места',
+          white: `по кораблю ${own} не стреляют до следующего хода Пиратов`,
+          boat: `капитан корабля ${own} плывёт к кораблю ${foe}`,
+          spy: `капитан корабля ${own} смотрит чужую руку (${foe}) и забирает карту`,
+          fireboat: `капитан корабля ${own} пускает горящую шлюпку в корабль ${foe}`,
+          depth: 'корабль ждёт под водой и ударит первым',
+          raise: `${own} поднимает карту из своего сброса`,
+          vanish: `${own} уходит под воду после Залпа`,
+          order: `в начале следующего хода Компании корабль на месте, где сейчас ${foe}, потеряет ${LEGENDY_N.orderHull} Корпуса`,
+          disarm: `в начале следующего хода Компании корабль на месте, где сейчас ${foe}, потеряет ${LEGENDY_N.disarmGuns} Пушки`,
+          sweep: `в начале следующего хода Компании каждый корабль Пиратов потеряет ${LEGENDY_N.sweepHull} Корпуса`,
+          deal: `${own} предлагает кораблю ${foe} 2 Пороха`,
+          toll: `${own} требует с корабля ${foe} 2 Пороха или досмотр`,
+          threat: `${own} требует: ${foe} сбрасывает всю руку или теряет ${LEGENDY_N.threatHull} Корпуса`,
+        };
+        const force = forceOf(e.kind, e.power).name;
+        return [`Легенда ${legend}${force === LEGENDY_TEXT[e.kind].name ? '' : `, «${force}»`}: ${how[e.power]}.`, 'action'];
+      }
+      case 'won':
+      case 'lost':
+      case 'draw': {
+        const fists = Object.entries(e.cards ?? {}).map(([seat, cards]) => `${name(seat)}: ${cards.length ? cards.map(card).join(', ') : 'пусто'}`).join('; ');
+        const end = e.what === 'won' ? `${e.power === 'raid' ? 'набег' : 'абордаж'} удался, сильнее на ${e.n}` : e.what === 'lost' ? `${e.power === 'raid' ? 'набег' : 'абордаж'} отбит, слабее на ${-e.n}` : 'силы равны';
+        return [`Кулаки. ${fists}. ${own} против ${foe}: ${end}.`, 'action'];
+      }
+      case 'opened':
+        return [`${legend}! Залп по кораблю ${own} пропал${foe && e.n > 0 ? `, ядра летят в ${foe}` : ''}.`, 'action'];
+      case 'unused':
+        if (e.power === 'disarm') return [`${legend}: на назначенном месте никого нет.`, 'info'];
+        return [e.kind === 'flag' ? `${legend} не открыли: флаг снят.` : `${own} всплывает, не ударив: Порох возвращается.`, 'info'];
+      case 'caught':
+        return [`${foe} ловит шлюпку: в этот ход без Залпа и без Погружения.`, 'action'];
+      case 'endured':
+        if (e.power === 'fireboat') return [`${foe} не ловит горящую шлюпку.`, 'action'];
+        return [e.n > 0 ? `${foe} терпит шлюпку: капитан корабля ${own} смотрит руку и забирает карты (${e.n}).` : `${foe} терпит шлюпку, но рука пуста.`, 'action'];
+      case 'struck':
+        return [e.kind === 'depth' ? `${own} всплывает и бьёт ${foe} первым.` : `${legend}: удар по назначенному месту, ${foe}.`, 'action'];
+      case 'broken':
+        return [`${legend}: приказ сорван, ${e.n < LEGENDY_N.orderBreak ? `${own} утонул` : `${own} потерял ${e.n} Корпуса`}.`, 'info'];
+      case 'paid':
+        return [`${foe} платит ${e.n} Пороха.`, 'action'];
+      case 'inspected':
+        return [e.n > 0 ? `Досмотр: ${own} смотрит руку корабля ${foe} и забирает карту.` : `Досмотр: рука корабля ${foe} пуста.`, 'action'];
+      case 'raised':
+        return [`${own} поднимает со дна ${card(e.cards![e.ship][0])}: карта снова в руке.`, 'action'];
+      case 'thrown':
+        return [`${foe} бросает за борт всю руку: ${cardsWord(e.n)}.`, 'action'];
+      case 'taken':
+        return [`${foe} берёт ${e.n} Пороха: в свой следующий ход без Залпов.`, 'action'];
+      case 'refused':
+        if (e.power === 'threat') return [`${foe} карты не отдаёт, и ${own} бьёт.`, 'action'];
+        return [`${foe} отказывается, и ${own} сразу бьёт.`, 'action'];
+    }
+  };
+  /** Proby of «Новые механики» (mehaniki.ts), one sentence a deed. */
+  const mehLine = (e: Extract<GameEvent, { type: 'mehanika' }>): [string, LogKind] => {
+    const own = name(e.ship);
+    const foe = e.target ? name(e.target) : '';
+    switch (e.what) {
+      case 'loot':
+        return [`Грабёж: ${own} бьёт слабее и забирает ${e.n > 0 ? '1 Порох' : 'карту'} (${foe}).`, 'action'];
+      case 'morrow':
+        return [`${own}: приказ на завтра — ${card(e.card!)}. Сорвётся, если корабль потеряет ${MEH_N.morrowBreak} Корпуса.`, 'action'];
+      case 'ready':
+        return [`${own}: вчерашний приказ ${card(e.card!)} готов, он играется сверх Команды и бесплатно.`, 'action'];
+      case 'broken':
+        return [`Корабль ${own} потерял ${e.n} Корпуса: приказ ${card(e.card!)} сорван.`, 'info'];
+      case 'mend':
+        return [`${own} чинится всей командой вместо Залпа. До своего следующего хода он без Реакций.`, 'action'];
+      case 'board':
+        return [`Капитан корабля ${own} пробрался на чужой корабль: ${foe}.`, 'action'];
+      case 'home':
+        return [`Капитан корабля ${own} вернулся к союзнику.`, 'action'];
+      case 'swap':
+        return [`Капитан корабля ${own} смотрит чужую руку (${foe}) и подменяет одну карту.`, 'action'];
+      case 'wet':
+        return [`Капитан корабля ${own} подмочил Заряды: ${foe} в свой следующий ход стреляет без Зарядов.`, 'action'];
+      case 'catch':
+        return [`На корабле ${own} пойман безбилетник: капитан корабля ${foe} снова у союзника и сюда больше не проберётся.`, 'action'];
+    }
+  };
   let lastHit: string | null = null;
 
   for (let i = 0; i < events.length; i++) {
@@ -92,7 +190,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         break;
       case 'powderGained': {
         powder[e.side] += e.amount;
-        const why = e.reason === 'hold' ? 'Трюм' : e.reason === 'sell' ? 'продажа' : e.reason === 'sea' ? 'море' : 'карта';
+        const why = e.reason === 'hold' ? 'Трюм' : e.reason === 'sell' ? 'продажа' : e.reason === 'sea' ? (action?.type === 'bfMove' ? 'обломки' : 'море') : e.reason === 'galleon' ? 'галеон' : 'карта';
         if (e.reason === 'sell') {
           append(` +${e.amount} Порох → ${powder[e.side]}.`);
           break;
@@ -163,7 +261,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         break;
       case 'volley': {
         const charge = e.charge ? ` с ${card(e.charge)}` : '';
-        push(`${name(e.ship)}: Залп по ${to(e.target)}${charge}${e.diagonal ? (isSea(before) ? ' (на дистанции)' : ' (по диагонали)') : ''} — ${e.damage} по ${TRACK_DATIVE[e.track]}.`, 'action');
+        push(`${name(e.ship)}: ${action?.type === 'volley' && action.squad ? 'Залп эскадры' : 'Залп'} по ${to(e.target)}${charge}${e.diagonal ? (isSea(before) ? ' (на дистанции)' : ' (по диагонали)') : ''} — ${e.damage} по ${TRACK_DATIVE[e.track]}.`, 'action');
         break;
       }
       case 'hit':
@@ -182,6 +280,15 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       }
       case 'legendPlayed':
         push(`${name(e.seat)}: Легенда ${card(e.card)}${e.target ? ` по ${to(e.target)}` : ''}.`, 'action');
+        break;
+      case 'legendSignal':
+        push(`${name(e.seat)} объявляет Легенду ${card(e.card)}${e.target ? ` по ${to(e.target)}` : ''}: сработает в начале следующего хода своей команды.`, 'action');
+        break;
+      case 'fireBurst':
+        push(`${name(e.ship)}: Пожары (${e.n}) взорвались и погасли.`);
+        break;
+      case 'signalLost':
+        push(`Легенда ${card(e.card)} пропала: корабль утонул до её хода.`, 'action');
         break;
       case 'sold':
         push(`${name(e.seat)} продаёт ${card(e.card)}:`, 'action');
@@ -206,7 +313,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         break;
       // Runs of December 2026 (bot games only).
       case 'sideCovered':
-        push(`${name(e.seat)} подставляет борт: Залп попадёт в него.`, 'action');
+        push(e.lone ? `${name(e.seat)} уходит из-под борта на пустое место: Залп слабее на ${before.redesign?.sideCover?.loneCut ?? 1}.` : `Корабли меняются местами: Залп примет ${name(e.seat)}.`, 'action');
         break;
       case 'crewMoved':
         push(`Матрос переходит с ${name(e.from)} на ${name(e.to)}.`, 'action');
@@ -259,14 +366,19 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       case 'covered':
         push(`${name(e.seat)} прикрывает союзника: Залп по ${name(e.target)} попадёт в него.`, 'action');
         break;
+      case 'seaTurned':
+        push(`${name(e.ship)} разворачивается ${e.axis === 'h' ? 'вдоль' : 'поперёк'} карты.`, 'action');
+        break;
       case 'seaMoved': {
         const zone = seaZoneName(before, e.to);
-        const why = { move: '', sword: ' (Меч Тритона)', jack: ' (Джек ускользает)', current: ' (Течение)' }[e.reason];
+        const why = { move: '', sword: ' (Меч Тритона)', jack: ' (Джек ускользает)', current: ' (Течение)', whirl: ' (Водоворот)' }[e.reason];
         push(`${name(e.ship)} → ${zone}${why}.`, e.reason === 'move' ? 'action' : undefined);
         break;
       }
       case 'swapped': {
-        const why = { regroup: '', sword: ' (Меч Тритона)', jack: ' (Джек ускользает)', current: ' (Течение)', maelstrom: ' (Мальстрём)' }[e.reason];
+        // «Подставить борт» has already told who changes places and who takes the Volley.
+        if (e.reason === 'regroup' && events.some((x) => x.type === 'sideCovered')) break;
+        const why = { regroup: '', sword: ' (Меч Тритона)', jack: ' (Джек ускользает)', current: ' (Течение)', maelstrom: ' (Мальстрём)', lights: ' (Ложные огни)' }[e.reason];
         push(`${SIDE_NAME[e.side]}: корабли поменялись местами${why}.`);
         break;
       }
@@ -279,7 +391,8 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         push(`${name(e.seat)}: без Реакции.`);
         break;
       case 'jackEscaped':
-        push(`${name(e.ship)}: Джек ускользает! Корпус → 2.`, 'action');
+        ships[e.ship].tracks.hull = Math.min(data.rules.jackHull, shipData(data, e.ship).hull);
+        push(`${name(e.ship)}: Джек ускользает! Корпус → ${ships[e.ship].tracks.hull}.`, 'action');
         break;
       case 'cardCancelled':
         push(`${card(e.card)} отменена.`);
@@ -294,7 +407,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         push(`${name(e.ship)} уходит под воду.`, 'action');
         break;
       case 'surfaced':
-        push(`${name(e.ship)} всплывает: первый Залп +1 и без Реакций.`);
+        push(e.strike ? `${name(e.ship)} всплывает.` : `${name(e.ship)} всплывает: ${surfaceText(before, data.rules.surfaceBonus)}.`);
         break;
       case 'sword':
         push(`${name(e.ship)}: Меч Тритона.`, 'action');
@@ -309,12 +422,21 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         push(`Джонс свободен: ${name(e.ship)} восстанавливает Пушки и Команду.`);
         break;
       case 'seaEffect':
+        if (e.key === 'galleonTaken') push(`${e.ship ? name(e.ship) : 'Корабль'} поднимает флаг над галеоном: в начале раунда он платит Порох.`, 'action');
+        if (e.key === 'fortTaken') push(`${e.ship ? name(e.ship) : 'Корабль'} поднимает флаг над фортом.`, 'action');
+        if (e.key === 'fort') push('Форт бьёт по врагам в своей зоне.');
+        break;
+      case 'botWhy':
+        {
+        const line = out.find((x) => x.kind === 'action') ?? out[0];
+        if (line) line.why = e.text;
+      }
         break;
       case 'cardResolved':
         if (e.to === 'stolen' && e.seat) push(`${name(e.seat)} забирает ${card(e.card)} себе в руку.`);
         break;
       case 'stolen':
-        push(`${name(e.seat)} забирает случайную карту из руки противника — ${name(e.from)}.`);
+        push(`${name(e.seat)} забирает ${e.chosen ? 'выбранную' : 'случайную'} карту из руки противника — ${name(e.from)}.`);
         break;
       case 'discarded':
         push(`${name(e.seat)} сбрасывает ${card(e.card)}.`);
@@ -343,6 +465,12 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       }
       case 'limitRaised':
         push(`${name(e.ship)}: ещё ${cardsWord(e.n)} сверх Команды.`);
+        break;
+      case 'legendy':
+        push(...legendyLine(e));
+        break;
+      case 'mehanika':
+        push(...mehLine(e));
         break;
       case 'turnEnded':
         break;

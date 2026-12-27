@@ -9,7 +9,8 @@ import type { GameData } from '../../engine/types';
 import { stageK } from '../stage';
 import { shipSvg } from './art/ships';
 import { BOOK_COVER, BOOK_ROSE, bookSeal } from './logBook';
-import { LogList, useEscape } from './Overlays';
+import { useEscape } from '../Sheet';
+import { LogList } from './Overlays';
 
 /** «Голландец»: barnacles on the corners and the salt of the tide (no weed); «Месть»: burnt holes on the page. */
 function CoverDeco({ k }: { k: string }) {
@@ -58,6 +59,7 @@ export function LogBook({
   onSea,
   onDownload,
   onClose,
+  why,
 }: {
   data: GameData;
   log: LogLine[];
@@ -68,6 +70,7 @@ export function LogBook({
   onSea: (code: string) => void;
   onDownload: () => void;
   onClose: () => void;
+  why?: boolean;
 }) {
   useEscape(onClose);
   const cover = BOOK_COVER[ship] ?? BOOK_COVER['Ж'];
@@ -142,7 +145,7 @@ export function LogBook({
             </span>
           </header>
           <div className="lscroll" ref={scroll}>
-            <LogList data={data} log={log} chrono fresh={fresh} onCard={onCard} onSea={onSea} />
+            <LogList data={data} log={log} chrono fresh={fresh} onCard={onCard} onSea={onSea} why={why} />
             <div className="lsign">
               <span>
                 {cover.who}

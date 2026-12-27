@@ -1,7 +1,8 @@
 // Bot games and their statistics (docs/TZ.md, «Проверки → Эталон баланса»; reference/sim.py run and report).
 // Pure: the same code runs in the console (scripts/sim.ts), in tests and later in a Web Worker.
 import { botAnswer, botTurn, newBotMemory, type BotFeedback, type BotOff } from '../ai/bot';
-import { applyAction, createGame } from '../engine';
+import { applyAction, createGame, type GameOptions } from '../engine';
+import { probyData } from '../proby';
 import { createRng } from '../rng';
 import { hookLock, inReach } from '../field';
 import { RuleError, cardByCode, type Action, type GameEvent, type GameState, type Redesign, type Variant, type Winner } from '../state';
@@ -47,6 +48,8 @@ export interface SimOptions {
   variant?: Variant;
   /** Called with every state of every game: tests check invariants with it. */
   onState?: (state: GameState) => void;
+  /** Ids of the «Пробы» (src/engine/proby.ts); none by default. */
+  proby?: string[];
 }
 
 export interface SimResult {
@@ -88,21 +91,26 @@ export interface PlayOptions {
   legends?: boolean;
   /** Rules of the redesign proposal (docs/ideas/redesign.md); off by default. */
   redesign?: Redesign;
+  /** Ids of the «Пробы» (src/engine/proby.ts); none by default. */
+  proby?: string[];
+  /** Proba «Командные Легенды»: the Legends of the teams (GameOptions.legendy). */
+  legendy?: GameOptions['legendy'];
   /** The window «Живучесть» (scripts/sim-survival.ts): every applied action with its events. Changes nothing. */
   onEvents?: (before: GameState, action: Action | null, events: GameEvent[], after: GameState) => void;
 }
 
 /** One game of two bot teams. Throws on anything but a refused bot move (RuleError). */
 export function playGame(
-  data: GameData,
+  mainData: GameData,
   seed: number,
   variant: Variant = 'standard',
   onState?: (s: GameState) => void,
   options: PlayOptions = {},
 ): GameResult {
+  const data = probyData(mainData, options.proby);
   const mem = newBotMemory(seed ^ 0x2545f491, options.off);
   const stats: Record<Side, SideStats> = { ПИРАТЫ: newSideStats(), КОМПАНИЯ: newSideStats() };
-  const created = createGame(data, { seed, variant, first: options.first, sea: options.sea, legends: options.legends, redesign: options.redesign });
+  const created = createGame(data, { seed, variant, first: options.first, sea: options.sea, legends: options.legends, redesign: options.redesign, proby: options.proby, legendy: options.legendy });
   let state = created.state;
   // The first round starts inside createGame: the Pirates' first Hold is among its events.
   record(data, stats, state, null, created.events);
@@ -328,6 +336,9 @@ function record(data: GameData, stats: Record<Side, SideStats>, before: GameStat
         count(e.side, 'team:legend2:roundSum', e.round);
         count(e.side, 'team:legend3:cards', e.cards);
         break;
+      case 'legendy':
+        count(e.side, `legendy:${e.what}`);
+        break;
       case 'teamFx':
         count(e.side, `team:tm:${e.what}`);
         break;
@@ -400,7 +411,7 @@ export function runSims(data: GameData, options: SimOptions): SimResult {
     stats: { ПИРАТЫ: newSideStats(), КОМПАНИЯ: newSideStats() },
   };
   for (let i = 0; i < options.games; i++) {
-    const g = playGame(data, seeds.int(2 ** 31), options.variant, options.onState);
+    const g = playGame(data, seeds.int(2 ** 31), options.variant, options.onState, { proby: options.proby });
     out.wins[g.winner]++;
     out.rounds.push(g.rounds);
     for (const side of SIDES) addStats(out.stats[side], g.stats[side]);
