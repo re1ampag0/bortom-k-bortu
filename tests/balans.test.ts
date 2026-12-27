@@ -35,15 +35,16 @@ describe('«Пираты перестраиваются в чужой ход»',
     expect(s.pending).toBeNull(); // nothing to answer with: the window does not open
   });
 
-  it('without the Pearl it costs 1 Powder and the lone ship takes 1 less', () => {
+  it('the lone ship takes 1 less for nothing; the change of places without the Pearl costs 1 Powder', () => {
     const s = start('КОМПАНИЯ', balans);
     s.ships['Ж'].sunk = true;
     s.ships['Ж'].tracks.hull = 0;
     const v = act(s, { type: 'volley', ship: 'Г', target: 'М' }).state;
-    expect(dodgeNow(v, main, ['М'])).toMatchObject({ seat: 'М', label: 'Уйти из-под борта · 1 П' });
+    expect(dodgeNow(v, main, ['М'])).toMatchObject({ seat: 'М', label: 'Уйти из-под борта · бесплатно' });
     const after = declineAll(act(v, { type: 'cover', seat: 'М' }).state);
     expect(after.ships['М'].tracks.hull).toBe(11 - 2 + 1);
-    expect(after.teams['ПИРАТЫ'].powder).toBe(7);
+    expect(after.teams['ПИРАТЫ'].powder).toBe(8);
+    expect(probyRedesign(['balans'])!.sideCover).toMatchObject({ cost: 1, pearlFree: true });
   });
 
   it('the Pirates do not regroup in their own turn; the Company does and cannot change places under a Volley', () => {
