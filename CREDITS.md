@@ -19,7 +19,8 @@
 |---|---|
 | react, react-dom, scheduler | Copyright (c) Facebook, Inc. and its affiliates |
 | qrcode | Copyright (c) 2012 Ryan Day |
-| ws (сервер) | Copyright (c) 2011 Einar Otto Stangvik; Copyright (c) 2013 Arnout Kazemier and contributors |
+| dijkstrajs (часть qrcode) | Copyright (C) 2008 Wyatt Baldwin |
+| ws (сервер) | Copyright (c) 2011 Einar Otto Stangvik; Copyright (c) 2013 Arnout Kazemier and contributors; Copyright (c) 2016 Luigi Pinca and contributors |
 
 Текст MIT для всех пакетов выше:
 

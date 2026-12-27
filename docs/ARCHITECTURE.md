@@ -86,12 +86,12 @@
 
 | Если меняешь | Посмотри ещё |
 |---|---|
-| Карту или её текст | `data/game-data.json`, `src/engine/data.ts`, `src/engine/cards.ts`, `tests/data.test.ts`, `tests/fixtures/game-data.v0.3.json` |
-| Действие карты (`fx`) | `src/engine/abilities.ts`, `src/engine/ai/bot.ts`, `src/ui/game/fx/planFx.ts`, тесты `tests/cards-pearl.test.ts` и соседние |
+| Карту или её текст | `data/game-data.json`, `src/engine/data.ts`, `src/engine/cards.ts`, `tests/data.test.ts`, `tests/fixtures/game-data.v0.3.json`; при переименовании — `src/ui/cardImages.ts`, `src/ui/art/cards/manifest.json`, `tools/card-art/scenes/specs3.cjs` (картинка ищется по названию) |
+| Действие карты (`fx`) | `src/engine/cards.ts`, `src/engine/data.ts` (список `fx.ops`), `src/engine/types.ts`, `src/engine/ai/bot.ts`, `src/ui/game/fx/planFx.ts`, тесты `tests/cards-pearl.test.ts` и соседние |
 | Новое событие или поле события | `src/engine/state.ts`, `src/engine/view.ts` (`eventsFor`), `tests/view.test.ts`, `tests/server.test.ts`, `src/ui/game/logText.ts`, `src/ui/game/fx/planFx.ts`, `src/ui/sound/events.ts` |
 | Скрытое поле состояния | `src/engine/view.ts` (`viewFor`), `tests/view.test.ts`, `tests/revizor-leaks.test.ts` |
-| Новое действие игрока | `src/engine/engine.ts`, `server/permissions.ts`, `src/net/protocol.ts`, `src/engine/ai/bot.ts`, `src/ui/game/Game.tsx` |
-| Правило (за ключом) | `src/engine/setup.ts` (`GameOptions`), `src/engine/ai/bot.ts`, `src/engine/ai/ahead.ts`, `scripts/sim-check.ts`, `src/ui/settings/RulesSheet.tsx` |
+| Новое действие игрока | `src/engine/state.ts` (`Action`), `src/engine/engine.ts`, `server/permissions.ts`, `src/net/protocol.ts`, `src/engine/ai/bot.ts`, `src/ui/game/Game.tsx` |
+| Правило (за ключом) | `src/engine/setup.ts` (`GameOptions`), `src/engine/ai/bot.ts`, `src/engine/ai/ahead.ts`, `scripts/sim-check.ts`, `RULES.md`, `RULES-PLAYER.md` (их показывает `src/ui/menus/RulesWindow.tsx`) |
 | Залп, урон, пробоины | `src/engine/volley.ts`, `src/engine/damage.ts`, `src/engine/holes.ts`, `src/ui/game/fx/volley.ts`, `tests/fx-volley.test.ts` |
 | Реакции | `src/engine/reactions.ts`, `src/engine/ai/bot.ts`, `src/ui/game/DecisionSheet.tsx`, `e2e/fx-reactions.spec.ts` |
 | Карты моря | `src/engine/sea.ts`, `src/ui/game/weather-window`, `tests/sea.test.ts`, `e2e/weather-window.spec.ts` |
