@@ -3,6 +3,7 @@
 // play beyond them (7.5, 14.1, 17.3).
 import { payCardCost, discard, findCard } from './turn';
 import { flagRefusal } from './legend3';
+import { legAnswerRefusal } from './legendy';
 import { captainCan, gainGlory, holdRefusal, reactLimit, sideCover, sideCoverRefusal, spendFlag } from './rules2';
 import { cancelCharge } from './volley';
 import { pay } from './damage';
@@ -55,7 +56,9 @@ export function openWindow(ctx: Ctx, window: ReactionWindow, subject: Subject): 
         // Runs of December 2026: «Держать залп» (the window is pending only after it opens, see holdWanted).
         holdWanted(ctx, seat, side, window, subject) ||
         // Window «Механики»: «Ложный флаг» 3 — the Pirates answer «открываем / нет» at every Volley while it lies.
-        flagWanted(ctx, side, window, subject, seat),
+        flagWanted(ctx, side, window, subject, seat) ||
+        // Proba «Командные Легенды»: «Ложный флаг», «Удар из глубины».
+        (!!ctx.s.leg && subject === 'volley' && !legAnswerRefusal(ctx, seat, window, true)),
     );
   if (seats.length === 0 && !ctx.s.pauseEmptyWindows) return;
   ctx.s.pending = { kind: 'reactions', window, subject, side, waiting: seats };

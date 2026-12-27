@@ -6,6 +6,8 @@
 // (botAnswer) and resumes the generator with the new state. Numbers below are sim.py's weights for its greedy
 // estimates, not rule numbers: those come from GameData.
 import { legend3Bot } from './legend3Bot';
+import { legN } from '../legendy';
+import { legAnswerOf, legChoiceAnswer, legendyBot } from './legendyBot';
 import { flagRefusal, flagWorth, l3VolleyMod } from '../legend3';
 import { aidRefusal, heartRefusal, sharedShipLeft, squadDamage, squadRefusal } from '../team';
 import { jointAllowed, legendRefusal, survTerms, untargetable, volleysAllowed } from '../survival';
@@ -932,6 +934,8 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
    * team keeps the charges and plays the full version as soon as it has it.
    */
   function* legend2(when: 'before' | 'end'): Generator<Action, void, BotFeedback> {
+    // Proba «Командные Легенды» (src/engine/ai/legendyBot.ts).
+    if (bot.s.leg) return yield* legendyBot(bot, act, when);
     // Runs 3, item A: the variants of the team Legend (src/engine/ai/legend3Bot.ts).
     if (bot.s.redesign?.legend3) return yield* legend3Bot(bot, act, when);
     const rule = bot.s.redesign?.legend2;
@@ -1016,6 +1020,14 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     };
     const d0 = danger({ [al[0].code]: al[0].pos, [al[1].code]: al[1].pos });
     const d1 = danger({ [al[0].code]: al[1].pos, [al[1].code]: al[0].pos });
+    // Proba «Командные Легенды», «Сигнал»: the healthier ship goes to the marked place when the blow would sink the other.
+    const order = side === 'ПИРАТЫ' ? bot.s.leg?.order : undefined;
+    if (order) {
+      const there = al.find((x) => x.pos === order.pos);
+      const other = al.find((x) => x !== there);
+      if (there && other && other.tracks.hull > there.tracks.hull && there.tracks.hull <= legN(bot.s, 'orderHull') + 2) yield* act({ type: 'regroup', side });
+      return;
+    }
     // «eager:regroup» (scripts/sim-rules2.ts): Regroup on any gain, not only a clear one.
     if (d1 < d0 - (off.has('eager:regroup') ? 0 : 0.12)) yield* act({ type: 'regroup', side });
   }
@@ -1269,6 +1281,11 @@ export function botAnswer(state: GameState, data: GameData, mem: BotMemory): Act
         const seat = p.waiting.find((x) => !flagRefusal(ctx, x));
         if (seat && flagWorth(ctx, volleyDamage(ctx, state.volley))) return { type: 'openFlag', seat };
       }
+      // Proba «Командные Легенды»: «Ложный флаг», «Удар из глубины».
+      if (state.leg && state.volley) {
+        const answer = legAnswerOf(view, p.waiting, volleyDamage(view.ctx, state.volley));
+        if (answer) return answer;
+      }
       const cover = state.redesign?.sideCover ? bestSideCover(view) : bestCover(view);
       if (cover) return { type: 'cover', seat: cover };
       const best = mem.reactionsInWindow < MAX_REACTIONS ? bestReaction(view) : null;
@@ -1303,6 +1320,8 @@ function choiceAnswer(view: View, seat: string, mem: BotMemory): string[] {
     case 'dice':
       if (seat === p.seat) return [maxBy(holder.hand, (c) => view.card(c).cost)!];
       return [holder.hand[mem.rng.int(holder.hand.length)]];
+    default:
+      return legChoiceAnswer(view, seat, p, mem.rng);
   }
 }
 

@@ -35,6 +35,7 @@ import {
   type ShipState,
   type Step,
 } from './state';
+import { legChoice, legChoose } from './legendy';
 import { discard, drawCards, findCard, payCardCost, regroupRefusal, requireSeat, useCardPlay } from './turn';
 import type { GameData, Op, Track } from './types';
 import { volley } from './volley';
@@ -680,7 +681,7 @@ function ask(ctx: Ctx, c: CardResolution, what: ChoiceWhat, waiting: string[], o
 }
 
 /** What a seat chooses from now and how many cards: for bots, tests and the interface. */
-export function choiceFor(s: GameState, seat: string): { from: string[]; count: number } | null {
+export function choiceFor(s: GameState, seat: string): { from: string[]; count: number; min?: number } | null {
   const p = s.pending;
   if (p?.kind !== 'choice' || !p.waiting.includes(seat)) return null;
   switch (p.what) {
@@ -690,6 +691,11 @@ export function choiceFor(s: GameState, seat: string): { from: string[]; count: 
       return { from: p.options, count: p.options.length };
     case 'spy':
       return { from: p.options, count: 1 };
+    case 'fist':
+    case 'boat':
+    case 'boatTake':
+    case 'deal':
+      return legChoice(s, p, seat);
     default:
       return { from: s.ships[seat].hand, count: 1 };
   }
@@ -701,10 +707,11 @@ export function choose(ctx: Ctx, seat: string, cards: string[]): void {
   const p = requirePending(s, 'choice');
   const allowed = choiceFor(s, seat);
   if (!allowed) throw new RuleError('Этому игроку сейчас нечего выбирать');
-  if (cards.length !== allowed.count || new Set(cards).size !== cards.length) {
+  if (cards.length > allowed.count || cards.length < (allowed.min ?? allowed.count) || new Set(cards).size !== cards.length) {
     throw new RuleError(`Выберите ${allowed.count} карт(ы)`);
   }
   if (!cards.every((card) => allowed.from.includes(card))) throw new RuleError('Эту карту выбрать нельзя');
+  if (p.what === 'fist' || p.what === 'boat' || p.what === 'boatTake' || p.what === 'deal') return legChoose(ctx, p, seat, cards);
   const c = s.card!;
   const holder = getShip(s, seat);
   switch (p.what) {

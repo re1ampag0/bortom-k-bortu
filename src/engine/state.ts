@@ -115,6 +115,38 @@ export interface Redesign {
   field?: FieldRules;
   team?: TeamRules; // mehaniki — new team mechanics (docs/rules-2/team-ideas.md), bot games only
   holes?: HoleRules; // boty
+  // ---- Proba «Командные Легенды» (src/engine/legendy.ts, ?proby=legendy): playable on the site.
+  /** Each team has one Legend of three instead of the Legends of its ships; `n` overrides LEGENDY_N (runs). */
+  legendy?: { n?: Partial<Record<string, number>> };
+}
+/** The team Legends of the proba: the Pirates' three, the Company's three. */
+export type LegendyKind = 'boarding' | 'flag' | 'boat' | 'depth' | 'order' | 'deal';
+/** What happened with a team Legend (the event `legendy`). */
+export type LegendyWhat =
+  | 'played' | 'won' | 'lost' | 'draw' | 'opened' | 'unused' | 'caught' | 'endured' | 'struck' | 'broken' | 'taken' | 'refused';
+export interface LegState {
+  pick: Record<Side, LegendyKind>;
+  /** Divisions the Legend costs; the scales. */
+  need: Record<Side, number>;
+  scale: Record<Side, number>;
+  /** Hull lost by each ship that has not given a division yet. */
+  lost: Record<string, number>;
+  played: Record<Side, number>;
+  /** «На абордаж»: who boards whom while the fists are filled; cards each seat draws less next time. */
+  board?: { from: string; to: string };
+  less?: Record<string, number>;
+  /** «Ложный флаг»: the ship it lies under — secret (viewFor). */
+  flag?: string;
+  flagDead?: boolean;
+  /** «Шлюпка»: the captain and the ship; the ship that chases it; the hand it takes from. */
+  boat?: { from: string; to: string };
+  caught?: string;
+  robbed?: string;
+  /** «Удар из глубины»: the ship under water. */
+  depth?: string;
+  /** «Сигнал»: the place and the Hull the Endeavour has lost since. */
+  order?: { by: string; pos: Pos; lost: number };
+  deal?: { by: string; to: string };
 }
 /** Runs 3, item A: the Pirates' team Legends of the variants (docs/rules-2/legend-ideas.md). */
 export type L3Pirates = 'barrel' | 'wager' | 'hook' | 'fireship' | 'byShip' | 'ambush' | 'relay' | 'boarding' | 'ransom';
@@ -453,7 +485,9 @@ export interface CardResolution {
  * «Безумный план» (a card to a Plan), «Анжелика» (a card to the ally), «Шпион Мерсер» (an enemy Reaction),
  * «Тиа Дальма» (the order of the sea cards), «Колокол» (each enemy discards), «Игра в кости лжеца» (both pick a card).
  */
-export type ChoiceWhat = 'compass' | 'toPlan' | 'pass' | 'spy' | 'tia' | 'bell' | 'dice';
+export type ChoiceWhat = 'compass' | 'toPlan' | 'pass' | 'spy' | 'tia' | 'bell' | 'dice' | LegChoiceWhat;
+/** Proba «Командные Легенды»: the fists of «На абордаж» (secret), «ловить / терпеть», the two cards, «взять / отказаться». */
+export type LegChoiceWhat = 'fist' | 'boat' | 'boatTake' | 'deal';
 
 export type ReactionWindow = 'before' | 'after';
 
@@ -471,7 +505,7 @@ export type Pending =
       waiting: string[];
       /** Cards to choose from when they are not in the chooser's hand (top of a deck, the enemy's Reactions). */
       options: string[];
-      /** «Игра в кости лжеца»: the cards picked so far, secret until both have picked. */
+      /** «Игра в кости лжеца», «На абордаж»: the cards picked so far (joined by «,»), secret until all have picked. */
       picks: Record<string, string>;
     };
 
@@ -508,7 +542,9 @@ type StepKind =
   | { k: 'cardEffect' }
   | { k: 'cardOp'; i: number }
   | { k: 'cardPaid' }
-  | { k: 'cardEnd' };
+  | { k: 'cardEnd' }
+  /** Proba «Командные Легенды»: «Сигнал» hits, the boat is answered. */
+  | { k: 'legendy'; at: 'order' | 'boat' };
 
 export interface SeaState {
   deck: string[];
@@ -538,6 +574,8 @@ export interface GameState {
   /** Window «Поле и мир» (bot games, `?seaMap`): who holds each fort (by cell), the loot tokens left, the round a reef last hurt a ship. */
   seaCells?: { fort: Record<number, Side>; loot: number[]; reefHit?: Record<string, number> };
   r2?: R2State;
+  /** Proba «Командные Легенды» (src/engine/legendy.ts). */
+  leg?: LegState;
   /** «Живучесть» (bot games only): who was taken in tow (a side or a ship code, by the rule). */
   surv?: { towed?: string[] };
   turn: TurnState;
@@ -598,6 +636,9 @@ export type Action =
    * ship it names, `cards` — the cards the team gives for it (from the hands of its ships).
    */
   | { type: 'legend3'; seat: string; full: boolean; target?: string; cards?: string[]; n?: number }
+  /** Proba «Командные Легенды»: play the team Legend; answer a declared Volley with it (open the flag, surface). */
+  | { type: 'legendy'; seat: string; target?: string }
+  | { type: 'legendyAnswer'; seat: string }
   | { type: 'extinguish'; seat: string; card: string }
   | { type: 'dive'; ship: string }
   | { type: 'sword'; ship: string; target?: string; to?: number }
@@ -675,6 +716,8 @@ export type GameEvent =
   | { type: 'legend2'; side: Side; ship: string; full: boolean; round: number }
   | { type: 'legend3'; side: Side; ship: string; kind: string; full: boolean; round: number; cards: number; target: string | null }
   | { type: 'legend3fx'; side: Side; what: string; n: number }
+  /** Proba «Командные Легенды»; `cards` — the opened fists by seat; the target of «Ложный флаг» is secret (eventFor). */
+  | { type: 'legendy'; side: Side; kind: LegendyKind; ship: string; what: LegendyWhat; target: string | null; n: number; cards?: Record<string, string[]> }
   | { type: 'teamFx'; side: Side; what: string; ship: string }
   | { type: 'swordBlock'; ship: string }
   | { type: 'revengeShot'; ship: string; target: string; damage: number }

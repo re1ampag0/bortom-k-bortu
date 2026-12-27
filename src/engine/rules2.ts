@@ -1,6 +1,7 @@
 // «Правила 2.0» (docs/rules-2/): team rules of the proposal, for bot games only (scripts/sim-rules2.ts). Each rule works
 // only when GameState.redesign has it; the main game and the site have no `redesign` at all.
 import { l3StartTurn } from './legend3';
+import { legHullLost } from './legendy';
 import { discard, regroupPrice, regroupRefusal, useCardPlay } from './turn';
 import { pay, sinkShip } from './damage';
 import { swapPlaces } from './sea';
@@ -129,6 +130,7 @@ export function hullRoom(s: GameState, ship: ShipState): number {
 /** B1: counts the Hull the ship lost in this turn. Runs 2, «Командная Легенда»: +1 charge for every 3 Hull lost. */
 export function noteHullLost(s: GameState, ship: ShipState, n: number): void {
   if (n <= 0) return;
+  if (s.leg) legHullLost(s, ship, n);
   if (s.redesign?.hullCap) {
     const lost = (s.turn.hullLost ??= {});
     lost[ship.code] = (lost[ship.code] ?? 0) + n;

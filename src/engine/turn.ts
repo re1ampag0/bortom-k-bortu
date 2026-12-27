@@ -5,6 +5,7 @@ import { holesSellRefusal } from './holes';
 import { addPowder, dealDamage, pay, sinkShip } from './damage';
 import { survEndTurn } from './survival';
 import { l3EndTurn, l3SwapRefusal } from './legend3';
+import { legStartTurn } from './legendy';
 import { sharedShipLeft } from './team';
 import { captainCan, cardLimit, finalRoundOver, gainGlory, revengeShot, spendFlag, startTurn2 } from './rules2';
 import { seaAtOnce, swapPlaces } from './sea';
@@ -101,8 +102,11 @@ export function startTurn(ctx: Ctx, side: Side): void {
     steps.push({ k: 'seaEffect', key });
     for (const x of ships) steps.push({ k: 'damage', ship: x.code, track: 'sails', n: data.rules.seaWave, src: null });
   }
+  // Proba «Командные Легенды»: the scale, «Сигнал» after the Fires, the boat after the draw.
+  if (s.leg) steps.push(...legStartTurn(ctx, side));
   if (key === 'maelstrom') steps.push({ k: 'swap', side, reason: 'maelstrom' });
   steps.push({ k: 'turnReady', side });
+  if (s.leg?.boat && side !== getShip(s, s.leg.boat.from).side) steps.push({ k: 'legendy', at: 'boat' });
   pushSteps(s, ...steps);
 }
 
@@ -133,7 +137,10 @@ export function drawUp(ctx: Ctx, seat: string): void {
   // Window «Легенда 4»: cards put in a boarding fist are not drawn back at once (bot games only).
   const less = ctx.s.r2?.l3?.drawLess?.[seat] ?? 0;
   if (less) delete ctx.s.r2!.l3!.drawLess![seat];
-  drawCards(ctx, seat, Math.max(0, ctx.data.rules.hand - ship.hand.length - ship.plans.length - less));
+  // Proba «Командные Легенды», «На абордаж»: the same.
+  const fist = ctx.s.leg?.less?.[seat] ?? 0;
+  if (fist) delete ctx.s.leg!.less![seat];
+  drawCards(ctx, seat, Math.max(0, ctx.data.rules.hand - ship.hand.length - ship.plans.length - less - fist));
 }
 
 /** Draws n cards; an empty deck is made from the discard, both empty — no card (RULES.md 9.3). */

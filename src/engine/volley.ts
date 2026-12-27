@@ -25,6 +25,7 @@ import { discard, findCard, payCardCost, requireSeat, useCardPlay } from './turn
 import { gainGlory, swordBlockCheck } from './rules2';
 import { heartRefusal, joinSquad, teamDeclare, teamJoint } from './team';
 import { l3AfterVolley, l3Aim, l3Declare, l3Fire, l3Hit, l3TargetRefusal } from './legend3';
+import { legVolleyHit } from './legendy';
 import { burningDamage, jointAllowed, payGuard, survAimed, survPrize, untargetable, survTerms, volleysAllowed } from './survival';
 import type { Fx } from './types';
 import { hookLock, inReach, isHook, isRange, partner, rangeOf } from './field';
@@ -391,6 +392,7 @@ export function volleyStep(ctx: Ctx, step: Step): void {
         return;
       }
       // «Зомби-офицеры», «Морская пехота»: no Crew damage, together with what would go to the Hull (11.6).
+      if (s.leg) legVolleyHit(s, v.target);
       const damage = v.crewCancelled && v.track === 'crew' ? 0 : volleyDamage(ctx, v);
       ctx.events.push({ type: 'hit', ship: v.shooter, target: v.target, damage, track: v.track, terms: volleyTerms(ctx, v) });
       // Runs 3, item A: «Резерв флота», «Фрегат Компании», «Сомкнуть строй» (bot games only).
