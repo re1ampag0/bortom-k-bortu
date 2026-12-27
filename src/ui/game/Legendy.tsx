@@ -109,17 +109,17 @@ export function LegendyChoicePanel({ s, data, seat, onAct }: { s: GameState; dat
   const strike = Math.max(0, by.tracks.guns - (by.pos !== own.pos ? 1 : 0));
   const answers = boat
     ? [
-        { v: 'catch', label: 'Ловить', sub: 'в этот ход без Залпа и без Погружения' },
-        { v: 'endure', label: 'Терпеть', sub: `капитан ${nick(data, p.seat)} заберёт 2 ваши карты` },
+        { v: 'catch', label: 'Ловить', sub: 'ход без Залпа' },
+        { v: 'endure', label: 'Терпеть', sub: 'отдать 2 карты' },
       ]
     : [
-        { v: 'take', label: 'Взять 2 Пороха', sub: `${nick(data, seat)} в свой следующий ход не стреляет` },
-        { v: 'refuse', label: 'Отказаться', sub: `${nick(data, p.seat)} сразу бьёт: ${strike} по Корпусу` },
+        { v: 'take', label: 'Взять Порох', sub: 'ход без Залпа' },
+        { v: 'refuse', label: 'Отказаться', sub: `удар: ${strike} по Корпусу` },
       ];
   return (
     <DecisionSheet
       title={boat ? 'Шлюпка мстителей' : 'Деловое предложение'}
-      sub={boat ? `К кораблю ${nick(data, seat)} плывёт шлюпка. Что делаем?` : `${nick(data, p.seat)} предлагает кораблю ${nick(data, seat)} 2 Пороха.`}
+      sub={boat ? `К кораблю ${nick(data, seat)} плывёт шлюпка. Ловить: он в этот ход не стреляет и не ныряет. Терпеть: капитан ${nick(data, p.seat)} заберёт 2 его карты.` : `${nick(data, p.seat)} предлагает кораблю ${nick(data, seat)} 2 Пороха. Взять: он пропустит Залпы своего следующего хода. Отказаться: ${nick(data, p.seat)} ударит сразу.`}
       hold={{ powder: s.teams[own.side].powder, cap: data.econ.cap }}
       testid="legendy-choice"
       actions={

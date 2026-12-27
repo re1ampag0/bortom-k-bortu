@@ -322,7 +322,7 @@ export function legChoose(ctx: Ctx, p: Choice, seat: string, cards: string[]): v
     for (const card of cards) {
       takeCard(from.hand, card, 'Этой карты нет на руке');
       getShip(s, seat).hand.push(card);
-      ctx.events.push({ type: 'stolen', seat, from: from.code, card });
+      ctx.events.push({ type: 'stolen', seat, from: from.code, card, chosen: true });
     }
   } else if (p.what === 'deal') {
     const { by, to } = leg.deal!;

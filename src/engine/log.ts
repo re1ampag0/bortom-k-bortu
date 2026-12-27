@@ -357,7 +357,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
         if (e.to === 'stolen' && e.seat) push(`${name(e.seat)} забирает ${card(e.card)} себе в руку.`);
         break;
       case 'stolen':
-        push(`${name(e.seat)} забирает случайную карту из руки противника — ${name(e.from)}.`);
+        push(`${name(e.seat)} забирает ${e.chosen ? 'выбранную' : 'случайную'} карту из руки противника — ${name(e.from)}.`);
         break;
       case 'discarded':
         push(`${name(e.seat)} сбрасывает ${card(e.card)}.`);

@@ -746,7 +746,8 @@ export type GameEvent =
   | { type: 'powderLost'; side: Side; amount: number }
   | { type: 'restored'; ship: string; track: Track; amount: number }
   | { type: 'cardResolved'; card: string; to: 'discard' | 'stolen' | 'gone'; seat: string | null }
-  | { type: 'stolen'; seat: string; from: string; card: string }
+  /** `chosen` — the thief looked at the hand and chose (the proby); absent — a random card. */
+  | { type: 'stolen'; seat: string; from: string; card: string; chosen?: boolean }
   | { type: 'discarded'; seat: string; card: string }
   | { type: 'shown'; seat: string; to: string }
   | { type: 'seaLooked'; seat: string }

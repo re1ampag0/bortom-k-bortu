@@ -108,6 +108,9 @@
     font-size: 12px;
     opacity: 1;
   }
+  .leg-two .oak-pan :is(b, small) {
+    letter-spacing: 0.02em;
+  }
   .leg-pips i {
     width: 9px;
     height: 9px;
