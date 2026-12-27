@@ -1,5 +1,6 @@
 // Browser storage for per-device conveniences: the autosave and the settings. Storage may be unavailable
 // (private window, blocked site data), so every access is guarded and the game works without it.
+import { cleanBotLevel, type BotLevel } from '../engine/ai/levels';
 import { parseRecord, type MatchRecord } from '../engine/match';
 
 const SAVE = 'bortom-k-bortu.save';
@@ -39,7 +40,7 @@ export interface Settings {
   /** ⚙ «Правила партии → Морская карта (проба)»: the map new local games start with; null — the main game. */
   trialSeaMap: string | null;
   /** «Сложность ботов» by default in the setup (MatchSetup.bots, src/net/strongBot.ts). */
-  botLevel: 'normal' | 'strong';
+  botLevel: BotLevel;
 }
 
 export type TextSize = 'md' | 'lg' | 'xl';
@@ -161,7 +162,7 @@ export function loadSettings(): Settings {
     void _old;
     void _vol;
     void _muted;
-    return { ...DEFAULT_SETTINGS, ...stored, view: readView(stored.view) };
+    return { ...DEFAULT_SETTINGS, ...stored, view: readView(stored.view), botLevel: cleanBotLevel(stored.botLevel) ?? 'normal' };
   } catch {
     return DEFAULT_SETTINGS;
   }

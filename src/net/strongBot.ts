@@ -5,11 +5,10 @@
 // strongStep is pure (no DOM): the worker runs it, and the tests and the measuring bench run it directly.
 import { baseNext } from '../engine/ai/ahead';
 import { botAnswer, newBotMemory } from '../engine/ai/bot';
+import { cleanBotLevel, type BotLevel } from '../engine/ai/levels';
 import { strongMove } from '../engine/ai/strongMove';
 import type { Action, GameState } from '../engine/state';
 import type { GameData } from '../engine/types';
-
-export type BotLevel = 'normal' | 'strong';
 
 /** The thinking time of a whole turn of the strong bot, ms (the task: ~3 s a turn on a slow phone). */
 export const STRONG_TURN_MS = 3000;
@@ -36,11 +35,10 @@ export function strongStep(state: GameState, data: GameData, leftMs: number, see
   return baseNext(state, data, new Set()) ?? { type: 'endTurn', side: state.active };
 }
 
-/** «?bots=strong» in the address: the strong bots for the games of this page (until the setup field is drawn). */
+/** «?bots=novice|normal|skilled|strong» in the address: the level of the bots for the games of this page without their own. */
 export function urlBotLevel(): BotLevel | null {
   if (typeof location === 'undefined') return null;
-  const v = new URLSearchParams(location.search).get('bots');
-  return v === 'strong' || v === 'normal' ? v : null;
+  return cleanBotLevel(new URLSearchParams(location.search).get('bots'));
 }
 
 export interface StrongAnswer {

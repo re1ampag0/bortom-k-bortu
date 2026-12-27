@@ -1,6 +1,7 @@
 // A game in a room (docs/TZ.md, «Игровой сервер», «Одновременные ходы»): the real state, the record, the logs each
 // team may read, «Ход окончен» of each seat, «Сдаться» votes and the bots. Players get only viewFor of the state.
 import { botAnswer, botTurn, newBotMemory, type BotMemory } from '../src/engine/ai/bot';
+import { withWhy } from '../src/engine/ai/why';
 import { applyAction, createGame, type GameOptions } from '../src/engine/engine';
 import { decider } from '../src/engine/hints';
 import { describe, rewind, type LogLine } from '../src/engine/log';
@@ -183,11 +184,12 @@ export class Table {
     const turnBefore = `${before.round}:${before.active}`;
     const r = applyAction(before, action, this.data);
     const index = this.actions.length;
+    const events = by === 'bot' ? withWhy(this.data, before, action, r.events) : r.events;
     this.state = r.state;
     this.actions.push(action);
     for (const key of this.logKeys()) {
       const viewer = this.viewerOf(key);
-      const evs = eventsFor(r.state, viewer, r.events, { allyHands: this.settings.allyHands });
+      const evs = eventsFor(r.state, viewer, events, { allyHands: this.settings.allyHands });
       const seen = redact(action, viewer, before, this.settings.allyHands);
       (this.logs[key] ??= []).push(...describe(this.data, before, seen, evs, index));
       this.last[key] = { action: seen, by, events: evs };
