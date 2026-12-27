@@ -33,6 +33,9 @@ export interface TeamRules {
   sharedCrew?: boolean;
   /** И4 «Залп эскадры» (instead of 10.7): both ships fire one Volley — Guns of both (each with its diagonal), one Charge, one Powder. */
   squadron?: boolean;
+  /** И4 as the proba «Залп эскадры»: the Powder of the whole Volley (undefined — of one Volley); no diagonal for both ships. */
+  squadCost?: number;
+  squadFlat?: boolean;
   /** И5 «Подносчики» (instead of the +1 of 10.7): the second ship's Volley at the first target costs no Powder. */
   freeSecond?: boolean;
 }
@@ -142,7 +145,7 @@ export function squadRefusal(ctx: Ctx, shooter: ShipState, target: string): stri
   const { s } = ctx;
   if (!rules(s)?.squadron) return 'В этом варианте залпа эскадры нет';
   const ally = allyOf(s, shooter);
-  if (!ally || ally.submerged || ally.adrift || ally.parley || ally.tracks.guns <= 0) return 'Союзник не может стрелять';
+  if (!ally || ally.submerged || ally.burning || ally.adrift || ally.parley || ally.tracks.guns <= 0) return 'Союзник не может стрелять';
   if (volleyed(s, ctx, ally)) return 'Союзник уже дал Залп';
   if (!inReach(s, ally, getShip(s, target))) return 'Цель вне выстрела союзника';
   if (seaKey(ctx) === 'fog' && ally.pos !== getShip(s, target).pos) return 'Туман: союзник по диагонали не стреляет';
@@ -157,7 +160,7 @@ export function squadDamage(ctx: Ctx, shooter: ShipState, target: string): numbe
   const t = getShip(s, target);
   const params = shipData(data, ally.code);
   let n = ally.tracks.guns;
-  if (ally.pos !== t.pos) n += 'fixed' in params.diagDamage ? params.diagDamage.fixed - ally.tracks.guns : params.diagDamage.offset;
+  if (ally.pos !== t.pos && !rules(s)?.squadFlat) n += 'fixed' in params.diagDamage ? params.diagDamage.fixed - ally.tracks.guns : params.diagDamage.offset;
   // Sea zones: an ally that came point-blank this turn fires «с хода», as its own Volley would (volley.ts).
   const sea = isSea(s) ? seaRulesOf(s)! : undefined;
   if (sea?.moveFire && (s.turn.seaMoved ?? []).includes(ally.code) && !(sea.moveFireClose && ally.pos !== t.pos)) n -= sea.moveFire;

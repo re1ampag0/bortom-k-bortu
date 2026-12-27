@@ -2,6 +2,10 @@
 // actions, the log, Undo and the bots; the interface reads the state only through viewFor. Stage 8 adds a WebSocket
 // transport with the same role.
 import { botAnswer, botTurn, newBotMemory, type BotMemory } from '../engine/ai/bot';
+import type { BotLevel } from '../engine/ai/levels';
+import { noviceSlip } from '../engine/ai/novice';
+import { skilledNext } from '../engine/ai/skilled';
+import { withWhy } from '../engine/ai/why';
 import { applyAction, createGame } from '../engine/engine';
 import { decider, type Decider } from '../engine/hints';
 import { describe, rewind, type LogLine } from '../engine/log';
@@ -56,6 +60,8 @@ export class LocalGame {
   private listeners = new Set<() => void>();
   /** «Сильный» bots: the worker, the thinking time spent in this turn, the action asked for (by its position). */
   private strong: StrongBotClient | null = null;
+  /** The level of the bots of this game (src/engine/ai/levels.ts). */
+  readonly botLevel: BotLevel;
   private strongTurn = '';
   private strongSpent = 0;
   private strongAsked = -1;
@@ -72,15 +78,11 @@ export class LocalGame {
     this.log.push(...describe(data, rewind(created.state, created.events), null, created.events, -1));
     // The same bot memory as the simulator (sim.ts playGame): a bot match plays the same game as `npm run sim`.
     this.mem = newBotMemory(setup.game.seed ^ 0x2545f491);
-    for (const action of actions) this.apply(action);
+    // The record keeps the actions only: the reasons of the bots' moves are made anew from it.
+    for (const action of actions) this.apply(action, action.type !== 'concede' && this.botToMove() ? 'bot' : 'human');
     this.undoStack = [];
-    const level = setup.bots ?? urlBotLevel();
-    if (level === 'strong' && (setup.players.ПИРАТЫ === 'bot' || setup.players.КОМПАНИЯ === 'bot')) this.strong = new StrongBotClient(data);
-  }
-
-  /** The level of the bots of this game. */
-  get botLevel(): 'normal' | 'strong' {
-    return this.strong ? 'strong' : 'normal';
+    this.botLevel = setup.bots ?? urlBotLevel() ?? 'normal';
+    if (this.botLevel === 'strong' && (setup.players.ПИРАТЫ === 'bot' || setup.players.КОМПАНИЯ === 'bot')) this.strong = new StrongBotClient(data);
   }
 
   /** Stops the strong bot's worker (the game is left). */
@@ -127,9 +129,10 @@ export class LocalGame {
     const index = this.actions.length;
     this.state = r.state;
     this.actions.push(action);
-    this.log.push(...describe(this.data, before, action, r.events, index));
-    this.recent = [...this.recent.slice(-9), { n: index, action, by, events: r.events }];
-    return r.events;
+    const events = by === 'bot' ? withWhy(this.data, before, action, r.events) : r.events;
+    this.log.push(...describe(this.data, before, action, events, index));
+    this.recent = [...this.recent.slice(-9), { n: index, action, by, events }];
+    return events;
   }
 
   /** A human's move. Returns the engine's refusal, or null when the action was applied. */
@@ -195,12 +198,13 @@ export class LocalGame {
     if (this.strong) return this.strongStep();
     const before = this.state;
     if (this.state.pending) {
-      const action = botAnswer(this.state, this.data, this.mem);
+      const action = this.slip(botAnswer(this.state, this.data, this.mem));
       const events = this.apply(action, 'bot');
       this.last = { action, by: 'bot', events, before };
       this.changed();
       return true;
     }
+    if (this.botLevel === 'skilled') return this.skilledStep();
     const key = `${this.state.round}:${this.state.active}`;
     let next: IteratorResult<Action, void>;
     if (!this.gen || this.genTurn !== key) {
@@ -212,7 +216,7 @@ export class LocalGame {
     }
     this.genError = undefined;
     // A bot always ends its turn; this only guards against a bot that stops early.
-    const action: Action = next.done ? { type: 'endTurn', side: this.state.active } : next.value;
+    const action: Action = next.done ? { type: 'endTurn', side: this.state.active } : this.slip(next.value);
     if (next.done) this.gen = null;
     try {
       const events = this.apply(action, 'bot');
@@ -222,6 +226,29 @@ export class LocalGame {
       // A move sim.py allows and RULES.md does not: the bot skips it (RULES.md 21).
       this.genError = e.message;
     }
+    this.changed();
+    return true;
+  }
+
+  /** «Новичок»: the base bot's decision, or with a chance a random other one the rules allow. */
+  private slip(action: Action): Action {
+    return this.botLevel === 'novice' ? noviceSlip(this.state, this.data, action, { seed: this.setup.game.seed }) : action;
+  }
+
+  /** One step of an «Опытный» bot's turn: decided anew from the position on the table. */
+  private skilledStep(): boolean {
+    const before = this.state;
+    let action = skilledNext(before, this.data, { seed: this.setup.game.seed });
+    let events: GameEvent[];
+    try {
+      events = this.apply(action, 'bot');
+    } catch (e) {
+      if (!(e instanceof RuleError)) throw e;
+      // Decided on a guess of the hidden cards; a refusal there should not happen — the turn ends, the game goes on.
+      action = { type: 'endTurn', side: before.active };
+      events = this.apply(action, 'bot');
+    }
+    this.last = { action, by: 'bot', events, before };
     this.changed();
     return true;
   }

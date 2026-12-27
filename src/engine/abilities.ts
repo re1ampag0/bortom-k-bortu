@@ -48,6 +48,7 @@ export function dive(ctx: Ctx, code: string): void {
     throw new RuleError(`${name} уже дал Залп в этот ход`);
   }
   if (ship.lastDive === s.round - 1) throw new RuleError(`${name} не уходит под воду два своих хода подряд`);
+  if (s.leg?.caught === code) throw new RuleError(`${name} ловит шлюпку и в этот ход не ныряет`);
   // Runs 3, item A: «Флагман принимает огонь» (bot games only).
   if (s.r2?.l3?.flag?.ship === code) throw new RuleError(`${name} принял огонь на себя и не уходит под воду`);
   // Window «Легенда 4»: «Удар из глубины» — the ally does not dive in the same turn.
@@ -156,6 +157,7 @@ export function sword(ctx: Ctx, code: string, target?: string, to?: number): voi
 export function treasury(ctx: Ctx, code: string): void {
   const { s, data } = ctx;
   const ship = abilityShip(ctx, code, ABILITY.treasury);
+  if (s.redesign?.morrow) throw new RuleError('Вместо Казны — «Приказ на завтра»');
   if (s.turn.treasuryUsed) throw new RuleError('Казна Компании — раз в ход');
   // Runs of December 2026, C: extra card plays do not stack above the starting Crew + 1.
   if (s.redesign?.crewMove && s.turn.limit[code] >= shipData(data, code).crew + 1) throw new RuleError('Лишние карты не складываются');

@@ -1,6 +1,8 @@
 // A game in a room (docs/TZ.md, «Игровой сервер», «Одновременные ходы»): the real state, the record, the logs each
 // team may read, «Ход окончен» of each seat, «Сдаться» votes and the bots. Players get only viewFor of the state.
 import { botAnswer, botTurn, newBotMemory, type BotMemory } from '../src/engine/ai/bot';
+import { allyOn, allyOpening, allyReply, type AllySay } from '../src/engine/ai/allyBot';
+import { withWhy } from '../src/engine/ai/why';
 import { applyAction, createGame, type GameOptions } from '../src/engine/engine';
 import { decider } from '../src/engine/hints';
 import { describe, rewind, type LogLine } from '../src/engine/log';
@@ -68,6 +70,11 @@ export class Table {
   private mem: BotMemory;
   private teamGen: { key: string; gen: Generator<Action, void, { state: GameState; error?: string }>; error?: string } | null = null;
   private shipBots: ShipBots = {};
+  /** The proba «Бот-союзник»: the turn it has opened, the target the person asked for, the one it named, the unanswered signal. */
+  private opened = '';
+  private asked: { turn: string; target: string } | null = null;
+  private named: { turn: string; target: string } | null = null;
+  private ask: { turn: string; from: Seat; kind: SignalKind; target: Seat | null } | null = null;
   private timer: ReturnType<typeof setTimeout> | null = null;
   /** What the running timer waits for (driveKey): a message that changes none of it keeps the timer (Ревизор R-03). */
   private timerKey = '';
@@ -96,7 +103,7 @@ export class Table {
       this.logs[key] = describe(this.data, rewind(created.state, created.events), null, evs, -1);
     }
     this.mem = newBotMemory(options.seed ^ 0x2545f491);
-    for (const action of record?.actions ?? []) this.apply(action, 'human');
+    for (const action of record?.actions ?? []) this.apply(action, this.playedByBot(action) ? 'bot' : 'human');
     for (const seat of record?.ready ?? []) this.ready.add(seat);
     for (const seat of record?.concede ?? []) this.concede.add(seat);
     this.plans = record?.plans ?? null;
@@ -104,6 +111,15 @@ export class Table {
     // The game starts moving by itself: bot Pirates make the first turn, a game restored after a restart of the
     // server goes on (before, the table waited for any message of a person).
     this.later(0, () => {});
+  }
+
+  /** An action of the record was a bot's (after a restart of the server the log keeps the reasons of the bots' moves). */
+  private playedByBot(action: Action): boolean {
+    if (action.type === 'concede') return false;
+    const seat = 'seat' in action ? action.seat : 'ship' in action ? action.ship : null;
+    if (seat) return this.bots.has(seat);
+    const side = decider(this.state)?.side;
+    return !!side && Object.values(this.state.ships).every((x) => x.side !== side || this.bots.has(x.code));
   }
 
   record(): TableRecord {
@@ -187,11 +203,12 @@ export class Table {
     const turnBefore = `${before.round}:${before.active}`;
     const r = applyAction(before, action, this.data);
     const index = this.actions.length;
+    const events = by === 'bot' ? withWhy(this.data, before, action, r.events) : r.events;
     this.state = r.state;
     this.actions.push(action);
     for (const key of this.logKeys()) {
       const viewer = this.viewerOf(key);
-      const evs = eventsFor(r.state, viewer, r.events, { allyHands: this.settings.allyHands });
+      const evs = eventsFor(r.state, viewer, events, { allyHands: this.settings.allyHands });
       const seen = redact(action, viewer, before, this.settings.allyHands);
       (this.logs[key] ??= []).push(...describe(this.data, before, seen, evs, index));
       this.last[key] = { action: seen, by, events: evs };
@@ -224,8 +241,21 @@ export class Table {
 
   /** A signal of `from` (checked by the room): kept with the last few and sent to everybody. */
   addSignal(from: Seat, kind: SignalKind, target: Seat | null): void {
-    this.signals = [...this.signals, { n: (this.signalN = Math.max(Date.now(), this.signalN + 1)), from, kind, target, round: this.state.round }].slice(-SIGNALS_KEPT);
+    this.keepSignal(from, kind, target);
+    // Only the bot's own team speaks to it: a signal of the enemy does not cancel the person's request.
+    if (allyOn(this.state) && !this.bots.has(from) && this.state.ships[from].side === this.state.active) {
+      this.ask = { turn: this.turnKey(), from, kind, target };
+      if (kind === 'target' && target) this.asked = { turn: this.turnKey(), target };
+    }
     this.changed();
+  }
+
+  private turnKey(): string {
+    return `${this.state.round}:${this.state.active}`;
+  }
+
+  private keepSignal(from: Seat, kind: SignalKind, target: Seat | null): void {
+    this.signals = [...this.signals, { n: (this.signalN = Math.max(Date.now(), this.signalN + 1)), from, kind, target, round: this.state.round }].slice(-SIGNALS_KEPT);
   }
 
   /** The captain of `seat` offers the Charge `card` for the ally's Volley (null — withdraws); checked by the room. */
@@ -322,7 +352,7 @@ export class Table {
    */
   private driveKey(): string {
     const ships = Object.entries(this.shipBots).map(([seat, r]) => `${seat}${r?.done ? '+' : '-'}`);
-    return [this.actions.length, JSON.stringify(this.state.pending ?? null), [...this.ready].sort(), [...this.bots].sort(), ships.sort()].join('|');
+    return [this.actions.length, JSON.stringify(this.state.pending ?? null), [...this.ready].sort(), [...this.bots].sort(), ships.sort(), this.opened, this.ask ? 'ask' : ''].join('|');
   }
 
   /** What the game waits for next: a bot's move, the end of a pause, the end of the turn. */
@@ -371,12 +401,14 @@ export class Table {
       this.later(randomIn(this.delays.bot), () => this.teamBotStep());
       return;
     }
+    const mate = allyOn(s) && humans.length > 0 ? seats.find((x) => this.bots.has(x)) : undefined;
+    if (mate && this.allyMove(mate)) return;
     if (!humans.every((x) => this.ready.has(x))) return;
     // A bot playing one ship moves after its human ally pressed «Ход окончен».
     const bot = seats.find((x) => this.bots.has(x) && !this.shipBots[x]?.done);
     if (bot) {
       this.later(randomIn(this.delays.bot), () => {
-        const action = shipBotStep(this.shipBots, this.state, this.data, this.mem.rng, bot);
+        const action = shipBotStep(this.shipBots, this.state, this.data, this.mem.rng, bot, allyOn(this.state) ? { asked: this.ofTurn(this.asked), said: this.ofTurn(this.named) } : undefined);
         if (!action) return;
         try {
           this.apply(action, 'bot');
@@ -397,6 +429,50 @@ export class Table {
       this.apply({ type: 'endTurn', side }, 'human');
     }
     this.drive();
+  }
+
+  /**
+   * «Бот-союзник» before the person ends their turn: once a turn it says where it will fire and passes a card; then it
+   * answers the person's signals. Returns whether it has something to do now (the timer is set).
+   */
+  private allyMove(bot: Seat): boolean {
+    const key = this.turnKey();
+    if (this.opened !== key) {
+      this.later(randomIn(this.delays.bot), () => {
+        this.opened = key;
+        const { say, pass } = allyOpening(this.state, this.data, bot, this.settings.allyHands);
+        // The person has already asked for a target: theirs stands.
+        if (this.asked?.turn !== key) {
+          this.say(bot, say);
+          this.named = say?.target ? { turn: key, target: say.target } : null;
+        }
+        if (pass) this.apply(pass, 'bot');
+      });
+      return true;
+    }
+    if (!this.ask) return false;
+    if (this.ask.turn !== key) {
+      this.ask = null;
+      return false;
+    }
+    this.later(randomIn(this.delays.bot), () => {
+      // The last signal: a newer one does not start the pause anew (driveKey, Ревизор R-03).
+      const ask = this.ask;
+      this.ask = null;
+      const r = ask && allyReply(this.state, this.data, bot, ask);
+      if (!r) return;
+      this.say(bot, r.say);
+      if (r.act) this.apply(r.act, 'bot');
+    });
+    return true;
+  }
+
+  private ofTurn(x: { turn: string; target: string } | null): string | null {
+    return x?.turn === this.turnKey() ? x.target : null;
+  }
+
+  private say(bot: Seat, say: AllySay | null): void {
+    if (say) this.keepSignal(bot, say.kind, say.target);
   }
 
   /** A bot's answer to the pending decision for its seat; a refused answer is replaced by a safe one. */
@@ -476,6 +552,15 @@ function redact(action: Action, viewer: Viewer, before: GameState, allyHands: bo
     }
     case 'endTurn':
       return action.plans && !ally(action.side) ? { ...action, plans: action.plans.map(() => HIDDEN) } : action;
+    case 'legendy': {
+      // «Ложный флаг»: under which ship it lies is the secret of its team.
+      if (before.leg?.pick[before.ships[action.seat].side] !== 'flag' || sees(action.seat)) return action;
+      const { target: _, ...open } = action;
+      return open;
+    }
+    case 'mehanika':
+      // «Безбилетник»: the card given away is seen by the one who gives and, in the hand, by the one who gets it.
+      return action.what === 'swap' && action.card && !sees(action.seat) ? { ...action, card: HIDDEN } : action;
     default:
       return action;
   }

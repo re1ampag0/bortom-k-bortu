@@ -9,7 +9,7 @@
 // in its cell and next to it; a ship next to a fort (or in it) raises its team's flag instead of its Volley.
 import { addPowder, pay } from './damage';
 import { seaMapFile } from './seaMaps';
-import { canEnter, fireReach, hasMech, mapOf, reachable, reachBetween, seaNumbers, stormZone, windOf, type SeaMap, type SeaRules } from './seaMap';
+import { canEnter, fireReach, galleonZone, hasMech, lineOf, mapOf, reachable, reachBetween, seaNumbers, stormZone, windOf, type SeaAxis, type SeaMap, type SeaRules } from './seaMap';
 import {
   ABILITY,
   RuleError,
@@ -68,6 +68,17 @@ export function seaGameRedesign(map: string): Redesign {
   return { field: { kind: 'sea', oars: 1, beforeVolley: true, sea: { ...(isHexMap(map) ? HEX_GAME_RULES : SEA_GAME_RULES), map } } };
 }
 
+/**
+ * The proba «pole» (src/engine/proby.ts) on a sea-map game: «Борт и нос» on every map and the one mechanic of this map
+ * (`SeaMapFile.pole`). Any other game comes back as it is.
+ */
+export function withPole(redesign: Redesign | undefined): Redesign | undefined {
+  const sea = redesign?.pole && redesign.field?.kind === 'sea' ? redesign.field.sea : undefined;
+  if (!sea) return redesign;
+  const mech = seaMapFile(sea.map).pole ?? [];
+  return { ...redesign, field: { ...redesign!.field!, sea: { bow: { rake: 1, chase: 1 }, calmOars: true, ...(mech.length ? { mech } : {}), ...sea } } };
+}
+
 /** A zone as the log names it: its label on the chart, else its kind («Риф», «Открытое море»). */
 export function seaZoneName(s: GameState, zone: number): string {
   const c = seaMapOf(s).cells[zone];
@@ -88,7 +99,29 @@ export function seaStartsOf(id: string, side: Side): number[] {
 
 /** «в упор» (0), «на дистанции» (1), out of reach (2) of a Volley of `a` at `b` on the sea map (a bay shields `b`). */
 export function seaReach(s: GameState, a: ShipState, b: ShipState): 0 | 1 | 2 {
-  return fireReach(seaMapOf(s), seaRulesOf(s)!, a.pos, b.pos);
+  return seaEndOn(s, a, b) && seaRulesOf(s)!.bow!.chase === undefined ? 2 : fireReach(seaMapOf(s), seaRulesOf(s)!, a.pos, b.pos);
+}
+
+/** How a ship lies on the chart now («Борт и нос»); without the rule — across it, as at the start. */
+export function axisOf(s: GameState, code: string): SeaAxis {
+  return s.seaCells?.axis?.[code] ?? 'v';
+}
+
+/** «Борт и нос»: `a` shows its bow or stern to `b` (another zone), so its Guns do not bear on it. */
+export function seaEndOn(s: GameState, a: ShipState, b: ShipState): boolean {
+  if (!seaRulesOf(s)?.bow || a.pos === b.pos) return false;
+  return axisOf(s, a.code) === lineOf(seaMapOf(s), a.pos, b.pos);
+}
+
+/** How many Guns do not bear on `b` over the bow or the stern (0 without the rule). */
+export function seaChase(s: GameState, a: ShipState, b: ShipState): number {
+  const chase = seaRulesOf(s)?.bow?.chase;
+  return chase !== undefined && seaEndOn(s, a, b) ? Math.max(0, a.tracks.guns - chase) : 0;
+}
+
+/** «Вдоль палубы»: how much stronger a Volley of `a` is at `b` that shows it its bow or stern (0 without the rule). */
+export function seaRake(s: GameState, a: ShipState, b: ShipState): number {
+  return seaEndOn(s, b, a) ? seaRulesOf(s)!.bow!.rake : 0;
 }
 
 /** The cells the ship may go to now (with the reefs on the way and the Powder), its own cell left out. */
@@ -105,7 +138,7 @@ export function seaMoves(ctx: Ctx, code: string): Map<number, { steps: number; r
   const convoy = hasMech(r, 'convoy') && aliveShips(s, ship.side).some((x) => x.code !== ship.code && !x.submerged && x.pos === ship.pos) ? 1 : 0;
   let steps = n.steps + (seaKey(ctx) === 'wind' ? 1 : 0) + (isPearl(ctx, ship) ? n.pearlSteps : 0) + tailwind + convoy;
   let price = 0;
-  if (sails <= 0) {
+  if (sails <= 0 || seaKey(ctx) === 'calm') {
     if (oars === undefined) return new Map();
     steps = 1;
     price = oars;
@@ -133,9 +166,10 @@ export function seaMoveRefusal(ctx: Ctx, side: Side, code: string, to: number): 
   const ship = getShip(s, code);
   if (ship.side !== side || ship.sunk) return 'Двигать можно только свой корабль на плаву';
   if (ship.submerged) return 'Корабль под водой не двигается';
-  if (seaKey(ctx) === 'calm') return 'Штиль: корабли не двигаются';
+  if (seaKey(ctx) === 'calm' && !seaRulesOf(s)!.calmOars) return 'Штиль: корабли не двигаются';
   if (ship.blockaded) return 'Корабль под «Блокадой» не двигается';
   if ((s.turn.seaMoved ?? []).includes(code)) return 'Этот корабль уже ходил в этот ход';
+  if ((s.turn.seaTurned ?? []).includes(code)) return 'Этот корабль уже развернулся: разворот — вместо хода';
   const team = seaRulesOf(s)!.teamMoves;
   if (team !== undefined && (s.turn.seaMoved ?? []).length >= team) return team === 1 ? 'За ход ходит один корабль команды' : `За ход ходят ${team} корабля команды`;
   if (s.redesign!.field!.beforeVolley && (s.turn.firstTarget !== null || Object.values(s.turn.volleys).some((n) => n > 0))) return 'Ходить можно до первого Залпа команды';
@@ -156,8 +190,40 @@ export function seaMove(ctx: Ctx, side: Side, code: string, to: number): void {
   if (w.price > 0) pay(ctx, side, w.price, 'regroup');
   ctx.s.turn.seaMoved = [...(ctx.s.turn.seaMoved ?? []), code];
   ctx.s.turn.regrouped = true;
-  put(ctx, getShip(ctx.s, code), to, w.reefs, 'move');
+  const ship = getShip(ctx.s, code);
+  // «Борт и нос»: the ship lies the way it sailed, from the first zone to the last.
+  if (seaRulesOf(ctx.s)!.bow) setAxis(ctx.s, code, lineOf(seaMapOf(ctx.s), ship.pos, to));
+  put(ctx, ship, to, w.reefs, 'move');
   takeLoot(ctx, getShip(ctx.s, code));
+}
+
+function setAxis(s: GameState, code: string, axis: SeaAxis): void {
+  const st = (s.seaCells ??= { fort: {}, loot: [] });
+  st.axis = { ...st.axis, [code]: axis };
+}
+
+/** «Борт и нос»: why the ship may not turn on the spot now, or null. A turn takes the place of its move; it works in a calm. */
+export function seaTurnRefusal(ctx: Ctx, side: Side, code: string): string | null {
+  const { s } = ctx;
+  if (!seaRulesOf(s)?.bow) return 'В этой партии корабли не разворачивают';
+  if (s.active !== side) return 'Разворачиваться можно только в свой ход';
+  const ship = getShip(s, code);
+  if (ship.side !== side || ship.sunk) return 'Развернуть можно только свой корабль на плаву';
+  if (ship.submerged) return 'Корабль под водой не разворачивается';
+  if (ship.blockaded) return 'Корабль под «Блокадой» не двигается';
+  if ((s.turn.seaMoved ?? []).includes(code)) return 'Этот корабль уже ходил: разворот — вместо хода';
+  if ((s.turn.seaTurned ?? []).includes(code)) return 'Этот корабль уже развернулся в этот ход';
+  if (s.turn.firstTarget !== null || Object.values(s.turn.volleys).some((n) => n > 0)) return 'Разворачиваться можно до первого Залпа команды';
+  return null;
+}
+
+export function seaTurn(ctx: Ctx, side: Side, code: string): void {
+  const refusal = seaTurnRefusal(ctx, side, code);
+  if (refusal) throw new RuleError(refusal);
+  const axis: SeaAxis = axisOf(ctx.s, code) === 'h' ? 'v' : 'h';
+  setAxis(ctx.s, code, axis);
+  ctx.s.turn.seaTurned = [...(ctx.s.turn.seaTurned ?? []), code];
+  ctx.events.push({ type: 'seaTurned', side, ship: code, at: getShip(ctx.s, code).pos, axis });
 }
 
 /** Puts a ship into a cell; `reefs` — the reefs it entered on the way (each hurts). */
@@ -172,6 +238,27 @@ function put(ctx: Ctx, ship: ShipState, to: number, reefs: number, reason: SeaMo
     reefs = 1;
     const n = seaNumbers(seaRulesOf(ctx.s)!).reefDamage + (seaKey(ctx) === 'reefs' ? ctx.data.rules.seaReefs : 0);
     pushSteps(ctx.s, { k: 'damage', ship: ship.code, track: 'hull', n: n * reefs, src: null });
+  }
+  // «Водоворот» of the proba: whoever gets into it, in any way, loses Sails — once a round, as on a reef.
+  if (isPool(ctx.s, to) && (st.poolHit ??= {})[ship.code] !== ctx.s.round) {
+    st.poolHit[ship.code] = ctx.s.round;
+    if (ship.tracks.sails > 0) pushSteps(ctx.s, { k: 'damage', ship: ship.code, track: 'sails', n: seaNumbers(seaRulesOf(ctx.s)!).maelpool, src: null });
+  }
+}
+
+export function isPool(s: GameState, zone: number): boolean {
+  return hasMech(seaRulesOf(s)!, 'maelpool') && !!seaMapOf(s).mech.maelpool?.includes(zone);
+}
+
+/** «Водоворот» of the proba: the team's ships that did not sail this turn and stand next to it are pulled in. */
+function pull(ctx: Ctx, side: Side): void {
+  const r = seaRulesOf(ctx.s)!;
+  const map = seaMapOf(ctx.s);
+  if (!hasMech(r, 'maelpool')) return;
+  for (const ship of aliveShips(ctx.s, side)) {
+    if (ship.submerged || (ctx.s.turn.seaMoved ?? []).includes(ship.code) || isPool(ctx.s, ship.pos)) continue;
+    const pool = map.mech.maelpool?.find((p) => map.adj[p].includes(ship.pos));
+    if (pool !== undefined && canEnter(map, r, pool, ship.tracks.sails)) put(ctx, ship, pool, 0, 'whirl');
   }
 }
 
@@ -245,7 +332,7 @@ function drift(ctx: Ctx, side: Side): boolean {
   let moved = false;
   for (const ship of aliveShips(ctx.s, side)) {
     const to = map.cells[ship.pos].to;
-    if (ship.submerged || ship.blockaded || to === null || !canEnter(map, r, to, ship.tracks.sails)) continue;
+    if (ship.submerged || ship.blockaded || to === null || isPool(ctx.s, ship.pos) || !canEnter(map, r, to, ship.tracks.sails)) continue;
     put(ctx, ship, to, map.cells[to].type === 'reef' ? 1 : 0, 'current');
     // Wreckage goes to a ship that comes by its own move (rules, «Уточнения» 13): the current does not take it.
     moved = true;
@@ -258,6 +345,7 @@ export function seaEndTurn(ctx: Ctx, side: Side): void {
   if (seaKey(ctx) === 'calm') return;
   drift(ctx, side);
   whirl(ctx, side);
+  pull(ctx, side);
 }
 
 /** «Водоворот» (a new mechanic): the team's ship in it loses 1 Sail, its ships next to it are pulled in. */
@@ -267,13 +355,17 @@ function whirl(ctx: Ctx, side: Side): void {
   if (!hasMech(r, 'whirlpool') || !pools?.length) return;
   const map = seaMapOf(ctx.s);
   const steps: Step[] = [];
-  for (const ship of aliveShips(ctx.s, side)) {
+  const w = r.whirl ?? {};
+  // Wave 4: it pulls the ships of both teams at the end of every turn (only one's own: Pirates 54–55 % on «Открытое море»).
+  const ships = w.all !== false ? [...aliveShips(ctx.s, side), ...aliveShips(ctx.s, otherSide(side))] : aliveShips(ctx.s, side);
+  for (const ship of ships) {
     if (ship.submerged) continue;
     if (pools.includes(ship.pos)) {
-      if (ship.tracks.sails > 0) steps.push({ k: 'damage', ship: ship.code, track: 'sails', n: 1, src: null });
+      if (w.sails !== false && ship.side === side && ship.tracks.sails > 0) steps.push({ k: 'damage', ship: ship.code, track: 'sails', n: 1, src: null });
       continue;
     }
-    const pool = pools.find((w) => map.adj[w].includes(ship.pos));
+    if (w.pull === false) continue;
+    const pool = pools.find((p) => map.adj[p].includes(ship.pos));
     if (pool !== undefined && !ship.blockaded && canEnter(map, r, pool, ship.tracks.sails)) put(ctx, ship, pool, map.cells[pool].type === 'reef' ? 1 : 0, 'current');
   }
   if (steps.length) pushSteps(ctx.s, ...oneEffect(steps));
@@ -296,6 +388,9 @@ export function seaRoundStart(ctx: Ctx): void {
       if (map.dist[i][x.pos] <= reach) steps.push({ k: 'damage', ship: x.code, track: 'hull', n, src: null });
     }
   });
+  // «Галеон» (the proba «pole»): while it is on the chart, it pays the team of its flag.
+  const flag = s.seaCells?.prize;
+  if (flag && galleonZone(map, seaRulesOf(s)!, s.round) !== null) addPowder(ctx, flag, seaNumbers(seaRulesOf(s)!).galleon, 'galleon');
   if (steps.length) {
     ctx.events.push({ type: 'seaEffect', key: 'fort' });
     pushSteps(s, ...oneEffect(steps));
@@ -320,7 +415,13 @@ export function fortFor(s: GameState, ship: ShipState): number | null {
   return i >= 0 ? i : null;
 }
 
-/** A ship raises its team's flag over a fort instead of its Volley. */
+/** «Галеон»: the ship is in its zone, the galleon does not carry its team's flag and will still pay (not the last zone of its way). */
+export function galleonFor(s: GameState, ship: ShipState): boolean {
+  const [zone, next] = [s.round, s.round + 1].map((n) => galleonZone(seaMapOf(s), seaRulesOf(s)!, n));
+  return zone !== null && next !== null && zone === ship.pos && ship.tracks.guns > 0 && s.seaCells?.prize !== ship.side;
+}
+
+/** A ship raises its team's flag over a fort (or the galleon) instead of its Volley. */
 export function takeFort(ctx: Ctx, side: Side, code: string): void {
   const { s } = ctx;
   if (s.active !== side) throw new RuleError('Только в свой ход');
@@ -329,11 +430,17 @@ export function takeFort(ctx: Ctx, side: Side, code: string): void {
   // The flag goes up instead of a Volley: a ship with no Guns has no Volley to give (review of «Фичи»).
   if (ship.tracks.guns <= 0) throw new RuleError('Флаг поднимают вместо Залпа, а у корабля нет Пушек');
   if ((s.turn.volleys[code] ?? 0) > 0) throw new RuleError('Форт берут вместо Залпа, а корабль уже стрелял');
+  if (galleonFor(s, ship)) {
+    s.turn.volleys[code] = (s.turn.volleys[code] ?? 0) + 1;
+    (s.seaCells ??= { fort: {}, loot: [] }).prize = side;
+    ctx.events.push({ type: 'seaEffect', key: 'galleonTaken', ship: code });
+    return;
+  }
   const fort = fortFor(s, ship);
-  if (fort === null) throw new RuleError(s.round < seaNumbers(seaRulesOf(s)!).fortFrom ? `Флаг над фортом — начиная с раунда ${seaNumbers(seaRulesOf(s)!).fortFrom}` : 'Рядом нет чужого форта');
+  if (fort === null) throw new RuleError(s.round < seaNumbers(seaRulesOf(s)!).fortFrom ? `Флаг над фортом — начиная с раунда ${seaNumbers(seaRulesOf(s)!).fortFrom}` : hasMech(seaRulesOf(s)!, 'galleon') ? 'Галеон не в этой зоне, уже под вашим флагом или уходит с карты' : 'Рядом нет чужого форта');
   s.turn.volleys[code] = (s.turn.volleys[code] ?? 0) + 1;
   (s.seaCells ??= { fort: {}, loot: [] }).fort[fort] = side;
-  ctx.events.push({ type: 'seaEffect', key: 'fortTaken' });
+  ctx.events.push({ type: 'seaEffect', key: 'fortTaken', ship: code });
 }
 
 /** The start of a sea-map game: the ships on the map's starts (in the given order), loot tokens on the map. */
