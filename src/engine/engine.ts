@@ -149,10 +149,10 @@ export function applyAction(
       openFlag(ctx, action.seat);
       break;
     case 'legendy':
-      legendy(ctx, action.seat, action.target);
+      legendy(ctx, action.seat, action.target, action.power);
       break;
     case 'legendyAnswer':
-      legAnswer(ctx, action.seat);
+      legAnswer(ctx, action.seat, action.aim);
       break;
     case 'mehanika':
       mehanika(ctx, action);

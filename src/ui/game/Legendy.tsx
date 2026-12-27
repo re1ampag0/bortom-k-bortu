@@ -3,7 +3,7 @@
 // already has (Sheet, DecisionSheet, OakButton), no new pictures.
 import { useMemo } from 'react';
 import { legendyActions } from '../../engine/hints';
-import { LEGENDY_TEXT, depthDamage, legAnswerRefusal } from '../../engine/legendy';
+import { LEGENDY_POWERS, LEGENDY_TEXT, depthDamage, legAnswerRefusal, legN } from '../../engine/legendy';
 import { createRng } from '../../engine/rng';
 import { otherSide, shipData, type Action, type GameState, type Pending } from '../../engine/state';
 import type { GameData, Side } from '../../engine/types';
@@ -15,11 +15,13 @@ import './legendy.css';
 
 const nick = (data: GameData, code: string) => `«${shipData(data, code).nick}»`;
 
-const Pips = ({ n, of }: { n: number; of: number }) => (
+/** The scale; the divisions at which a power may be played are bigger. */
+const Pips = ({ n, of, marks = [] }: { n: number; of: number; marks?: number[] }) => (
   <span className="leg-pips" aria-hidden>
-    {Array.from({ length: of }, (_, i) => <i key={i} className={i < n ? 'on' : ''} />)}
+    {Array.from({ length: of }, (_, i) => <i key={i} className={`${i < n ? 'on' : ''} ${marks.includes(i + 1) ? 'at' : ''}`} />)}
   </span>
 );
+const prices = (s: GameState, side: Side) => LEGENDY_POWERS[s.leg!.pick[side]].map((x) => legN(s, x.id));
 
 /** Both scales, the enemy's first, as the planks stand. A press opens the Legend. */
 export function LegendyBar({ s, bottom, myTurn, onOpen }: { s: GameState; bottom: Side; myTurn: boolean; onOpen: (side: Side) => void }) {
@@ -29,7 +31,8 @@ export function LegendyBar({ s, bottom, myTurn, onOpen }: { s: GameState; bottom
       {[otherSide(bottom), bottom].map((side) => {
         const n = leg.scale[side];
         const need = leg.need[side];
-        const ready = n >= need;
+        const marks = prices(s, side);
+        const ready = n >= Math.min(...marks);
         const name = LEGENDY_TEXT[leg.pick[side]].name;
         return (
           <button
@@ -42,7 +45,7 @@ export function LegendyBar({ s, bottom, myTurn, onOpen }: { s: GameState; bottom
           >
             <span className="leg-who">Легенда {SIDE_LABEL[side].gen}</span>
             <b>{name}</b>
-            <Pips n={n} of={need} />
+            <Pips n={n} of={need} marks={marks} />
           </button>
         );
       })}
@@ -53,48 +56,76 @@ export function LegendyBar({ s, bottom, myTurn, onOpen }: { s: GameState; bottom
 /** What lies on the table because of the Legends, in one sentence; the flag — only for its own team (viewFor hides it). */
 function onTable(s: GameState, data: GameData): string | null {
   const leg = s.leg!;
-  if (leg.flag) return leg.flag === '?' ? 'Под одним из кораблей Пиратов лежит флаг.' : `Флаг лежит под ${nick(data, leg.flag)}.`;
-  if (leg.boat) return `Шлюпка плывёт к кораблю ${nick(data, leg.boat.to)}.`;
-  if (leg.depth) return `${nick(data, leg.depth)} ждёт под водой: удар на ${depthDamage(s)} по Корпусу.`;
+  if (leg.flag) return leg.flag === '?' ? 'Под одним из кораблей Пиратов лежит флаг.' : `Флаг лежит под кораблём ${nick(data, leg.flag)}.`;
+  if (leg.boat) return `${leg.boat.fire ? 'Горящая шлюпка' : 'Шлюпка'} плывёт к кораблю ${nick(data, leg.boat.to)}.`;
+  if (leg.hooks) return `${nick(data, leg.hooks.from)} держит ${nick(data, leg.hooks.to)}: он стреляет только по нему.`;
+  if (leg.white) return `${nick(data, leg.white)} под белым флагом: по нему не стреляют.`;
+  if (leg.depth) return `${nick(data, leg.depth)} ждёт под водой: удар на ${depthDamage(s)} по Корпусу или на ${legN(s, 'depthGuns')} по Пушкам.`;
+  if (leg.order?.power === 'sweep') return 'Приказ отдан: удар по обоим кораблям Пиратов в начале хода Компании.';
   if (leg.order) {
     const there = Object.values(s.ships).find((x) => x.side === 'ПИРАТЫ' && !x.sunk && x.pos === leg.order!.pos);
-    return `Приказ отдан: место, где сейчас ${there ? nick(data, there.code) : 'никого нет'}.`;
+    return `Приказ отдан${leg.order.power ? ' (по Пушкам)' : ''}: место, где сейчас ${there ? nick(data, there.code) : 'никого нет'}.`;
   }
   return null;
 }
 
-export function LegendySheet({ s, data, side, mine, onAct, onClose }: { s: GameState; data: GameData; side: Side; mine: boolean; onAct: (a: Action) => void; onClose: () => void }) {
+/** `view` — the state as this side sees it: where the flag lies must not be read from `s`. */
+export function LegendySheet({ s, view, data, side, mine, onAct, onClose }: { s: GameState; view: GameState; data: GameData; side: Side; mine: boolean; onAct: (a: Action) => void; onClose: () => void }) {
   const leg = s.leg!;
   const kind = leg.pick[side];
   const text = LEGENDY_TEXT[kind];
-  const options = useMemo(() => (mine ? legendyActions(s, data, side) : null), [s, data, side, mine]);
-  const table = onTable(s, data);
-  const label = (a: Extract<Action, { type: 'legendy' }>) =>
-    kind === 'depth' ? 'Уйти под воду и ждать' : kind === 'flag' ? `Флаг под ${nick(data, a.target!)}` : kind === 'order' ? `Место, где ${nick(data, a.target!)}` : `${nick(data, a.seat)} → ${nick(data, a.target!)}`;
+  const forces = LEGENDY_POWERS[kind];
+  const options = useMemo(() => forces.map((f) => (mine ? legendyActions(s, data, side, f.id) : null)), [s, data, side, mine, forces]);
+  const table = onTable(view, data);
+  const label = (a: Extract<Action, { type: 'legendy' }>) => {
+    switch (a.power) {
+      case 'depth':
+        return 'Уйти под воду и ждать';
+      case 'vanish':
+        return 'Уйти под воду';
+      case 'lights':
+        return 'Поменять их местами';
+      case 'sweep':
+        return 'Отдать приказ';
+      case 'white':
+        return `Флаг над кораблём ${nick(data, a.seat)}`;
+      case 'flag':
+        return `Флаг под ${nick(data, a.target!)}`;
+      case 'order':
+      case 'disarm':
+        return `Место, где ${nick(data, a.target!)}`;
+      default:
+        return `${nick(data, a.seat)} → ${nick(data, a.target!)}`;
+    }
+  };
   return (
-    <Sheet
-      title={text.name}
-      testid="legendy-sheet"
-      onClose={onClose}
-      foot={
-        options && options.actions.length > 0 ? (
-          <div className="leg-actions">
-            {options.actions.map((a) => (
-              <OakButton key={`${a.seat}${a.target ?? ''}`} b={{ key: `${a.seat}${a.target ?? ''}`, label: label(a), primary: true, onClick: () => onAct(a), testid: `legendy-play-${a.seat}${a.target ?? ''}` }} className="primary" />
-            ))}
-          </div>
-        ) : undefined
-      }
-    >
+    <Sheet title={text.name} testid="legendy-sheet" onClose={onClose}>
       <div className="leg-body">
         <p className="leg-scale">
-          <Pips n={leg.scale[side]} of={leg.need[side]} /> Шкала {leg.scale[side]} из {leg.need[side]}
+          <Pips n={leg.scale[side]} of={leg.need[side]} marks={prices(s, side)} /> Шкала {leg.scale[side]} из {leg.need[side]}
         </p>
-        <p><b>{text.big}.</b> {text.who}.</p>
-        <p>{text.text}</p>
-        <p className="muted">Шкала растёт на 1 в начале своего хода и на 1 за каждые 3 Корпуса, которые потерял один ваш корабль. {kind === 'boat' ? 'Капитан может в тот же ход сыграть и карту.' : 'Легенда — это одна карта из лимита Команды.'}</p>
         {table && <p><b>{table}</b></p>}
-        {options && options.actions.length === 0 && <p className="why" data-testid="legendy-why">{options.reason}</p>}
+        {forces.map((f, i) => {
+          const price = legN(s, f.id);
+          const o = options[i];
+          return (
+            <section key={f.id} className={`leg-force ${leg.scale[side] >= price ? 'on' : ''}`} data-testid={`legendy-force-${f.id}`}>
+              <h3><span>{f.name}</span> <small>цена {price}</small></h3>
+              <p><b>{f.big}.</b> {f.who}.</p>
+              <p>{f.text}</p>
+              {o && o.actions.length > 0 && (
+                <div className="leg-actions">
+                  {o.actions.map((a) => {
+                    const key = `${a.power}-${a.seat}${a.target ?? ''}`;
+                    return <OakButton key={key} b={{ key, label: label(a), primary: true, onClick: () => onAct(a), testid: `legendy-play-${key}` }} className="primary" />;
+                  })}
+                </div>
+              )}
+              {o && o.actions.length === 0 && <p className="why" data-testid={`legendy-why-${f.id}`}>{o.reason}</p>}
+            </section>
+          );
+        })}
+        <p className="muted">Шкала растёт на 1 в начале своего хода и на 1 за каждые 3 Корпуса, которые потерял один ваш корабль. Сыграли силу — со шкалы снимается её цена, остальное остаётся. {kind === 'boat' ? 'Капитан может в тот же ход сыграть и карту.' : 'Любая сила — это одна карта из лимита Команды.'} Легенды кораблей играются как обычно.</p>
       </div>
     </Sheet>
   );
@@ -107,19 +138,50 @@ export function LegendyChoicePanel({ s, data, seat, onAct }: { s: GameState; dat
   const own = s.ships[seat];
   const by = s.ships[p.seat];
   const strike = Math.max(0, by.tracks.guns - (by.pos !== own.pos ? 1 : 0));
-  const answers = boat
-    ? [
-        { v: 'catch', label: 'Ловить', sub: 'ход без Залпа' },
-        { v: 'endure', label: 'Терпеть', sub: 'отдать 2 карты' },
-      ]
-    : [
-        { v: 'take', label: 'Взять Порох', sub: 'ход без Залпа' },
-        { v: 'refuse', label: 'Отказаться', sub: `удар: ${strike} по Корпусу` },
-      ];
+  const fire = !!s.leg?.boat?.fire;
+  const power = s.leg?.deal?.power;
+  const me = nick(data, seat);
+  const him = nick(data, p.seat);
+  const view: { title: string; sub: string; answers: { v: string; label: string; sub: string }[] } = boat
+    ? {
+        title: fire ? 'Брандер' : 'Шлюпка мстителей',
+        sub: `К кораблю ${me} плывёт ${fire ? 'горящая ' : ''}шлюпка. Ловить: он в этот ход не стреляет и не ныряет. Терпеть: ${fire ? `он теряет ${legN(s, 'fireHull')} Корпуса` : `капитан ${him} заберёт 2 его карты`}.`,
+        answers: [
+          { v: 'catch', label: 'Ловить', sub: 'ход без Залпа' },
+          { v: 'endure', label: 'Терпеть', sub: fire ? `удар: ${legN(s, 'fireHull')} по Корпусу` : 'отдать 2 карты' },
+        ],
+      }
+    : power === 'toll'
+      ? {
+          title: 'Досмотр',
+          sub: `${him} требует с корабля ${me} ${legN(s, 'tollPowder')} Пороха. Не заплатите: он посмотрит руку и заберёт 1 карту.`,
+          answers: [
+            { v: 'pay', label: 'Заплатить', sub: `отдать ${legN(s, 'tollPowder')} Пороха` },
+            { v: 'inspect', label: 'Показать руку', sub: 'отдать 1 карту' },
+          ],
+        }
+      : power === 'threat'
+        ? {
+            title: 'Ультиматум',
+            sub: `${him} требует сдаться. ${me}: сбросить все карты с руки (${own.hand.length}) или потерять ${legN(s, 'threatHull')} Корпуса?`,
+            answers: [
+              { v: 'hand', label: 'За борт', sub: `вся рука, карт: ${own.hand.length}` },
+              { v: 'refuse', label: 'Терпеть', sub: `удар: ${legN(s, 'threatHull')} по Корпусу` },
+            ],
+          }
+        : {
+            title: 'Деловое предложение',
+            sub: `${him} предлагает кораблю ${me} 2 Пороха. Взять: он пропустит Залпы своего следующего хода. Отказаться: ${him} ударит сразу.`,
+            answers: [
+              { v: 'take', label: 'Взять Порох', sub: 'ход без Залпа' },
+              { v: 'refuse', label: 'Отказаться', sub: `удар: ${strike} по Корпусу` },
+            ],
+          };
+  const answers = view.answers.filter((a) => p.options.includes(a.v));
   return (
     <DecisionSheet
-      title={boat ? 'Шлюпка мстителей' : 'Деловое предложение'}
-      sub={boat ? `К кораблю ${nick(data, seat)} плывёт шлюпка. Ловить: он в этот ход не стреляет и не ныряет. Терпеть: капитан ${nick(data, p.seat)} заберёт 2 его карты.` : `${nick(data, p.seat)} предлагает кораблю ${nick(data, seat)} 2 Пороха. Взять: он пропустит Залпы своего следующего хода. Отказаться: ${nick(data, p.seat)} ударит сразу.`}
+      title={view.title}
+      sub={view.sub}
       hold={{ powder: s.teams[own.side].powder, cap: data.econ.cap }}
       testid="legendy-choice"
       actions={
@@ -133,13 +195,16 @@ export function LegendyChoicePanel({ s, data, seat, onAct }: { s: GameState; dat
   );
 }
 
-/** The team's Legend as an answer to the declared Volley (the window «Тревога!»), or null. */
-export function legendyAnswer(s: GameState, data: GameData, seats: string[]): { label: string; action: Action } | null {
+/** The team's Legend as an answer to the declared Volley (the window «Тревога!»): one button, two for the Dutchman. */
+export function legendyAnswer(s: GameState, data: GameData, seats: string[]): { label: string; action: Action }[] {
   const p = s.pending;
-  if (!s.leg || p?.kind !== 'reactions' || p.subject !== 'volley') return null;
+  if (!s.leg || p?.kind !== 'reactions' || p.subject !== 'volley') return [];
   const ctx = { s, data, rng: createRng(0), events: [] };
   const seat = seats.find((x) => !legAnswerRefusal(ctx, x, p.window));
-  if (!seat) return null;
-  const label = s.ships[seat].side === 'ПИРАТЫ' ? 'Открыть ложный флаг' : `Всплыть и ударить: ${depthDamage(s)}`;
-  return { label, action: { type: 'legendyAnswer', seat } };
+  if (!seat) return [];
+  if (s.ships[seat].side === 'ПИРАТЫ') return [{ label: 'Открыть ложный флаг', action: { type: 'legendyAnswer', seat } }];
+  return [
+    { label: `Всплыть: ${depthDamage(s)} по Корпусу`, action: { type: 'legendyAnswer', seat } },
+    { label: `Всплыть: ${legN(s, 'depthGuns')} по Пушкам`, action: { type: 'legendyAnswer', seat, aim: 'guns' } },
+  ];
 }

@@ -1,5 +1,6 @@
 // Presentational parts of the table: the status bar, a team row with its Hold, a ship board (plank).
 import { memo, useEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent, type ReactNode } from 'react';
+import { legN } from '../../engine/legendy';
 import { cardByCode, seaCardByCode, shipData, startValue, type GameState, type ShipState } from '../../engine/state';
 import type { GameData, Side, Track } from '../../engine/types';
 import { cardsWord } from '../../engine/log';
@@ -422,8 +423,14 @@ export function statuses(s: GameState, data: GameData, ship: ShipState): Status[
   const mark = s.turn.marks[ship.code];
   if (mark) out.push({ label: `Чёрная метка +${mark}`, hint: 'До конца этого хода: каждый Залп по кораблю сильнее', info: markText(data), mark: true, flag: 'mark', icon: 'mark' });
   // Proba «Командные Легенды»: the place named by «Сигнал», the flag under an own ship.
-  if (s.leg?.order && s.leg.order.pos === ship.pos && ship.side === 'ПИРАТЫ') out.push({ label: 'Приказ на это место', hint: 'В начале хода Компании корабль на этом месте потеряет 5 Корпуса. «Индевор» потеряет 6 Корпуса — приказ сорван', icon: 'mark' });
-  if (s.leg?.flag === ship.code) out.push({ label: 'Ложный флаг', hint: 'Враг не знает, где флаг. На первый Залп по этому кораблю можно ответить: Залп пропадёт', icon: 'parley' });
+  const order = s.leg?.order;
+  if (order && ship.side === 'ПИРАТЫ' && (order.power === 'sweep' || order.pos === ship.pos)) {
+    const loss = order.power === 'sweep' ? `каждый корабль Пиратов потеряет ${legN(s, 'sweepHull')} Корпуса` : `корабль на этом месте потеряет ${order.power ? `${legN(s, 'disarmGuns')} Пушки` : `${legN(s, 'orderHull')} Корпуса`}`;
+    out.push({ label: order.power === 'sweep' ? 'Накрыть море' : 'Приказ на это место', hint: `В начале хода Компании ${loss}. «Индевор» потеряет ${legN(s, 'orderBreak')} Корпуса — приказ сорван`, icon: 'mark' });
+  }
+  if (s.leg?.white === ship.code) out.push({ label: 'Белый флаг', hint: 'До следующего хода Пиратов по этому кораблю не стреляют', icon: 'parley' });
+  if (s.leg?.hooks?.to === ship.code) out.push({ label: 'На крючьях', hint: `В свой ход стреляет только по кораблю «${shipData(data, s.leg.hooks.from).nick}», который его держит` });
+  if (s.leg?.flag === ship.code) out.push({ label: 'Ложный флаг', hint: 'Враг не знает, где флаг. На Залп по этому кораблю можно ответить: Залп пропадёт', icon: 'parley' });
   // Proby of «Новые механики» (src/engine/mehaniki.ts).
   const mk = s.mk;
   if (mk?.stow?.on === ship.code) out.push({ label: 'Безбилетник', hint: `На борту капитан корабля «${shipData(data, mk.stow.captain).nick}»: подменяет карты и мочит Заряды. Поймать его стоит одной карты из лимита Команды` });

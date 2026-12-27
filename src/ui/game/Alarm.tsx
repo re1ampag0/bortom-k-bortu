@@ -176,7 +176,7 @@ export function ReactionSheet({
   onInfo: (seat: string, card: string) => void;
   onFold: (folded: boolean) => void;
   /** Proba «Командные Легенды»: the team Legend answers this Volley. */
-  legend?: { label: string; action: Action } | null;
+  legend?: { label: string; action: Action }[];
 }) {
   const items: { seat: string; card: string; plan: boolean }[] = [];
   for (const seat of seats) {
@@ -286,7 +286,7 @@ export function ReactionSheet({
       </div>
       {fuse && <Fuse {...fuse} />}
       <div className="as-btns">
-        {legend && <OakButton b={{ key: 'legendy', label: legend.label, primary: true, testid: 'legendy-answer', onClick: () => onAct([legend.action]) }} className="reaction-play legendy-answer" />}
+        {legend?.map((x, i) => <OakButton key={x.label} b={{ key: `legendy${i}`, label: x.label, primary: true, testid: i === 0 ? 'legendy-answer' : `legendy-answer-${i + 1}`, onClick: () => onAct([x.action]) }} className="reaction-play legendy-answer" />)}
         <OakButton b={{ key: 'reaction', label: selected ? `Сыграть «${cardByCode(data, selected.card).name}»` : 'Сыграть Реакцию',
           disabled: selected ? null : 'Выберите доступную Реакцию', testid: 'play-reaction',
           onClick: () => selected && onAct([{ type: 'react', seat: selected.seat, card: selected.card }]) }} sign="muzzle" className="reaction-play" />

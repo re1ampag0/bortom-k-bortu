@@ -492,7 +492,10 @@ export function answerCandidates(state: GameState, data: GameData, mem: BotMemor
         if (s.redesign?.cover) add(`прикрыть ${seat}`, { type: 'cover', seat });
         if (s.redesign?.holdFire) add(`ответный залп ${seat}`, { type: 'holdShot', seat });
         if (s.r2?.l3?.trap?.flag && !flagRefusal(ctx, seat)) add(`открыть флаг ${seat}`, { type: 'openFlag', seat });
-        if (s.leg && !legAnswerRefusal(ctx, seat, p.window)) add(`ответить Легендой ${seat}`, { type: 'legendyAnswer', seat });
+        if (s.leg && !legAnswerRefusal(ctx, seat, p.window)) {
+          add(`ответить Легендой ${seat}`, { type: 'legendyAnswer', seat });
+          if (s.leg.depth) add(`ответить Легендой ${seat} по Пушкам`, { type: 'legendyAnswer', seat, aim: 'guns' });
+        }
       }
       add('без Реакции', { type: 'noReaction', seat: p.waiting[0] });
       break;

@@ -478,7 +478,7 @@ function redact(action: Action, viewer: Viewer, before: GameState, allyHands: bo
       return action.plans && !ally(action.side) ? { ...action, plans: action.plans.map(() => HIDDEN) } : action;
     case 'legendy': {
       // «Ложный флаг»: under which ship it lies is the secret of its team.
-      if (before.leg?.pick[before.ships[action.seat].side] !== 'flag' || sees(action.seat)) return action;
+      if (before.leg?.pick[before.ships[action.seat].side] !== 'flag' || (action.power ?? 'flag') !== 'flag' || sees(action.seat)) return action;
       const { target: _, ...open } = action;
       return open;
     }

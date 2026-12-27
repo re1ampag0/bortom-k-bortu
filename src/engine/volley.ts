@@ -25,7 +25,7 @@ import { discard, findCard, payCardCost, requireSeat, useCardPlay } from './turn
 import { gainGlory, swordBlockCheck } from './rules2';
 import { heartRefusal, joinSquad, teamDeclare, teamJoint } from './team';
 import { l3AfterVolley, l3Aim, l3Declare, l3Fire, l3Hit, l3TargetRefusal } from './legend3';
-import { legVolleyHit } from './legendy';
+import { legTargetRefusal, legVolleyHit } from './legendy';
 import { LOOT_TERM, MEH_N, lootRefusal, takeLoot } from './mehaniki';
 import { burningDamage, jointAllowed, payGuard, survAimed, survPrize, untargetable, survTerms, volleysAllowed } from './survival';
 import type { Fx } from './types';
@@ -216,9 +216,11 @@ function volleyTargets(ctx: Ctx, shooter: ShipState, target: string, fx: Fx): st
   // Runs 3, item A: «Линия баталии» in full (bot games only).
   const line = l3TargetRefusal(ctx.s, shooter, t);
   if (line && !fx.both) throw new RuleError(line);
+  const legend = legTargetRefusal(ctx.s, shooter, t);
+  if (legend) throw new RuleError(legend);
   if (!fx.both) return [target];
   const others = aliveShips(ctx.s, t.side).filter(
-    (x) => x.code !== target && !x.submerged && !(fog && x.pos !== shooter.pos) && inReach(ctx.s, shooter, x),
+    (x) => x.code !== target && !x.submerged && !(fog && x.pos !== shooter.pos) && inReach(ctx.s, shooter, x) && !legTargetRefusal(ctx.s, shooter, x),
   );
   return [target, ...others.map((x) => x.code)];
 }

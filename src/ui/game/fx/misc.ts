@@ -69,7 +69,7 @@ export async function flipTo(ctx: FxCtx, evs: readonly GameEvent[], d = 650, fil
   opt.onMoves?.(moves);
   await wait(ctx, delay + d + 80);
 }
-export const SWAP_LABEL: Record<string, string> = { regroup: 'Перестроение', maelstrom: 'Мальстрём', current: 'Течение', jack: 'Джек ускользает', sword: 'Меч Тритона', card: 'Смена мест', sink: 'Капитан уходит к союзнику' };
+export const SWAP_LABEL: Record<string, string> = { regroup: 'Перестроение', maelstrom: 'Мальстрём', current: 'Течение', jack: 'Джек ускользает', sword: 'Меч Тритона', lights: 'Ложные огни', card: 'Смена мест', sink: 'Капитан уходит к союзнику' };
 /** «Манёвр» (set 09.12, the field): the same regroup is called so in these rules (ctx.manoeuvre — from the real game). */
 const swapWord = (ctx: FxCtx, reason: string, dflt: string) => (reason === 'regroup' && ctx.manoeuvre ? 'Манёвр' : SWAP_LABEL[reason] || dflt);
 export function banner(ctx: FxCtx, text: string, cls = 'small', d = 1200, y?: number): HTMLElement {

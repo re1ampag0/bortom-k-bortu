@@ -181,3 +181,30 @@
     height: 662px;
   }
 }
+/* The three powers in the sheet of the Legend; the divisions where a power may be played are squares */
+.leg-pips i.at {
+  border-width: 2px;
+  border-radius: 2px;
+}
+.leg-force {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid #c9b48a;
+  border-radius: 8px;
+}
+.leg-force.on {
+  border-color: #9a1f16;
+}
+.leg-force h3 {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 0 4px;
+  font-size: 1.05em;
+}
+.leg-force .leg-actions {
+  margin-top: 8px;
+}
+.leg-force p:last-child {
+  margin-bottom: 0;
+}

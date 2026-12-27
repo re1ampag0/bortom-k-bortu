@@ -74,7 +74,7 @@ export function createGame(mainData: GameData, options: GameOptions): { state: G
       fires: 0,
       sunk: false,
       submerged: false,
-      legend: withLegends && !redesign?.legendy && (!redesign?.teamLegend || redesign.teamLegend[side(ship.code)] === ship.code),
+      legend: withLegends && (!redesign?.teamLegend || redesign.teamLegend[side(ship.code)] === ship.code),
       deck: rng.shuffle(deckCards(data, ship.code).map((c) => c.code)),
       hand: [],
       discard: [],

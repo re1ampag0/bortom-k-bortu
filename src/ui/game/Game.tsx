@@ -1492,7 +1492,7 @@ export function Game({
       {sheet?.k === 'discard' && <DiscardSheet s={view} data={data} seat={sheet.seat} onClose={() => setSheet(null)} />}
       {sheet?.k === 'stow' && s.mk && <StowSheet s={s} data={data} seats={mySeats} mine={myTurn && mode.k === 'idle'} side={bottom} onAct={(a) => { setSheet(null); act(a); }} onClose={() => setSheet(null)} />}
       {sheet?.k === 'legendy' && s.leg && (
-        <LegendySheet s={s} data={data} side={sheet.side} mine={myTurn && mode.k === 'idle' && sheet.side === bottom} onAct={(a) => { setSheet(null); act(a); }} onClose={() => setSheet(null)} />
+        <LegendySheet s={s} view={view} data={data} side={sheet.side} mine={myTurn && mode.k === 'idle' && sheet.side === bottom} onAct={(a) => { setSheet(null); act(a); }} onClose={() => setSheet(null)} />
       )}
       {sheet?.k === 'sea' && <SeaSheet store={fx.store} log={game.log} key={sheet.code ?? ''} s={view} data={data} code={sheet.code} onClose={() => setSheet(sheet.back ? { k: sheet.back } : null)} />}
       {sheet?.k === 'rules' && <RulesSheet data={data} onClose={() => setSheet(null)} />}
@@ -1619,9 +1619,9 @@ function curtainReason(s: GameState, data: LocalGame['data'], kind: string): str
       if (p?.kind === 'choice' && p.what === 'dice') return 'тайный выбор: Кости лжеца';
       if (p?.kind === 'choice' && p.what === 'fist') return 'абордаж: карты в кулак, втайне';
       if (p?.kind === 'choice' && p.what === 'boat') return 'шлюпка: ловить или терпеть';
-      if (p?.kind === 'choice' && p.what === 'boatTake') return 'шлюпка: забрать 2 карты';
+      if (p?.kind === 'choice' && p.what === 'boatTake') return 'Легенда: забрать карту из чужой руки';
       if (p?.kind === 'choice' && p.what === 'stowTake') return 'безбилетник подменяет карту';
-      if (p?.kind === 'choice' && p.what === 'deal') return 'деловое предложение: взять или отказаться';
+      if (p?.kind === 'choice' && p.what === 'deal') return 'деловое предложение: ответ врагу';
       if (p?.kind === 'choice' && p.what === 'bell') return 'Колокол «Голландца»: сбросьте карту';
       return 'выбор карты';
     }

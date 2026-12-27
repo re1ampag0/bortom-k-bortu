@@ -127,35 +127,42 @@ export interface Redesign {
 }
 /** The team Legends of the proba: the Pirates' three, the Company's three. */
 export type LegendyKind = 'boarding' | 'flag' | 'boat' | 'depth' | 'order' | 'deal';
+/** The powers of a team Legend: three each, every one with its own price; the kind itself is the main one. */
+export type LegendyPower = LegendyKind | 'hooks' | 'raid' | 'lights' | 'white' | 'spy' | 'fireboat' | 'vanish' | 'disarm' | 'sweep' | 'toll' | 'threat';
 /** What a seat does by the mechanics of the proby (src/engine/mehaniki.ts); the event has some more. */
 export type MehanikaDo = 'morrow' | 'mend' | 'board' | 'home' | 'swap' | 'wet' | 'catch';
 export type MehanikaWhat = MehanikaDo | 'loot' | 'ready' | 'broken';
 /** What happened with a team Legend (the event `legendy`). */
 export type LegendyWhat =
-  | 'played' | 'won' | 'lost' | 'draw' | 'opened' | 'unused' | 'caught' | 'endured' | 'struck' | 'broken' | 'taken' | 'refused';
+  | 'played' | 'won' | 'lost' | 'draw' | 'opened' | 'unused' | 'caught' | 'endured' | 'struck' | 'broken' | 'taken' | 'refused' | 'paid' | 'inspected' | 'thrown';
 export interface LegState {
   pick: Record<Side, LegendyKind>;
-  /** Divisions the Legend costs; the scales. */
+  /** How long the scale is (the price of the dearest power); the scales. */
   need: Record<Side, number>;
   scale: Record<Side, number>;
   /** Hull lost by each ship that has not given a division yet. */
   lost: Record<string, number>;
   played: Record<Side, number>;
   /** «На абордаж»: who boards whom while the fists are filled; cards each seat draws less next time. */
-  board?: { from: string; to: string };
+  board?: { from: string; to: string; raid?: boolean };
+  /** «Крючья»: until the Pirates' next turn the Volleys of `to` go at `from` only. «Белый флаг»: no Volleys at this ship. */
+  hooks?: { from: string; to: string };
+  white?: string;
   less?: Record<string, number>;
   /** «Ложный флаг»: the ship it lies under — secret (viewFor). */
   flag?: string;
   flagDead?: boolean;
   /** «Шлюпка»: the captain and the ship; the ship that chases it; the hand it takes from. */
-  boat?: { from: string; to: string };
+  boat?: { from: string; to: string; fire?: boolean };
   caught?: string;
   robbed?: string;
+  /** How many cards are taken from `robbed`. */
+  take?: number;
   /** «Удар из глубины»: the ship under water. */
   depth?: string;
   /** «Сигнал»: the place and the Hull the Endeavour has lost since. */
-  order?: { by: string; pos: Pos; lost: number };
-  deal?: { by: string; to: string };
+  order?: { by: string; pos: Pos; lost: number; power?: 'disarm' | 'sweep' };
+  deal?: { by: string; to: string; power?: 'toll' | 'threat' };
 }
 /** Runs 3, item A: the Pirates' team Legends of the variants (docs/rules-2/legend-ideas.md). */
 export type L3Pirates = 'barrel' | 'wager' | 'hook' | 'fireship' | 'byShip' | 'ambush' | 'relay' | 'boarding' | 'ransom';
@@ -528,7 +535,7 @@ export type Pending =
       give?: string;
     };
 
-export type SwapReason = 'regroup' | 'sword' | 'jack' | 'current' | 'maelstrom';
+export type SwapReason = 'regroup' | 'sword' | 'jack' | 'current' | 'maelstrom' | 'lights';
 export type SeaMoveReason = 'move' | 'sword' | 'jack' | 'current';
 
 /**
@@ -662,8 +669,10 @@ export type Action =
    */
   | { type: 'legend3'; seat: string; full: boolean; target?: string; cards?: string[]; n?: number }
   /** Proba «Командные Легенды»: play the team Legend; answer a declared Volley with it (open the flag, surface). */
-  | { type: 'legendy'; seat: string; target?: string }
-  | { type: 'legendyAnswer'; seat: string }
+  /** `power` left out — the main power of the team's Legend. */
+  | { type: 'legendy'; seat: string; target?: string; power?: LegendyPower }
+  /** `aim`: «Засада» of the Dutchman — at the Guns of the shooter instead of its Hull. */
+  | { type: 'legendyAnswer'; seat: string; aim?: 'guns' }
   /** Proby of «Новые механики» (src/engine/mehaniki.ts). */
   | { type: 'mehanika'; what: MehanikaDo; seat: string; card?: string; target?: string; tracks?: Track[] }
   | { type: 'extinguish'; seat: string; card: string }
@@ -744,7 +753,7 @@ export type GameEvent =
   | { type: 'legend3'; side: Side; ship: string; kind: string; full: boolean; round: number; cards: number; target: string | null }
   | { type: 'legend3fx'; side: Side; what: string; n: number }
   /** Proba «Командные Легенды»; `cards` — the opened fists by seat; the target of «Ложный флаг» is secret (eventFor). */
-  | { type: 'legendy'; side: Side; kind: LegendyKind; ship: string; what: LegendyWhat; target: string | null; n: number; cards?: Record<string, string[]> }
+  | { type: 'legendy'; side: Side; kind: LegendyKind; power: LegendyPower; ship: string; what: LegendyWhat; target: string | null; n: number; cards?: Record<string, string[]> }
   /** Proby of «Новые механики»: `card` — only the Order laid in the open. */
   | { type: 'mehanika'; side: Side; what: MehanikaWhat; ship: string; target: string | null; n: number; card?: string }
   | { type: 'teamFx'; side: Side; what: string; ship: string }
