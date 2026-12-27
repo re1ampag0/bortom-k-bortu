@@ -126,7 +126,7 @@ export const MECH_NAME: Record<SeaMech, string> = {
 export const MECH_RULE: Record<SeaMech, string> = {
   wind: 'Ход под парусами — на 1 зону дальше, если эта зона лежит по ветру: в нечётный раунд ветер дует на восток, в чётный — на запад. На вёслах ветер не помогает.',
   shelter: 'Залп в упор по кораблю в бухте-укрытии бьёт с −1, как с дистанции.',
-  whirlpool: 'В конце хода своей команды корабль рядом с водоворотом затягивает в него, а корабль в водовороте теряет 1 Парус.',
+  whirlpool: 'В конце каждого хода водоворот затягивает корабли из соседних зон (обеих команд), а корабль в водовороте теряет 1 Парус в конце хода своей команды.',
   treasure: 'Сундук на мели: кто первым зайдёт сюда своим ходом, берёт 3 Пороха (на мель — только с Парусами 2 и больше).',
   storm: 'Буря идёт по кругу, по зоне за раунд; в начале раунда каждый корабль в её зоне теряет 1 Корпус.',
   lighthouse: 'Корабль в зоне маяка или рядом с ней бьёт в туман и из тумана, как по чистой воде.',
@@ -140,4 +140,29 @@ export function mechNow(m: SeaMech, round: number, stormAt: string | null): stri
   if (m === 'tide') return round % 2 ? `Раунд ${round}: отлив — мели как обычно.` : `Раунд ${round}: прилив — мели открыты всем.`;
   if (m === 'storm') return stormAt ? `Раунд ${round}: буря в зоне «${stormAt}».` : null;
   return null;
+}
+
+/**
+ * Wave 4, «что даст зона»: a short plaque on each zone the picked ship may go to, so the player sees what a move brings
+ * before making it — no tap on the zone needed. At most two words of what happens on arrival or at the end of the turn,
+ * the first one the warmest (from here an enemy is in reach). Numbers from the rules (seaNumbers), not from the code.
+ */
+export function zoneGain(map: SeaMap, r: SeaRules, z: number, loot: readonly number[] | undefined, aim: boolean | readonly string[]): { text: string; warm: boolean; harm: boolean }[] {
+  const c = map.cells[z];
+  const n = seaNumbers(r);
+  const out: { text: string; warm: boolean; harm: boolean }[] = [];
+  // «Залп по И, Г» — the enemies (their letters, as on the tokens) the ship would reach from here (novice, wave 4).
+  if (Array.isArray(aim) ? aim.length : aim) out.push({ text: Array.isArray(aim) ? `Залп по ${aim.join(', ')}` : 'Залп', warm: true, harm: false });
+  if (loot?.includes(z)) {
+    const chest = !!r.mech?.includes('treasure') && !!map.mech.treasure?.includes(z);
+    out.push({ text: `+${chest ? (r.treasure ?? 3) : n.loot} Пороха`, warm: false, harm: false });
+  }
+  if (c.type === 'reef') out.push({ text: `−${n.reefDamage} Корпус`, warm: false, harm: true });
+  if (c.type === 'current' && c.to !== null) out.push({ text: 'снос', warm: false, harm: false });
+  if (c.type === 'fog') out.push({ text: 'туман', warm: false, harm: false });
+  if (c.type === 'shoal') out.push({ text: 'мель', warm: false, harm: false });
+  if (c.type === 'fort') out.push({ text: 'форт', warm: false, harm: false });
+  if (c.type === 'bay' || (r.mech?.includes('shelter') && map.mech.shelter?.includes(z))) out.push({ text: 'укрытие', warm: false, harm: false });
+  if (c.type === 'wind') out.push({ text: 'пассат', warm: false, harm: false });
+  return out.slice(0, 2);
 }
