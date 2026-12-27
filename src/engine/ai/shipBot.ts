@@ -6,7 +6,7 @@ import { choiceFor } from '../cards';
 import type { Rng } from '../rng';
 import { ABILITY, aliveShips, hasAbility, shipData, type Action, type GameState, type ShipState } from '../state';
 import type { GameData, Side } from '../types';
-import { volleyFocus } from './allyBot';
+import { allyFired, volleyFocus } from './allyBot';
 import { botAnswer, minBy, maxBy, TurnBot, type BotFeedback, type BotMemory } from './bot';
 
 /** Most actions in one turn of the ship bot: a guard against a loop. */
@@ -25,9 +25,12 @@ export interface ShipBotRun {
 
 export type ShipBots = Record<string, ShipBotRun>;
 
-/** The bot plays as a good ally (allyBot.ts): `asked` — the enemy ship its ally asked to fire at, or null. */
+/** The bot plays as a good ally (allyBot.ts). */
 export interface AllyMode {
+  /** The enemy ship its ally asked to fire at, or null. */
   asked: string | null;
+  /** The enemy ship the bot itself has named aloud this turn, or null. */
+  said?: string | null;
 }
 
 /** The bot sees the team's captains only through its own seat: it does not play the cards of a person. */
@@ -259,12 +262,14 @@ export function* shipTurn(state: GameState, data: GameData, rng: Rng, seat: stri
     if (plain.target) yield* act({ type: 'volley', ship: code, target: plain.target.code, heart: heartVolley || undefined });
   }
 
-  /** A good ally: the ship the person fired at this turn, else the one they asked for; null — the bot chooses itself. */
+  /**
+   * A good ally: the ship the person asked for (the bot has said «Согласен» to it), else the one they fired at, else the
+   * one the bot has named; null — the bot chooses itself.
+   */
   function allyTarget(): string | null {
     if (!ally) return null;
-    const t = bot.s.turn;
-    const asked = (t.firstShooter !== seat ? t.firstTarget : null) ?? ally.asked;
-    return asked && !bot.ship(asked).sunk ? volleyFocus(bot.s, data, seat, asked) : null;
+    const at = [ally.asked, allyFired(bot.s, seat), ally.said].find((x) => x && !bot.ship(x).sunk);
+    return at ? volleyFocus(bot.s, data, seat, at) : null;
   }
 
   function* sellOne(force: boolean): Generator<Action, boolean, BotFeedback> {

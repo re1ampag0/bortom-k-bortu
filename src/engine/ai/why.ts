@@ -85,8 +85,12 @@ export function whyMove(data: GameData, before: GameState, action: Action, event
     }
     case 'dive':
       return `прячется от Залпов: ${hurt(action.ship)}`;
-    case 'souls':
-      return hull(action.ship) < startValue(data, action.ship, 'hull') ? `тратит Душу на ремонт: ${hurt(action.ship)}` : null;
+    case 'souls': {
+      const now = s.ships[action.ship].tracks[action.track];
+      const full = startValue(data, action.ship, action.track);
+      const what = action.track === 'hull' ? hurt(action.ship) : `${TRACK_LABEL[action.track]} ${now} из ${full}`;
+      return now < full ? `тратит Душу на ремонт: ${what}` : null;
+    }
     case 'treasury':
       return 'платит Порохом за ещё одну карту в этот ход';
     default:

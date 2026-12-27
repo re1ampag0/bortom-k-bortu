@@ -981,6 +981,45 @@ describe('bug hunt: the end of the turn on the server', () => {
     expect(uncaught.map(String)).toEqual([]);
   });
 
+  it('«Бот-союзник»: a signal of the enemy does not cancel the person’s request; signals do not stop the bot', async () => {
+    const options = { seed: 7, positions: { ПИРАТЫ: ['Ж', 'М'] as [string, string], КОМПАНИЯ: ['И', 'Г'] as [string, string] }, sea: false, proby: ['soyuznik'] };
+    const t = new Table(data, options, settings, ['М'], { bot: [40, 40], pause: [1, 1] }, () => {});
+    const said = () => t.signals.filter((x) => x.from === 'М').map((x) => x.kind);
+    for (let i = 0; i < 40 && said().length === 0; i++) await wait(5);
+    expect(said()).toEqual(['target']);
+    // The person asks, then for 0.4 s the enemy and the person signal by turns, faster than the bot's pause.
+    t.addSignal('Ж', 'target', 'И');
+    t.addSignal('И', 'target', 'Ж');
+    // Only the last few signals are kept: the answers are collected as they come.
+    const answers = new Map<number, string>();
+    for (let i = 0; i < 20; i++) {
+      await wait(20);
+      for (const x of t.signals) if (x.from === 'М' && x.kind !== 'target') answers.set(x.n, x.kind);
+      t.addSignal(i % 2 ? 'И' : 'Ж', 'target', i % 2 ? 'Ж' : 'И');
+    }
+    expect(answers.size).toBeGreaterThan(2);
+    expect(new Set(answers.values())).toEqual(new Set(['yes']));
+    t.setReady(['Ж'], true);
+    const shot = () => t.actions.find((x) => x.type === 'volley' && x.ship === 'М');
+    for (let i = 0; i < 100 && !shot(); i++) await wait(10);
+    expect(shot()).toMatchObject({ target: 'И' });
+    t.dispose();
+  });
+
+  it('the reasons of the bots’ moves stay in the log after a restart of the server', async () => {
+    const options = { seed: 3, positions: { ПИРАТЫ: ['Ж', 'М'] as [string, string], КОМПАНИЯ: ['И', 'Г'] as [string, string] }, sea: false };
+    const t = new Table(data, options, settings, ['Ж', 'М', 'И', 'Г'], fast, () => {});
+    const reasons = (x: Table) => x.infoFor([], 0).log.filter((l) => l.why).map((l) => `${l.text} ${l.why}`);
+    for (let i = 0; i < 400 && reasons(t).length < 3; i++) await wait(5);
+    const record = structuredClone(t.record());
+    const before = reasons(t);
+    t.dispose();
+    expect(before.length).toBeGreaterThanOrEqual(3);
+    const restored = new Table(data, options, settings, record.bots, fast, () => {}, record);
+    expect(reasons(restored)).toEqual(before);
+    restored.dispose();
+  });
+
   it('№5: a game restored after a restart of the server goes on: the bots of the Company move', async () => {
     const options = () => ({ seed: 3, positions: { ПИРАТЫ: ['Ж', 'М'] as [string, string], КОМПАНИЯ: ['И', 'Г'] as [string, string] }, sea: false });
     const t = new Table(data, options(), settings, ['И', 'Г'], fast, () => {});

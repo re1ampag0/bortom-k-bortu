@@ -40,8 +40,8 @@ describe('the levels of the bots', () => {
         expect(g.state.winner).toBeTruthy();
         expect(g.thinking).toBe(false);
       }
-      // A generous limit for a busy CI machine; here it is ~10 ms (docs/progress/boty-27-12.md).
-      expect(Math.min(...steps)).toBeLessThan(150);
+      // The slowest step of all four games. A generous limit for a busy CI machine; here — docs/progress/boty-27-12.md.
+      expect(Math.max(...steps)).toBeLessThan(500);
     }
   });
 

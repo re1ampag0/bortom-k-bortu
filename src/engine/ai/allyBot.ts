@@ -15,6 +15,9 @@ import { bestPass, passAction } from './teamwork';
 export const ALLY_PROBA = 'soyuznik';
 export const allyOn = (s: GameState): boolean => !!s.proby?.includes(ALLY_PROBA);
 
+/** The gain of a passed card when the ally's hand is closed: they may hold something better already. */
+const BLIND_GAIN = 1.8;
+
 /** What the bot says: a phrase of src/net/signals.ts. */
 export interface AllySay {
   kind: 'target' | 'yes' | 'no';
@@ -57,13 +60,25 @@ export function jointTarget(state: GameState, data: GameData, seat: string): str
   return best && best.v > 0 ? best.code : null;
 }
 
-/** The start of the team's turn, before the person moves: the target said aloud and the card to pass (either may be absent). */
-export function allyOpening(state: GameState, data: GameData, seat: string): { say: AllySay | null; pass: Action | null } {
+/** The ship the person has fired at this turn (still afloat), or null. */
+export function allyFired(state: GameState, seat: string): string | null {
+  const t = state.turn;
+  return t.firstShooter && t.firstShooter !== seat && t.firstTarget && !state.ships[t.firstTarget].sunk ? t.firstTarget : null;
+}
+
+/**
+ * The start of the team's turn, before the person moves: the target said aloud and the card to pass (either may be
+ * absent). A person who has fired already: their target is said. `seesAlly` — the allies see each other's hands (the
+ * room's setting); without it the ally's cards are not read and only a clear gain moves a card.
+ */
+export function allyOpening(state: GameState, data: GameData, seat: string, seesAlly = true): { say: AllySay | null; pass: Action | null } {
   const ship = state.ships[seat];
   if (ship.sunk || state.active !== ship.side || state.pending || state.winner) return { say: null, pass: null };
   const guess = guessOf(state, data, seat);
-  const target = aliveShips(state, ship.side).length === 2 ? jointTarget(guess, data, seat) : null;
-  const pass = bestPass(guess, data, ship.side, { seat });
+  const fired = allyFired(state, seat);
+  const target = aliveShips(state, ship.side).length < 2 ? null : fired ? volleyFocus(state, data, seat, fired) : jointTarget(guess, data, seat);
+  if (!seesAlly) for (const x of aliveShips(guess, ship.side)) if (x.code !== seat) Object.assign(x, { hand: [], plans: [] });
+  const pass = bestPass(guess, data, ship.side, { seat, ...(seesAlly ? {} : { min: BLIND_GAIN }) });
   return { say: target ? { kind: 'target', target } : null, pass: pass ? passAction(pass) : null };
 }
 

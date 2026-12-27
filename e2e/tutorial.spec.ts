@@ -171,6 +171,7 @@ test.describe('tutorial', () => {
     // 5. The second Volley: «Месть», the same way.
     await waitStep(page, 'volley2');
     await expectPointsAt(page, visibleOne(page, 'volley-М'));
+    await clearOfShips(page);
     await visibleOne(page, 'volley-М').click({ force: true });
     await waitStep(page, 'aim');
     await page.getByTestId('plate-И').click({ force: true });
@@ -180,9 +181,11 @@ test.describe('tutorial', () => {
     // 6. «Закончи ход» at «Ход окончен»; the Plans of «Жемчужина» — «Без Планов».
     await waitStep(page, 'end');
     await expectPointsAt(page, visibleOne(page, 'end-turn'));
+    await clearOfShips(page);
     await page.screenshot({ path: `${SHOTS}/5-end.png` });
     await visibleOne(page, 'end-turn').click();
     await waitStep(page, 'plans');
+    await clearOfShips(page);
     await page.screenshot({ path: `${SHOTS}/6-plans.png` });
     await page.getByTestId('no-plans').click();
 

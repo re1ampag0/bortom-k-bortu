@@ -21,12 +21,12 @@ function scene(pearl: string[], revenge: string[], powder = 4): GameState {
 }
 
 /** The whole turn of the ship bot of «Месть» after the person played `before`; returns the bot's actions. */
-function botTurnAfter(s: GameState, before: Action[], asked: string | null = null): Action[] {
+function botTurnAfter(s: GameState, before: Action[], asked: string | null = null, said: string | null = null): Action[] {
   for (const a of before) s = actDecline(s, a);
   const runs: ShipBots = {};
   const out: Action[] = [];
   for (let i = 0; i < 40; i++) {
-    const a = shipBotStep(runs, s, data, newBotMemory(1).rng, 'М', { asked });
+    const a = shipBotStep(runs, s, data, newBotMemory(1).rng, 'М', { asked, said });
     if (!a) break;
     out.push(a);
     s = actDecline(s, a);
@@ -59,6 +59,13 @@ describe('a bot is a good ally: five scenes', () => {
     Object.assign(alone.ships.Ж, { sunk: true });
     alone.ships.Ж.tracks.hull = 0;
     expect(bestPass(alone, data, 'ПИРАТЫ')).toBeNull();
+    // «Союзники видят руки друг друга» off: what the ally holds changes nothing.
+    const held = (hand: string[]) => {
+      const s = scene(hand, ['Плотник']);
+      s.ships.Ж.tracks.hull = 4;
+      return allyOpening(s, data, 'М', false).pass;
+    };
+    expect(held([])).toEqual(held(['Книппели', 'Компас Джека']));
   });
 
   it('3. says its target at the start of the turn and fires where the person fired', () => {
@@ -67,7 +74,14 @@ describe('a bot is a good ally: five scenes', () => {
     s.ships.Г.tracks.hull = 9;
     expect(allyOpening(s, data, 'М').say).toEqual({ kind: 'target', target: 'Г' });
     expect(volleyOf(botTurnAfter(s, []))).toMatchObject({ ship: 'М', target: 'Г' });
-    expect(volleyOf(botTurnAfter(s, [{ type: 'volley', ship: 'Ж', target: 'И' }]))).toMatchObject({ ship: 'М', target: 'И' });
+    const fired: Action = { type: 'volley', ship: 'Ж', target: 'И' };
+    expect(volleyOf(botTurnAfter(s, [fired]))).toMatchObject({ ship: 'М', target: 'И' });
+    // The person was faster than the bot: it names their target, not its own.
+    expect(allyOpening(actDecline(s, fired), data, 'М').say).toEqual({ kind: 'target', target: 'И' });
+    // The person neither fires nor asks: the bot fires where it said.
+    const named = scene([], []);
+    expect(volleyOf(botTurnAfter(named, [], null, 'И'))).toMatchObject({ target: 'И' });
+    expect(volleyOf(botTurnAfter(named, [], null, 'Г'))).toMatchObject({ target: 'Г' });
   });
 
   it('4. agrees to the target the person asks for and fires there; a ship it can sink comes first', () => {
@@ -75,6 +89,8 @@ describe('a bot is a good ally: five scenes', () => {
     s.ships.Г.tracks.hull = 9;
     expect(allyReply(s, data, 'М', { kind: 'target', target: 'И' })?.say.kind).toBe('yes');
     expect(volleyOf(botTurnAfter(s, [], 'И'))).toMatchObject({ target: 'И' });
+    // The person fired at «Голландец» and then asks for «Индевор»: «Согласен» is kept.
+    expect(volleyOf(botTurnAfter(s, [{ type: 'volley', ship: 'Ж', target: 'Г' }], 'И'))).toMatchObject({ target: 'И' });
     s.ships.Г.tracks.hull = 2;
     // Without «Корабль в бутылке», which would sink it before the Volley.
     s.ships.М.legend = false;
