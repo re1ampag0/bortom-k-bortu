@@ -270,7 +270,7 @@ function VolleyExtras({ s, data, mode, setMode }: { s: GameState; data: GameData
   return (
     <div className="cs-extras">
       {squad && ally && !ally.sunk && tick('squad', `Эскадрой: и ${nick(data, ally.code)} · ${s.redesign!.team!.squadCost} П`, !!mode.squad, { squad: !mode.squad, loot: undefined })}
-      {loot && tick('loot-powder', 'Грабёж: −2 урона, 2 Пороха', mode.loot === 'powder', { loot: mode.loot === 'powder' ? undefined : 'powder', squad: false })}
+      {loot && tick('loot-powder', 'Грабёж: −2 урона, 1 Порох', mode.loot === 'powder', { loot: mode.loot === 'powder' ? undefined : 'powder', squad: false })}
       {loot && tick('loot-card', 'Грабёж: −2 урона, карта', mode.loot === 'card', { loot: mode.loot === 'card' ? undefined : 'card', squad: false })}
     </div>
   );

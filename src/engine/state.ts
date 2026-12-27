@@ -641,7 +641,7 @@ export type Action =
       heart?: boolean;
       /** Window «Механики» (bot games only): «Залп эскадры» — the ally joins the Volley. */
       squad?: boolean;
-      /** Proba «Грабёж»: 2 damage less, the Pirates take a card or 2 Powder. */
+      /** Proba «Грабёж»: 2 damage less, the Pirates take a card or 1 Powder. */
       loot?: 'card' | 'powder';
     }
   | ({ type: 'playCard'; seat: string; card: string } & CardParams)

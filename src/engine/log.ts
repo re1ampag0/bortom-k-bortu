@@ -4,6 +4,7 @@ import { formatTerms, TRACK_DATIVE, TRACK_NAME } from './hints';
 import { cardByCode, seaCardByCode, shipData, type Action, type GameEvent, type GameState } from './state';
 import type { GameData, Side, Track } from './types';
 import { LEGENDY_N, LEGENDY_TEXT, forceOf } from './legendy';
+import { MEH_N } from './mehaniki';
 import { isSea, seaZoneName } from './seaPlay';
 import { HIDDEN } from './view';
 
@@ -144,11 +145,11 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       case 'loot':
         return [`Грабёж: ${own} бьёт слабее и забирает ${e.n > 0 ? `${e.n} Пороха` : 'карту'} (${foe}).`, 'action'];
       case 'morrow':
-        return [`${own}: приказ на завтра — ${card(e.card!)}. Сорвётся, если корабль потеряет 4 Корпуса.`, 'action'];
+        return [`${own}: приказ на завтра — ${card(e.card!)}. Сорвётся, если корабль потеряет ${MEH_N.morrowBreak} Корпуса.`, 'action'];
       case 'ready':
         return [`${own}: вчерашний приказ ${card(e.card!)} готов, он играется сверх Команды и бесплатно.`, 'action'];
       case 'broken':
-        return [`${own} потерял ${e.n} Корпуса: приказ ${card(e.card!)} сорван.`, 'info'];
+        return [`Корабль ${own} потерял ${e.n} Корпуса: приказ ${card(e.card!)} сорван.`, 'info'];
       case 'mend':
         return [`${own} чинится всей командой вместо Залпа. До своего следующего хода он без Реакций.`, 'action'];
       case 'board':
@@ -160,7 +161,7 @@ export function describe(data: GameData, before: GameState, action: Action | nul
       case 'wet':
         return [`Капитан корабля ${own} подмочил Заряды: ${foe} в свой следующий ход стреляет без Зарядов.`, 'action'];
       case 'catch':
-        return [`${own} поймал безбилетника: капитан корабля ${foe} снова у союзника.`, 'action'];
+        return [`На корабле ${own} пойман безбилетник: капитан корабля ${foe} снова у союзника и сюда больше не проберётся.`, 'action'];
     }
   };
   let lastHit: string | null = null;

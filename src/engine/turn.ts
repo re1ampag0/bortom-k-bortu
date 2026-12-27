@@ -289,7 +289,6 @@ export function findCard(ctx: Ctx, seat: string, card: string): { list: string[]
 export function sell(ctx: Ctx, seat: string, card: string): void {
   const holder = requireSeat(ctx, seat);
   if (ctx.s.turn.sold.includes(seat)) throw new RuleError('Продать карту можно один раз за ход');
-  if (ctx.s.redesign?.loot && holder.side === 'ПИРАТЫ') throw new RuleError('Пираты карт не продают: они грабят');
   if (ctx.s.mk?.ready === card) throw new RuleError('За этот приказ уже заплачено: его играют, а не продают');
   const hole = holesSellRefusal(ctx.s, seat);
   if (hole) throw new RuleError(hole);
