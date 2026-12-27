@@ -167,6 +167,8 @@ export interface Rules {
 
 export interface GameData {
   version: string;
+  /** The proby laid over the data (src/engine/proby.ts); absent in data/game-data.json. */
+  proby?: string;
   econ: Econ;
   rules: Rules;
   ships: Ship[];

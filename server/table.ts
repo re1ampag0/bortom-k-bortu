@@ -9,6 +9,7 @@ import { ABILITY, RuleError, seatShip, seatsOf, type Action, type GameEvent, typ
 import type { GameData, Side } from '../src/engine/types';
 import { HIDDEN, eventsFor, viewFor, type Viewer } from '../src/engine/view';
 import type { ChargeOffer, GameInfo, LastSeen, RoomSettings, Seat } from '../src/net/protocol';
+import { probyData } from '../src/engine/proby';
 import { SIGNALS_KEPT, signalsFor, type Signal, type SignalKind } from '../src/net/signals';
 import { fallbackAnswer, refusedShipBot, seatAnswer, shipBotStep, type ShipBots } from '../src/engine/ai/shipBot';
 
@@ -72,10 +73,12 @@ export class Table {
   private timerKey = '';
   private windowDeadline: { key: number; at: number } | null = null;
   private disposed = false;
+  /** The room's data with the game's «Пробы» over it. */
+  readonly data: GameData;
   private totals: Record<Side, SideTotals> | null = null;
 
   constructor(
-    readonly data: GameData,
+    roomData: GameData,
     readonly options: GameOptions,
     readonly settings: RoomSettings,
     bots: Seat[],
@@ -84,12 +87,13 @@ export class Table {
     private readonly onChange: () => void,
     record?: Pick<TableRecord, 'actions' | 'ready' | 'plans' | 'concede' | 'offers'>,
   ) {
+    this.data = probyData(roomData, options.proby);
     for (const seat of bots) this.bots.add(seat);
-    const created = createGame(data, { ...options, pauseEmptyWindows: true });
+    const created = createGame(this.data, { ...options, pauseEmptyWindows: true });
     this.state = created.state;
     for (const key of this.logKeys()) {
       const evs = eventsFor(created.state, this.viewerOf(key), created.events, { allyHands: this.settings.allyHands });
-      this.logs[key] = describe(data, rewind(created.state, created.events), null, evs, -1);
+      this.logs[key] = describe(this.data, rewind(created.state, created.events), null, evs, -1);
     }
     this.mem = newBotMemory(options.seed ^ 0x2545f491);
     for (const action of record?.actions ?? []) this.apply(action, 'human');

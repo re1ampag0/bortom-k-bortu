@@ -3,6 +3,7 @@
 import type { MatchRecord } from '../src/engine/match';
 import type { GameOptions } from '../src/engine/engine';
 import { decider } from '../src/engine/hints';
+import { cleanProby } from '../src/engine/proby';
 import { isSharedSeaMap } from '../src/engine/seaMaps';
 import type { Rng } from '../src/engine/rng';
 import type { GameData, Side } from '../src/engine/types';
@@ -349,8 +350,8 @@ export class Room {
     const random = this.rng.int(2 ** 31 - 1) + 1;
     const seed = this.freshSeed ? random : (this.settings.seed ?? random);
     this.freshSeed = false;
-    const { variant, sea, legends, seaMap } = this.settings;
-    this.table = this.newTable({ seed, variant, sea, legends, positions: this.placement, ...(seaMap ? { seaMap } : {}) });
+    const { variant, sea, legends, seaMap, proby } = this.settings;
+    this.table = this.newTable({ seed, variant, sea, legends, positions: this.placement, ...(seaMap ? { seaMap } : {}), ...(proby.length > 0 ? { proby } : {}) });
     this.phase = 'game';
   }
 
@@ -366,8 +367,8 @@ export class Room {
     const done = s.active === t.state.ships[seats[0]].side && seats.every((x) => t.ready.has(x));
     const ctx = { bots: t.bots, offers: t.offers };
     if (msg.t === 'unoffer') return seats.includes(msg.seat) ? t.setOffer(msg.seat, null) : 'Это не ваш корабль';
-    if (msg.t === 'offer') return offerRefusal(s, this.data, seats, msg.seat, msg.card, done, ctx) ?? t.setOffer(msg.seat, msg.card);
-    const why = refusal(s, this.data, seats, msg.action, done, ctx);
+    if (msg.t === 'offer') return offerRefusal(s, t.data, seats, msg.seat, msg.card, done, ctx) ?? t.setOffer(msg.seat, msg.card);
+    const why = refusal(s, t.data, seats, msg.action, done, ctx);
     if (why) return why;
     return t.act(msg.action);
   }
@@ -503,6 +504,7 @@ export function cleanSettings(s: Partial<RoomSettings>): RoomSettings {
     secretSignals: bool(s.secretSignals, d.secretSignals),
     // Only maps every device has: a map drawn in someone's editor is not on the server.
     seaMap: isSharedSeaMap(s.seaMap) ? s.seaMap : d.seaMap,
+    proby: cleanProby(s.proby),
   };
 }
 
