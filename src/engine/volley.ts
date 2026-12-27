@@ -145,6 +145,7 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
   const surfaced = shooter.surfaced ? surfaceBonus(s, data.rules.surfaceBonus) : 0;
   // Window «Механики», wave 3 (П2 / П2а / П2б): the Reactions after surfacing are their own switch.
   const surfacedNoReact = perekos(s) ? shooter.surfaced && surfaceNoReact(s) : surfaced > 0;
+  const swapOnly = surfacedNoReact && !fx.no_react && !order.free?.noReact && perekos(s)?.surfaceReact === 'swap';
   shooter.surfaced = false;
   const v: VolleyState = {
     shooter: shooter.code,
@@ -169,7 +170,8 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
     ifDamaged: false,
     adjust: [],
     track: fx.track ?? params.defaultTrack,
-    noReact: !!fx.no_react || surfacedNoReact || !!order.free?.noReact,
+    noReact: !!fx.no_react || (surfacedNoReact && !swapOnly) || !!order.free?.noReact,
+    ...(swapOnly ? { swapOnly } : {}),
     cancelled: false,
     crewCancelled: false,
     heart: !!order.heart,

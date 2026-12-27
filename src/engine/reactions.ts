@@ -60,7 +60,8 @@ export function openWindow(ctx: Ctx, window: ReactionWindow, subject: Subject): 
         // Proba «Командные Легенды»: «Ложный флаг», «Удар из глубины».
         (!!ctx.s.leg && subject === 'volley' && !legAnswerRefusal(ctx, seat, window, true)),
     );
-  if (seats.length === 0 && !ctx.s.pauseEmptyWindows) return;
+  // With only the change of places left («после всплытия») an empty window would hide nothing.
+  if (seats.length === 0 && (!ctx.s.pauseEmptyWindows || (subject === 'volley' && ctx.s.volley?.swapOnly))) return;
   ctx.s.pending = { kind: 'reactions', window, subject, side, waiting: seats };
   ctx.events.push({ type: 'windowOpened', window, side, seats });
 }
@@ -99,6 +100,7 @@ function reactionOptions(ctx: Ctx, seat: string, side: Side, window: ReactionWin
   // Proba «Починка всей командой»: the whole crew is at the repair.
   if (s.mk?.quiet?.includes(ship.code)) return [];
   if (ship.submerged || s.turn.noReact.includes(ship.code) || s.turn.noReactTeam) return [];
+  if (subject === 'volley' && s.volley?.swapOnly) return [];
 
   const captain = holder.sunk;
   const fromHand = captain ? captainCan(s, s.turn.captainReacted, seat) : (s.turn.reactions[ship.code] ?? 0) < reactLimit(s, ship);
@@ -227,6 +229,7 @@ export function react(ctx: Ctx, seat: string, card: string): void {
 }
 
 function reactionRefusal(ctx: Ctx, seat: string, card: string): string {
+  const { s } = ctx;
   try {
     findCard(ctx, seat, card);
   } catch {
@@ -234,6 +237,7 @@ function reactionRefusal(ctx: Ctx, seat: string, card: string): string {
   }
   const c = cardByCode(ctx.data, card);
   if (c.type !== 'РЕАКЦИЯ') return 'Это не Реакция';
+  if (s.volley?.swapOnly) return 'Первый Залп после всплытия — без Реакций, но перестроиться под ним можно';
   return 'Эту Реакцию сейчас сыграть нельзя: не то окно, не та цель, лимит Парусов или не хватает Пороха';
 }
 

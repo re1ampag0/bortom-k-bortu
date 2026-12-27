@@ -10,8 +10,11 @@ export interface PerekosRules {
   surfaceFlat?: boolean;
   /** П2а: after surfacing no +1, the Volley still goes without Reactions. */
   surfaceNoBonus?: boolean;
-  /** П2б: after surfacing +1 as before, but the Volley may be answered with Reactions. */
-  surfaceReact?: boolean;
+  /**
+   * П2б: after surfacing +1 as before, but the Volley may be answered with Reactions. 'swap' (the proba «Баланс») — no
+   * Reactions as before, but «Подставить борт» (Redesign.sideCover), which is not a Reaction, is allowed.
+   */
+  surfaceReact?: boolean | 'swap';
   /** П3 «Пожары под водой не гаснут»: diving does not put out the Fires. */
   diveKeepsFires?: boolean;
   // ---- Wave 4, «Второй рычаг»: what else gives the strong Company its edge (docs/rules-2/perekos-pravki.md).
@@ -53,7 +56,7 @@ export function diveCost(s: GameState): number {
 /** The first Volley after surfacing goes without Reactions (14.8) unless П2 / П2б. */
 export function surfaceNoReact(s: GameState): boolean {
   const p = perekos(s);
-  return !(p?.surfaceFlat || p?.surfaceReact);
+  return !(p?.surfaceFlat || p?.surfaceReact === true);
 }
 
 /** What the first Volley after surfacing gets now, in words: «первый Залп +1 и без Реакций». */

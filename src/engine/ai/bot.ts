@@ -1443,7 +1443,7 @@ function bestSideCover(view: View): string | null {
     const lone = view.alive(sub.side).length === 1;
     const cost = sideCoverCost(ctx, sub.side, lone);
     const val = lone
-      ? view.dmgValue(tgt, v.track, dmg, shooter) - view.dmgValue(tgt, v.track, dmg - 1, shooter)
+      ? view.dmgValue(tgt, v.track, dmg, shooter) - view.dmgValue(tgt, v.track, Math.max(0, dmg - (view.s.redesign?.sideCover?.loneCut ?? 1)), shooter)
       : view.dmgValue(tgt, v.track, dmg, shooter) - view.dmgValue(sub, v.track, dmg, shooter);
     const thr = 1.2 + 1.1 * cost + (view.powder(p.side) - cost < 1 && cost ? 0.3 : 0);
     if (val - thr > 0 && (!best || val - thr > best.score)) best = { score: val - thr, seat };

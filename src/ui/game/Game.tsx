@@ -1023,7 +1023,7 @@ export function Game({
     if (!myDecision) return `Ждём ${SIDE_LABEL[d.side].acc}: ${curtainReason(s, data, d.kind)}`;
     switch (d.kind) {
       case 'reactions':
-        return `${nick(s.volley?.shooter ?? s.card?.ship ?? d.seats[0])} ${s.volley ? 'даёт Залп' : `играет «${cardByCode(data,s.card!.card).name}»`}. Ответите Реакцией?`;
+        return `${nick(s.volley?.shooter ?? s.card?.ship ?? d.seats[0])} ${s.volley ? 'даёт Залп' : `играет «${cardByCode(data,s.card!.card).name}»`}. ${s.volley?.swapOnly ? 'Реакций нет. Перестроитесь?' : 'Ответите Реакцией?'}`;
       case 'jack':
         return `${nick(d.seats[0])} тонет: сыграть «Джек ускользает»?`;
       case 'tortuga':
@@ -1050,7 +1050,7 @@ export function Game({
       return [...people, ...bots].join(', ') || SIDE_LABEL[d!.side].name;
     };
     if (d!.kind === 'reactions') {
-      if (d!.side !== bottom) return 'Противник может ответить Реакцией…';
+      if (d!.side !== bottom) return s.volley?.swapOnly ? 'Противник может перестроиться…' : 'Противник может ответить Реакцией…';
       return d!.seats.length === 0 ? `${s.volley ? 'Залп' : 'Карта'} противника: Реакций нет` : `Ждём Реакцию ${SIDE_LABEL[d!.side].gen}…`;
     }
     if (d!.kind === 'turn') {

@@ -4,6 +4,7 @@ import { BALANS_CARDS, balansCards } from '../src/engine/balansCards';
 import { applyAction, createGame } from '../src/engine/engine';
 import { abilityButtons, previewVolley, tryAction } from '../src/engine/hints';
 import { ramRefusal } from '../src/engine/balans';
+import { describe as describeLog } from '../src/engine/log';
 import { createRng } from '../src/engine/rng';
 import { sideCoverRefusal } from '../src/engine/rules2';
 import { seaCards } from '../src/engine/data';
@@ -39,16 +40,44 @@ describe('«Пираты перестраиваются в чужой ход»',
     expect(s.pending).toBeNull(); // nothing to answer with: the window does not open
   });
 
-  it('the lone ship moves to the empty place and takes 1 less, for 1 Powder', () => {
+  it('the lone ship moves to the empty place and takes 2 less, for 1 Powder', () => {
     const s = start('КОМПАНИЯ', balans);
     s.ships['Ж'].sunk = true;
     s.ships['Ж'].tracks.hull = 0;
     const v = act(s, { type: 'volley', ship: 'Г', target: 'М' }).state;
-    expect(dodgeNow(v, main, ['М'])).toMatchObject({ seat: 'М', label: 'Уйти из-под борта · 1 П', what: 'Залп слабее на 1: Корпус 11 → 10' });
-    const after = declineAll(act(v, { type: 'cover', seat: 'М' }).state);
-    expect(after.ships['М'].tracks.hull).toBe(11 - 2 + 1);
+    expect(dodgeNow(v, main, ['М'])).toMatchObject({ seat: 'М', label: 'Уйти из-под борта · 1 П', what: 'Залп слабее на 2: урона не будет' });
+    const move = act(v, { type: 'cover', seat: 'М' });
+    const lines = describeLog(main, v, { type: 'cover', seat: 'М' }, move.events, 0).map((l) => l.text);
+    expect(lines[0]).toBe('«Месть» уходит из-под борта на пустое место: Залп слабее на 2.');
+    expect(lines.join(' ')).not.toContain('поменялись местами');
+    const after = declineAll(move.state);
+    expect(after.ships['М'].tracks.hull).toBe(11 - 2 + 2);
     expect(after.teams['ПИРАТЫ'].powder).toBe(7);
     expect(after.ships['М'].pos).toBe(v.ships['М'].pos === 0 ? 1 : 0);
+  });
+
+  it('after surfacing the Dutchman is answered with the change of places only, not with a card', () => {
+    const s = start('КОМПАНИЯ', balans);
+    setHand(s, 'М', ['Прикрыть бортом']);
+    s.ships['Г'].surfaced = true;
+    const v = act(s, { type: 'volley', ship: 'Г', target: 'Ж' }).state;
+    expect(v.pending).toMatchObject({ kind: 'reactions' });
+    expect(tryAction(v, { type: 'react', seat: 'М', card: cardIn(s, 'М', 'Прикрыть бортом') }, main)).toMatchObject({ ok: false, reason: expect.stringContaining('перестроиться') });
+    const r = act(v, { type: 'cover', seat: 'М' }).state;
+    expect(r.pending).toBeNull();
+    expect([r.ships['Ж'].tracks.hull, r.ships['М'].tracks.hull]).toEqual([9, 11 - (2 - 1 + 1)]); // 2 Guns, the diagonal, surfacing
+    // Without the proba the Volley is not answered at all.
+    const plain = start('КОМПАНИЯ');
+    plain.ships['Г'].surfaced = true;
+    expect(act(plain, { type: 'volley', ship: 'Г', target: 'Ж' }).state.pending).toBeNull();
+  });
+
+  it('the button does not count the damage twice when the window after the hit opens at once', () => {
+    const s = start('КОМПАНИЯ', balans);
+    setHand(s, 'М', ['Огненная стена']);
+    const v = act(s, { type: 'volley', ship: 'И', target: 'Ж' }).state;
+    expect(dodgeNow(v, main, ['Ж', 'М'])!.what).toBe('Залп примет «Месть»: Корпус 11 → 8');
+    expect(act(v, { type: 'cover', seat: 'М' }).state.ships['М'].tracks.hull).toBe(8);
   });
 
   it('«Рифы»: the button names the price in Hull; a ship that would sink on the reef does not move', () => {
@@ -137,13 +166,13 @@ describe('«Меч Тритона» of the proba «mech»', () => {
   it('the sheets of the ships tell the rules of the proba', () => {
     const text = (ids: string[], ship: string, name: string) => probyData(main, ids).ships.find((x) => x.code === ship)!.abilities.find((a) => a.name === name)!.text;
     expect(text(['mech'], 'М', 'Меч Тритона')).toContain('вместо своего Залпа');
-    expect(text(['balans'], 'Г', 'Погружение')).toContain('Ответить на него можно');
+    expect(text(['balans'], 'Г', 'Погружение')).toContain('Перестроиться под ним можно');
     expect(text(['balans'], 'Ж', 'Быстрее ветра')).toContain('объявил Залп');
     expect(text([], 'Г', 'Погружение')).toContain('без Реакций');
   });
 
   it('two proby join the groups of rules', () => {
-    expect(probyRedesign(['balans', 'mech'])).toMatchObject({ balans: { signal: 'always', swordRam: 2 }, perekos: { surfaceReact: true } });
+    expect(probyRedesign(['balans', 'mech'])).toMatchObject({ balans: { signal: 'always', swordRam: 2 }, perekos: { surfaceReact: 'swap' } });
   });
 });
 

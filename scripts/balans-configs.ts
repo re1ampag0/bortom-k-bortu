@@ -44,3 +44,19 @@ for (const key of Object.keys(BALANS_CARDS)) BALANS[`c-${key}`] = { name: `Ка�
 const ALL = balansCards(Object.keys(BALANS_CARDS));
 BALANS.allCards = { name: 'Все правки карт на правилах 0.3', data: ALL };
 for (const key of ['dodgeSigA', 'dodge0SigA', 'dodgeP2b', 'dodge0P2b']) BALANS[`${key}Cards`] = { ...BALANS[key], name: `${BALANS[key].name} + карты`, data: ALL };
+
+// The night round: the proba without the answer to the Volley after surfacing, and another «Картечь» of «Индевор».
+const PROBA: Redesign = { sideCover: { cost: 0, pearlFree: true, lone: 1, side: 'ПИРАТЫ', free: true }, balans: { signal: 'always' } };
+const grape = (n: number): DataPatch => ({
+  decks: { ...ALL.decks, И: { ...ALL.decks!.И, Картечь: { big: `и −${n} Команды`, text: `Этот Залп бьёт по Корпусу, как обычно, и ещё наносит <b>${n} урона по Команде</b>.`, fx: { also: ['crew', n] }, v: 1.8 } } },
+});
+BALANS.n0 = { name: 'Проба без ответа на Залп после всплытия', redesign: PROBA, data: ALL };
+for (const n of [1, 2]) {
+  BALANS[`n${n}`] = { name: `${BALANS.n0.name}, «Картечь» «Индевора» и −${n} Команды`, redesign: PROBA, data: grape(n) };
+  BALANS[`r${n}`] = { name: `Проба, «Картечь» «Индевора» и −${n} Команды`, redesign: { ...PROBA, perekos: { surfaceReact: true } }, data: grape(n) };
+}
+BALANS.s2 = { name: 'Проба: на Залп после всплытия только перестроиться, «Картечь» «Индевора» и −2 Команды', redesign: { ...PROBA, perekos: { surfaceReact: 'swap' } }, data: grape(2) };
+const LONE: Redesign = { ...PROBA, sideCover: { ...PROBA.sideCover!, loneCut: 2 } };
+BALANS.n2l = { name: 'Проба: после всплытия без ответа, одинокий корабль уходит за 1 Порох: Залп −2', redesign: LONE, data: grape(2) };
+BALANS.s2l = { name: 'Проба: после всплытия только перестроиться, одинокий корабль уходит за 1 Порох: Залп −2', redesign: { ...LONE, perekos: { surfaceReact: 'swap' } }, data: grape(2) };
+BALANS.r2l = { name: 'Проба, одинокий корабль уходит за 1 Порох: Залп −2', redesign: { ...LONE, perekos: { surfaceReact: true } }, data: grape(2) };

@@ -819,7 +819,7 @@ export function flagRefusal(ctx: Ctx, seat: string, any = false): string | null 
   const p = s.pending;
   if (!trap?.flag || trap.side !== PIRATES) return 'Флаг не взведён';
   if (p?.kind !== 'reactions' || p.window !== 'before' || p.subject !== 'volley' || !v) return 'Флаг открывают после объявления Залпа, до урона';
-  if (s.active !== COMPANY || v.noReact || v.cancelled) return 'Флаг открывают только на Залп Компании, на который можно ответить';
+  if (s.active !== COMPANY || v.noReact || v.swapOnly || v.cancelled) return 'Флаг открывают только на Залп Компании, на который можно ответить';
   const ship = getShip(s, seat);
   const target = getShip(s, v.target);
   if (ship.side !== PIRATES || ship.sunk || target.side !== PIRATES) return 'Залп не по Пиратам';
