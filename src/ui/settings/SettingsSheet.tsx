@@ -6,7 +6,7 @@ import { holdMenuMotion } from '../menus/motion';
 import type { Side } from '../../engine/types';
 import { clearFxErrors, loadFxErrors, loadSettings, storeSettings, type TableView, type Speed } from '../storage';
 import { clearTrace, loadTrace } from '../game/fx/trace';
-import { Sheet } from '../game/Overlays';
+import { Sheet } from '../Sheet';
 import { SPEEDS } from '../game/text';
 import { lookFromUrl, useLookV3 } from '../look/look';
 import { SettingsV3 } from './SettingsV3';
