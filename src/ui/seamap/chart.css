@@ -107,6 +107,9 @@
 /* The window «Морская карта» on the table of a real game (ui/game/SeaMapSheet.tsx). */
 /* A block body: in the grid of .sheet-body a height-capped SVG got a shorter row than it drew (the legend ran over it). */
 .sm-sheet .sheet-body { display: block; }
+/* «Поле и мир 2», wave 4 (novice «after»: the sheet jumped when a ship was picked): the sheet keeps its full height, so the
+   chart stays in place while the text under it grows or shrinks; max-height (from .sheet) still caps it. */
+.sheet.sm-sheet { height: 100dvh; }
 .sm-sheet .sheet-body > * + * { margin-top: 8px; }
 .sm-sheet .sm-chart { max-height: calc(100dvh - 300px); width: 100%; min-height: 200px; }
 .sm-sheet-info { font-size: 0.95rem; line-height: 1.35; }
@@ -120,6 +123,9 @@
   .sm-sheet .sm-chart { max-height: 52dvh; }
   .sm-sheet-actions { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; contain: inline-size; }
   .sm-sheet-actions .btn { flex: none; min-height: 44px; }
+  /* «К столу» stays at the right edge; the other buttons scroll under it (Фичи, 17.12: with «Флаг над фортом: …» it was
+     past the edge at 430 px). */
+  .sm-sheet-actions .btn.primary { position: sticky; right: 0; margin-left: auto; z-index: 1; }
 }
 
 /* Window «Поле и мир 2», wave 3: the marks of the new mechanics (MechMarks.tsx), the same ink in both looks. */
@@ -143,3 +149,14 @@
 /* Wave 3: what to tap now — own ships on the player's turn get a ring (a hint, nothing removed). */
 .sm-chart .sm-tappable { fill: none; stroke: var(--sm-focus, #1f5f63); stroke-width: 2.4; stroke-dasharray: 5 3.5; opacity: 0.9; }
 .sm-v3 .sm-tappable { stroke: #b8893a; stroke-width: 2.6; }
+/* Wave 4, «что даст зона»: plaques on the zones the picked ship may go to (SeaChart, texts.ts zoneGain). Parchment with
+   an ink edge like the reach tags; warm when an enemy is in reach from there, a red word when it hurts. */
+.sm-gain { font-size: 9.5px; font-weight: 700; text-anchor: middle; pointer-events: none; }
+.sm-gain rect { fill: var(--sm-parch); stroke: var(--sm-focus); stroke-width: 1; }
+.sm-gain text { fill: var(--sm-ink); }
+.sm-gain.sm-gain-warm rect { fill: #f3d7c2; stroke: #c0583a; }
+.sm-gain.sm-gain-harm text { fill: var(--sm-danger); }
+@media (max-width: 700px) {
+  .sm-gain { font-size: 13.5px; }
+}
+.sm-gain .sm-gain-name { font-weight: 400; font-style: italic; }
