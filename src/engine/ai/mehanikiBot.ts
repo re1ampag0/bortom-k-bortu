@@ -74,8 +74,8 @@ function* captain(bot: TurnBot, act: Do): Generator<Action, void, BotFeedback> {
     const best = Math.max(0, ...cap.hand.map((c) => bot.card(c)).filter((c) => c.type === 'ПРИКАЗ' || c.type === 'РЕМОНТ').map((c) => bot.cardScore(ally, c, 'main')[0] - c.cost * bot.pv()));
     const reactions = cap.hand.filter((c) => bot.card(c).type === 'РЕАКЦИЯ').length;
     if (best >= 1.5 || reactions >= 2) return;
-    const on = maxBy(bot.enemies(), (e) => e.tracks.guns + e.hand.length / 3 - e.tracks.crew / 2);
-    if (on && can(bot, { what: 'board', seat: cap.code, target: on.code }) && (yield* act({ type: 'mehanika', what: 'board', seat: cap.code, target: on.code }))) yield* deed(on.code);
+    const on = maxBy(bot.enemies().filter((e) => can(bot, { what: 'board', seat: cap.code, target: e.code })), (e) => e.tracks.guns + e.hand.length / 3 - e.tracks.crew / 2);
+    if (on && (yield* act({ type: 'mehanika', what: 'board', seat: cap.code, target: on.code }))) yield* deed(on.code);
   }
 }
 

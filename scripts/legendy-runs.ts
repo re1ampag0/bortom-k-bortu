@@ -68,14 +68,14 @@ for (const pair of arg('pairs', 'boarding:depth').split(',')) {
         for (const e of events) {
           if (e.type === 'turnStarted') marks = [];
           if (e.type === 'legendy') {
-            const key = `${e.kind}:${e.what}`;
+            const key = `${e.power}:${e.what}`;
             what[key] = (what[key] ?? 0) + 1;
             if (e.what === 'played') {
               side[e.side].played++;
               if (!seen.has(e.side)) side[e.side].games++;
               seen.add(e.side);
             }
-            const hit = (e.what === 'played' && e.kind === 'boarding') || e.what === 'struck' || e.what === 'opened' || e.what === 'refused';
+            const hit = (e.what === 'played' && e.power === 'boarding') || e.what === 'struck' || e.what === 'opened' || e.what === 'refused';
             if (hit && e.target) {
               side[e.side].hits++;
               marks.push({ side: e.side, ship: e.target });

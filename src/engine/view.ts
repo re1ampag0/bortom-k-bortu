@@ -88,7 +88,7 @@ export function eventFor(state: GameState, viewer: Viewer, event: GameEvent, opt
   // from the other side, as trap.flag in viewFor.
   if (event.type === 'legend3' && event.kind === 'ambush' && event.target && !onSide(state, viewer, event.side)) return { ...event, target: null };
   // Proba «Командные Легенды»: under which ship «Ложный флаг» lies.
-  if (event.type === 'legendy' && event.kind === 'flag' && event.what === 'played' && !onSide(state, viewer, event.side)) return { ...event, target: null };
+  if (event.type === 'legendy' && event.power === 'flag' && event.what === 'played' && !onSide(state, viewer, event.side)) return { ...event, target: null };
   return event;
 }
 

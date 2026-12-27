@@ -270,7 +270,7 @@ function VolleyExtras({ s, data, mode, setMode }: { s: GameState; data: GameData
   return (
     <div className="cs-extras">
       {squad && ally && !ally.sunk && tick('squad', `Эскадрой: и ${nick(data, ally.code)} · ${s.redesign!.team!.squadCost} П`, !!mode.squad, { squad: !mode.squad, loot: undefined })}
-      {loot && tick('loot-powder', 'Грабёж: −2 урона, 2 Пороха', mode.loot === 'powder', { loot: mode.loot === 'powder' ? undefined : 'powder', squad: false })}
+      {loot && tick('loot-powder', 'Грабёж: −2 урона, 1 Порох', mode.loot === 'powder', { loot: mode.loot === 'powder' ? undefined : 'powder', squad: false })}
       {loot && tick('loot-card', 'Грабёж: −2 урона, карта', mode.loot === 'card', { loot: mode.loot === 'card' ? undefined : 'card', squad: false })}
     </div>
   );
@@ -369,7 +369,7 @@ const CHOICE_TEXT: Record<string, { title: string; sub: string }> = {
   bell: { title: 'Колокол «Голландца»', sub: 'Выберите карту с руки и сбросьте её.' },
   fist: { title: 'На абордаж всей командой', sub: 'втайне положите карты в кулак. Каждая карта даёт 1 к силе; сколько положите, на столько меньше возьмёте в следующий добор.' },
   stowTake: { title: 'Безбилетник', sub: 'вы видите руку врага. Заберите одну карту, вместо неё ляжет ваша.' },
-  boatTake: { title: 'Шлюпка мстителей', sub: 'вы видите руку врага. Заберите карты себе.' },
+  boatTake: { title: 'Чужая рука', sub: 'вы видите руку врага. Заберите карты себе.' },
   dice: { title: 'Игра в кости лжеца', sub: 'Втайне выберите карту с руки. Дороже в Порохе: забирает обе.' },
 };
 

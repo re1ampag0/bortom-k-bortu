@@ -53,14 +53,14 @@ describe('«Залп эскадры»', () => {
 
 describe('«Грабёж»', () => {
   const fire = (s: GameState, loot: 'card' | 'powder', target = 'Г') => act(s, { type: 'volley', ship: 'М', target, loot });
-  it('2 less damage, 2 Powder of the enemy; once a turn; the Pirates do not sell', () => {
+  it('2 less damage, 1 Powder of the enemy; once a turn; the Pirates sell as always', () => {
     let s = game('zavtra');
     s = declineAll(fire(s, 'powder').state);
     expect(s.ships['Г'].tracks.hull).toBe(11 - 1);
-    expect(s.teams).toMatchObject({ ПИРАТЫ: { powder: 5 - 1 + 2 }, КОМПАНИЯ: { powder: 3 } });
+    expect(s.teams).toMatchObject({ ПИРАТЫ: { powder: 5 - 1 + 1 }, КОМПАНИЯ: { powder: 4 } });
     expect(() => act(s, { type: 'volley', ship: 'Ж', target: 'И', loot: 'card' })).toThrow('раз в ход');
     setHand(s, 'Ж', of('Ж', 'ПРИКАЗ').slice(0, 1));
-    expect(() => act(s, { type: 'sell', seat: 'Ж', card: s.ships['Ж'].hand[0] })).toThrow('не продают');
+    expect(() => act(s, { type: 'sell', seat: 'Ж', card: s.ships['Ж'].hand[0] })).not.toThrow();
   });
   it('«Картечь» stopped by «Морская пехота»: no damage — no loot', () => {
     const s = game('zavtra');
@@ -119,8 +119,8 @@ describe('«Приказ на завтра»', () => {
     expect(r.mk!.ready).toBeUndefined();
     expect(r.turn.played['И']).toBe(r.turn.limit['И']);
   });
-  it('4 Hull lost break it, 3 do not', () => {
-    for (const [lost, kept] of [[3, true], [4, false]] as const) {
+  it('6 Hull lost break it, 5 do not', () => {
+    for (const [lost, kept] of [[5, true], [6, false]] as const) {
       const s = passTo(laid().state, 'ПИРАТЫ');
       s.mk!.morrow!.lost = lost;
       const r = passTo(s, 'КОМПАНИЯ');
@@ -170,6 +170,10 @@ describe('«Безбилетник»', () => {
     const r = act(s, { type: 'mehanika', what: 'catch', seat: 'И' }).state;
     expect(r.mk!.stow).toBeUndefined();
     expect(r.turn.played['И']).toBe(1);
+    // The crew knows him now: this ship no more, the other one still.
+    const next = passTo(r, 'ПИРАТЫ');
+    expect(() => act(next, { type: 'mehanika', what: 'board', seat: 'М', target: 'И' })).toThrow('уже поймали');
+    expect(() => act(next, { type: 'mehanika', what: 'board', seat: 'М', target: 'Г' })).not.toThrow();
   });
 });
 

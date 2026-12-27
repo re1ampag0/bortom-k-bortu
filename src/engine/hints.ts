@@ -3,8 +3,10 @@
 // works on a copy and its result is never shown, only the numbers the player may know anyway.
 import { repairShipOf, targetKind } from './cards';
 import { applyAction } from './engine';
+import { noTarget, powersOf } from './legendy';
 import { createRng } from './rng';
 import {
+  type LegendyPower,
   ABILITY,
   RuleError,
   TRACK_MIN,
@@ -505,19 +507,19 @@ export function legendOptions(s: GameState, data: GameData, seat: string): { act
 }
 
 /** Proba «Командные Легенды»: how the team may play its Legend now, or why it may not. */
-export function legendyActions(s: GameState, data: GameData, side: Side): { actions: Extract<Action, { type: 'legendy' }>[]; reason: string | null } {
+export function legendyActions(s: GameState, data: GameData, side: Side, only?: LegendyPower): { actions: Extract<Action, { type: 'legendy' }>[]; reason: string | null } {
   if (!s.leg) return { actions: [], reason: null };
   const seats = Object.keys(s.ships);
-  const targets = s.leg.pick[side] === 'depth' ? [undefined] : seats;
   const actions: Extract<Action, { type: 'legendy' }>[] = [];
   const reasons: string[] = [];
-  for (const seat of seats.filter((x) => s.ships[x].side === side)) {
-    for (const target of targets) {
-      const a: Extract<Action, { type: 'legendy' }> = { type: 'legendy', seat, ...(target ? { target } : {}) };
+  const powers = only ? [only] : powersOf(s.leg.pick[side]);
+  for (const [power, seat] of powers.flatMap((x) => seats.filter((y) => s.ships[y].side === side).map((y) => [x, y] as const))) {
+    for (const target of noTarget(power) ? [undefined] : seats) {
+      const a: Extract<Action, { type: 'legendy' }> = { type: 'legendy', seat, ...(target ? { target } : {}), power };
       const r = tryAction(s, a, data);
       // «Ложный флаг» goes under a ship, whichever ship of the team plays it: one row for each place.
       if (r.ok) {
-        if (s.leg.pick[side] !== 'flag' || !actions.some((x) => x.target === target)) actions.push(a);
+        if ((power !== 'flag' && power !== 'lights') || !actions.some((x) => x.power === power && x.target === target)) actions.push(a);
       } else if (!target || s.ships[target].side !== side) reasons.push(r.reason);
     }
   }

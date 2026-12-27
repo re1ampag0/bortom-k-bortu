@@ -1,6 +1,6 @@
 // Proby of the task «Новые механики» (docs/rules-2/legenda/pasporta.md, 8–13): each works only when its key is in
 // GameState.redesign and takes an old rule away, so a player never has more rules than now:
-//   loot     «Грабёж» (the Pirates) — a Volley at the ship opposite deals 2 less, the Pirates take a card or 2 Powder;
+//   loot     «Грабёж» (the Pirates) — a Volley at the ship opposite deals 2 less, the Pirates take a card or 1 Powder;
 //            instead of selling cards by the Pirates;
 //   morrow   «Приказ на завтра» (the Company) — an Order laid face up now is played next turn beyond the Crew limit;
 //            instead of «Казна Компании»;
@@ -36,6 +36,8 @@ export interface MehState {
   ready?: string;
   /** «Безбилетник»: the captain and the enemy ship he is on. */
   stow?: { captain: string; on: string };
+  /** Who was caught on which ship («captain:ship»): he does not get on it again. */
+  known?: string[];
   /** The ship that fires without Charges in its next turn. */
   wet?: string;
   /** «Починка»: ships without Reactions until their next turn; the round of the last repair by ship. */
@@ -44,7 +46,7 @@ export interface MehState {
 }
 
 /** The numbers of the proby, found by bot games (docs/rules-2/legenda/progony.md). */
-export const MEH_N = { lootLess: 2, lootPowder: 2, morrowBreak: 4, mend: 2, squadCost: 2 };
+export const MEH_N = { lootLess: 2, lootPowder: 1, morrowBreak: 6, mend: 2, squadCost: 2 };
 
 type Act = Extract<Action, { type: 'mehanika' }>;
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
@@ -102,6 +104,7 @@ export function mehRefusal(ctx: Ctx, a: Omit<Act, 'type'>): string | null {
       if (s.turn.captainPlayed.includes(a.seat)) return 'Капитан в этот ход уже занят';
       if (s.turn.boarded) return 'Перебраться можно один раз за ход';
       if (mk.stow?.on === a.target) return 'Капитан уже на этом корабле';
+      if (mk.known?.includes(`${a.seat}:${a.target}`)) return 'Здесь капитана уже поймали: на этот корабль он больше не проберётся';
       return enemyAfloat(s, own.side, a.target);
     }
     case 'home':
@@ -175,6 +178,7 @@ export function mehanika(ctx: Ctx, a: Act): void {
       const steps = useCardPlay(ctx, a.seat, a.seat);
       const { captain } = mk.stow!;
       delete mk.stow;
+      (mk.known ??= []).push(`${captain}:${a.seat}`);
       note(ctx, 'catch', a.seat, captain);
       if (steps.length > 0) s.queue.unshift(...steps);
       return;
@@ -198,7 +202,7 @@ export function stowChoose(ctx: Ctx, p: Choice, seat: string, card: string): voi
 /** The captain is on an enemy ship: he plays neither a card nor a Reaction for his ally. */
 export const stowedAway = (s: GameState, seat: string): boolean => s.mk?.stow?.captain === seat;
 
-/** Hull lost by a ship: 4 in all break its «Приказ на завтра». */
+/** Hull lost by a ship: MEH_N.morrowBreak in all break its «Приказ на завтра». */
 export function mehHullLost(s: GameState, ship: ShipState, n: number): void {
   const m = s.mk?.morrow;
   if (m && m.seat === ship.code) m.lost += n;
