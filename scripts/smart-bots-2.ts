@@ -110,6 +110,8 @@ export function weightsFile(spec: string): { weights: number[]; scale?: number; 
 export const STRONG = 'ahead';
 
 export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, seed: number, stats?: AheadStats): Agent {
+  // Stream «Боты»: «<bot>~» — the same bot with «Характеры капитанов» (src/engine/ai/captains.ts): base~, skilled~, novice~.
+  if (spec.endsWith('~')) return makeAgent(spec.slice(0, -1), { ...off, [side]: new Set([...off[side], 'captains']) }, side, seed, stats);
   // «strong» (also «strong^pass») — the best bot, so other windows need not know its name.
   if (spec === 'strong' || spec.startsWith('strong^')) spec = STRONG + spec.slice(6);
   // Window «Боты и баланс», a middle level for the site: «mix<P>:<bot>» — each turn and each answer is played by <bot>

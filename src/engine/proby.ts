@@ -34,7 +34,11 @@ export interface Proba {
   data?: DataPatch;
 }
 
-export const PROBY: readonly Proba[] = [];
+export const PROBY: readonly Proba[] = [
+  // Stream «Боты»: only how the bots play, no rule changes (src/engine/ai/captains.ts, allyBot.ts).
+  { id: 'kapitany', name: 'Характеры капитанов', note: 'Боты играют каждый по-своему: Джек уклоняется и хитрит, Борода поджигает, Беккет копит на дорогие удары, Джонс собирает Души.' },
+  { id: 'soyuznik', name: 'Бот-союзник', note: 'В игре по сети бот на втором корабле вашей команды говорит, куда ударит, бьёт в вашу цель, передаёт карты и делится Порохом по сигналу.' },
+];
 
 /** Only the known ids, each once, in the order of the list: for the address, the settings of a room, old storage. */
 export function cleanProby(ids: unknown, list: readonly Proba[] = PROBY): string[] {
