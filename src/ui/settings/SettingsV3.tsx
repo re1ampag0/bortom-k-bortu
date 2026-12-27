@@ -6,7 +6,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { TutorialLinks } from '../tutorial/TutorialLinks';
 import { Icon } from '../menus/Menus';
 import { holdMenuMotion } from '../menus/motion';
-import { Sheet } from '../game/Overlays';
+import { Sheet } from '../Sheet';
 import { loadName, storeName } from '../../net/ws';
 import { SeaMapPick } from '../start/SeaMapPick';
 import { lookFromUrl } from '../look/look';
