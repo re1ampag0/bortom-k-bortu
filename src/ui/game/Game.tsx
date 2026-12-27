@@ -897,7 +897,7 @@ export function Game({
           sub={signalNow(s, s.ships[mode.seat])
             ? `${c.big}. Вы объявляете Легенду, она сработает в начале вашего следующего хода. Если корабль утонет раньше, Легенда пропадёт.`
             : `${c.big}. Легенда играется один раз за партию.`}
-          yes={`${signalNow(s, s.ships[mode.seat]) ? 'Объявить' : 'Сыграть'} · ${c.soul ? `${c.soul} Д` : `${c.cost} П`}`}
+          yes={signalNow(s, s.ships[mode.seat]) ? 'Объявить' : `Сыграть · ${c.soul ? `${c.soul} Д` : `${c.cost} П`}`}
           onYes={() => (needsTarget ? setMode({ ...mode, confirmed: true }) : act(opts.actions[0]))}
           onNo={cancel}
           testid="legend-confirm" card={{data,code:`${mode.seat}-Л`}}
