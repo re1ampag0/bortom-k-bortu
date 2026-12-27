@@ -11,7 +11,17 @@ const stepOf = async (page: Page) => (await coach(page).count()) ? await coach(p
 
 /** The element under the middle of the coach's ring: what the hint points at. */
 async function ringCentre(page: Page): Promise<{ x: number; y: number }> {
-  const box = (await page.getByTestId('coach-ring').first().boundingBox())!;
+  // The ring glides 0.2 s from the last place. The plank of «Жемчужина» holds her button «Залп», so the ring is «around» the
+  // button before it gets there, and a press in its middle would miss: wait until it stands.
+  const ring = page.getByTestId('coach-ring').first();
+  let box = (await ring.boundingBox())!;
+  for (let i = 0; i < 40; i++) {
+    await page.waitForTimeout(150);
+    const now = (await ring.boundingBox())!;
+    const still = Math.abs(now.y - box.y) < 3 && Math.abs(now.height - box.height) < 3 && Math.abs(now.x - box.x) < 3;
+    box = now;
+    if (still) break;
+  }
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
