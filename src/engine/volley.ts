@@ -29,6 +29,7 @@ import { burningDamage, jointAllowed, payGuard, survAimed, survPrize, untargetab
 import type { Fx } from './types';
 import { hookLock, inReach, isHook, isRange, partner, rangeOf } from './field';
 import { isSea, seaReach, seaRulesOf } from './seaPlay';
+import { heartCost, heartCrew, heartNoCharge, perekos, surfaceBonus, surfaceNoReact } from './perekos';
 
 export interface VolleyOrder {
   ship: string;
@@ -75,6 +76,7 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
     const teamHeart = s.redesign?.team ? heartRefusal(s, shooter.code) : null;
     if (teamHeart) throw new RuleError(teamHeart);
     if (shooter.burning) throw new RuleError('Горящий корабль не платит Командой: «Сердце Дейви Джонса» ему не отдать');
+    if (order.charge && heartNoCharge(s)) throw new RuleError('На Залп по «Сердцу Дейви Джонса» Заряд не играют');
   } else if (s.turn.volleys[shooter.code] >= (s.redesign?.survival ? volleysAllowed(s, data, shooter.code) : params.volleysPerTurn)) {
     throw new RuleError(`${name} уже дал Залп в этот ход`);
   }
@@ -106,7 +108,7 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
   }
   // Window «Механики»: «Сигнал цели», «Подносчики» (bot games only).
   const declared = s.redesign?.team ? teamDeclare(ctx, shooter, targets[0], order.free ? 0 : params.volleyCost, !!order.free || !!order.heart) : null;
-  const volleyCost = declared ? declared.cost : order.free ? 0 : params.volleyCost;
+  const volleyCost = declared ? declared.cost : order.free ? 0 : order.heart ? heartCost(s, params.volleyCost) : params.volleyCost;
   const need = volleyCost + (order.charge ? cardByCode(data, order.charge).cost : 0) + paid;
   if (s.teams[shooter.side].powder < need) {
     throw new RuleError(`Не хватает Пороха: нужно ${need}, в Трюме ${s.teams[shooter.side].powder}`);
@@ -116,7 +118,7 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
     // The Dutchman loses the Crew at once, before the extra Volley (Q33).
     s.turn.heartUsed = true;
     ctx.events.push({ type: 'heart', ship: shooter.code });
-    dealDamage(ctx, shooter.code, 'crew', data.rules.heartCrewLoss);
+    dealDamage(ctx, shooter.code, 'crew', heartCrew(s, data.rules.heartCrewLoss));
     if (shooter.sunk) return;
   } else if (!order.free) {
     s.turn.volleys[shooter.code]++;
@@ -135,7 +137,9 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
   if (paid > 0) pay(ctx, shooter.side, paid, 'card');
 
   // The first Volley after surfacing: +1 and no Reactions (14.8).
-  const surfaced = shooter.surfaced ? data.rules.surfaceBonus : 0;
+  const surfaced = shooter.surfaced ? surfaceBonus(s, data.rules.surfaceBonus) : 0;
+  // Window «Механики», wave 3 (П2 / П2а / П2б): the Reactions after surfacing are their own switch.
+  const surfacedNoReact = perekos(s) ? shooter.surfaced && surfaceNoReact(s) : surfaced > 0;
   shooter.surfaced = false;
   const v: VolleyState = {
     shooter: shooter.code,
@@ -160,7 +164,7 @@ export function volley(ctx: Ctx, order: VolleyOrder): void {
     ifDamaged: false,
     adjust: [],
     track: fx.track ?? params.defaultTrack,
-    noReact: !!fx.no_react || surfaced > 0 || !!order.free?.noReact,
+    noReact: !!fx.no_react || surfacedNoReact || !!order.free?.noReact,
     cancelled: false,
     crewCancelled: false,
     heart: !!order.heart,

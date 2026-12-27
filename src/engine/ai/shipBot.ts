@@ -3,6 +3,7 @@
 // It uses the estimates of the sim.py bot (TurnBot) in the same order of a turn, but only for its ship; the team
 // bot of bot.ts is left as it is, for the simulator and the balance. Its games are not counted in any statistics.
 import { choiceFor } from '../cards';
+import { treasuryCost } from '../perekos';
 import type { Rng } from '../rng';
 import { ABILITY, aliveShips, hasAbility, shipData, type Action, type GameState, type ShipState } from '../state';
 import type { GameData, Side } from '../types';
@@ -191,7 +192,7 @@ export function* shipTurn(state: GameState, data: GameData, rng: Rng, seat: stri
   /** «Казна Компании»: the Endeavour buys one more card play for 2 Powder. */
   function* treasury(phase: 'setup' | 'main'): Generator<Action, void, BotFeedback> {
     const ship = me();
-    const cost = data.rules.treasuryCost;
+    const cost = treasuryCost(bot.s, data.rules.treasuryCost);
     const powder = bot.powder(side);
     const res = bot.reserve();
     if (ship.sunk || !hasAbility(data, ship, ABILITY.treasury) || bot.playsLeft(ship) > 0 || bot.s.turn.treasuryUsed || powder < cost + res) return;
