@@ -13,7 +13,7 @@ export const BALANS_CARDS: Record<string, { ship: string; card: string; to: Part
   grapeM: {
     ship: 'М',
     card: 'Картечь',
-    to: { big: 'и −1 Команда', text: 'Этот Залп бьёт по Корпусу, как обычно, и ещё наносит <b>1 урон по Команде</b>.', fx: { also: ['crew', 1] }, v: 1.6 },
+    to: { big: 'и −2 Команды', text: 'Этот Залп бьёт по Корпусу, как обычно, и ещё наносит <b>2 урона по Команде</b>.', fx: { also: ['crew', 2] }, v: 1.8 },
   },
   coverM: {
     ship: 'М',

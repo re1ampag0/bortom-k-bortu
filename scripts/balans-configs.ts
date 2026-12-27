@@ -31,6 +31,7 @@ export const BALANS: Record<string, BalansConfig> = {
   dodgeP2b: { name: '5 + 3а + П2б', redesign: { ...DODGE, perekos: { surfaceReact: true }, balans: { signal: 'always' } } },
   dodgeP2b7: { name: '5 + 3а + П2б + Р7', redesign: { ...DODGE, perekos: { surfaceReact: true, legendFrom: 2 }, balans: { signal: 'always' } } },
   dodge0SigA: { name: '5 + 3а, одинокий корабль уходит из-под борта бесплатно', redesign: { sideCover: { ...DODGE.sideCover!, lone: 0 }, balans: { signal: 'always' } } },
+  dodge0P2b: { name: '5 + 3а + П2б, одинокий корабль уходит из-под борта бесплатно', redesign: { sideCover: { ...DODGE.sideCover!, lone: 0 }, perekos: { surfaceReact: true }, balans: { signal: 'always' } } },
   ram1: { name: 'Меч: столкнуть, по 1 Корпусу', redesign: { balans: { swordRam: 1 } } },
   ram2: { name: 'Меч: столкнуть, по 2 Корпуса', redesign: { balans: { swordRam: 2 } } },
   swordShot: { name: 'Меч: «Месть» отвечает выстрелом на Перестроение', redesign: { revengeShot: true } },
@@ -42,4 +43,4 @@ for (const key of Object.keys(BALANS_CARDS)) BALANS[`c-${key}`] = { name: `Ка�
 // The sides with every changed card: the candidates of the proba.
 const ALL = balansCards(Object.keys(BALANS_CARDS));
 BALANS.allCards = { name: 'Все правки карт на правилах 0.3', data: ALL };
-for (const key of ['dodgeSigA', 'dodge0SigA', 'dodgeP2b']) BALANS[`${key}Cards`] = { ...BALANS[key], name: `${BALANS[key].name} + карты`, data: ALL };
+for (const key of ['dodgeSigA', 'dodge0SigA', 'dodgeP2b', 'dodge0P2b']) BALANS[`${key}Cards`] = { ...BALANS[key], name: `${BALANS[key].name} + карты`, data: ALL };
