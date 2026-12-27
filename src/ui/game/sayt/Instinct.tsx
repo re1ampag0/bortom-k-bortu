@@ -1,7 +1,7 @@
 // «Чую, куда ударит» (proba «sayt», src/engine/instinct.ts): a strip over the sea while the enemy's turn comes and goes —
 // which ship their first Volley goes at. It never holds the game up. The state is a small store beside the table: a guess
 // draws only the strip, not the table (docs/ui/RULES.md, 7).
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { guessOptions, instinctAfter, makeGuess, newInstinct, NO_VOLLEY, type Guess, type Instinct } from '../../../engine/instinct';
 import { shipData, type GameState } from '../../../engine/state';
 import type { GameData, Side } from '../../../engine/types';
@@ -18,6 +18,8 @@ export interface InstinctStore {
   get: () => Instinct;
   subscribe: (cb: () => void) => () => void;
   guess: (g: Guess) => void;
+  /** The number of the last answer told: the strip leaves the table while a Reaction is chosen, the answer waits for it. */
+  told: { current: number };
 }
 
 const other = (side: Side): Side => (side === 'ПИРАТЫ' ? 'КОМПАНИЯ' : 'ПИРАТЫ');
@@ -56,6 +58,7 @@ export function useInstinct(game: Source, on: boolean, side: Side | null): Insti
         return () => fns.delete(f);
       },
       guess: (g) => set(makeGuess(now, g)),
+      told: { current: 0 },
     });
     return off;
   }, [game, on, side]);
@@ -69,12 +72,11 @@ export function InstinctStrip({ store, s, data, defender, open, busy }: { store:
   const m = useSyncExternalStore(store.subscribe, store.get);
   // The answer waits for the show of the Volley: it must not tell the shot before the smoke.
   const [told, setTold] = useState<Instinct['last']>(null);
-  const seen = useRef(m.last?.n ?? 0);
   useEffect(() => {
-    if (!m.last || m.last.n === seen.current || busy) return;
-    seen.current = m.last.n;
+    if (!m.last || m.last.n === store.told.current || busy) return;
+    store.told.current = m.last.n;
     setTold(m.last);
-  }, [m.last, busy]);
+  }, [m.last, busy, store]);
   useEffect(() => {
     if (!told) return;
     const t = setTimeout(() => setTold(null), HOLD);
