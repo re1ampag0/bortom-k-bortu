@@ -5,7 +5,7 @@ import { applyAction, createGame } from '../src/engine/engine';
 import { previewVolley, tryAction } from '../src/engine/hints';
 import { galleonZone, lineOf } from '../src/engine/seaMap';
 import { axisOf, seaEndTurn, seaMapOf, seaRoundStart, seaRulesOf } from '../src/engine/seaPlay';
-import { seaPlan } from '../src/engine/seaPlan';
+import { seaPlan, seaStay } from '../src/engine/seaPlan';
 import { createRng } from '../src/engine/rng';
 import { runSims } from '../src/engine/sim/sim';
 import type { Action, Ctx, GameState } from '../src/engine/state';
@@ -103,6 +103,11 @@ describe('«Галеон»', () => {
     t.round = 9;
     seaRoundStart(ctx(t));
     expect(t.teams.ПИРАТЫ.powder).toBe(before + 2);
+    // in the last zone of its way a flag would bring nothing: it is not offered
+    const way = seaMapOf(s).mech.galleon!;
+    s.round = way.length;
+    s.ships.М.pos = way[way.length - 1];
+    expect(tryAction(s, { type: 'seaFort', side: 'ПИРАТЫ', ship: 'М' }, data).ok).toBe(false);
   });
 });
 
@@ -164,6 +169,27 @@ describe('«видно до хода» (seaPlan)', () => {
   }
   it('tells where the current takes the ship at the end of the turn', () => {
     const s = game('open-sea');
-    expect(seaPlan(s, data, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'Ж', to: zone(s, 'b') })!.end).toBe(zone(s, 'c'));
+    expect(seaPlan(s, data, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'Ж', to: zone(s, 'b') })!.end.to).toBe(zone(s, 'c'));
+  });
+  it('tells what the ship loses at the end of the turn: a reef down the current, the whirlpool next to a ship that stays', () => {
+    const s = game('archipelago');
+    const plan = seaPlan(s, data, { type: 'bfMove', side: 'ПИРАТЫ', ship: 'Ж', to: zone(s, 'b') })!;
+    expect(plan.end).toEqual({ to: zone(s, 'a'), whirl: false, hull: -1, sails: 0 });
+    expect(seaStay(s, data, 'Ж')).toEqual({ to: zone(s, 'e'), whirl: true, hull: 0, sails: -1 });
+    // and so it is: the team ends its turn without a move
+    const after = act(s, { type: 'endTurn', side: 'ПИРАТЫ' });
+    expect([after.ships.Ж.pos, after.ships.Ж.tracks.sails]).toEqual([zone(s, 'e'), s.ships.Ж.tracks.sails - 1]);
+  });
+  it('the team that moves second: the answer comes under the next sea card, not under the one of this round', () => {
+    const s = game('open-sea');
+    s.active = 'КОМПАНИЯ';
+    s.ships.М.pos = s.ships.И.pos;
+    const answer = (key: string) => {
+      s.sea = { ...s.sea!, current: seaCode(key) };
+      return seaPlan(s, data, { type: 'seaTurn', side: 'КОМПАНИЯ', ship: 'И' })!.answers.get('М');
+    };
+    expect(answer('storm')).toBeGreaterThan(0);
+    expect(answer('storm')).toBe(answer('rum'));
+    expect(answer('fog')).toBe(answer('rum'));
   });
 });

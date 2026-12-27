@@ -139,11 +139,11 @@ function gainPlaques(
       if (!gain.length) return null;
       const [cx, cy] = centres[z];
       const list = o.grid ? gain.slice(0, 1) : gain;
-      const text = list.map((g) => g.text).join(' · ');
+      const all = list.map((g) => g.text).join(' · ');
       const k = o.grid ? 0.72 : 1;
       // The zone's name rides on the plaque (the novice could not name a zone on a phone, where names are hidden); where
       // two lines do not fit in the zone, one line (the name is in the card of the zone).
-      const fit = (name: string) => {
+      const fit = (name: string, text: string) => {
         const wd = (Math.max(text.length * (o.big ? 7.8 : 5.5), name.length * (o.big ? 6.6 : 5)) + 12) * k;
         const hh = (name ? (o.big ? 33 : 26) : o.big ? 18 : 14) * k;
         const box = (x: number, y: number): Box => [x - wd / 2, y - hh / 2, x + wd / 2, y + hh / 2];
@@ -159,8 +159,11 @@ function gainPlaques(
         }
         return null;
       };
-      const full = o.grid ? null : fit(map.cells[z].label ?? '');
-      const at = full ?? fit('');
+      const full = o.grid ? null : fit(map.cells[z].label ?? '', all);
+      // Too tight for all of it (a phone, a ship in the zone): the first thing only.
+      const whole = full ?? fit('', all);
+      const text = whole ? all : list[0].text;
+      const at = whole ?? fit('', text);
       if (!at) return null;
       const name = full ? (map.cells[z].label ?? '') : '';
       placed.push(at.b);

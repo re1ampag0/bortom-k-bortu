@@ -4,23 +4,34 @@
 // sea (storm), a lighthouse with its beams, the wind of the round, the tide over the shoals. Engraved ink on the chart,
 // in both looks; static SVG, no filters.
 import { galleonZone, stormZone, windOf, type SeaMap, type SeaMech, type SeaRules } from '../../engine/seaMap';
-
 import type { Side } from '../../engine/types';
+import { hexCentre, R } from './geometry';
 
 type P = [number, number];
 const f = (n: number) => Math.round(n * 10) / 10;
 
 /** Where a zone's mechanic mark stands: left of its icon (the wreck is to the right); inside the hex on «Клетки». */
-function markAt(map: SeaMap, c: P): { x: number; y: number; s: number } {
-  return map.grid === 'hex' ? { x: c[0] - 9.5, y: c[1] - 9, s: 0.5 } : { x: c[0] - 30, y: c[1] - 22, s: 1 };
+function markAt(map: SeaMap, z: number, c: P): { x: number; y: number; s: number } {
+  if (map.grid === 'hex') return { x: c[0] - 9.5, y: c[1] - 9, s: 0.5 };
+  // The whole mark inside its zone: from its usual place towards the middle, the first point with water of the zone all round.
+  const inside = (x: number, y: number) =>
+    [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]].every(([dx, dy]) =>
+      map.hexes?.[z]?.some(([hx, hy]) => {
+        const [px, py] = hexCentre(hx, hy);
+        return Math.hypot(px - x - dx, py - y - dy) < R * 0.95;
+      }),
+    );
+  const [dx, dy] = PLACES.find(([px, py]) => inside(c[0] + px, c[1] + py)) ?? PLACES[0];
+  return { x: c[0] + dx, y: c[1] + dy, s: 1 };
 }
+const PLACES: P[] = [[-30, -22], [-26, -16], [-20, -22], [-20, -14], [-30, 0], [-12, -24], [-24, 14], [20, -22], [0, -26]];
 
 export function MechMarks({ map, rules, round, centres, w, prize }: { map: SeaMap; rules: SeaRules; round: number; centres: P[]; w: number; prize?: Side }) {
   const on = new Set<SeaMech>(rules.mech ?? []);
   if (!on.size) return null;
   const marks: JSX.Element[] = [];
   const place = (z: number, el: (x: number, y: number) => JSX.Element, key: string) => {
-    const { x, y, s } = markAt(map, centres[z]);
+    const { x, y, s } = markAt(map, z, centres[z]);
     marks.push(
       <g key={key} transform={`translate(${f(x)} ${f(y)}) scale(${s})`} className="smm">
         {el(0, 0)}
@@ -46,7 +57,7 @@ export function MechMarks({ map, rules, round, centres, w, prize }: { map: SeaMa
   const galleon = galleonZone(map, rules, round);
   if (on.has('galleon')) {
     const at = (z: number): P => {
-      const c = markAt(map, centres[z]);
+      const c = markAt(map, z, centres[z]);
       return [c.x, c.y];
     };
     const left = (m.galleon ?? []).slice(Math.max(0, round - 1));

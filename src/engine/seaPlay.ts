@@ -246,7 +246,7 @@ function put(ctx: Ctx, ship: ShipState, to: number, reefs: number, reason: SeaMo
   }
 }
 
-function isPool(s: GameState, zone: number): boolean {
+export function isPool(s: GameState, zone: number): boolean {
   return hasMech(seaRulesOf(s)!, 'maelpool') && !!seaMapOf(s).mech.maelpool?.includes(zone);
 }
 
@@ -415,10 +415,10 @@ export function fortFor(s: GameState, ship: ShipState): number | null {
   return i >= 0 ? i : null;
 }
 
-/** «Галеон»: the ship is in its zone and the galleon does not carry its team's flag. */
+/** «Галеон»: the ship is in its zone, the galleon does not carry its team's flag and will still pay (not the last zone of its way). */
 export function galleonFor(s: GameState, ship: ShipState): boolean {
-  const zone = galleonZone(seaMapOf(s), seaRulesOf(s)!, s.round);
-  return zone !== null && zone === ship.pos && ship.tracks.guns > 0 && s.seaCells?.prize !== ship.side;
+  const [zone, next] = [s.round, s.round + 1].map((n) => galleonZone(seaMapOf(s), seaRulesOf(s)!, n));
+  return zone !== null && next !== null && zone === ship.pos && ship.tracks.guns > 0 && s.seaCells?.prize !== ship.side;
 }
 
 /** A ship raises its team's flag over a fort (or the galleon) instead of its Volley. */
@@ -437,7 +437,7 @@ export function takeFort(ctx: Ctx, side: Side, code: string): void {
     return;
   }
   const fort = fortFor(s, ship);
-  if (fort === null) throw new RuleError(s.round < seaNumbers(seaRulesOf(s)!).fortFrom ? `Флаг над фортом — начиная с раунда ${seaNumbers(seaRulesOf(s)!).fortFrom}` : hasMech(seaRulesOf(s)!, 'galleon') ? 'Галеон не в этой зоне или уже под вашим флагом' : 'Рядом нет чужого форта');
+  if (fort === null) throw new RuleError(s.round < seaNumbers(seaRulesOf(s)!).fortFrom ? `Флаг над фортом — начиная с раунда ${seaNumbers(seaRulesOf(s)!).fortFrom}` : hasMech(seaRulesOf(s)!, 'galleon') ? 'Галеон не в этой зоне, уже под вашим флагом или уходит с карты' : 'Рядом нет чужого форта');
   s.turn.volleys[code] = (s.turn.volleys[code] ?? 0) + 1;
   (s.seaCells ??= { fort: {}, loot: [] }).fort[fort] = side;
   ctx.events.push({ type: 'seaEffect', key: 'fortTaken', ship: code });

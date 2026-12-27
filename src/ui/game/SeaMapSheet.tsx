@@ -8,17 +8,24 @@
 import { useMemo, useState } from 'react';
 import { ABILITY, hasAbility, seaCardByCode, shipData, type Action, type GameState } from '../../engine/state';
 import { formatTerms, tryAction, volleyTargets, type VolleyPreview } from '../../engine/hints';
-import { seaPlan, seaShots, type SeaPlan, type SeaStep } from '../../engine/seaPlan';
-import { axisOf, galleonFor, seaMapOf, seaRulesOf, seaZoneName } from '../../engine/seaPlay';
-import { galleonZone } from '../../engine/seaMap';
+import { seaPlan, seaShots, seaStay, type SeaEnd, type SeaPlan, type SeaStep } from '../../engine/seaPlan';
+import { axisOf, galleonFor, isPool, seaMapOf, seaRulesOf, seaZoneName } from '../../engine/seaPlay';
+import { galleonZone, type SeaMap } from '../../engine/seaMap';
 
 import type { GameData, Side } from '../../engine/types';
 import { SeaChart, SeaLegend } from '../seamap/SeaChart';
-import { cellWords, LOOT_RULE, MECH_RULE, SEA_ON_MAP, SHORT, ZONE_NAME, ZONE_RULE, whyVolley } from '../seamap/texts';
+import { CALM_OARS, cellWords, LOOT_RULE, MECH_RULE, SEA_ON_MAP, SHORT, ZONE_NAME, ZONE_RULE, whyVolley } from '../seamap/texts';
 import { Sheet } from '../Sheet';
 import { SIDE_LABEL } from './text';
 
 type Pick = { k: 'none' } | { k: 'ship'; code: string } | { k: 'sword'; target?: string } | { k: 'zone'; zone: number };
+
+/** The map as it is played: no current runs in a whirlpool of the proba (the ship stays until it sails out). */
+function withoutPools(s: GameState): SeaMap {
+  const map = seaMapOf(s);
+  if (!seaRulesOf(s)?.mech?.includes('maelpool')) return map;
+  return { ...map, cells: map.cells.map((c, z) => (isPool(s, z) ? { ...c, type: 'sea', to: null } : c)) };
+}
 
 export function SeaMapSheet({
   s,
@@ -53,7 +60,8 @@ export function SeaMapSheet({
   /** A move tapped but not made yet: «Плыть сюда» makes it, «Отмена» takes it back. */
   const [step, setStep] = useState<SeaStep | null>(null);
   const big = useMemo(() => typeof matchMedia === 'function' && matchMedia('(max-width: 700px)').matches, []);
-  const map = seaMapOf(view);
+  const chart = seaMapOf(view);
+  const map = useMemo(() => withoutPools(view), [chart, seaRulesOf(view)?.mech?.join()]);
   const rules = seaRulesOf(view)!;
   const seaKey = s.sea?.current ? seaCardByCode(data, s.sea.current).key : null;
   const ships = Object.values(view.ships);
@@ -179,6 +187,13 @@ export function SeaMapSheet({
   /** «2 Пушки − 1 дистанция»: a term does not break between two lines. */
   const sum = (p: VolleyPreview) => formatTerms(p.terms).replace(/([−+]) (\d+) /g, '$1\u00a0$2\u00a0');
   const lines: string[] = [];
+  /** «…унесёт дальше: «Запад». Там «Индевор»: вы окажетесь в упор. Потеря: Корпус −1.» — or null, when the sea leaves the ship alone. */
+  const carried = (when: string, own: Side, e: SeaEnd): string | null => {
+    if (e.to === null) return null;
+    const there = ships.filter((x) => x.side !== own && !x.sunk && x.pos === e.to).map((x) => SHORT[x.code]);
+    const loss = [e.hull && `Корпус −${-e.hull}`, e.sails && `Паруса −${-e.sails}`].filter(Boolean).join(', ');
+    return `${when} корабль ${e.whirl ? 'затянет в водоворот' : 'снесёт течением'}: «${seaZoneName(view, e.to)}».${there.length ? ` Там ${there.join(' и ')}: вы окажетесь в упор.` : ''}${loss ? ` Потеря: ${loss}.` : ''}`;
+  };
   let title = 'Морская карта';
   /** «Голландцу»: whom a Volley hits. */
   const to = (code: string) => `«${shipData(data, code).nickDative}»`;
@@ -209,10 +224,8 @@ export function SeaMapSheet({
     if (plan.powder) cost.push(`Порох ${plan.powder > 0 ? '+' : '−'}${Math.abs(plan.powder)}`);
     if (plan.flag) cost.push(plan.flag === 'fort' ? 'можно поднять флаг над фортом' : 'можно поднять флаг над галеоном');
     if (cost.length) lines.push(`Ещё этот ход: ${cost.join(', ')}.`);
-    if (plan.end !== null) {
-      const there = ships.filter((x) => x.side !== selected.side && !x.sunk && x.pos === plan.end).map((x) => SHORT[x.code]);
-      lines.push(`В конце вашего хода корабль унесёт дальше: ${at(plan.end)}.${there.length ? ` Там ${there.join(' и ')}: вы окажетесь в упор.` : ''}`);
-    }
+    const drift = carried('В конце вашего хода', selected.side, plan.end);
+    if (drift) lines.push(drift);
     const type = map.cells[plan.to].type;
     if (plan.action.type === 'bfMove' && type !== 'sea' && type !== 'current') lines.push(`${ZONE_NAME[type]}: ${ZONE_RULE[type]}`);
   } else if (selected) {
@@ -222,19 +235,26 @@ export function SeaMapSheet({
     if (mine) {
       if (legal.moves.size) lines.push('Нажмите обведённую зону: увидите, что выйдет, и решите, плыть или отменить.');
       else if ((s.turn.seaMoved ?? []).includes(selected.code)) lines.push('Этот корабль уже ходил в этот ход.');
+      else if (s.turn.firstTarget !== null || Object.values(s.turn.volleys).some((n) => (n ?? 0) > 0)) lines.push('Плыть уже нельзя: ходят до первого Залпа команды, флаг считается за Залп.');
+      const stay = carried('Если ход закончить сейчас, в конце', selected.side, seaStay(s, data, selected.code));
+      if (stay) lines.push(stay);
       if (legal.targets.size) lines.push('Враг в красном пунктире — его можно обстрелять: нажмите на него.');
-      const other = ships.find((x) => x.code !== selected.code && leads(x.code) && !x.sunk && !(s.turn.seaMoved ?? []).includes(x.code));
-      if (!legal.moves.size && other && !legal.targets.size) lines.push(`Ещё может проплыть ${SHORT[other.code]}: нажмите на этот корабль.`);
+      const other = !legal.moves.size && !legal.targets.size && ships.find((x) => x.code !== selected.code && leads(x.code) && map.cells.some((_, z) => can({ type: 'bfMove', side, ship: x.code, to: z })));
+      if (other) lines.push(`Ещё может проплыть ${SHORT[other.code]}: нажмите на этот корабль.`);
     }
     if (!fired && !selected.sunk) {
       for (const [code, p] of shots ?? []) lines.push(`${mine ? 'Залп' : 'Его Залп'} по ${to(code)}: урон ${p.damage} (${sum(p)}).`);
       const far = ships.filter((x) => x.side !== selected.side && !x.sunk && !shots?.has(x.code));
-      for (const e of far) lines.push(`По ${to(e.code)} Залпа нет. ${whyVolley(view, data, map, rules, selected, e, seaKey).text.join(' ')}`);
+      for (const e of far) {
+        const why = whyVolley(view, data, map, rules, selected, e, seaKey);
+        // In reach, and still no Volley: a card forbids it («Право на переговоры»), not the distance.
+        lines.push(`По ${to(e.code)} Залпа нет. ${why.can ? 'Дистанция подходит, но сейчас стрелять нельзя.' : why.text.join(' ')}`);
+      }
     }
   } else {
     lines.push(myTurn ? 'Каждый ваш корабль за ход может один раз проплыть и потом дать Залп. Нажмите свой корабль: на зонах появится, что даст ход туда. Нажмите зону — прочтёте, что она делает.' : `Ход ${SIDE_LABEL[s.active].gen}. Нажмите зону или корабль — что это.`);
   }
-  if (seaKey && SEA_ON_MAP[seaKey]) lines.push(`Карта моря: ${SEA_ON_MAP[seaKey]}`);
+  if (seaKey && SEA_ON_MAP[seaKey]) lines.push(`Карта моря: ${seaKey === 'calm' && rules.calmOars ? CALM_OARS : SEA_ON_MAP[seaKey]}`);
 
   const foot = plan ? (
     <div className="sm-sheet-actions sm-sheet-plan">
@@ -284,7 +304,7 @@ export function SeaMapSheet({
         rules={rules}
         round={view.round}
         shots={gains}
-        way={plan && { from: plan.from, to: plan.to, end: plan.end }}
+        way={plan && { from: plan.from, to: plan.to, end: plan.end.to }}
         selected={pick.k === 'ship' ? pick.code : null}
         can={lit}
         zone={pick.k === 'zone' ? pick.zone : null}
