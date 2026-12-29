@@ -364,7 +364,9 @@ export function regroupRefusal(ctx: Ctx, side: Side): string | null {
   // Runs of December 2026, C: «Подставить борт» replaces the Regroup in the own turn (except «Попутный ветер»);
   // D «Манёвр»: one free change of places.
   const maneuver = s.r2?.stance?.[side] === 'manoeuvre' && !s.turn.maneuverUsed;
-  if (sideCoverOf(s, side) && seaKey(ctx) !== 'wind' && !maneuver) return 'Проба: ваши корабли меняются местами в ход врага, когда он объявил Залп';
+  if (sideCoverOf(s, side) && seaKey(ctx) !== 'wind' && !maneuver) {
+    return aliveShips(s, side).length > 1 ? 'Проба: ваши корабли меняются местами в ход врага, когда он объявил Залп' : 'Проба: последний корабль уходит из-под борта в ход врага, когда он объявил Залп';
+  }
   if (s.turn.regrouped) return 'Перестроение — один раз за ход';
   // Runs 2, 3a: «Меч Тритона» in this turn forbade the change of places.
   if (s.turn.swapBlocked) return 'Меч Тритона: корабли не меняются местами до конца хода';

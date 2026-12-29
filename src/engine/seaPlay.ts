@@ -75,8 +75,10 @@ export function seaGameRedesign(map: string): Redesign {
 export function withPole(redesign: Redesign | undefined): Redesign | undefined {
   const sea = redesign?.pole && redesign.field?.kind === 'sea' ? redesign.field.sea : undefined;
   if (!sea) return redesign;
-  const mech = seaMapFile(sea.map).pole ?? [];
-  return { ...redesign, field: { ...redesign!.field!, sea: { bow: { rake: 1, chase: 1 }, calmOars: true, ...(mech.length ? { mech } : {}), ...sea } } };
+  const on = redesign!.pole as true | { bow?: boolean; galleon?: boolean; maelpool?: boolean };
+  const mech = (seaMapFile(sea.map).pole ?? []).filter((m) => on === true || (on as Record<string, boolean | undefined>)[m]);
+  const bow = on === true || on.bow ? { bow: { rake: 1, chase: 1 }, calmOars: true } : {};
+  return { ...redesign, field: { ...redesign!.field!, sea: { ...bow, ...(mech.length ? { mech } : {}), ...sea } } };
 }
 
 /** A zone as the log names it: its label on the chart, else its kind («Риф», «Открытое море»). */

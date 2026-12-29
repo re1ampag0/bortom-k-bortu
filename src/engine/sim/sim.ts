@@ -50,6 +50,8 @@ export interface SimOptions {
   onState?: (state: GameState) => void;
   /** Ids of the «Пробы» (src/engine/proby.ts); none by default. */
   proby?: string[];
+  /** Rules under the proby: the sea map (seaGameRedesign). */
+  redesign?: Redesign;
 }
 
 export interface SimResult {
@@ -411,7 +413,7 @@ export function runSims(data: GameData, options: SimOptions): SimResult {
     stats: { ПИРАТЫ: newSideStats(), КОМПАНИЯ: newSideStats() },
   };
   for (let i = 0; i < options.games; i++) {
-    const g = playGame(data, seeds.int(2 ** 31), options.variant, options.onState, { proby: options.proby });
+    const g = playGame(data, seeds.int(2 ** 31), options.variant, options.onState, { proby: options.proby, redesign: options.redesign });
     out.wins[g.winner]++;
     out.rounds.push(g.rounds);
     for (const side of SIDES) addStats(out.stats[side], g.stats[side]);
