@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { BALANS_CARDS, balansCards } from '../src/engine/balansCards';
 import { createGame } from '../src/engine/engine';
-import { PROBY, parseNabor, patchData, probyData, probyFromSearch, probyParts, probyRedesign } from '../src/engine/proby';
+import { PROBY, parseNabor, patchData, probyData, probyFromSearch, probyNames, probyParts, probyRedesign } from '../src/engine/proby';
 import { seaGameRedesign } from '../src/engine/seaPlay';
 import { playGame, runSims } from '../src/engine/sim/sim';
 import { sideCoverRefusal } from '../src/engine/rules2';
@@ -78,6 +78,12 @@ describe('«?nabor»', () => {
   it('names the words it does not know', () => {
     expect(parseNabor('signal,singal,mesto')).toEqual({ ids: ['signal'], unknown: ['singal', 'mesto'] });
     expect(parseNabor('')).toEqual({ ids: [], unknown: [] });
+  });
+
+  it('the note before the game stays short', () => {
+    expect(probyNames(['mesta', 'signal'])).toBe('«Поменяться под Залпом», «Легенда по сигналу»');
+    expect(probyNames(probyFromSearch('?nabor=balans,mech')!)).toBe('«Баланс: стороны и карты», «Меч Тритона: столкнуть корабли»');
+    expect(probyNames(probyFromSearch('?nabor=karty,mesta,odinokiy,signal')!)).toBe('«Девять карт», «Поменяться под Залпом», «Уйти из-под борта» и ещё 1');
   });
 
   it('a mechanic ticked twice, by itself and inside its proba, is laid once', () => {

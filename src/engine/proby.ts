@@ -187,6 +187,7 @@ export const PROBY: readonly Proba[] = [
     part: true,
     name: 'Грабёж',
     note: 'Пираты могут ударить по кораблю напротив на 2 слабее и забрать у него карту или 1 Порох.',
+    rules: ['Раз в ход Пираты могут объявить Залп по кораблю напротив «с грабежом»: он бьёт на 2 слабее, зато они берут случайную карту этого игрока или 1 Порох из Трюма Компании. Если урона не осталось, добычи нет, а Залп считается обычным.'],
     redesign: { loot: true },
   },
   {
@@ -194,6 +195,7 @@ export const PROBY: readonly Proba[] = [
     part: true,
     name: 'Приказ на завтра',
     note: 'Компания платит сейчас и кладёт открытый Приказ на следующий ход: он сыграет сверх лимита карт, но сорвётся, если корабль потеряет 6 Корпуса. «Казны Компании» больше нет.',
+    rules: ['Раз в ход корабль Компании кладёт лицом вверх один Приказ и сразу платит за него; на команду один такой Приказ. В следующий ход карта возвращается в руку: её можно сыграть даром и сверх лимита карт, не сыграли — сброс. Приказ сорван, если корабль за это время потерял 6 Корпуса или больше. «Казны Компании» в партии нет.'],
     redesign: { morrow: true },
   },
   { id: 'bort', part: true, sea: true, name: 'Борт и нос', note: 'Только на морской карте: корабль бьёт бортом. Носом или кормой стреляет одна Пушка, а по чужому носу Залп сильнее на 1.', redesign: { pole: { bow: true } } },
@@ -245,9 +247,20 @@ export function probyOf(ids: readonly string[] | undefined, list: readonly Proba
   return list.filter((p) => ids?.includes(p.id));
 }
 
-/** «Легенды, Баланс» — for the notes before the game. */
-export const probyNames = (ids: readonly string[] | undefined, list: readonly Proba[] = PROBY): string =>
-  list.filter((p) => ids?.includes(p.id)).map((p) => `«${p.name}»`).join(', ');
+/** «Легенды», «Баланс» — for the notes before the game: a whole proba by its one name, a long set by its first three. */
+export function probyNames(ids: readonly string[] | undefined, list: readonly Proba[] = PROBY): string {
+  const on = new Set(ids);
+  const names: string[] = [];
+  const whole = (parts: readonly string[], name: string) => {
+    if (!parts.every((id) => on.has(id))) return;
+    parts.forEach((id) => on.delete(id));
+    names.push(name);
+  };
+  for (const p of list) if (p.parts) whole(p.parts, p.name);
+  whole(CARD_IDS, 'Девять карт');
+  names.push(...list.filter((p) => on.has(p.id)).map((p) => p.name));
+  return names.slice(0, 3).map((x) => `«${x}»`).join(', ') + (names.length > 3 ? ` и ещё ${names.length - 3}` : '');
+}
 
 /** The rules of the game with its proby over `base` (the sea map, a run of the simulations); undefined — the main game. */
 export function probyRedesign(ids: readonly string[] | undefined, base?: Redesign, list: readonly Proba[] = PROBY): Redesign | undefined {
