@@ -26,6 +26,8 @@ const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
 const SIDE_ACC: Record<Side, string> = { ПИРАТЫ: 'Пиратов', КОМПАНИЯ: 'Компанию' };
 /** «Напомнить» — not more often than this. */
 const REMIND_MS = 10_000;
+/** How long a player without a connection still counts as being here: for «Реванш» and for a seat no ally answers for. */
+const AWAY_MS = 30_000;
 export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 
 export interface Player {
@@ -35,6 +37,8 @@ export interface Player {
   /** Open connections of the player; 0 — offline. */
   conns: number;
   lastRemind: number;
+  /** When the last connection was lost (not saved). */
+  awayAt?: number;
 }
 
 interface SeatState {
@@ -42,6 +46,12 @@ interface SeatState {
   bot: boolean;
   /** A bot plays for the player who left; they take the seat back when they return. */
   replaced: boolean;
+  /** The name of the player who left the room in the middle of the game. */
+  left?: string;
+  /** Who sat here before the seat went to another device (claim): they may take it back without asking. */
+  was?: string;
+  /** The rights of the creator went with the seat, and come back with it. */
+  wasCreator?: boolean;
 }
 
 export interface RoomRecord {
@@ -51,9 +61,11 @@ export interface RoomRecord {
   created: number;
   updated: number;
   creator: string;
+  /** Who typed «Номер партии» (absent in older rooms: the creator). */
+  seedBy?: string;
   settings: RoomSettings;
   phase: Phase;
-  players: Omit<Player, 'conns' | 'lastRemind'>[];
+  players: Omit<Player, 'conns' | 'lastRemind' | 'awayAt'>[];
   seats: Record<Seat, SeatState>;
   placement: Partial<Record<Side, [string, string]>>;
   coin: string | null;
@@ -91,6 +103,13 @@ export class Room {
   match = 1;
   /** People who agreed to «Реванш» after the end of the game. */
   private rematch = new Set<string>();
+  /** «Это я, с другого устройства»: who asks — whose seats. */
+  private readonly claims = new Map<string, string>();
+  /** The last action of each player that the game took, to tell a second click from a second action. */
+  private readonly pressed = new Map<string, { text: string; at: number }>();
+  /** The person who typed «Номер партии»: all the decks follow from it, so nobody else learns it, the next creator neither. */
+  seedBy = '';
+  private rematchTimer: ReturnType<typeof setTimeout> | null = null;
   /** «Реванш»: a new seed even if the room fixed one. */
   private freshSeed = false;
   /** The server's preset of the room; null — the main data. `data` of the room is its data. */
@@ -120,6 +139,7 @@ export class Room {
       created: this.created,
       updated: this.updated,
       creator: this.creator,
+      seedBy: this.seedBy,
       settings: this.settings,
       phase: this.phase,
       players: [...this.players.values()].map(({ id, name, token }) => ({ id, name, token })),
@@ -135,7 +155,8 @@ export class Room {
   static fromRecord(data: GameData, r: RoomRecord, rng: Rng, delays: Delays, hooks: RoomHooks): Room {
     const room = new Room(data, r.code, r.creator, { ...DEFAULT_ROOM_SETTINGS, ...r.settings }, r.created, rng, delays, hooks);
     room.updated = r.updated;
-    for (const p of r.players) room.players.set(p.id, { ...p, conns: 0, lastRemind: 0 });
+    room.seedBy = r.seedBy ?? r.creator;
+    for (const p of r.players) room.players.set(p.id, { ...p, conns: 0, lastRemind: 0, awayAt: Date.now() });
     Object.assign(room.seats, r.seats);
     room.placement = r.placement ?? {};
     room.coin = r.coin;
@@ -147,6 +168,7 @@ export class Room {
   }
 
   dispose(): void {
+    if (this.rematchTimer) clearTimeout(this.rematchTimer);
     this.table?.dispose();
   }
 
@@ -176,6 +198,17 @@ export class Room {
     return this.seatsOf(playerId).filter((x) => !this.seats[x].bot);
   }
 
+  private online(playerId: string | null): boolean {
+    return !!playerId && (this.players.get(playerId)?.conns ?? 0) > 0;
+  }
+
+  /** Who acts for the creator now: the creator, or, while they are away, the first person at the table who is here. */
+  private host(): string {
+    if (this.online(this.creator)) return this.creator;
+    const here = [...this.players.values()].filter((p) => p.conns > 0);
+    return (here.find((p) => this.seatsOf(p.id).length > 0) ?? here[0])?.id ?? this.creator;
+  }
+
   sideOf(seat: Seat): Side {
     return this.data.ships.find((x) => x.code === seat)!.side;
   }
@@ -185,7 +218,7 @@ export class Room {
     const seats: RoomInfo['seats'] = {};
     for (const [code, x] of Object.entries(this.seats)) {
       const p = x.player ? this.players.get(x.player) : undefined;
-      seats[code] = { player: x.player, name: p?.name ?? null, bot: x.bot, online: !!p && p.conns > 0, replaced: x.replaced };
+      seats[code] = { player: x.player, name: p?.name ?? x.left ?? null, bot: x.bot, online: !!p && p.conns > 0, replaced: x.replaced };
     }
     const seated = new Set(Object.values(this.seats).map((x) => x.player));
     return {
@@ -193,10 +226,14 @@ export class Room {
       phase: this.phase,
       creator: this.creator,
       creatorOnline: (this.players.get(this.creator)?.conns ?? 0) > 0,
-      settings: this.settings,
+      settings: this.settings.seed && this.seedBy !== playerId ? { ...this.settings, seed: 0 } : this.settings,
       seats,
-      spectators: [...this.players.values()].filter((p) => !seated.has(p.id)).map((p) => p.name),
-      you: { id: me.id, name: me.name, seats: this.seatsOf(playerId), creator: this.creator === playerId },
+      // A page closed or opened anew leaves its spectator behind: only those who are here watch.
+      spectators: [...this.players.values()].filter((p) => !seated.has(p.id) && (p.conns > 0 || p.id === playerId)).map((p) => p.name),
+      you: { id: me.id, name: me.name, seats: this.seatsOf(playerId), creator: this.host() === playerId },
+      claims: [...this.claims].filter(([, owner]) => this.judges(owner).includes(playerId)).map(([id, owner]) => ({ id, name: this.players.get(id)?.name ?? 'Игрок', seats: this.seatsOf(owner) })),
+      claimed: this.claims.has(playerId) ? this.seatsOf(this.claims.get(playerId)!) : null,
+      yours: Object.keys(this.seats).filter((x) => this.seats[x].was === playerId),
       coin: this.coin,
       placed: SIDES.filter((side) => this.placement[side]),
       match: this.match,
@@ -217,6 +254,7 @@ export class Room {
     const p = this.players.get(playerId);
     if (!p) return;
     p.conns++;
+    for (const [id, owner] of this.claims) if (owner === playerId) this.claims.delete(id);
     for (const seat of this.seatsOf(playerId)) {
       if (!this.seats[seat].replaced) continue;
       this.seats[seat].bot = false;
@@ -230,6 +268,18 @@ export class Room {
     const p = this.players.get(playerId);
     if (!p) return;
     p.conns = Math.max(0, p.conns - 1);
+    if (p.conns === 0) {
+      this.claims.delete(playerId);
+      p.awayAt = Date.now();
+      // Those who stayed may have agreed to «Реванш» already: nobody waits for a player who does not come back.
+      if (this.rematchTimer) clearTimeout(this.rematchTimer);
+      this.rematchTimer = setTimeout(() => {
+        if (!this.rematchOpen()) return;
+        this.tryRematch();
+        this.changed();
+      }, this.awayMs + 5);
+      this.rematchTimer.unref?.();
+    }
     this.changed();
   }
 
@@ -237,7 +287,8 @@ export class Room {
 
   /** Handles a message of a player in the room. Returns the refusal in Russian, or null. */
   handle(playerId: string, msg: ClientMsg): string | null {
-    const creator = this.creator === playerId;
+    if (!this.players.has(playerId)) return 'Вы вышли из комнаты';
+    const creator = this.host() === playerId;
     const lobby = this.phase === 'lobby';
     switch (msg.t) {
       case 'sit': {
@@ -249,6 +300,9 @@ export class Room {
         const mine = this.seatsOf(playerId);
         if (mine.some((x) => this.sideOf(x) !== this.sideOf(msg.seat))) return 'Можно сесть только на корабли одной команды';
         seat.player = playerId;
+        delete seat.was;
+        delete seat.wasCreator;
+        this.claims.delete(playerId);
         break;
       }
       case 'stand': {
@@ -270,7 +324,9 @@ export class Room {
       case 'settings': {
         if (!lobby) return 'Партия уже началась';
         if (!creator) return 'Настройки меняет создатель комнаты';
+        const { seed } = this.settings;
         this.settings = cleanSettings({ ...this.settings, ...msg.settings });
+        if (this.settings.seed !== seed) this.seedBy = playerId;
         break;
       }
       case 'coin':
@@ -298,6 +354,10 @@ export class Room {
         return this.signal(playerId, msg);
       case 'replace':
         return this.replace(playerId, msg.seat);
+      case 'claim':
+        return this.claim(playerId, msg.seat);
+      case 'answerClaim':
+        return this.answerClaim(playerId, msg.player, msg.ok);
       case 'rematch':
         return this.voteRematch(playerId, msg.on);
       default:
@@ -361,6 +421,12 @@ export class Room {
     if (!t || this.phase !== 'game') return 'Партия ещё не началась';
     const seats = this.playing(playerId);
     if (seats.length === 0) return 'Вы зритель: в этой партии у вас нет корабля';
+    // What the player had seen when they pressed; without `at` (an old page) — everything.
+    const seen = (msg.t === 'act' || msg.t === 'ready') && Number.isInteger(msg.at) ? t.seenBy(seats, msg.at!) : t.actions.length;
+    // Pressed without a connection in the last game, before «Реванш».
+    const old = (msg.t === 'act' || msg.t === 'ready') && Number.isInteger(msg.match) && msg.match !== this.match;
+    if (old) return msg.t === 'ready' ? null : 'Это была прошлая партия: началась новая';
+    if (msg.t === 'ready' && t.oldTurn(seen)) return null;
     if (msg.t === 'ready' || msg.t === 'unready') return t.setReady(seats, msg.t === 'ready', msg.t === 'ready' ? msg.plans : undefined);
     if (msg.t === 'concede') return t.setConcede(seats, msg.on);
     const s = t.state;
@@ -369,9 +435,87 @@ export class Room {
     const ctx = { bots: t.bots, offers: t.offers };
     if (msg.t === 'unoffer') return seats.includes(msg.seat) ? t.setOffer(msg.seat, null) : 'Это не ваш корабль';
     if (msg.t === 'offer') return offerRefusal(s, t.data, seats, msg.seat, msg.card, done, ctx) ?? t.setOffer(msg.seat, msg.card);
-    const why = refusal(s, t.data, seats, msg.action, done, ctx);
-    if (why) return why;
-    return t.act(msg.action);
+    // The same button pressed again before the answer to the first press came: one action, not two.
+    const text = JSON.stringify(msg.action);
+    const before = this.pressed.get(playerId);
+    if (before && before.text === text && seen < before.at) return null;
+    const why = refusal(s, t.data, seats, msg.action, done, ctx) ?? t.outdated(msg.action, seen) ?? t.act(msg.action);
+    if (!why) this.pressed.set(playerId, { text, at: t.actions.length });
+    return why;
+  }
+
+  // ——— «Это я, с другого устройства» ———
+
+  /**
+   * Who decides whether the seats of `owner` go to a newcomer: the ally, who sees that hand anyway; without one — the
+   * creator or the one who acts for them. Nobody at the table is here — nobody to ask.
+   */
+  private judges(owner: string): string[] {
+    const seats = this.seatsOf(owner);
+    const people = [...new Set(Object.values(this.seats).map((x) => x.player))].filter((p): p is string => p !== owner && this.online(p));
+    if (seats.length === 0 || people.length === 0) return [];
+    const allies = people.filter((p) => this.seatsOf(p).some((x) => this.sideOf(x) === this.sideOf(seats[0])));
+    return allies.length > 0 ? allies : people.includes(this.host()) ? [this.host()] : [people[0]];
+  }
+
+  private claim(playerId: string, code: Seat): string | null {
+    const seat = this.seat(code);
+    if (!seat?.player) return 'На этом месте нет игрока';
+    if (this.seatsOf(playerId).length > 0) return 'У вас уже есть корабль';
+    // The first owner of the seat, by the token of their page: nobody to ask.
+    if (seat.was === playerId) {
+      this.giveSeats(seat.player, playerId, true);
+      this.changed();
+      return null;
+    }
+    if (this.online(seat.player)) return 'Этот игрок в сети';
+    const p = this.players.get(playerId)!;
+    const judges = this.judges(seat.player);
+    // An ally sees that hand anyway. An enemy, or nobody at all, must not hand it over because of a blink of the network.
+    const side = this.sideOf(code);
+    const ally = judges.some((x) => this.seatsOf(x).some((y) => this.sideOf(y) === side));
+    if (!ally && !this.gone(seat.player)) return 'Связь пропала только что: подождите полминуты, игрок может вернуться сам';
+    if (judges.length === 0) {
+      this.giveSeats(seat.player, playerId);
+    } else {
+      if (this.claims.get(playerId) === seat.player) return null;
+      const now = Date.now();
+      if (now - p.lastRemind < REMIND_MS) return 'Попросить можно раз в 10 секунд';
+      p.lastRemind = now;
+      this.claims.set(playerId, seat.player);
+    }
+    this.changed();
+    return null;
+  }
+
+  private answerClaim(playerId: string, asker: string, ok: boolean): string | null {
+    const owner = this.claims.get(asker);
+    if (!owner) return 'Этой просьбы уже нет';
+    if (!this.judges(owner).includes(playerId)) return 'Решает союзник этого игрока или создатель комнаты';
+    if (ok === true && this.seatsOf(asker).length > 0) this.claims.delete(asker);
+    else if (ok === true) this.giveSeats(owner, asker);
+    else this.claims.delete(asker);
+    this.changed();
+    return null;
+  }
+
+  /**
+   * The seats of a player who is gone go to the newcomer. The seat remembers its first owner: if the old device comes
+   * back, it watches and takes its seats back by a press (`back`) — a wrong «Пустить» does not cost the game.
+   */
+  private giveSeats(owner: string, to: string, back = false): void {
+    let creator = this.creator === owner;
+    const codes = this.seatsOf(owner).filter((x) => !back || this.seats[x].was === to);
+    if (back) creator &&= codes.some((x) => this.seats[x].wasCreator);
+    for (const code of codes) {
+      const { bot, was, wasCreator } = this.seats[code];
+      this.seats[code] = { player: to, bot: false, replaced: false, ...(back ? {} : { was: was ?? owner, wasCreator: creator || wasCreator }) };
+      if (bot) this.table?.setBot(code, false);
+    }
+    if (creator) this.creator = to;
+    this.rematch.delete(owner);
+    this.pressed.delete(owner);
+    for (const [id, x] of this.claims) if (x === owner || id === to) this.claims.delete(id);
   }
 
   // ——— «Реванш» ———
@@ -380,9 +524,19 @@ export class Room {
     return this.phase === 'game' && !!this.table?.state.winner;
   }
 
-  /** The people at the table: they all must agree to «Реванш» (bots stay, spectators do not vote). */
+  private get awayMs(): number {
+    return this.delays.away ?? AWAY_MS;
+  }
+
+  /** The player left the room, or has had no connection for so long that nobody waits for them. */
+  private gone(playerId: string): boolean {
+    const p = this.players.get(playerId);
+    return !p || (p.conns === 0 && Date.now() - (p.awayAt ?? 0) >= this.awayMs);
+  }
+
+  /** The people at the table: they all must agree to «Реванш» (bots stay, spectators and those who are gone do not vote). */
   private rematchPeople(): string[] {
-    return [...new Set(Object.values(this.seats).filter((x) => x.player && !x.bot).map((x) => x.player!))];
+    return [...new Set(Object.values(this.seats).filter((x) => x.player && !x.bot).map((x) => x.player!))].filter((p) => !this.gone(p));
   }
 
   private voteRematch(playerId: string, on: boolean): string | null {
@@ -391,19 +545,26 @@ export class Room {
     if (!people.includes(playerId)) return 'Реванш решают игроки за столом';
     if (on) this.rematch.add(playerId);
     else this.rematch.delete(playerId);
-    if (people.every((p) => this.rematch.has(p))) {
-      // The same room, seats and bots; a new seed; the secret placement again.
-      this.rematch.clear();
-      this.table?.dispose();
-      this.table = null;
-      this.match++;
-      this.freshSeed = true;
-      this.phase = 'placement';
-      this.placement = {};
-      this.startIfPlaced();
-    }
+    this.tryRematch();
     this.changed();
     return null;
+  }
+
+  /** Everybody who is here agreed: the same room, seats and bots; a new seed; the secret placement again. */
+  private tryRematch(): void {
+    const people = this.rematchPeople();
+    if (!this.rematchOpen() || people.length === 0 || !people.every((p) => this.rematch.has(p))) return;
+    // A bot plays for those who are gone, as after «Заменить ботом»: they take the seat back when they return.
+    for (const x of Object.values(this.seats)) if (x.player && !x.bot && this.gone(x.player)) x.bot = x.replaced = true;
+    this.rematch.clear();
+    this.table?.dispose();
+    this.table = null;
+    this.pressed.clear();
+    this.match++;
+    this.freshSeed = true;
+    this.phase = 'placement';
+    this.placement = {};
+    this.startIfPlaced();
   }
 
   /** «Скачать партию»: the record after the end of the game, or the refusal. */
@@ -443,7 +604,11 @@ export class Room {
     const now = Date.now();
     if (now - p.lastRemind < REMIND_MS) return 'Напомнить можно раз в 10 секунд';
     const to = this.awaited(playerId);
-    if (to.length === 0) return 'Сейчас ждут не людей';
+    // An empty window of the enemy answers as a full one: otherwise the refusal says that nobody there has a Reaction.
+    const s = this.table?.state;
+    const mine = this.seatsOf(playerId)[0];
+    const enemyWindow = s?.pending?.kind === 'reactions' && !s.winner && (!mine || s.ships[mine].side !== s.pending.side);
+    if (to.length === 0 && !enemyWindow) return 'Сейчас ждут не людей';
     p.lastRemind = now;
     this.hooks.remind(this, to, p.name);
     return null;
@@ -461,8 +626,7 @@ export class Room {
     const owner = this.players.get(x.player);
     if (x.player === playerId) return 'Себя заменить нельзя';
     if (owner && owner.conns > 0) return 'Этот игрок в сети';
-    const creatorHere = (this.players.get(this.creator)?.conns ?? 0) > 0;
-    const allowed = this.creator === playerId || (!creatorHere && this.seatsOf(playerId).length > 0);
+    const allowed = this.host() === playerId || (!this.online(this.creator) && this.seatsOf(playerId).length > 0);
     if (!allowed) return 'Заменить ботом может создатель комнаты';
     // Both seats of the player go to the bot: they come back together.
     for (const code of this.seatsOf(x.player)) {
@@ -471,6 +635,7 @@ export class Room {
       this.table?.setBot(code, true);
     }
     if (placing) this.startIfPlaced();
+    else this.tryRematch();
     this.changed();
     return null;
   }
@@ -478,11 +643,15 @@ export class Room {
   /** The player leaves the room for good: in the lobby the seats are freed, in a game they wait for a bot. */
   leave(playerId: string): void {
     if (this.phase === 'lobby') for (const seat of this.seatsOf(playerId)) this.seats[seat].player = null;
+    else for (const seat of this.seatsOf(playerId)) this.seats[seat].left = this.players.get(playerId)?.name;
     this.players.delete(playerId);
+    this.claims.delete(playerId);
     if (this.creator === playerId) {
       const next = [...this.players.values()].find((p) => this.seatsOf(p.id).length > 0) ?? [...this.players.values()][0];
       if (next) this.creator = next.id;
     }
+    this.rematch.delete(playerId);
+    this.tryRematch();
     this.changed();
   }
 }

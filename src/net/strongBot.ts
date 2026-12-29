@@ -35,6 +35,15 @@ export function strongStep(state: GameState, data: GameData, leftMs: number, see
   return baseNext(state, data, new Set()) ?? { type: 'endTurn', side: state.active };
 }
 
+/** strongStep that always answers: an error in the search gives the base bot's action, so the game never waits for nothing. */
+export function safeStrongStep(state: GameState, data: GameData, leftMs: number, seed: number): Action | null {
+  try {
+    return strongStep(state, data, leftMs, seed);
+  } catch {
+    return strongStep(state, data, 0, seed);
+  }
+}
+
 /** «?bots=novice|normal|skilled|strong» in the address: the level of the bots for the games of this page without their own. */
 export function urlBotLevel(): BotLevel | null {
   if (typeof location === 'undefined') return null;
@@ -51,17 +60,22 @@ export interface StrongAnswer {
 export class StrongBotClient {
   private worker: Worker | null = null;
   private next = 1;
-  private waiting = new Map<number, (a: StrongAnswer) => void>();
+  /** The questions the worker has not answered yet: `here` answers without it. */
+  private waiting = new Map<number, { done: (a: StrongAnswer) => void; here: () => StrongAnswer }>();
 
   constructor(private readonly data: GameData) {
     if (typeof Worker === 'undefined') return;
     try {
       this.worker = new Worker(new URL('./strongBot.worker.ts', import.meta.url), { type: 'module' });
       this.worker.onmessage = (e: MessageEvent<{ id: number } & StrongAnswer>) => {
-        const done = this.waiting.get(e.data.id);
+        const question = this.waiting.get(e.data.id);
         this.waiting.delete(e.data.id);
-        done?.({ action: e.data.action, ms: e.data.ms });
+        question?.done({ action: e.data.action, ms: e.data.ms });
       };
+      // The worker did not load (the network is gone, an old browser) or broke: it will never answer. Without this the
+      // table would show «Бот думает…» for ever.
+      this.worker.onerror = () => this.drop();
+      this.worker.onmessageerror = () => this.drop();
       this.worker.postMessage({ type: 'data', data });
     } catch {
       this.worker = null;
@@ -69,16 +83,26 @@ export class StrongBotClient {
   }
 
   ask(state: GameState, leftMs: number, seed: number): Promise<StrongAnswer> {
-    if (!this.worker) {
+    const here = (): StrongAnswer => {
       const t = performance.now();
-      const action = strongStep(state, this.data, leftMs, seed);
-      return Promise.resolve({ action, ms: performance.now() - t });
-    }
+      const action = safeStrongStep(state, this.data, leftMs, seed);
+      return { action, ms: performance.now() - t };
+    };
+    if (!this.worker) return Promise.resolve(here());
     const id = this.next++;
     return new Promise((resolve) => {
-      this.waiting.set(id, resolve);
+      this.waiting.set(id, { done: resolve, here });
       this.worker!.postMessage({ type: 'move', id, state, leftMs, seed });
     });
+  }
+
+  /** Goes on without the worker: the open questions are answered here, the next ones too. */
+  private drop(): void {
+    this.worker?.terminate();
+    this.worker = null;
+    const open = [...this.waiting.values()];
+    this.waiting.clear();
+    for (const q of open) q.done(q.here());
   }
 
   close(): void {
