@@ -85,6 +85,20 @@ const MIME: Record<string, string> = {
   '.md': 'text/plain; charset=utf-8',
   '.woff2': 'font/woff2',
   '.webmanifest': 'application/manifest+json',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.wasm': 'application/wasm',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.gif': 'image/gif',
+  '.avif': 'image/avif',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.m4a': 'audio/mp4',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.woff': 'font/woff',
+  '.ttf': 'font/ttf',
 };
 
 export async function startServer(options: ServerOptions): Promise<GameServer> {
@@ -540,13 +554,27 @@ function serveStatic(root: string, path: string, req: IncomingMessage, res: Serv
   const file = normalize(join(root, path));
   if (file !== root && !file.startsWith(root + sep)) return notFound(res);
   let target = file;
+  // A folder with its own page beside the site (public/novyy-boy/): as on GitHub Pages, the address ends with a slash.
+  if (file !== root && existsSync(join(file, 'index.html'))) {
+    if (!path.endsWith('/')) {
+      const { pathname, search } = parseUrl(req.url)!;
+      res.writeHead(302, { location: `${pathname}/${search}` });
+      res.end();
+      return;
+    }
+    target = join(file, 'index.html');
+  }
+  // Its missing file is missing, not the menu of the site around it.
+  const folder = path.split('/')[0];
+  if (!existsSync(target) && folder && existsSync(join(root, folder, 'index.html'))) return notFound(res);
   if (!existsSync(target) || statSync(target).isDirectory()) target = join(root, 'index.html');
   if (!existsSync(target)) {
     res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8' });
     res.end('Сайт не собран: выполните npm run build и перезапустите сервер');
     return;
   }
-  const hashed = target.includes(`${sep}assets${sep}`);
+  // only the files of our own build have the content in their names
+  const hashed = target.startsWith(join(root, 'assets') + sep);
   const contentType=MIME[extname(target)]??'application/octet-stream';
   const accepted=String(req.headers['accept-encoding']??'').toLowerCase().split(',').map(part=>{
     const [name,...params]=part.trim().split(';');const param=params.find(p=>p.trim().startsWith('q='));
