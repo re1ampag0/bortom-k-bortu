@@ -3,12 +3,14 @@
 // the Kraken. Only the bot's tastes change (small additions to its estimates), not the rules, and the strength of the
 // side stays within 3 points (docs/progress/boty-27-12.md). Off by default: on with the proba «kapitany» of the game
 // or with the switch 'captains' of the simulations.
-import type { GameState } from '../state';
-import type { CardInstance, Fx } from '../types';
+import { cardByCode, type Action, type GameState } from '../state';
+import type { CardInstance, Fx, GameData } from '../types';
 
 export const CAPTAINS_PROBA = 'kapitany';
 
-export const captainsOn = (s: GameState, off: ReadonlySet<string>): boolean => off.has('captains') || !!s.proby?.includes(CAPTAINS_PROBA);
+/** In the guesses of the strong bot everyone plays plainly ('plain'): its captain's manner is captainLikes below. */
+export const captainsOn = (s: GameState, off: ReadonlySet<string>): boolean =>
+  !off.has('plain') && (off.has('captains') || !!s.proby?.includes(CAPTAINS_PROBA));
 
 /** How much more (or less) the captain likes an operation of an Order or a Repair, in the bot's points. */
 const TASTE: Record<string, Record<string, number>> = {
@@ -61,4 +63,30 @@ export function captainKeep(code: string, card: CardInstance): number {
   if (code === 'И' && card.cost >= 2) return 0.6;
   if (code === 'Г' && (card.fx.track === 'crew' || card.fx.ops?.some((o) => o[2] === 'crew'))) return 0.6;
   return 0;
+}
+
+/**
+ * Stream «Боты», 29.12: how much the captain likes an action, in the same points. The strong bot adds a small part of it to
+ * the chance of winning the action promises (ahead.ts), so between two moves of almost equal worth the manner decides.
+ */
+export function captainLikes(s: GameState, data: GameData, a: Action): number {
+  const powder = s.teams[s.active].powder;
+  switch (a.type) {
+    case 'playCard':
+      return captainTaste(a.seat, cardByCode(data, a.card), powder);
+    case 'volley': {
+      const c = a.charge ? cardByCode(data, a.charge) : null;
+      return c ? captainCharge(a.ship, c.fx, c.cost) : 0;
+    }
+    case 'playLegend':
+      return a.seat === 'Г' || a.seat === 'М' ? 1 : 0;
+    case 'react':
+      return 2 * captainNerve(a.seat);
+    case 'regroup':
+      return a.side === 'ПИРАТЫ' && !s.ships.Ж?.sunk ? 1 : 0;
+    case 'sell':
+      return -captainKeep(a.seat, cardByCode(data, a.card));
+    default:
+      return 0;
+  }
 }

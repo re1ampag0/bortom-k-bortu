@@ -270,7 +270,11 @@ export class LocalGame {
       this.strongTurn = key;
       this.strongSpent = 0;
     }
-    const left = this.strongRefused === n ? 0 : answer ? STRONG_ANSWER_MS : STRONG_TURN_MS - this.strongSpent;
+    // Bots against bots: the answers of the other team are a part of the turn's 3 seconds. In a person's turn each answer has
+    // its own time: the person waits for it alone.
+    const shared = !answer || this.isBot(this.state.active);
+    const turnLeft = STRONG_TURN_MS - this.strongSpent;
+    const left = this.strongRefused === n ? 0 : !answer ? turnLeft : shared ? Math.min(STRONG_ANSWER_MS, turnLeft) : STRONG_ANSWER_MS;
     this.strongAsked = n;
     this.thinking = true;
     const state = this.state;
@@ -278,7 +282,7 @@ export class LocalGame {
       if (this.strongAsked !== n) return;
       this.strongAsked = -1;
       this.thinking = false;
-      if (!answer) this.strongSpent += ms;
+      if (shared) this.strongSpent += ms;
       if (this.state !== state || !action || !this.botToMove()) {
         this.changed();
         return;

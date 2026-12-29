@@ -12,6 +12,7 @@
 //      and the position is scored (a win 1, a loss 0, else the weighted features of smart.ts through a sigmoid);
 //   4. all candidates are played in the same worlds (common random numbers); after each round the worse half is
 //      dropped (sequential halving), so the budget goes to the close calls.
+import { cloneState } from '../clone';
 import { applyAction } from '../engine';
 import { legalReactions } from '../reactions';
 import { flagRefusal } from '../legend3';
@@ -27,14 +28,16 @@ import {
   hasAbility,
   shipData,
   type Action,
+  type CardParams,
   type GameState,
   type ShipState,
 } from '../state';
-import type { GameData, Side } from '../types';
+import type { CardInstance, GameData, Side } from '../types';
 import { botAnswer, botTurn, maxBy, newBotMemory, TurnBot, type BotFeedback, type BotMemory, type BotOff } from './bot';
+import { captainLikes } from './captains';
 import { BASE_WEIGHTS, MAX_TURNS, determinize, evaluate, legendPlans, rollout, type Chooser, type Plan } from './smart';
 
-const clone = (s: GameState): GameState => structuredClone(s);
+const clone = (s: GameState): GameState => cloneState(s);
 
 export interface Cand {
   label: string;
@@ -195,7 +198,7 @@ export function planTurn(state: GameState, data: GameData, plan: Plan, mem: BotM
 
 /** The site's bot: its turn and its answers. */
 export function baseAgent(off: BotOff, seed: number): Agent {
-  const mem = newBotMemory(seed);
+  const mem = newBotMemory(seed, off.tune ? off : undefined);
   return {
     name: 'base',
     turn: (s, data, answer) => planTurn(s, data, { label: 'база', prefix: [], off }, mem, answer),
@@ -275,7 +278,11 @@ export function playAgents(
 
 // ---------- rollouts
 
-const baseAnswer = (data: GameData, mem: BotMemory): Answerer => (s) => botAnswer(s, data, mem);
+/** The base bots' answers, each side with its own numbers (BotOff.tune). */
+const baseAnswer = (data: GameData, mem: BotMemory, off: Record<Side, BotOff>): Answerer => (s) => {
+  mem.off = off[pendingSide(s)];
+  return botAnswer(s, data, mem);
+};
 
 /**
  * Plays on with base bots: the current turn to its end (the base bot takes over in the middle of it), then `horizon`
@@ -283,7 +290,7 @@ const baseAnswer = (data: GameData, mem: BotMemory): Answerer => (s) => botAnswe
  */
 export function rolloutFrom(state: GameState, data: GameData, seed: number, off: Record<Side, BotOff>, horizon: number): GameState {
   const mem = newBotMemory(seed);
-  const answer = baseAnswer(data, mem);
+  const answer = baseAnswer(data, mem, off);
   let s = settleWith(state, data, answer);
   const turns = horizon > 0 ? horizon + 1 : MAX_TURNS;
   for (let i = 0; i < turns && !s.winner; i++) s = planTurn(s, data, { label: 'база', prefix: [], off: off[s.active] }, mem, answer);
@@ -309,8 +316,11 @@ export function baseNext(state: GameState, data: GameData, off: BotOff): Action 
   return null;
 }
 
-/** Every action of the side's turn worth trying now (some may be refused; the search drops those). */
-export function turnCandidates(state: GameState, data: GameData, off: BotOff): Cand[] {
+/**
+ * Every action of the side's turn worth trying now (some may be refused; the search drops those). `more` — also the other
+ * ways to play a Repair and two Plans at once: only the strong bot, the slips of «Новичок» stay as they were.
+ */
+export function turnCandidates(state: GameState, data: GameData, off: BotOff, more = false): Cand[] {
   const s = state;
   const side = s.active;
   const bot = new TurnBot(clone(s), data, side, createRng(s.rng ^ 0x1b873593), off);
@@ -333,6 +343,9 @@ export function turnCandidates(state: GameState, data: GameData, off: BotOff): C
       if ((c.type !== 'ПРИКАЗ' && c.type !== 'РЕМОНТ') || c.cost > powder || seen.has(c.name)) continue;
       seen.add(c.name);
       const params = bot.cardParams(as, c);
+      // Stream «Боты», 29.12: the ship a Repair goes to («Фонтан молодости», «Живые снасти») and where the cells go are
+      // choices too: the base bot always mends the Guns first.
+      if (more) for (const extra of repairChoices(c, params, al)) add(`карта ${p.code}: ${c.name} (${JSON.stringify(extra)})`, { type: 'playCard', seat: p.code, card: code, ...params, ...extra, regroup: false });
       add(`карта ${p.code}: ${c.name}${params.target ? ` → ${params.target}` : ''}`, { type: 'playCard', seat: p.code, card: code, ...params, regroup: false });
       // Other targets among the enemy ships.
       if (params.target && s.ships[params.target]?.side !== side) {
@@ -404,7 +417,22 @@ export function turnCandidates(state: GameState, data: GameData, off: BotOff): C
       seen.add(name(c));
       add(`конец хода, в План: ${name(c)}`, { type: 'endTurn', side, plans: [c] });
     }
+    // Two Plans at once: the best three cards for a Plan in pairs.
+    if (more && pearl.plans.length + 2 <= data.rules.plansMax) {
+      const best = [...pearl.hand].sort((a, b) => bot.planValue(b) - bot.planValue(a)).slice(0, 3);
+      best.forEach((a, i) => best.slice(i + 1).forEach((b) => add(`конец хода, в План: ${name(a)}, ${name(b)}`, { type: 'endTurn', side, plans: [a, b] })));
+    }
   } else add('конец хода', { type: 'endTurn', side });
+  return out;
+}
+
+/** Other ways to play a Repair: the other ship of the team, all cells to the Hull. */
+function repairChoices(c: CardInstance, params: { ship?: string }, al: ShipState[]): Partial<CardParams>[] {
+  const out: Partial<CardParams>[] = [];
+  for (const op of c.fx.ops ?? []) {
+    if (op[0] === 'repair_track_any') for (const x of al) if (x.code !== params.ship) out.push({ ship: x.code });
+    if (op[0] === 'repair_self' || op[0] === 'repair_ally') out.push({ repair: { hull: Number(op[1]) } });
+  }
   return out;
 }
 
@@ -550,6 +578,10 @@ export interface AheadOptions {
   /** Weights of the position (smart.ts WEIGHT_NAMES) and the scale of the sigmoid. */
   weights: number[];
   scale: number;
+  /** Stream «Боты», 29.12: «Характеры капитанов» — the chance of winning (0…1) one point of captainLikes is worth. */
+  taste?: number;
+  /** Stream «Боты», 29.12: the additional candidates of turnCandidates. */
+  more?: boolean;
   /** Candidates tried at most (the base bot's choice always among them). */
   maxCandidates: number;
   /** Search the decisions in the enemy turn too (Reactions, «Джек», choices); else the base bot answers. */
@@ -600,17 +632,23 @@ export function choose(state: GameState, data: GameData, side: Side, cands: Cand
     return worlds[i];
   };
   const sum = new Array(cands.length).fill(0);
+  const liked = cands.map((c) => (o.taste ? o.taste * captainLikes(state, data, c.action) : 0));
   const n = new Array(cands.length).fill(0);
   let alive = cands.map((_, i) => i);
   const rounds = Math.max(1, Math.ceil(Math.log2(cands.length)));
   // Window «Боты и баланс»: past the deadline stop at once, the best mean among the tried (the base choice is tried first).
   const late = () => deadline !== undefined && Date.now() > deadline;
+  // Stream «Боты», 29.12: a slow device cannot try them all in the time given. After the base choice the bot knows what one
+  // guess costs and keeps as many candidates as it can compare properly (they stand in a random order, see prune).
+  let limit = alive.length;
+  const began = Date.now();
   for (let r = 0; r < rounds && alive.length > 1; r++) {
     // At least 2 worlds a candidate a round: one world decides too much by luck (the critic's review).
     const per = Math.max(2, Math.floor(o.budget / (alive.length * rounds)));
-    for (const i of alive) {
-      if (late()) return alive.filter((x) => n[x] > 0).sort((a, b) => sum[b] / n[b] - sum[a] / n[a])[0] ?? alive[0];
-      for (let k = 0; k < per; k++) {
+    for (const [at, i] of alive.entries()) {
+      if (at >= limit) break;
+      if (late()) return alive.filter((x) => n[x] > 0).sort((a, b) => sum[b] / n[b] + liked[b] - sum[a] / n[a] - liked[a])[0] ?? alive[0];
+      for (let k = 0; k < per && !(k && late()); k++) {
         const w = world(n[i]);
         const after = apply(clone(w.s), cands[i].action, data);
         // Refused in this guess (its legality hangs on hidden cards): −1 by default; with `skipRefused` the guess is skipped.
@@ -620,8 +658,13 @@ export function choose(state: GameState, data: GameData, side: Side, cands: Cand
         n[i]++;
         if (o.stats) o.stats.rollouts++;
       }
+      if (deadline !== undefined && r === 0 && at === 0) {
+        const guesses = (deadline - Date.now()) / Math.max(0.2, (Date.now() - began) / per);
+        limit = Math.min(limit, Math.max(4, Math.floor(guesses / 5)));
+      }
     }
-    const mean = (i: number) => (n[i] ? sum[i] / n[i] : -2) + (i === 0 ? (o.baseMargin ?? 1e-6) : 0);
+    alive = alive.slice(0, limit);
+    const mean = (i: number) => (n[i] ? sum[i] / n[i] + liked[i] : -2) + (i === 0 ? (o.baseMargin ?? 1e-6) : 0);
     alive.sort((a, b) => mean(b) - mean(a));
     if (deadline !== undefined && Date.now() > deadline) return alive[0];
     alive = alive.slice(0, Math.ceil(alive.length / 2));
@@ -682,7 +725,7 @@ export function turnDecision(s: GameState, data: GameData, o: AheadOptions, rng:
   // The candidates come from a guess, not the real state: the base bot reads the enemy hands for some targets.
   const guess = determinizeFor(s, side, rng, data);
   const base = baseNext(guess, data, o.off[side]);
-  const all = [...(base ? [{ label: 'база', action: base }] : []), ...turnCandidates(guess, data, o.off[side])].filter((c) => !isBanned(o, data, c.action));
+  const all = [...(base ? [{ label: 'база', action: base }] : []), ...turnCandidates(guess, data, o.off[side], o.more)].filter((c) => !isBanned(o, data, c.action));
   // Checked on the guess, not the real state: what is allowed must not tell anything hidden.
   const cands = prune(guess, data, all, o.maxCandidates, rng);
   if (cands.length === 0) return null;
