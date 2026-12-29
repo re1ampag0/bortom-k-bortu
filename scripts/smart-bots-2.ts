@@ -12,7 +12,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import raw from '../data/game-data.json';
 import { AHEAD_DEFAULT, aheadAgent, baseAgent, baseNext, chooserAgent, newStats, playAgents, settleWith, type Agent, type AheadStats } from '../src/engine/ai/ahead';
-import { STRONG_ANSWER_MS, STRONG_BUDGET, STRONG_CANDIDATES, STRONG_RESERVE_MS, STRONG_SEARCH_MS, STRONG_TURN_MS } from '../src/net/strongBot';
+import { STRONG_ANSWER_MS, STRONG_BUDGET, STRONG_CANDIDATES, STRONG_RESERVE_MS, STRONG_TURN_MS, searchTime } from '../src/net/strongBot';
 import { quickMove, strongMove } from '../src/engine/ai/strongMove';
 import { STRONG_TUNE } from '../src/engine/ai/strongTune';
 import { noviceSlip } from '../src/engine/ai/novice';
@@ -157,7 +157,7 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
       const set = new Set([...off[x], ...(x === side ? ban.filter((b) => b.startsWith('off:')).map((b) => b.slice(4)) : [])]);
       return tune ? withTune(set, STRONG_TUNE[x]) : set;
     };
-    return aheadAgent({ ...AHEAD_DEFAULT, ...nums, off: { ПИРАТЫ: offOf('ПИРАТЫ'), КОМПАНИЯ: offOf('КОМПАНИЯ') }, stats, ...(ban.length ? { ban } : {}) }, seed, spec);
+    return aheadAgent({ ...AHEAD_DEFAULT, more: !!tune, ...nums, off: { ПИРАТЫ: offOf('ПИРАТЫ'), КОМПАНИЯ: offOf('КОМПАНИЯ') }, stats, ...(ban.length ? { ban } : {}) }, seed, spec);
   }
   // Window «Боты и баланс»: «<bot>^pass+sell» — «Наперёд» that never tries these kinds of actions (the search for holes).
   const [bare, banned] = spec.split('^');
@@ -235,7 +235,7 @@ function skilledAgent(team: boolean, off: BotOff, seed: number): Agent {
 function webAgent(name: string, slow: number, off: BotOff, seed: number): Agent {
   const step = (s: GameState, left: number, n: number) =>
     slow && left >= STRONG_RESERVE_MS
-      ? strongMove(s, data, { msPerMove: Math.min(STRONG_SEARCH_MS, Math.max(left / 4, STRONG_RESERVE_MS - 50)) / slow, seed: seed + n, budget: STRONG_BUDGET, maxCandidates: STRONG_CANDIDATES, off })
+      ? strongMove(s, data, { msPerMove: searchTime(s, left) / slow, seed: seed + n, budget: STRONG_BUDGET, maxCandidates: STRONG_CANDIDATES, off })
       : quickMove(s, data, { seed: seed + n, off });
   let n = 0;
   return {

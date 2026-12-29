@@ -315,8 +315,11 @@ export function baseNext(state: GameState, data: GameData, off: BotOff): Action 
   return null;
 }
 
-/** Every action of the side's turn worth trying now (some may be refused; the search drops those). */
-export function turnCandidates(state: GameState, data: GameData, off: BotOff): Cand[] {
+/**
+ * Every action of the side's turn worth trying now (some may be refused; the search drops those). `more` — also the other
+ * ways to play a Repair and two Plans at once: only the strong bot, the slips of «Новичок» stay as they were.
+ */
+export function turnCandidates(state: GameState, data: GameData, off: BotOff, more = false): Cand[] {
   const s = state;
   const side = s.active;
   const bot = new TurnBot(clone(s), data, side, createRng(s.rng ^ 0x1b873593), off);
@@ -341,7 +344,7 @@ export function turnCandidates(state: GameState, data: GameData, off: BotOff): C
       const params = bot.cardParams(as, c);
       // Stream «Боты», 29.12: the ship a Repair goes to («Фонтан молодости», «Живые снасти») and where the cells go are
       // choices too: the base bot always mends the Guns first.
-      for (const extra of repairChoices(c, params, al)) add(`карта ${p.code}: ${c.name} (${JSON.stringify(extra)})`, { type: 'playCard', seat: p.code, card: code, ...params, ...extra, regroup: false });
+      if (more) for (const extra of repairChoices(c, params, al)) add(`карта ${p.code}: ${c.name} (${JSON.stringify(extra)})`, { type: 'playCard', seat: p.code, card: code, ...params, ...extra, regroup: false });
       add(`карта ${p.code}: ${c.name}${params.target ? ` → ${params.target}` : ''}`, { type: 'playCard', seat: p.code, card: code, ...params, regroup: false });
       // Other targets among the enemy ships.
       if (params.target && s.ships[params.target]?.side !== side) {
@@ -414,7 +417,7 @@ export function turnCandidates(state: GameState, data: GameData, off: BotOff): C
       add(`конец хода, в План: ${name(c)}`, { type: 'endTurn', side, plans: [c] });
     }
     // Two Plans at once: the best three cards for a Plan in pairs.
-    if (pearl.plans.length + 2 <= data.rules.plansMax) {
+    if (more && pearl.plans.length + 2 <= data.rules.plansMax) {
       const best = [...pearl.hand].sort((a, b) => bot.planValue(b) - bot.planValue(a)).slice(0, 3);
       best.forEach((a, i) => best.slice(i + 1).forEach((b) => add(`конец хода, в План: ${name(a)}, ${name(b)}`, { type: 'endTurn', side, plans: [a, b] })));
     }
@@ -574,6 +577,8 @@ export interface AheadOptions {
   /** Weights of the position (smart.ts WEIGHT_NAMES) and the scale of the sigmoid. */
   weights: number[];
   scale: number;
+  /** Stream «Боты», 29.12: the additional candidates of turnCandidates. */
+  more?: boolean;
   /** Candidates tried at most (the base bot's choice always among them). */
   maxCandidates: number;
   /** Search the decisions in the enemy turn too (Reactions, «Джек», choices); else the base bot answers. */
@@ -716,7 +721,7 @@ export function turnDecision(s: GameState, data: GameData, o: AheadOptions, rng:
   // The candidates come from a guess, not the real state: the base bot reads the enemy hands for some targets.
   const guess = determinizeFor(s, side, rng, data);
   const base = baseNext(guess, data, o.off[side]);
-  const all = [...(base ? [{ label: 'база', action: base }] : []), ...turnCandidates(guess, data, o.off[side])].filter((c) => !isBanned(o, data, c.action));
+  const all = [...(base ? [{ label: 'база', action: base }] : []), ...turnCandidates(guess, data, o.off[side], o.more)].filter((c) => !isBanned(o, data, c.action));
   // Checked on the guess, not the real state: what is allowed must not tell anything hidden.
   const cands = prune(guess, data, all, o.maxCandidates, rng);
   if (cands.length === 0) return null;

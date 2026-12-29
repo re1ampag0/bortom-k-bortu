@@ -4,6 +4,7 @@
 //
 // strongStep is pure (no DOM): the worker runs it, and the tests and the measuring bench run it directly.
 import { cleanBotLevel, type BotLevel } from '../engine/ai/levels';
+import { pendingSide } from '../engine/ai/ahead';
 import { quickMove, strongMove } from '../engine/ai/strongMove';
 import type { Action, GameState } from '../engine/state';
 import type { GameData } from '../engine/types';
@@ -11,7 +12,7 @@ import type { GameData } from '../engine/types';
 /** The thinking time of a whole turn of the strong bot, ms: with the last step it stays under 3 s on a slow phone. */
 export const STRONG_TURN_MS = 2600;
 /** The thinking time of an answer in the other team's turn (a Reaction and the like), ms. */
-export const STRONG_ANSWER_MS = 700;
+export const STRONG_ANSWER_MS = 500;
 /** A strong decision is begun only with this much time left; with less — the quick step (quickMove). */
 export const STRONG_RESERVE_MS = 200;
 /** The longest search of one decision, ms: the turn's time goes to several decisions, not to the first. */
@@ -20,6 +21,12 @@ export const STRONG_SEARCH_MS = 700;
 export const STRONG_BUDGET = 200;
 export const STRONG_CANDIDATES = 50;
 
+/** In its own turn a quarter of what is left, so that the later decisions get their share; an answer takes all its time. */
+export function searchTime(state: GameState, leftMs: number): number {
+  const answer = state.pending && pendingSide(state) !== state.active;
+  return Math.min(STRONG_SEARCH_MS, Math.max(answer ? leftMs : leftMs / 4, STRONG_RESERVE_MS - 50));
+}
+
 /**
  * One action of the strong bot for the side that must act now, with `leftMs` of thinking left in this turn (or for
  * this answer). With too little time left — the quick step, at once. Null when the game is over.
@@ -27,9 +34,7 @@ export const STRONG_CANDIDATES = 50;
 export function strongStep(state: GameState, data: GameData, leftMs: number, seed: number): Action | null {
   if (state.winner) return null;
   if (leftMs < STRONG_RESERVE_MS) return quickMove(state, data, { seed });
-  // A quarter of what is left, so that the later decisions of the turn get their share.
-  const msPerMove = Math.min(STRONG_SEARCH_MS, Math.max(leftMs / 4, STRONG_RESERVE_MS - 50));
-  return strongMove(state, data, { msPerMove, seed, budget: STRONG_BUDGET, maxCandidates: STRONG_CANDIDATES });
+  return strongMove(state, data, { msPerMove: searchTime(state, leftMs), seed, budget: STRONG_BUDGET, maxCandidates: STRONG_CANDIDATES });
 }
 
 /** «?bots=novice|normal|skilled|strong» in the address: the level of the bots for the games of this page without their own. */

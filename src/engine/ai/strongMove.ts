@@ -37,6 +37,7 @@ export function strongMove(state: GameState, data: GameData, opts: StrongMoveOpt
   const off = strongOffs(opts.off);
   const o: AheadOptions = {
     ...AHEAD_DEFAULT,
+    more: true,
     budget: opts.budget ?? AHEAD_DEFAULT.budget,
     horizon: opts.horizon ?? AHEAD_DEFAULT.horizon,
     maxCandidates: opts.maxCandidates ?? AHEAD_DEFAULT.maxCandidates,

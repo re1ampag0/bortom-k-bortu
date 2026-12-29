@@ -730,7 +730,7 @@ export class TurnBot extends View {
  */
 export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff = NO_OFF): Generator<Action, void, BotFeedback> {
   const side = state.active;
-  if (state.redesign?.botOff) off = new Set([...off, ...state.redesign.botOff]);
+  if (state.redesign?.botOff) off = Object.assign(new Set([...off, ...state.redesign.botOff]), { tune: off.tune });
   const bot = new TurnBot(state, data, side, rng, off);
   let actions = 0;
   /** Actions the engine accepted. */
