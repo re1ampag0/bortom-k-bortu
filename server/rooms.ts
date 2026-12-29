@@ -91,6 +91,10 @@ export class Room {
   match = 1;
   /** People who agreed to «Реванш» after the end of the game. */
   private rematch = new Set<string>();
+  /** «Это я, с другого устройства»: who asks — whose seats. */
+  private readonly claims = new Map<string, string>();
+  /** The last action of each player that the game took, to tell a second click from a second action. */
+  private readonly pressed = new Map<string, { text: string; at: number }>();
   /** «Реванш»: a new seed even if the room fixed one. */
   private freshSeed = false;
   /** The server's preset of the room; null — the main data. `data` of the room is its data. */
@@ -176,6 +180,17 @@ export class Room {
     return this.seatsOf(playerId).filter((x) => !this.seats[x].bot);
   }
 
+  private online(playerId: string | null): boolean {
+    return !!playerId && (this.players.get(playerId)?.conns ?? 0) > 0;
+  }
+
+  /** Who acts for the creator now: the creator, or, while they are away, the first person at the table who is here. */
+  private host(): string {
+    if (this.online(this.creator)) return this.creator;
+    const here = [...this.players.values()].filter((p) => p.conns > 0);
+    return (here.find((p) => this.seatsOf(p.id).length > 0) ?? here[0])?.id ?? this.creator;
+  }
+
   sideOf(seat: Seat): Side {
     return this.data.ships.find((x) => x.code === seat)!.side;
   }
@@ -193,10 +208,13 @@ export class Room {
       phase: this.phase,
       creator: this.creator,
       creatorOnline: (this.players.get(this.creator)?.conns ?? 0) > 0,
-      settings: this.settings,
+      settings: this.settings.seed && this.creator !== playerId ? { ...this.settings, seed: 0 } : this.settings,
       seats,
-      spectators: [...this.players.values()].filter((p) => !seated.has(p.id)).map((p) => p.name),
-      you: { id: me.id, name: me.name, seats: this.seatsOf(playerId), creator: this.creator === playerId },
+      // A page closed or opened anew leaves its spectator behind: only those who are here watch.
+      spectators: [...this.players.values()].filter((p) => !seated.has(p.id) && (p.conns > 0 || p.id === playerId)).map((p) => p.name),
+      you: { id: me.id, name: me.name, seats: this.seatsOf(playerId), creator: this.host() === playerId },
+      claims: [...this.claims].filter(([, owner]) => this.judges(owner).includes(playerId)).map(([id, owner]) => ({ id, name: this.players.get(id)?.name ?? 'Игрок', seats: this.seatsOf(owner) })),
+      claimed: this.claims.has(playerId) ? this.seatsOf(this.claims.get(playerId)!) : null,
       coin: this.coin,
       placed: SIDES.filter((side) => this.placement[side]),
       match: this.match,
@@ -217,6 +235,7 @@ export class Room {
     const p = this.players.get(playerId);
     if (!p) return;
     p.conns++;
+    for (const [id, owner] of this.claims) if (owner === playerId) this.claims.delete(id);
     for (const seat of this.seatsOf(playerId)) {
       if (!this.seats[seat].replaced) continue;
       this.seats[seat].bot = false;
@@ -230,6 +249,7 @@ export class Room {
     const p = this.players.get(playerId);
     if (!p) return;
     p.conns = Math.max(0, p.conns - 1);
+    if (p.conns === 0) this.claims.delete(playerId);
     this.changed();
   }
 
@@ -237,7 +257,8 @@ export class Room {
 
   /** Handles a message of a player in the room. Returns the refusal in Russian, or null. */
   handle(playerId: string, msg: ClientMsg): string | null {
-    const creator = this.creator === playerId;
+    if (!this.players.has(playerId)) return 'Вы вышли из комнаты';
+    const creator = this.host() === playerId;
     const lobby = this.phase === 'lobby';
     switch (msg.t) {
       case 'sit': {
@@ -298,6 +319,10 @@ export class Room {
         return this.signal(playerId, msg);
       case 'replace':
         return this.replace(playerId, msg.seat);
+      case 'claim':
+        return this.claim(playerId, msg.seat);
+      case 'answerClaim':
+        return this.answerClaim(playerId, msg.player, msg.ok);
       case 'rematch':
         return this.voteRematch(playerId, msg.on);
       default:
@@ -361,6 +386,9 @@ export class Room {
     if (!t || this.phase !== 'game') return 'Партия ещё не началась';
     const seats = this.playing(playerId);
     if (seats.length === 0) return 'Вы зритель: в этой партии у вас нет корабля';
+    // What the player had seen when they pressed; without `at` (an old page) — everything.
+    const seen = (msg.t === 'act' || msg.t === 'ready') && Number.isInteger(msg.at) ? t.seenBy(seats, msg.at!) : t.actions.length;
+    if (msg.t === 'ready' && t.oldTurn(seen)) return null;
     if (msg.t === 'ready' || msg.t === 'unready') return t.setReady(seats, msg.t === 'ready', msg.t === 'ready' ? msg.plans : undefined);
     if (msg.t === 'concede') return t.setConcede(seats, msg.on);
     const s = t.state;
@@ -369,9 +397,70 @@ export class Room {
     const ctx = { bots: t.bots, offers: t.offers };
     if (msg.t === 'unoffer') return seats.includes(msg.seat) ? t.setOffer(msg.seat, null) : 'Это не ваш корабль';
     if (msg.t === 'offer') return offerRefusal(s, t.data, seats, msg.seat, msg.card, done, ctx) ?? t.setOffer(msg.seat, msg.card);
-    const why = refusal(s, t.data, seats, msg.action, done, ctx);
-    if (why) return why;
-    return t.act(msg.action);
+    // The same button pressed again before the answer to the first press came: one action, not two.
+    const text = JSON.stringify(msg.action);
+    const before = this.pressed.get(playerId);
+    if (before && before.text === text && seen < before.at) return null;
+    const why = refusal(s, t.data, seats, msg.action, done, ctx) ?? t.outdated(msg.action, seen) ?? t.act(msg.action);
+    if (!why) this.pressed.set(playerId, { text, at: t.actions.length });
+    return why;
+  }
+
+  // ——— «Это я, с другого устройства» ———
+
+  /**
+   * Who decides whether the seats of `owner` go to a newcomer: the ally, who sees that hand anyway; without one — the
+   * creator or the one who acts for them. Nobody at the table is here — nobody to ask.
+   */
+  private judges(owner: string): string[] {
+    const seats = this.seatsOf(owner);
+    const people = [...new Set(Object.values(this.seats).map((x) => x.player))].filter((p): p is string => p !== owner && this.online(p));
+    if (seats.length === 0 || people.length === 0) return [];
+    const allies = people.filter((p) => this.seatsOf(p).some((x) => this.sideOf(x) === this.sideOf(seats[0])));
+    return allies.length > 0 ? allies : people.includes(this.host()) ? [this.host()] : [people[0]];
+  }
+
+  private claim(playerId: string, code: Seat): string | null {
+    const seat = this.seat(code);
+    if (!seat?.player) return 'На этом месте нет игрока';
+    if (this.seatsOf(playerId).length > 0) return 'У вас уже есть корабль';
+    if (this.online(seat.player)) return 'Этот игрок в сети';
+    const p = this.players.get(playerId)!;
+    if (this.judges(seat.player).length === 0) {
+      this.giveSeats(seat.player, playerId);
+    } else {
+      if (this.claims.get(playerId) === seat.player) return null;
+      const now = Date.now();
+      if (now - p.lastRemind < REMIND_MS) return 'Попросить можно раз в 10 секунд';
+      p.lastRemind = now;
+      this.claims.set(playerId, seat.player);
+    }
+    this.changed();
+    return null;
+  }
+
+  private answerClaim(playerId: string, asker: string, ok: boolean): string | null {
+    const owner = this.claims.get(asker);
+    if (!owner) return 'Этой просьбы уже нет';
+    if (!this.judges(owner).includes(playerId)) return 'Решает союзник этого игрока или создатель комнаты';
+    if (ok === true) this.giveSeats(owner, asker);
+    else this.claims.delete(asker);
+    this.changed();
+    return null;
+  }
+
+  /** The seats of a player who is gone go to the newcomer; if the old device comes back, it only watches. */
+  private giveSeats(owner: string, to: string): void {
+    for (const code of this.seatsOf(owner)) {
+      const seat = this.seats[code];
+      const bot = seat.bot;
+      this.seats[code] = { player: to, bot: false, replaced: false };
+      if (bot) this.table?.setBot(code, false);
+    }
+    if (this.creator === owner) this.creator = to;
+    this.rematch.delete(owner);
+    this.pressed.delete(owner);
+    for (const [id, x] of this.claims) if (x === owner || id === to) this.claims.delete(id);
   }
 
   // ——— «Реванш» ———
@@ -396,6 +485,7 @@ export class Room {
       this.rematch.clear();
       this.table?.dispose();
       this.table = null;
+      this.pressed.clear();
       this.match++;
       this.freshSeed = true;
       this.phase = 'placement';
@@ -443,7 +533,11 @@ export class Room {
     const now = Date.now();
     if (now - p.lastRemind < REMIND_MS) return 'Напомнить можно раз в 10 секунд';
     const to = this.awaited(playerId);
-    if (to.length === 0) return 'Сейчас ждут не людей';
+    // An empty window of the enemy answers as a full one: otherwise the refusal says that nobody there has a Reaction.
+    const s = this.table?.state;
+    const mine = this.seatsOf(playerId)[0];
+    const enemyWindow = s?.pending?.kind === 'reactions' && !s.winner && (!mine || s.ships[mine].side !== s.pending.side);
+    if (to.length === 0 && !enemyWindow) return 'Сейчас ждут не людей';
     p.lastRemind = now;
     this.hooks.remind(this, to, p.name);
     return null;
@@ -461,8 +555,7 @@ export class Room {
     const owner = this.players.get(x.player);
     if (x.player === playerId) return 'Себя заменить нельзя';
     if (owner && owner.conns > 0) return 'Этот игрок в сети';
-    const creatorHere = (this.players.get(this.creator)?.conns ?? 0) > 0;
-    const allowed = this.creator === playerId || (!creatorHere && this.seatsOf(playerId).length > 0);
+    const allowed = this.host() === playerId || (!this.online(this.creator) && this.seatsOf(playerId).length > 0);
     if (!allowed) return 'Заменить ботом может создатель комнаты';
     // Both seats of the player go to the bot: they come back together.
     for (const code of this.seatsOf(x.player)) {
@@ -479,6 +572,7 @@ export class Room {
   leave(playerId: string): void {
     if (this.phase === 'lobby') for (const seat of this.seatsOf(playerId)) this.seats[seat].player = null;
     this.players.delete(playerId);
+    this.claims.delete(playerId);
     if (this.creator === playerId) {
       const next = [...this.players.values()].find((p) => this.seatsOf(p.id).length > 0) ?? [...this.players.values()][0];
       if (next) this.creator = next.id;

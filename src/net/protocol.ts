@@ -21,7 +21,7 @@ export interface RoomSettings {
   hints: boolean;
   /** Seconds the Reaction window waits at most; 0 — no timer (the default). */
   reactionTimer: number;
-  /** A fixed seed (tests, repeating a game); null — random. */
+  /** A fixed seed (tests, repeating a game); null — random. Others than the creator get 0: all the decks follow from it. */
   seed: number | null;
   /**
    * «Сигналы только своей команде»: the enemy does not see the signals. Off by default — at a table the team talks
@@ -82,6 +82,13 @@ export interface RoomInfo {
   coin: string | null;
   /** Teams that finished the secret placement. */
   placed: Side[];
+  /**
+   * People who ask to take the seats of a player who is gone — the same player on another device: only for those who
+   * decide it. Absent from old servers.
+   */
+  claims?: { id: string; name: string; seats: Seat[] }[];
+  /** The seats this player asked for and waits; null — none. */
+  claimed?: Seat[] | null;
   /** The number of the game in the room: «Реванш» starts the next one. */
   match: number;
   /** «Реванш» after the end of the game: how many people agreed of how many, and whether you did; null — no vote now. */
@@ -114,7 +121,7 @@ export interface LastSeen {
 
 export interface GameInfo {
   view: GameState;
-  /** Number of actions applied: the client knows from it that something happened. */
+  /** Number of actions the player knows of: sent back as `at` with a press, so a late one is told from a timely one. */
   actions: number;
   /** New log lines start at this index of the player's log. */
   logFrom: number;
@@ -147,8 +154,9 @@ export type ClientMsg = { id?: number } & (
   | { t: 'coin' }
   | { t: 'start' }
   | { t: 'place'; side: Side; positions: [string, string] }
-  | { t: 'act'; action: Action }
-  | { t: 'ready'; plans?: string[] }
+  /** `at` — GameInfo.actions of the screen the player pressed on (absent from old clients). */
+  | { t: 'act'; action: Action; at?: number }
+  | { t: 'ready'; plans?: string[]; at?: number }
   | { t: 'unready' }
   | { t: 'concede'; on: boolean }
   /** The captain of a sunk ship offers a Charge for the ally's Volley (the ally fires); a new offer replaces the old. */
@@ -159,6 +167,10 @@ export type ClientMsg = { id?: number } & (
   /** «Сигналы за столом»: a phrase of `seat`, pointing at the ship `target` when the phrase needs one. */
   | { t: 'signal'; seat: Seat; kind: SignalKind; target?: Seat | null }
   | { t: 'replace'; seat: Seat }
+  /** «Это я, с другого устройства»: the seats of the player of `seat`, who is not connected. */
+  | { t: 'claim'; seat: Seat }
+  /** The answer to a claim (RoomInfo.claims). */
+  | { t: 'answerClaim'; player: string; ok: boolean }
   /** «Реванш» after the end: the same room, seats and bots, a new seed; starts when all the people agreed. */
   | { t: 'rematch'; on: boolean }
   /** «Скачать партию»: the record with every card — only after the end of the game. */

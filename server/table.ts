@@ -46,6 +46,16 @@ export class Table {
   readonly actions: Action[] = [];
   readonly logs: Partial<Record<LogKey, LogLine[]>> = {};
   readonly last: Partial<Record<LogKey, LastSeen>> = {};
+  /**
+   * The actions each reader knows of, by their index in the record. «Без Реакции» of the enemy is not among them: it
+   * would tell which ship held a Reaction. A reader's numbers of the actions go by this list, without gaps.
+   */
+  private readonly shown: Partial<Record<LogKey, number[]>> = {};
+  /** The length of the record when each seat was asked what it is asked now, and when the turn began (see seenBy). */
+  private readonly askedAt: Partial<Record<Seat, number>> = {};
+  private turnAt = 0;
+  /** Failures in a row of what the timer does: the game must not stand because of a bot. */
+  private failures = 0;
   /** The last actions of each viewer, for the show of each one (a message may carry several). */
   private readonly recent: Partial<Record<LogKey, (LastSeen & { n: number })[]>> = {};
   /** Seats played by bots now. */
@@ -179,7 +189,7 @@ export class Table {
     const log = this.logs[key] ?? [];
     return {
       view: viewFor(this.state, viewer, { allyHands: this.settings.allyHands }),
-      actions: this.actions.length,
+      actions: this.shown[key]?.length ?? 0,
       logFrom: Math.min(logFrom, log.length),
       log: log.slice(logFrom),
       last: this.last[key] ?? null,
@@ -209,12 +219,23 @@ export class Table {
     for (const key of this.logKeys()) {
       const viewer = this.viewerOf(key);
       const evs = eventsFor(r.state, viewer, events, { allyHands: this.settings.allyHands });
-      const seen = redact(action, viewer, before, this.settings.allyHands);
-      (this.logs[key] ??= []).push(...describe(this.data, before, seen, evs, index));
-      this.last[key] = { action: seen, by, events: evs };
-      this.recent[key] = [...(this.recent[key] ?? []).slice(-9), { n: index, action: seen, by, events: evs }];
+      const shown = (this.shown[key] ??= []);
+      let item: LastSeen = { action: redact(action, viewer, before, this.settings.allyHands), by, events: evs };
+      if (isWindowEnd(action) && before.pending?.kind === 'reactions' && !onSide(before, viewer, before.pending.side)) {
+        // The attackers see one and the same end of a window, whether the defenders had a Reaction or not: a window that
+        // still waits for the other seat is no news, and who closed it is not told.
+        if (sameWindow(before, r.state, action)) continue;
+        item = { action: { type: 'closeWindow' }, by: 'bot', events: evs.filter((e) => e.type !== 'botWhy') };
+      }
+      const n = shown.length;
+      shown.push(index);
+      (this.logs[key] ??= []).push(...describe(this.data, before, item.action, item.events, n));
+      this.last[key] = item;
+      this.recent[key] = [...(this.recent[key] ?? []).slice(-9), { n, ...item }];
     }
+    this.markAsked(before, action);
     if (`${r.state.round}:${r.state.active}` !== turnBefore) {
+      this.turnAt = this.actions.length;
       this.ready.clear();
       this.plans = null;
       this.shipBots = {};
@@ -225,6 +246,39 @@ export class Table {
     this.offers = liveOffers(r.state, this.offers, this.bots);
     if (r.state.winner) this.concede.clear();
     return r.events;
+  }
+
+  /** After an action: which seats are asked something new now. The same window still open is the same question. */
+  private markAsked(before: GameState, action: Action): void {
+    const p = this.state.pending;
+    const waiting = p && 'waiting' in p ? (p.waiting as string[]) : [];
+    const old = before.pending && 'waiting' in before.pending ? (before.pending.waiting as string[]) : [];
+    const same = action.type === 'noReaction' ? sameWindow(before, this.state, action) : p?.kind === 'choice' && before.pending?.kind === 'choice' && before.pending.what === p.what && before.pending.seat === p.seat;
+    for (const seat of Object.keys(this.askedAt)) if (!waiting.includes(seat)) delete this.askedAt[seat];
+    for (const seat of waiting) if (!same || !old.includes(seat)) this.askedAt[seat] = this.actions.length;
+  }
+
+  /**
+   * How far in the record the player had seen when they pressed: `at` — GameInfo.actions their screen showed. A press
+   * may come late (a second click, a button pressed without a connection) and must not answer another question.
+   */
+  seenBy(seats: readonly Seat[], at: number): number {
+    return this.shown[this.keyOf(seats)]?.[at] ?? this.actions.length;
+  }
+
+  /** Why an action pressed when the player had seen `seen` actions is out of date, or null. */
+  outdated(action: Action, seen: number): string | null {
+    const seat = 'seat' in action ? action.seat : null;
+    if (action.type === 'react' || action.type === 'noReaction' || action.type === 'cover' || action.type === 'choose' || action.type === 'legendyAnswer') {
+      return seen < (this.askedAt[seat!] ?? 0) ? 'Пока вы нажимали, спросили уже о другом: ответьте ещё раз' : null;
+    }
+    if (action.type === 'jack' || action.type === 'tortuga') return null;
+    return seen < this.turnAt ? LATE : null;
+  }
+
+  /** «Ход окончен» pressed in an earlier turn: it must not end this one. */
+  oldTurn(seen: number): boolean {
+    return seen < this.turnAt;
   }
 
   /** A player's action. Returns the refusal of the engine, or null. */
@@ -336,14 +390,44 @@ export class Table {
       try {
         try {
           fn();
+          this.failures = 0;
         } catch (e) {
-          if (!(e instanceof RuleError)) throw e;
+          if (!(e instanceof RuleError)) logError(e);
+          // Once may be chance (the window has just closed); again on the same place — the bot is stuck.
+          if (++this.failures > 1 || !(e instanceof RuleError)) this.rescue();
         }
         this.changed();
       } catch (e) {
-        console.error(`Ошибка стола: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
+        logError(e);
       }
     }, ms);
+  }
+
+  /** The bot failed on this place: the plainest legal move instead of it, so that the people can play on. */
+  private rescue(): void {
+    const s = this.state;
+    if (s.winner) return;
+    const p = s.pending;
+    const seat = decider(s)?.seats.find((x) => this.bots.has(x));
+    try {
+      if (p) {
+        const safe = seat ? fallbackAnswer(s, seat) : p.kind === 'reactions' ? ({ type: 'closeWindow' } as const) : null;
+        if (safe) this.apply(safe, 'bot');
+      } else if (this.teamSeats(s.active).every((x) => this.bots.has(x))) {
+        this.teamGen = null;
+        this.apply({ type: 'endTurn', side: s.active }, 'bot');
+      } else {
+        this.ask = null;
+        this.opened = this.turnKey();
+        for (const x of this.teamSeats(s.active)) if (this.bots.has(x) && this.humansReady()) this.shipBots[x] = { gen: noMoves(), done: true };
+      }
+    } catch (e) {
+      logError(e);
+    }
+  }
+
+  private humansReady(): boolean {
+    return this.teamSeats(this.state.active).every((x) => this.bots.has(x) || this.ready.has(x));
   }
 
   /**
@@ -515,6 +599,23 @@ export class Table {
       gen.error = e.message;
     }
   }
+}
+
+const LATE = 'Пока вы нажимали, ход сменился: посмотрите на стол и выберите ещё раз';
+
+const logError = (e: unknown) => console.error(`Ошибка стола: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
+
+function* noMoves(): Generator<Action, void, { state: GameState; error?: string }> {}
+
+const isWindowEnd = (a: Action) => a.type === 'noReaction' || a.type === 'closeWindow';
+
+const onSide = (s: GameState, viewer: Viewer, side: Side) => viewer === 'all' || viewer.some((v) => s.ships[v]?.side === side);
+
+/** After an answer the same window still waits for the rest of the team. */
+function sameWindow(before: GameState, after: GameState, action: Action): boolean {
+  if (action.type !== 'noReaction') return false;
+  const [a, b] = [before.pending, after.pending];
+  return a?.kind === 'reactions' && b?.kind === 'reactions' && a.window === b.window && a.subject === b.subject && b.waiting.length > 0 && b.waiting.length === a.waiting.length - 1 && b.waiting.every((x) => a.waiting.includes(x));
 }
 
 /** Plans from a client's «Ход окончен»: a list of card codes, at most 2 (the engine checks the rest), or null. */

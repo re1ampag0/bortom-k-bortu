@@ -59,8 +59,8 @@ interface Conn {
   room: Room | null;
   /** Log lines already sent. */
   logSent: number;
-  /** The game of the room the log was sent for: «Реванш» starts the next one from its first line. */
-  match: number;
+  /** The game of the room and the log they are of: «Реванш» or a seat taken during the game start another one. */
+  logKey: string;
   tokens: number;
   refilled: number;
   alive: boolean;
@@ -118,25 +118,34 @@ export async function startServer(options: ServerOptions): Promise<GameServer> {
 
   /** Sends the room and the game to everybody in it and saves it; changes of one message go out together. */
   const flush = () => {
-    for (const room of dirty) {
-      if (!rooms.has(room.code)) continue;
-      store.save(room.toRecord());
-      for (const c of conns) {
-        if (c.room !== room || !c.player || !room.players.has(c.player.id)) continue;
-        sendChanged(c, 'sentRoom', { t: 'room', room: room.info(c.player.id) });
-        if (room.table) {
-          if (c.match !== room.match) {
-            c.match = room.match;
-            c.logSent = 0;
-    c.match = room.match;
-          }
-          const info = room.table.infoFor(room.seatsOf(c.player.id), c.logSent);
-          c.logSent = info.logFrom + info.log.length;
-          sendChanged(c, 'sentGame', { t: 'game', game: info });
-        }
+    const changed = [...dirty];
+    dirty.clear();
+    // An error in one room must not stop the server with all the others.
+    for (const room of changed) {
+      try {
+        flushRoom(room);
+      } catch (e) {
+        log(`Ошибка рассылки в комнате ${room.code}: ${e instanceof Error ? (e.stack ?? e.message) : String(e)}`);
       }
     }
-    dirty.clear();
+  };
+  const flushRoom = (room: Room) => {
+    if (!rooms.has(room.code)) return;
+    store.save(room.toRecord());
+    for (const c of conns) {
+      if (c.room !== room || !c.player || !room.players.has(c.player.id)) continue;
+      sendChanged(c, 'sentRoom', { t: 'room', room: room.info(c.player.id) });
+      if (!room.table) continue;
+      const seats = room.seatsOf(c.player.id);
+      const key = `${room.match}:${room.table.keyOf(seats)}`;
+      if (c.logKey !== key) {
+        c.logKey = key;
+        c.logSent = 0;
+      }
+      const info = room.table.infoFor(seats, c.logSent);
+      c.logSent = info.logFrom + info.log.length;
+      sendChanged(c, 'sentGame', { t: 'game', game: info });
+    }
   };
   const hooks: RoomHooks = {
     changed(room) {
@@ -190,6 +199,8 @@ export async function startServer(options: ServerOptions): Promise<GameServer> {
     c.room = room;
     c.player = player;
     c.logSent = 0;
+    c.sentRoom = undefined;
+    c.sentGame = undefined;
     send(c, { t: 'welcome', token: player.token, player: player.id });
     room.connected(player.id);
   }
@@ -235,6 +246,12 @@ export async function startServer(options: ServerOptions): Promise<GameServer> {
           roomData = found.data;
           preset = { name: found.record.name, hash: found.record.hash, data: found.record.data };
         }
+        // «Создать» pressed twice: the first room, still empty, goes.
+        const first = c.room;
+        if (first && c.player && first.phase === 'lobby' && first.players.size === 1) {
+          detach(c);
+          removeRoom(first);
+        }
         const code = newCode(rng, (x) => rooms.has(x));
         const room = new Room(roomData, code, '', cleanSettings({ ...DEFAULT_ROOM_SETTINGS, ...(msg.settings ?? {}) }), Date.now(), rng, delays, hooks);
         room.preset = preset;
@@ -248,6 +265,8 @@ export async function startServer(options: ServerOptions): Promise<GameServer> {
         const code = normalizeCode(String(msg.code ?? ''));
         const room = rooms.get(code);
         if (!room) return send(c, { t: 'error', id: msg.id, message: `Комнаты с кодом ${code || '—'} нет: проверьте код` });
+        // «Войти» pressed twice: the player is in already.
+        if (c.room === room && c.player) return;
         return attach(c, room, newPlayer(room, cleanName(msg.name)));
       }
       case 'leave': {
@@ -255,6 +274,13 @@ export async function startServer(options: ServerOptions): Promise<GameServer> {
           const room = c.room;
           tokens.delete(c.player.token);
           room.disconnected(c.player.id);
+          // Another page of the same player leaves with this one: its seat is gone.
+          for (const other of conns) {
+            if (other === c || other.player !== c.player) continue;
+            other.room = null;
+            other.player = null;
+            send(other, { t: 'left' });
+          }
           room.leave(c.player.id);
           if (room.players.size === 0) removeRoom(room);
         }
@@ -405,7 +431,7 @@ export async function startServer(options: ServerOptions): Promise<GameServer> {
   });
 
   wss.on('connection', (ws: WebSocket) => {
-    const c: Conn = { ws, player: null, room: null, logSent: 0, match: 0, tokens: rate.burst, refilled: Date.now(), alive: true };
+    const c: Conn = { ws, player: null, room: null, logSent: 0, logKey: '', tokens: rate.burst, refilled: Date.now(), alive: true };
     conns.add(c);
     ws.on('pong', () => (c.alive = true));
     ws.on('message', (raw, isBinary) => {
