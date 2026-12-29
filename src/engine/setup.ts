@@ -120,7 +120,7 @@ export function createGame(mainData: GameData, options: GameOptions): { state: G
 
   const ctx: Ctx = { s: state, data, rng, events: [] };
   for (const code of Object.keys(ships)) drawUp(ctx, code);
-  if (options.layout) layOut(state, data, options.layout);
+  if (options.layout) layOut(state, data, options.layout, rng);
   runQueue(ctx);
   state.rng = rng.state;
   return { state, events: ctx.events };

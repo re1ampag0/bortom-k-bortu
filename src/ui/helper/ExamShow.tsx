@@ -1,8 +1,9 @@
 // «Витрина для экзамена» (?vitrina): the table of the show on 21.01 laid out beforehand (src/engine/showcase.ts), both teams at
 // this screen, open hands, larger text for a projector, «Сначала» always at hand. The page keeps its files on the device, so
-// the show goes on without the internet; the line beside the button says when that is so.
+// the show goes on without the internet; the line beside the button says when that is so. «?pokaz» is the same screen with
+// the table of the host's printed sheet (docs/deliverables/pokaz-yanvar.md).
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { showcaseSetup } from '../../engine/showcase';
+import { showcaseSetup, type LayoutId } from '../../engine/showcase';
 import type { GameData } from '../../engine/types';
 import { LocalGame } from '../../net/local';
 import { keepOffline, type Offline } from '../../net/offline';
@@ -12,9 +13,9 @@ import './exam-show.css';
 /** «Точно сначала?» waits this long (ms). */
 const ASK = 4000;
 
-export default function ExamShow({ data, onExit }: { data: GameData; onExit: () => void }) {
+export default function ExamShow({ data, layout, onExit }: { data: GameData; layout: LayoutId; onExit: () => void }) {
   const [round, setRound] = useState(0);
-  const [game, setGame] = useState(() => new LocalGame(data, showcaseSetup()));
+  const [game, setGame] = useState(() => new LocalGame(data, showcaseSetup(layout)));
   const [ask, setAsk] = useState(false);
   const [offline, setOffline] = useState<Offline>(0);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -34,7 +35,7 @@ export default function ExamShow({ data, onExit }: { data: GameData; onExit: () 
   const restart = () => {
     clearTimeout(timer.current);
     setAsk(false);
-    setGame(new LocalGame(data, showcaseSetup()));
+    setGame(new LocalGame(data, showcaseSetup(layout)));
     setRound((n) => n + 1);
   };
   const press = () => {
