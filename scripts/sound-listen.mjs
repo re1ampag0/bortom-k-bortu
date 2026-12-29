@@ -23,15 +23,22 @@ const GROUPS = [
 const CHANNEL = { fx: Math.pow(0.8, 2), amb: Math.pow(0.5, 2), music: Math.pow(0.4, 2) };
 
 function page(srcOf) {
+  // wave 4: the look directions — which common sound each own sound replaces (the background replaces both seas)
+  const looks = Object.entries(catalog.looks ?? {}).map(([id, l]) => ({ id, name: l.name }));
+  const replaces = {};
+  for (const [, l] of Object.entries(catalog.looks ?? {})) {
+    for (const [from, to] of Object.entries(l.alias)) replaces[to] = catalog.cues.some((c) => c.id === from) ? from : null;
+    if (l.amb) replaces[l.amb] = 'amb-table';
+  }
   const sounds = catalog.cues.map((c) => ({
-    id: c.id, group: c.group, where: c.where, loop: !!c.loop, gain: CHANNEL[c.channel],
+    id: c.id, group: c.group, where: c.where, loop: !!c.loop, gain: CHANNEL[c.channel], look: c.look ?? null, replaces: replaces[c.id] ?? null,
     files: Array.from({ length: c.variants }, (_, i) => {
       const f = `${c.id}-${i + 1}.mp3`;
       const m = measured[f];
       return { src: srcOf(f), label: `${i + 1}`, info: m ? `${m.sec} с, ${m.kb} КБ` : '' };
     }),
   }));
-  const data = JSON.stringify({ groups: GROUPS, sounds }).replace(/</g, '\\u003c');
+  const data = JSON.stringify({ groups: GROUPS, sounds, looks }).replace(/</g, '\\u003c');
   return `<!doctype html>
 <html lang="ru">
 <head>
@@ -45,6 +52,12 @@ function page(srcOf) {
   header { padding: 16px; border-bottom: 2px solid var(--line); }
   h1 { font-size: 22px; margin: 0 0 6px; }
   h2 { font-size: 19px; margin: 22px 16px 8px; color: var(--accent); }
+  h2.looks { font-size: 22px; margin-top: 34px; padding-top: 14px; border-top: 2px solid var(--line); color: var(--ink); }
+  h3 { font-size: 17px; margin: 18px 16px 6px; color: var(--accent); }
+  p.sub { margin: 0 16px 10px; font-size: 14px; }
+  button.cmp { background: transparent; border-style: dashed; }
+  code { white-space: nowrap; font-size: 14px; }
+  header a { color: var(--accent); }
   p.note { margin: 4px 0; font-size: 14px; }
   .row { margin: 0 12px 8px; padding: 10px 12px; background: #fffaf0; border: 1px solid var(--line); border-radius: 10px; }
   .where { font-weight: bold; }
@@ -68,6 +81,7 @@ function page(srcOf) {
   <h1>Звуки игры «Бортом к борту»</h1>
   <p class="note">Все звуки свои: синтезированы кодом, без чужих записей. Громкость здесь — как в игре по умолчанию (эффекты 80, фон 50, музыка 40).</p>
   <p class="note">Нажмите «Слушать», потом отметьте: <b>ок</b>, <b>заменить</b>, <b>громче</b> или <b>тише</b>; можно добавить слово в поле. Внизу — «Скопировать отзыв»: текст для чата.</p>
+  ${(catalog.looks ? '<p class="note"><a href="#looks">Направления вида: d1 «Ночная палуба», d2 «Морская карта», d3 «Живое море»</a> — ниже, после общего набора.</p>' : '')}
 </header>
 <main id="list"></main>
 <footer>
@@ -134,10 +148,26 @@ async function play(s, f, btn) {
 function render() {
   const list = document.getElementById('list');
   for (const [g, title] of DATA.groups) {
-    const items = DATA.sounds.filter((s) => s.group === g);
+    const items = DATA.sounds.filter((s) => s.group === g && !s.look);
     if (!items.length) continue;
     const h = document.createElement('h2'); h.textContent = title; list.appendChild(h);
-    for (const s of items) {
+    for (const s of items) row(list, s);
+  }
+  // wave 4: the look directions — their own background and interface sounds over the common set
+  if (DATA.looks.length) {
+    const h = document.createElement('h2'); h.className = 'looks'; h.id = 'looks'; h.textContent = 'Направления вида'; list.appendChild(h);
+    const p = document.createElement('p'); p.className = 'sub';
+    p.innerHTML = 'У каждого направления — свой фон и свои звуки интерфейса поверх общего набора; бой, Легенды и морская карта — общие. В игре включаются адресом <code>?look=d1</code>, <code>?look=d2</code> или <code>?look=d3</code>. Кнопка с пунктиром — общий звук, который этот заменяет: для сравнения.';
+    list.appendChild(p);
+    for (const l of DATA.looks) {
+      const h3 = document.createElement('h3'); h3.id = 'look-' + l.id; h3.textContent = l.id + ' «' + l.name + '»'; list.appendChild(h3);
+      for (const s of DATA.sounds.filter((x) => x.look === l.id)) row(list, s);
+    }
+  }
+}
+function row(list, s) {
+  {
+    {
       const row = document.createElement('div'); row.className = 'row';
       const top = document.createElement('div');
       const w = document.createElement('span'); w.className = 'where'; w.textContent = s.where;
@@ -148,6 +178,13 @@ function render() {
         const b = document.createElement('button'); b.className = 'play';
         b.textContent = s.loop ? 'Слушать' : (s.files.length > 1 ? 'Слушать ' + f.label : 'Слушать');
         b.onclick = () => play(s, f, b);
+        line1.appendChild(b);
+      }
+      const was = s.replaces && DATA.sounds.find((x) => x.id === s.replaces);
+      if (was) {
+        const b = document.createElement('button'); b.className = 'cmp';
+        b.textContent = was.loop ? 'Общий фон' : 'Общий: ' + was.id;
+        b.onclick = () => play(was, was.files[0], b);
         line1.appendChild(b);
       }
       const info = document.createElement('span'); info.className = 'info';
@@ -184,6 +221,7 @@ function feedback() {
 }
 function count() {
   const n = DATA.sounds.filter((s) => state[s.id] && (state[s.id].mark || state[s.id].text.trim())).length;
+  // (the look sounds are in DATA.sounds too: they go into the same feedback, by their id d1-…, d2-…, d3-…)
   document.getElementById('count').textContent = n ? 'отмечено: ' + n : '';
 }
 document.getElementById('copy').onclick = async () => {

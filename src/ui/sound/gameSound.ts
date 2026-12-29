@@ -15,7 +15,18 @@ import { eventsFor, type Viewer } from '../../engine/view';
 import type { Recent } from '../../net/local';
 import { burstCues, cuesForEvents, type SoundCtx } from './events';
 import { soundCue, soundScene } from './player';
+import { loaded } from '../data';
+import { seaCardByCode } from '../../engine/state';
 import { getSoundSettings } from './settings';
+
+/** A sea card's key by its code (the main data: the codes of the sea cards are the same in the presets). */
+function seaKey(code: string): string | null {
+  try {
+    return loaded.data ? seaCardByCode(loaded.data, code)?.key ?? null : null;
+  } catch {
+    return null;
+  }
+}
 
 /** More actions at once than this (back after a lost connection): no sounds, «Пока вас не было» tells it. */
 const JUMP = 12;
@@ -79,6 +90,7 @@ export function useGameSound(p: { recent: Recent[]; version: number; kind: 'loca
       sails: (ship) => state.ships[ship]?.tracks.sails ?? 1,
       cell: (zone) => sea?.cells[zone]?.type ?? null,
       animated,
+      seaKey,
     };
     const calls: { id: string; delayMs: number }[] = [];
     fresh.forEach((r, k) => {

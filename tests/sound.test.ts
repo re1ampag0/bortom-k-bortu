@@ -5,6 +5,7 @@ import { createSoundEngine, MAX_VOICES, PENDING_MS, volumeGain, type CueDef, typ
 import { cuesForEvents, volleyCue, type SoundCtx } from '../src/ui/sound/events';
 import { DEFAULT_SOUND, getSoundSettings, normalizeSound, resetSoundSettingsCache, setSoundSettings, SOUND_KEY } from '../src/ui/sound/settings';
 import type { GameEvent } from '../src/engine/state';
+import { SOUND_LOOKS, soundLookFromUrl, soundLookSet, type SoundLookId } from '../src/ui/sound/looks';
 
 // ---------- a fake WebAudio ----------
 class Param {
@@ -50,7 +51,7 @@ class FakeContext {
 const CUES = catalog.cues as CueDef[];
 const flush = () => new Promise<void>((res) => setTimeout(res, 0)); // all promise chains of the fake loads settle
 
-function setup(opts: { fail?: (url: string) => boolean; slow?: boolean } = {}) {
+function setup(opts: { fail?: (url: string) => boolean; slow?: boolean; look?: SoundLookId } = {}) {
   let ctx: FakeContext | null = null;
   let now = 0;
   let r = 0;
@@ -72,7 +73,7 @@ function setup(opts: { fail?: (url: string) => boolean; slow?: boolean } = {}) {
     now: () => now,
     setTimer: (fn) => void timers.push(fn),
   };
-  const e = createSoundEngine(CUES, deps);
+  const e = createSoundEngine(CUES, deps, soundLookSet(opts.look ?? null));
   return {
     e, loads, timers, waiting,
     ctx: () => ctx!,
@@ -444,5 +445,96 @@ describe('a burst of actions (bots at «мгновенно»)', () => {
     const out = burstCues([c('card-draw'), c('card-play'), c('volley'), c('hit-hull'), c('card-play'), c('coins'), c('turn-end'), c('powder-hold')], 5, 160);
     expect(out.map((x) => x.id)).toEqual(['hit-hull', 'card-play', 'coins', 'turn-end', 'powder-hold']);
     expect(out.map((x) => x.delayMs)).toEqual([0, 160, 320, 480, 640]);
+  });
+});
+
+describe('wave 4: the sounds of the look directions (?look=d1|d2|d3)', () => {
+  it('the direction comes from the address, then from <html data-look>; another look is the common set', () => {
+    expect(soundLookFromUrl('?look=d1', null)).toBe('d1');
+    expect(soundLookFromUrl('?sound=on&look=d3', null)).toBe('d3');
+    expect(soundLookFromUrl('?look=v3', 'd2')).toBeNull();
+    expect(soundLookFromUrl('?look=d9', null)).toBeNull();
+    expect(soundLookFromUrl('', 'd2')).toBe('d2');
+    expect(soundLookFromUrl('', 'v3')).toBeNull();
+    expect(soundLookFromUrl('', null)).toBeNull();
+    expect(soundLookSet(null)).toBeNull();
+    expect(soundLookSet('d2')?.name).toBe('Морская карта');
+  });
+
+  it('each direction: its own background and 5–8 own interface sounds, all in the catalog; the battle stays common', () => {
+    const byId = new Map(CUES.map((c) => [c.id, c]));
+    const common = new Set(CUES.filter((c) => !c.look).map((c) => c.id));
+    for (const id of SOUND_LOOKS) {
+      const l = soundLookSet(id)!;
+      expect(byId.get(l.amb!)?.look).toBe(id);
+      expect(byId.get(l.amb!)?.loop).toBe(true);
+      const ui = CUES.filter((c) => c.look === id && c.group === 'ui');
+      expect(ui.length).toBeGreaterThanOrEqual(5);
+      expect(ui.length).toBeLessThanOrEqual(8);
+      for (const [from, to] of Object.entries(l.alias)) {
+        expect(byId.get(to)?.look).toBe(id);
+        // a direction replaces interface sounds (and adds «storm»), never a sound of the battle
+        if (common.has(from)) expect(byId.get(from)!.group).toBe('ui');
+      }
+      // every own sound is used: by an alias or as the background
+      for (const c of CUES.filter((x) => x.look === id)) expect([...Object.values(l.alias), l.amb]).toContain(c.id);
+    }
+  });
+
+  it('with ?look=d1: its background and interface sounds load and play, the common ones they replace do not; the battle is common', async () => {
+    const t = setup({ look: 'd1' });
+    t.e.apply(ON);
+    t.e.unlock();
+    await flush();
+    expect(t.loads).toContain('/sfx/d1-amb-1.mp3');
+    expect(t.loads).toContain('/sfx/d1-tap-1.mp3');
+    expect(t.loads.some((u) => /\/(ui-tap|ui-open|amb-menu)-/.test(u))).toBe(false);
+    expect(t.loads.some((u) => /\/d[23]-/.test(u))).toBe(false);
+    expect(t.e.stats().loops.sort()).toEqual(['d1-amb', 'music-menu']);
+    expect(t.e.cue('ui-tap')).toBe(true);
+    expect(t.started().at(-1)!.buffer!.name).toMatch(/^\/sfx\/d1-tap-[12]\.mp3$/);
+    // the table: the same background keeps playing (not restarted), the music stops
+    const before = t.ctx().sources.filter((s) => s.loop && s.buffer!.name.includes('d1-amb'));
+    t.e.scene('table');
+    await flush();
+    expect(t.e.stats().loops).toEqual(['d1-amb']);
+    expect(before.every((s) => s.stoppedAt === null)).toBe(true);
+    t.timers.forEach((f) => f());
+    await flush();
+    expect(t.loads).toContain('/sfx/volley-1.mp3');
+    expect(t.loads).not.toContain('/sfx/card-draw-1.mp3');
+    expect(t.e.cue('volley')).toBe(true);
+    expect(t.started().at(-1)!.buffer!.name).toMatch(/^\/sfx\/volley-[12]\.mp3$/);
+  });
+
+  it('«storm» (the sea card «Буря») thunders only in d3; without a direction nothing loads for it', async () => {
+    const plain = setup();
+    plain.e.apply(ON);
+    plain.e.unlock();
+    plain.timers.forEach((f) => f());
+    await flush();
+    expect(plain.e.cue('storm')).toBe(false);
+    expect(plain.loads.some((u) => /\/d[123]-/.test(u))).toBe(false);
+    const d3 = setup({ look: 'd3' });
+    d3.e.apply(ON);
+    d3.e.unlock();
+    d3.timers.forEach((f) => f());
+    await flush();
+    expect(d3.e.cue('storm')).toBe(true);
+    expect(d3.started().at(-1)!.buffer!.name).toBe('/sfx/d3-thunder-1.mp3');
+  });
+
+  it('the events and the clip of the sea card «Буря» ask for «storm», with the flash of the board', async () => {
+    const ctx: SoundCtx = { mine: [], guns: () => 0, sails: () => 1, cell: () => null, animated: false, seaKey: (c) => (c === 'С-03' ? 'storm' : 'calm') };
+    expect(cuesForEvents([{ type: 'seaRevealed', card: 'С-03', reshuffled: false }], ctx).map((x) => x.id)).toEqual(['storm']);
+    expect(cuesForEvents([{ type: 'seaRevealed', card: 'С-01', reshuffled: false }], ctx)).toEqual([]);
+    expect(cuesForEvents([{ type: 'seaRevealed', card: 'С-03', reshuffled: false }], { ...ctx, seaKey: undefined })).toEqual([]);
+    const { clipCues } = await import('../src/ui/sound/clips');
+    const { T } = await import('../src/ui/game/fx/timing');
+    const flash = T.round.cardWait + T.round.show + T.round.flyWait + T.round.after + 200 + 150;
+    const sea = (key: string, round: number | null) => ({ kind: 'sea', round, card: 'С-03', key, reshuffled: false, effects: [], ev: [] }) as never;
+    expect(clipCues(sea('storm', null), { k: 1, mine: [] })).toEqual([{ id: 'storm', delayMs: Math.round(flash) }]);
+    expect(clipCues(sea('storm', 2), { k: 0.5, mine: [] })).toEqual([{ id: 'storm', delayMs: Math.round((T.round.bannerWait + flash) * 0.5) }]);
+    expect(clipCues(sea('calm', 2), { k: 1, mine: [] })).toEqual([]);
   });
 });

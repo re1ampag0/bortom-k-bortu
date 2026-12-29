@@ -2,6 +2,7 @@
 // master; loads mp3 files of public/sfx lazily; at most MAX_VOICES effects at once; variants and ±3 % pitch for the
 // frequent sounds; nothing plays in a hidden tab; a file that fails to load is skipped, never thrown.
 // Everything the browser gives is passed in (deps), so the tests run it in node with a fake AudioContext.
+import type { SoundLook } from './looks';
 import type { SoundSettings } from './settings';
 
 export type Channel = 'fx' | 'amb' | 'music';
@@ -18,6 +19,8 @@ export interface CueDef {
   shortMs?: number;
   loop?: boolean;
   stereo?: boolean;
+  /** A sound of one look direction (looks.ts): loaded only when that direction is on. */
+  look?: string;
 }
 
 export interface PlayOpts {
@@ -76,8 +79,15 @@ export interface SoundEngine {
   stats: () => { voices: number; loops: string[]; loaded: number; failed: number; context: string | null };
 }
 
-export function createSoundEngine(cues: readonly CueDef[], deps: EngineDeps): SoundEngine {
+export function createSoundEngine(cues: readonly CueDef[], deps: EngineDeps, look: SoundLook | null = null): SoundEngine {
   const defs = new Map(cues.map((c) => [c.id, c]));
+  // the look direction: its own cues over the common ones, its background in place of the sea
+  const alias = new Map(Object.entries(look?.alias ?? {}).filter(([, to]) => defs.has(to)));
+  const own = (id: string) => alias.get(id) ?? id;
+  const ambOf = (id: string) => (look?.amb && defs.has(look.amb) && (id === 'amb-menu' || id === 'amb-table') ? look.amb : id);
+  const loopsOf = (s: Scene) => [...new Set(LOOPS[s].map(ambOf))];
+  /** Loaded with the menu or the game: the common set without what the direction replaces, plus the direction's own. */
+  const inSet = (c: CueDef) => (c.look ? c.look === look?.id : !alias.has(c.id) && ambOf(c.id) === c.id);
   let ctx: AudioContext | null = null;
   let master: GainNode | null = null;
   const bus: Partial<Record<Channel, GainNode>> = {};
@@ -234,7 +244,8 @@ export function createSoundEngine(cues: readonly CueDef[], deps: EngineDeps): So
     }
   }
 
-  function cue(id: string, opts: PlayOpts = {}): boolean {
+  function cue(asked: string, opts: PlayOpts = {}): boolean {
+    const id = own(asked);
     const d = defs.get(id);
     if (!d || d.loop) return false;
     if (hidden) return false;
@@ -269,7 +280,7 @@ export function createSoundEngine(cues: readonly CueDef[], deps: EngineDeps): So
   }
 
   function syncLoops() {
-    const want = settings.on && !hidden ? LOOPS[scene].filter((id) => defs.has(id) && channelGain(defs.get(id)!.channel) > 0) : [];
+    const want = settings.on && !hidden ? loopsOf(scene).filter((id) => defs.has(id) && channelGain(defs.get(id)!.channel) > 0) : [];
     for (const id of [...loops.keys()]) if (!want.includes(id)) stopLoop(id);
     if (!want.length || !context()) return;
     for (const id of want) {
@@ -348,7 +359,7 @@ export function createSoundEngine(cues: readonly CueDef[], deps: EngineDeps): So
   }
 
   function preload(what: 'menu' | 'game' | string[]): Promise<void> {
-    const ids = Array.isArray(what) ? what : cues.filter((c) => c.load === what).map((c) => c.id);
+    const ids = Array.isArray(what) ? what : cues.filter((c) => c.load === what && inSet(c)).map((c) => c.id);
     // two at a time: the network stays free for the page
     let i = 0;
     const next = (): Promise<void> => (i < ids.length ? loadCue(ids[i++]).then(next) : Promise.resolve());

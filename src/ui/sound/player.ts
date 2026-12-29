@@ -4,6 +4,7 @@
 import { loadSettings } from '../storage';
 import catalog from './catalog.json' with { type: 'json' };
 import { createSoundEngine, type CueDef, type PlayOpts, type Scene, type SoundEngine } from './engine';
+import { soundLookFromUrl, soundLookSet } from './looks';
 import { getSoundSettings, setSoundSettings, subscribeSoundSettings } from './settings';
 
 export const CUES: readonly CueDef[] = catalog.cues as CueDef[];
@@ -37,7 +38,7 @@ function make(): SoundEngine | null {
     random: Math.random,
     now: () => performance.now(),
     setTimer: (fn, ms) => void window.setTimeout(fn, ms),
-  });
+  }, soundLookSet(soundLookFromUrl()));
   engine.apply(getSoundSettings());
   engine.scene(currentScene);
   engine.setHidden(document.hidden);
