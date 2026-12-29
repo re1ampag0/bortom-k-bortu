@@ -1,6 +1,7 @@
 // «Игра не ломается» (docs/tasks/proverka-29-12.md): many random games of the site's own rules, without the proby and with
 // each of them, and whole games of the site's bots.
 //   npm run check:games -- --all                       — the whole check: 20 000 games without proby, 2000 with each
+//                                                       and 60 of the bots of three levels in each set
 //   npm run check:games -- --set balans --games 500 --seed 3 — one set (the names are in SETS)
 //   npm run check:games -- --bots strong --set main --games 20 — the bots of a level, as the site drives them
 // In every random game: the invariants after each action (scripts/fuzz.ts), an answer exists to every decision the engine
@@ -47,10 +48,14 @@ const SETS: Record<string, SetOf> = {
   vse: { proby: PROBY.map((p) => p.id) },
   'vse-more': { proby: PROBY.map((p) => p.id), sea: true },
 };
+/** A bot that thinks longer than this over one action is a failure; whole turns longer than this are counted and named. */
+const TOO_LONG_MS = 5000;
 const VARIANTS: Variant[] = ['standard', 'standard', 'quick', 'first'];
 
 function optionsOf(set: SetOf, g: number): FuzzOptions {
   return {
+    // The lobby switches the sea deck and the Legends off one by one.
+    ...(g % 16 === 5 ? { sea: false } : g % 16 === 13 ? { legends: false } : {}),
     ...(set.proby.length ? { proby: set.proby } : {}),
     ...(set.sea ? { seaMap: MAPS[g % MAPS.length] } : {}),
     ...(set.proby.includes('legendy') ? { legendy: { ПИРАТЫ: LEGENDY.ПИРАТЫ[g % 3], КОМПАНИЯ: LEGENDY.КОМПАНИЯ[Math.floor(g / 3) % 3] } } : {}),
@@ -192,6 +197,7 @@ async function botGames(name: string, level: BotLevel, games: number, base: numb
   const seeds = createRng(base);
   let [maxStep, maxTurn, turns, played, failures, actions] = [0, 0, 0, 0, 0, 0];
   let slowest = '';
+  let longTurns = 0;
   const wins: Record<string, number> = {};
   const turnTimes: number[] = [];
   for (let g = 0; g < games; g++) {
@@ -205,6 +211,7 @@ async function botGames(name: string, level: BotLevel, games: number, base: numb
       if (!turn) return;
       turns++;
       turnTimes.push(turnMs);
+      if (turnMs > TOO_LONG_MS) longTurns++;
       if (turnMs > maxTurn) [maxTurn, slowest] = [turnMs, `seed ${seed}, раунд:сторона ${turn}`];
     };
     try {
@@ -228,6 +235,7 @@ async function botGames(name: string, level: BotLevel, games: number, base: numb
         const ms = performance.now() - t0;
         turnMs += ms;
         maxStep = Math.max(maxStep, ms);
+        if (ms > TOO_LONG_MS) throw new Error(`одно действие заняло ${Math.round(ms)} мс`);
         idle = game.actions.length === n ? idle + 1 : 0;
         if (idle > 50) throw new Error('бот 50 раз подряд ничего не сделал');
         if (idle === 0) {
@@ -248,7 +256,7 @@ async function botGames(name: string, level: BotLevel, games: number, base: numb
     }
   }
   turnTimes.sort((a, b) => a - b);
-  return { played, failures, actions, turns, maxStep: Math.round(maxStep), maxTurn: Math.round(maxTurn), p95: Math.round(turnTimes[Math.floor(turnTimes.length * 0.95)] ?? 0), slowest, wins };
+  return { played, failures, actions, turns, maxStep: Math.round(maxStep), maxTurn: Math.round(maxTurn), longTurns, p95: Math.round(turnTimes[Math.floor(turnTimes.length * 0.95)] ?? 0), slowest, wins };
 }
 
 /** Runs this script once more for each job, at most `jobs` at a time, and prints what each found. */
@@ -285,6 +293,13 @@ async function main(): Promise<void> {
     Object.keys(SETS).forEach((name, i) => {
       if (name !== 'main') for (let k = 0; k < 2; k++) list.push(['--set', name, '--games', String(each), '--seed', String(Number(seed) + i + 1), '--shard', `${k}/2`]);
     });
+    // The bots of the site: the proby «Капитаны» and the like change only them, the random games do not see it.
+    const bots = Number(arg('bot-games', '60'));
+    if (bots > 0) {
+      for (const level of ['novice', 'normal', 'skilled']) {
+        for (const name of Object.keys(SETS)) list.push(['--bots', level, '--set', name, '--games', String(bots), '--seed', seed]);
+      }
+    }
     const bad = await pool(list, jobs);
     console.log(bad ? `Прогонов со сбоями: ${bad}` : 'Сбоев нет');
     process.exitCode = bad ? 1 : 0;

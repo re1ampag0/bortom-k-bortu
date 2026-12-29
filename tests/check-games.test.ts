@@ -20,6 +20,12 @@ describe('the checker sees', () => {
     expect(lostCards(s)).not.toEqual([]);
   });
 
+  it('a card in the discard of another ship', () => {
+    const s = start();
+    s.ships['М'].discard.push(s.ships['Ж'].hand.pop()!);
+    expect(lostCards(s)).not.toEqual([]);
+  });
+
   it('a lost sea card', () => {
     const s = start();
     s.sea!.deck.pop();
@@ -33,6 +39,8 @@ describe('the checker sees', () => {
       (s) => (s.ships['Г'].souls = 6),
       (s) => (s.teams['ПИРАТЫ'].powder = 9),
       (s) => (s.teams['КОМПАНИЯ'].powder = -1),
+      (s) => (s.teams['КОМПАНИЯ'].powder = 0.5),
+      (s) => (s.ships['Г'].souls = NaN),
     ];
     const s = start();
     const action = { type: 'endTurn', side: 'ПИРАТЫ' } as const;

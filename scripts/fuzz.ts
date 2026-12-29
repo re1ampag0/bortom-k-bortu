@@ -235,6 +235,11 @@ export function lostCards(s: GameState): string[] {
   const by: Record<string, string[]> = {};
   const add = (code: string) => (by[code.split('-')[0]] ??= []).push(code);
   for (const x of Object.values(s.ships)) for (const code of [...x.deck, ...x.hand, ...x.discard, ...x.plans]) add(code);
+  // A played card goes to the discard of its owner (9.3).
+  for (const x of Object.values(s.ships)) {
+    const other = [...x.deck, ...x.discard].filter((code) => code.split('-')[0] !== x.code);
+    if (other.length) out.push(`в колоде или сбросе ${x.code} чужие карты: ${other.join(' ')}`);
+  }
   if (s.card && !s.card.legend) add(s.card.card);
   // «Приказ на завтра»: the card lies under the ship.
   if (s.mk?.morrow) add(s.mk.morrow.card);
@@ -309,7 +314,7 @@ export function invariants(before: GameState, s: GameState, action: Action, even
   const out: string[] = [];
   const bad = (what: string) => out.push(what);
   for (const [side, team] of Object.entries(s.teams)) {
-    if (team.powder < 0 || team.powder > data.econ.cap) bad(`${side}: Порох ${team.powder}`);
+    if (!Number.isInteger(team.powder) || team.powder < 0 || team.powder > data.econ.cap) bad(`${side}: Порох ${team.powder}`);
   }
   for (const ship of data.ships) {
     const x = s.ships[ship.code];
@@ -323,8 +328,8 @@ export function invariants(before: GameState, s: GameState, action: Action, even
     const afloatAtZero = !x.sunk && x.tracks.hull === 0 && (x.burning || x.adrift);
     if (!(x.sunk === (x.tracks.hull === 0) || (jack && !x.sunk) || afloatAtZero)) bad(`${ship.code}: sunk ${x.sunk}, hull ${x.tracks.hull}`);
     if (x.plans.length > data.rules.plansMax) bad(`${ship.code}: Планов ${x.plans.length}`);
-    if (x.fires < 0 || x.fires > data.rules.maxFires) bad(`${ship.code}: Пожаров ${x.fires}`);
-    if (x.souls < 0 || x.souls > (ship.souls ?? 0)) bad(`${ship.code}: Душ ${x.souls}`);
+    if (!Number.isInteger(x.fires) || x.fires < 0 || x.fires > data.rules.maxFires) bad(`${ship.code}: Пожаров ${x.fires}`);
+    if (!Number.isInteger(x.souls) || x.souls < 0 || x.souls > (ship.souls ?? 0)) bad(`${ship.code}: Душ ${x.souls}`);
     if (x.sunk && (x.fires > 0 || x.submerged || x.plans.length > 0 || x.legend)) bad(`${ship.code}: утонул, но Пожары/под водой/Планы/Легенда`);
     if (x.submerged && x.fires > 0) bad(`${ship.code}: под водой с Пожаром`);
     const limit = s.turn.limit[ship.code];
@@ -344,7 +349,8 @@ export function invariants(before: GameState, s: GameState, action: Action, even
   }
   if (!s.pending && !s.winner && (s.queue.length > 0 || s.volley || s.card)) bad('движок остановился, не доделав шаги');
   if (s.winner && (s.pending || s.queue.length > 0)) bad('партия окончена, но движок чего-то ждёт');
-  if (!s.winner) {
+  // «Джек ускользает» after the last enemy ship has sunk in the same effect: the answer decides, a win or a draw (19.2).
+  if (!s.winner && s.pending?.kind !== 'jack') {
     for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as const) if (aliveShips(s, side).length === 0) bad(`${side}: нет кораблей, а победителя нет`);
   }
   if (s.round > data.rules.maxRounds) bad(`раунд ${s.round}`);
@@ -389,7 +395,7 @@ export interface FuzzResult {
 }
 
 /** The options of a random game besides its seed and variant: the proby, the sea map, the team Legends. */
-export type FuzzOptions = Pick<GameOptions, 'proby' | 'seaMap' | 'legendy'>;
+export type FuzzOptions = Pick<GameOptions, 'proby' | 'seaMap' | 'legendy' | 'sea' | 'legends'>;
 
 /** One random game; stops at the first broken invariant or exception. */
 export function fuzzGame(
