@@ -27,9 +27,16 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((names) => Promise.all(names.filter((n) => n.startsWith('bkb-') && !KEEP.includes(n)).map((n) => caches.delete(n))))
+      .then(forgetNewScreen)
       .then(() => self.clients.claim()),
   );
 });
+
+/** What the worker before this one, which did not know the folder, kept of it. */
+async function forgetNewScreen() {
+  const cache = await caches.open(FILES);
+  for (const req of await cache.keys()) if (new URL(req.url).pathname.startsWith(`${scope.pathname}${NEW_SCREEN}/`)) await cache.delete(req);
+}
 
 const STATIC = /\.(?:webp|png|jpe?g|svg|woff2?|mp3|ogg|wav|webmanifest)$/i;
 

@@ -157,12 +157,35 @@ GameState
   card: CardResolution | null
   pauseEmptyWindows?: boolean
   first?: Side
+L3Pirates
+  | 'barrel'
+  | 'wager'
+  | 'hook'
+  | 'fireship'
+  | 'byShip'
+  | 'ambush'
+  | 'relay'
+  | 'boarding'
+  | 'ransom'
+L3Company
+  | 'reserve'
+  | 'ranks'
+  | 'line'
+  | 'frigate'
+  | 'byShip'
+  | 'crossfire'
+  | 'flagship'
+  | 'flagfire'
+  | 'deal'
+  | 'depth'
+  | 'smoke'
 
 # Партия
 ## engine.ts
-applyAction(state: GameState, action: Action, mainData: GameData): { state: GameState; events: GameEvent[]; }
 createGame(mainData: GameData, options: GameOptions): { state: GameState; events: GameEvent[]; }
+applyAction(state: GameState, action: Action, mainData: GameData): { state: GameState; events: GameEvent[]; }
 ## view.ts
+HIDDEN = '?'
 seesHand(state: GameState, viewer: Viewer, seat: string, options?: ViewOptions): boolean
 viewFor(state: GameState, viewer: Viewer, options?: ViewOptions): GameState
 eventFor(state: GameState, viewer: Viewer, event: GameEvent, options?: ViewOptions): GameEvent
@@ -175,14 +198,20 @@ revealsInfo(before: GameState, after: GameState, events: GameEvent[], side: Side
 matchTotals(data: GameData, setup: MatchSetup, actions: Action[]): Record<Side, SideTotals>
 describe(data: GameData, before: GameState, action: Action | null, events: GameEvent[], index: number): LogLine[]
 turnSummary(data: GameData, events: GameEvent[]): { side: Side; text: string; } | null
+cardsWord = (n: number) => `${n} ${plural(n, 'карта', 'карты', 'карт')}`
+powderWord = (n: number) => `${n} ${plural(n, 'Порох', 'Пороха', 'Пороха')}`
+sideGenitive = (side: Side) => SIDE_GEN[side]
 
 # Подсказки
 ## hints.ts
 tryAction(state: GameState, action: Action, data: GameData): Tried
 refusal(state: GameState, action: Action, data: GameData): string | null
+TRACK_NAME = { hull: 'Корпус', sails: 'Паруса', guns: 'Пушки', crew: 'Команда' }
+TRACK_DATIVE = { hull: 'Корпусу', sails: 'Парусам', guns: 'Пушкам', crew: 'Команде' }
 alsoText(fx: Fx, cancelled?: boolean): string
 formatTerms(terms: Term[]): string
 decider(s: GameState): Decider | null
+isHidden = (card: string) => card === HIDDEN
 cardNeeds(s: GameState, data: GameData, seat: string, card: string, params?: CardParams): CardNeeds
 playOptions(s: GameState, data: GameData, seat: string, card: string): PlayOptions
 damageResult(ship: ShipState, track: Track, n: number): TrackChange
@@ -834,7 +863,6 @@ Winner
   | 'НИЧЬЯ'
 
 # Слова, по которым экран узнаёт событие
-закрытая карта = ?
 seaEffect.key из карт моря = calm, caravan, clear, current, fleet, fog, maelstrom, mermaids, moon, reefs, rum, storm, thunder, tortuga, wave, wet, wind
 seaEffect.key ещё = fort, fortTaken, galleonTaken
 teamFx.what = aid, freeSecond, squadron

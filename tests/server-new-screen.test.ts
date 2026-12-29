@@ -9,6 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startServer } from '../server/index';
 import { NEW_SCREEN, newScreen } from '../scripts/new-screen';
 import { siteFiles } from '../scripts/site-files';
+import siteConfig from '../vite.config';
 
 const BASE = '/bortom-k-bortu/';
 let root = '';
@@ -43,12 +44,19 @@ async function opens(site: string) {
   expect(await at('?show=29')).toEqual({ url: '?show=29', title: 'old menu' });
 }
 
+/** A missing file of the folder is missing, as on GitHub Pages, not the old menu. */
+async function misses(site: string) {
+  expect((await fetch(`${site}${NEW_SCREEN}/art/none.webp`)).status).toBe(404);
+  expect((await fetch(`${site}${NEW_SCREEN}/art/sea.webp`)).status).toBe(200);
+}
+
 describe('public/novyy-boy/ opens', () => {
   it('on the game server; its files are asked for anew, those of our build are kept for long', async () => {
     const srv = await startServer({ port: 0, host: '127.0.0.1', dataDir: join(root, 'data'), staticDir: join(root, 'dist') });
     try {
       const site = `http://127.0.0.1:${srv.port}${BASE}`;
       await opens(site);
+      await misses(site);
       // names without the content in them: a new version of the folder must reach the players
       expect((await fetch(`${site}${NEW_SCREEN}/assets/app.js`)).headers.get('cache-control')).toBe('no-cache');
       const ours = /assets\/[^"]+\.js/.exec(readFileSync(join(root, 'dist/index.html'), 'utf8'))![0];
@@ -60,18 +68,39 @@ describe('public/novyy-boy/ opens', () => {
   });
 
   it('in «npm run dev» and «vite preview»', async () => {
+    const plugins = (siteConfig.plugins ?? []).flat().map((p) => p && 'name' in p && p.name);
+    expect(plugins).toEqual(expect.arrayContaining(['site-files', 'new-screen']));
     const dev = await createServer({ ...config, server: { host: '127.0.0.1', port: 0 } });
     const built = await preview({ ...config, preview: { host: '127.0.0.1', port: 0 } });
     try {
       await dev.listen();
-      await opens(dev.resolvedUrls!.local[0]);
-      await opens(built.resolvedUrls!.local[0]);
+      for (const s of [dev, built]) {
+        await opens(s.resolvedUrls!.local[0]);
+        await misses(s.resolvedUrls!.local[0]);
+      }
     } finally {
       await dev.close();
       await built.close();
     }
   });
 });
+
+const scope = `https://example.test${BASE}`;
+/** public/sw.js in a browser of its own, with these files kept. */
+function worker(kept: string[] = []) {
+  const listeners: Record<string, (e: unknown) => void> = {};
+  const files = new Set(kept.map((f) => scope + f));
+  const cache = { match: async () => undefined, put: async () => undefined, keys: async () => [...files].map((url) => ({ url })), delete: async (r: { url: string }) => files.delete(r.url) };
+  runInNewContext(readFileSync('public/sw.js', 'utf8'), {
+    self: { registration: { scope }, addEventListener: (type: string, f: (e: unknown) => void) => (listeners[type] = f), clients: { claim: async () => undefined } },
+    caches: { open: async () => cache, match: async () => undefined, keys: async () => ['bkb-files-v1'], delete: async () => true },
+    fetch: async () => new Response(''),
+    URL,
+    Promise,
+    setTimeout: () => 0,
+  });
+  return { listeners, files };
+}
 
 describe('the old site does not carry it', () => {
   it('«Витрина» does not download it (files.json)', () => {
@@ -80,18 +109,16 @@ describe('the old site does not carry it', () => {
     expect(files.filter((f) => f.startsWith(NEW_SCREEN))).toEqual([]);
   });
 
+  it('what the worker before kept of it goes away, the rest stays (sw.js)', async () => {
+    const { listeners, files } = worker([`${NEW_SCREEN}/art/sea.webp`, 'assets/old.js']);
+    let done: Promise<unknown> = Promise.resolve();
+    listeners.activate({ waitUntil: (p: Promise<unknown>) => (done = p) });
+    await done;
+    expect([...files]).toEqual([`${scope}assets/old.js`]);
+  });
+
   it('the installed site neither keeps its files nor takes its page for the menu (sw.js)', () => {
-    const listeners: Record<string, (e: unknown) => void> = {};
-    const scope = `https://example.test${BASE}`;
-    const cache = { match: async () => undefined, put: async () => undefined, keys: async () => [] };
-    runInNewContext(readFileSync('public/sw.js', 'utf8'), {
-      self: { registration: { scope }, addEventListener: (type: string, f: (e: unknown) => void) => (listeners[type] = f) },
-      caches: { open: async () => cache, match: async () => undefined },
-      fetch: async () => new Response(''),
-      URL,
-      Promise,
-      setTimeout: () => 0,
-    });
+    const { listeners } = worker();
     const takes = (path: string, mode = 'no-cors') => {
       let taken = false;
       listeners.fetch({ request: { method: 'GET', url: scope + path, mode }, respondWith: () => (taken = true), waitUntil: () => undefined });

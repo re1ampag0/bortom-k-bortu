@@ -4,23 +4,23 @@
 import { expect, it } from 'vitest';
 import type { GameEvent } from '../src/engine/state';
 import { PROBY } from '../src/engine/proby';
+import { SEA_MAPS } from '../src/engine/seaMaps';
+import { seaGameRedesign } from '../src/engine/seaPlay';
 import { playGame } from '../src/engine/sim/sim';
-import { contract, variants, words, type Part, type Shape } from './engine-contract';
-import { HIDDEN } from '../src/engine/view';
+import { contract, made, variants, words, type Part, type Shape } from './engine-contract';
 import { data } from './helpers';
 
 const PARTS: Part[] = [
   { title: 'События: что произошло', take: [{ file: 'state.ts', names: ['GameEvent'] }] },
   { title: 'Действия: что можно сделать', take: [{ file: 'state.ts', names: ['Action'] }] },
-  { title: 'Чего движок ждёт и что видно на столе', take: [{ file: 'state.ts', names: ['Pending', 'GameState'] }] },
+  { title: 'Чего движок ждёт и что видно на столе', take: [{ file: 'state.ts', names: ['Pending', 'GameState', 'L3Pirates', 'L3Company'] }] },
   {
     title: 'Партия',
     take: [
       { file: 'engine.ts', all: true },
-      { file: 'setup.ts', names: ['createGame'] },
       { file: 'view.ts', all: true },
       { file: 'match.ts', all: true },
-      { file: 'log.ts', names: ['describe', 'turnSummary'] },
+      { file: 'log.ts', names: ['describe', 'turnSummary', 'cardsWord', 'powderWord', 'sideGenitive'] },
     ],
   },
   {
@@ -31,11 +31,17 @@ const PARTS: Part[] = [
 /** Data of the cards and the switches of the proby: named, not opened. The proby come and go, a screen does not read them. */
 const CLOSED = ['GameData', 'Redesign'];
 
+/** Seen 30 times and more in the 40 games below: whatever the bots learn, a match cannot do without them. */
+const USUAL = [
+  'roundStarted', 'seaRevealed', 'turnStarted', 'turnEnded', 'powderGained', 'powderSpent', 'powderLost', 'drew', 'discarded', 'sold', 'planned',
+  'volley', 'hit', 'damage', 'volleyCancelled', 'windowOpened', 'reaction', 'noReaction', 'cardPlayed', 'cardResolved', 'legendPlayed', 'restored',
+  'fireAdded', 'fireDamage', 'fireOut', 'seaEffect', 'swapped', 'soulsGained', 'soulsUsed', 'heart', 'dived', 'surfaced', 'flagSet', 'sunk', 'gameOver',
+];
+
 /** What the types leave as any text, though a screen knows it by the word. */
 const inWords = () =>
   [
     '# Слова, по которым экран узнаёт событие',
-    `закрытая карта = ${HIDDEN}`,
     `seaEffect.key из карт моря = ${[...new Set(data.sea.flatMap((c) => c.key ?? []))].sort().join(', ')}`,
     `seaEffect.key ещё = ${words('seaEffect', 'key').join(', ')}`,
     `teamFx.what = ${words('teamFx', 'what').join(', ')}`,
@@ -72,6 +78,10 @@ it('real games give only the events and take only the actions of the contract, w
   };
   for (let seed = 1; seed <= 40; seed++) playGame(data, seed, 'standard', undefined, { onEvents });
   for (const p of PROBY) for (let seed = 1; seed <= 5; seed++) playGame(data, seed, 'standard', undefined, { onEvents, proby: [p.id] });
+  for (const map of Object.keys(SEA_MAPS)) for (let seed = 1; seed <= 2; seed++) playGame(data, seed, 'standard', undefined, { onEvents, redesign: seaGameRedesign(map), proby: ['pole'] });
   expect([...wrong]).toEqual([]);
-  expect(seen.size).toBeGreaterThan(40);
-});
+  expect([...USUAL, 'seaMoved', 'seaTurned'].filter((type) => !seen.has(type)), 'движок больше не присылает').toEqual([]);
+  // the rare ones: somewhere in the engine each is still made; «botWhy» is added after it, by the game that drives the bot
+  const everMade = made();
+  expect([...events.keys()].filter((type) => !everMade.has(type)), 'движок больше не присылает').toEqual(['botWhy']);
+}, 60_000);

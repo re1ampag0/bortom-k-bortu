@@ -14,11 +14,7 @@ test('the new screen opens, a match of bots reaches the victory, the console is 
   page.on('console', (m) => m.type() === 'error' && problems.push(`консоль: ${m.text()}`));
   page.on('pageerror', (e) => problems.push(`ошибка: ${e.message}`));
   page.on('requestfailed', (r) => r.failure()?.errorText !== 'net::ERR_ABORTED' && problems.push(`не загрузился: ${r.url()}`));
-  page.on('response', (r) => {
-    if (r.status() >= 400) problems.push(`${r.status()}: ${r.url()}`);
-    // `vite preview` answers a missing file with the old menu; GitHub Pages would say 404
-    else if (r.request().resourceType() !== 'document' && r.headers()['content-type']?.startsWith('text/html')) problems.push(`нет файла: ${r.url()}`);
-  });
+  page.on('response', (r) => r.status() >= 400 && problems.push(`${r.status()}: ${r.url()}`));
   await page.setViewportSize({ width: 1366, height: 768 });
 
   await page.goto(`${FOLDER}/?show=29&speed=instant`);

@@ -564,6 +564,9 @@ function serveStatic(root: string, path: string, req: IncomingMessage, res: Serv
     }
     target = join(file, 'index.html');
   }
+  // Its missing file is missing, not the menu of the site around it.
+  const folder = path.split('/')[0];
+  if (!existsSync(target) && folder && existsSync(join(root, folder, 'index.html'))) return notFound(res);
   if (!existsSync(target) || statSync(target).isDirectory()) target = join(root, 'index.html');
   if (!existsSync(target)) {
     res.writeHead(503, { 'content-type': 'text/plain; charset=utf-8' });

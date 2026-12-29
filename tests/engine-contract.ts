@@ -7,7 +7,7 @@ import ts from 'typescript';
 
 const ENGINE = join(process.cwd(), 'src/engine');
 
-type Declared = ts.InterfaceDeclaration | ts.TypeAliasDeclaration | ts.FunctionDeclaration;
+type Declared = ts.InterfaceDeclaration | ts.TypeAliasDeclaration | ts.FunctionDeclaration | ts.VariableDeclaration;
 interface Source { file: ts.SourceFile; own: Map<string, Declared>; from: Map<string, { path: string; name: string }>; exported: string[] }
 
 const sources = new Map<string, Source>();
@@ -19,16 +19,25 @@ function source(path: string): Source {
   const file = ts.createSourceFile(path, readFileSync(path, 'utf8'), ts.ScriptTarget.ES2022, true);
   const s: Source = { file, own: new Map(), from: new Map(), exported: [] };
   sources.set(path, s);
+  const isExported = (st: ts.Statement) => ts.canHaveModifiers(st) && !!ts.getModifiers(st)?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword);
   for (const st of file.statements) {
+    if (ts.isVariableStatement(st))
+      for (const v of st.declarationList.declarations) {
+        s.own.set(v.name.getText(), v);
+        if (isExported(st)) s.exported.push(v.name.getText());
+      }
     if ((ts.isInterfaceDeclaration(st) || ts.isTypeAliasDeclaration(st) || ts.isFunctionDeclaration(st)) && st.name) {
       s.own.set(st.name.text, st);
-      if (ts.isFunctionDeclaration(st) && st.modifiers?.some((m) => m.kind === ts.SyntaxKind.ExportKeyword)) s.exported.push(st.name.text);
+      if (ts.isFunctionDeclaration(st) && isExported(st)) s.exported.push(st.name.text);
     }
     const names = ts.isImportDeclaration(st) ? st.importClause?.namedBindings : ts.isExportDeclaration(st) ? st.exportClause : undefined;
     const module = ts.isImportDeclaration(st) || ts.isExportDeclaration(st) ? st.moduleSpecifier : undefined;
     if (!names || !module || !ts.isStringLiteral(module) || !module.text.startsWith('.') || module.text.endsWith('.json')) continue;
     if (!ts.isNamedImports(names) && !ts.isNamedExports(names)) continue;
-    for (const n of names.elements) s.from.set(n.name.text, { path: join(dirname(path), `${module.text}.ts`), name: (n.propertyName ?? n.name).text });
+    for (const n of names.elements) {
+      s.from.set(n.name.text, { path: join(dirname(path), `${module.text}.ts`), name: (n.propertyName ?? n.name).text });
+      if (ts.isExportDeclaration(st) && !st.isTypeOnly && !n.isTypeOnly) s.exported.push(n.name.text);
+    }
   }
   return s;
 }
@@ -45,21 +54,26 @@ function find(path: string, name: string): { path: string; name: string; node: D
 const text = (node: ts.Node, file: ts.SourceFile) => printer.printNode(ts.EmitHint.Unspecified, node, file).replace(/\s+/g, ' ').trim();
 
 /** `limit = 3` is a number: the only parameters without a type are those with a plain default. */
-function typeOfDefault(node: Declared, p: ts.ParameterDeclaration): string {
+function typeOfDefault(name: string, p: ts.ParameterDeclaration): string {
   const kind = p.initializer?.kind;
   if (kind === ts.SyntaxKind.TrueKeyword || kind === ts.SyntaxKind.FalseKeyword) return 'boolean';
   if (kind === ts.SyntaxKind.NumericLiteral) return 'number';
   if (kind === ts.SyntaxKind.StringLiteral) return 'string';
-  throw new Error(`${node.name!.text}: напишите тип параметра, иначе договор его не видит`);
+  throw new Error(`${name}: напишите тип параметра, иначе договор его не видит`);
 }
 
 function print(node: Declared, file: ts.SourceFile): string {
-  const generic = node.typeParameters ? `<${node.typeParameters.map((p) => text(p, file)).join(', ')}>` : '';
-  if (ts.isFunctionDeclaration(node)) {
-    if (!node.type) throw new Error(`${node.name!.text}: напишите тип результата, иначе договор его не видит`);
+  const generic = !ts.isVariableDeclaration(node) && node.typeParameters ? `<${node.typeParameters.map((p) => text(p, file)).join(', ')}>` : '';
+  if (ts.isVariableDeclaration(node) && !(node.initializer && ts.isArrowFunction(node.initializer))) return `${text(node.name, file)} = ${node.initializer ? text(node.initializer, file) : ''}`;
+  if (ts.isFunctionDeclaration(node) || ts.isVariableDeclaration(node)) {
+    const name = node.name!.getText();
+    const f = ts.isFunctionDeclaration(node) ? node : (node.initializer as ts.ArrowFunction);
+    // a short arrow without a written type: its whole text is the contract
+    if (!f.type && ts.isArrowFunction(f)) return `${name} = ${text(f, file)}`;
+    if (!f.type) throw new Error(`${name}: напишите тип результата, иначе договор его не видит`);
     // a default value is the engine's own business: outside only «may be left out» matters
-    const params = node.parameters.map((p) => `${p.dotDotDotToken ? '...' : ''}${text(p.name, file)}${p.questionToken || p.initializer ? '?' : ''}: ${p.type ? text(p.type, file) : typeOfDefault(node, p)}`);
-    return `${node.name!.text}${generic}(${params.join(', ')}): ${text(node.type, file)}`;
+    const params = f.parameters.map((p) => `${p.dotDotDotToken ? '...' : ''}${text(p.name, file)}${p.questionToken || p.initializer ? '?' : ''}: ${p.type ? text(p.type, file) : typeOfDefault(name, p)}`);
+    return `${name}${generic}(${params.join(', ')}): ${text(f.type, file)}`;
   }
   if (ts.isInterfaceDeclaration(node)) {
     const base = node.heritageClauses ? ` ${node.heritageClauses.map((h) => text(h, file)).join(' ')}` : '';
@@ -71,7 +85,7 @@ function print(node: Declared, file: ts.SourceFile): string {
 
 export interface Part {
   title: string;
-  /** Types by name, or every exported function of a file (`all`), or some of its functions. */
+  /** Types, functions and constants of a file by name, or every function and constant it exports (`all`). */
   take: { file: string; names?: string[]; all?: true }[];
 }
 
@@ -116,7 +130,7 @@ export function contract(parts: Part[], closed: string[]): string {
   }
   const rest: { key: string; text: string }[] = [];
   for (let d = queue.shift(); d; d = queue.shift()) {
-    if (ts.isFunctionDeclaration(d.node)) continue;
+    if (ts.isFunctionDeclaration(d.node) || ts.isVariableDeclaration(d.node)) continue;
     // a type may be named by an earlier part and printed by a later one
     if (parts.some((p) => p.take.some((t) => t.names?.includes(d!.name)))) continue;
     rest.push({ key: d.name, text: `${print(d.node, source(d.path).file)}` });
@@ -136,6 +150,17 @@ function members(path: string, t: ts.TypeNode): ts.TypeElement[] {
   const d = ts.isTypeReferenceNode(t) && ts.isIdentifier(t.typeName) ? find(path, t.typeName.text) : null;
   if (!d || !ts.isInterfaceDeclaration(d.node)) throw new Error(`не понимаю вариант ${t.getText()}`);
   return [...d.node.members];
+}
+
+/** The kinds of objects the engine makes somewhere: every `{ type: 'sunk', … }` of its sources. */
+export function made(): Set<string> {
+  const out = new Set<string>();
+  const visit = (n: ts.Node): void => {
+    if (ts.isPropertyAssignment(n) && n.name.getText() === 'type' && ts.isStringLiteral(n.initializer)) out.add(n.initializer.text);
+    ts.forEachChild(n, visit);
+  };
+  for (const f of readdirSync(ENGINE)) if (f.endsWith('.ts')) visit(source(join(ENGINE, f)).file);
+  return out;
 }
 
 /** The words the engine puts into a field that the types leave as any text: `{ type: 'seaEffect', key: 'fort' }`. */
