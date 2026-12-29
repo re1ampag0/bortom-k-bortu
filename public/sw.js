@@ -8,6 +8,8 @@ const FILES = 'bkb-files-v1';
 const SHOW = 'bkb-show-v1';
 const KEEP = [PAGE, FILES, SHOW];
 const MAX_FILES = 400;
+/** The new screen beside the site (scripts/new-screen.ts), some 85 MB: not kept, else its page would replace the kept menu and its files would push the site's out. */
+const NEW_SCREEN = 'novyy-boy';
 const scope = new URL(self.registration.scope);
 const INDEX = new URL('./', scope).href;
 
@@ -38,6 +40,7 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) return;
   const path = url.pathname.slice(scope.pathname.length);
   if (path.startsWith('ws') || path.startsWith('presets') || path.startsWith('admin')) return;
+  if (path === NEW_SCREEN || path.startsWith(`${NEW_SCREEN}/`)) return;
   if (req.mode === 'navigate') event.respondWith(page(req));
   else if (path.startsWith('assets/')) event.respondWith(cacheFirst(req));
   else if (STATIC.test(url.pathname)) event.respondWith(staleWhileRevalidate(req, event));
