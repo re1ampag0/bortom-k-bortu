@@ -3,6 +3,7 @@
 //   npm run fuzz -- --games 10000 --seed 1
 //   npm run fuzz -- --config full --games 2000 --seed 1   — the same with the rules behind the flags (battlefield-configs)
 //   npm run fuzz -- --sea zK --map archipelago --games 1000 — on the sea map (pole-mir-configs)
+// This file is the library (tests and scripts/check-games.ts use it); the command is scripts/fuzz-run.ts.
 // A failure is printed as «seed S, action N» with the action; `--only S` replays one game and prints its actions.
 import raw from '../data/game-data.json';
 import { TRACKS, loadGameData } from '../src/engine/data';
@@ -23,18 +24,37 @@ import {
   type Redesign,
   type Variant,
 } from '../src/engine/state';
-import { BF_CONFIGS } from './battlefield-configs';
-import { MEH_CONFIGS } from './mehaniki-configs';
-import { seaRedesign } from './pole-mir-configs';
-import type { GameData } from '../src/engine/types';
+import type { GameOptions } from '../src/engine/setup';
+import { deckCards, seaCards } from '../src/engine/data';
+import { fistMax, legendyRefusal, powersOf } from '../src/engine/legendy';
+import { mehRefusal } from '../src/engine/mehaniki';
+import { probyData } from '../src/engine/proby';
+import { seaMapOf } from '../src/engine/seaPlay';
+import type { GameData, Side } from '../src/engine/types';
 
 const data: GameData = loadGameData(raw);
 
 const pick = <T>(rng: Rng, items: readonly T[]): T | undefined => (items.length ? items[rng.int(items.length)] : undefined);
 
+/** A game on the site's own rules: its proby, or the sea map of the site (not the runs' configs of `redesign`). */
+const siteRules = (s: GameState) => !!s.proby?.length || !!s.redesign?.pole || !!s.seaCells;
+
 /** An answer to the pending decision; sometimes a wrong one (the engine must refuse it). */
 function randomAnswer(s: GameState, rng: Rng): Action {
   const p = s.pending!;
+  // The answers of the proby: the fists take fewer cards too; «Подставить борт», «Ложный флаг», «Удар из глубины».
+  if (siteRules(s)) {
+    if (p.kind === 'choice' && p.what === 'fist') {
+      const seat = pick(rng, p.waiting)!;
+      return { type: 'choose', seat, cards: rng.shuffle([...s.ships[seat].hand]).slice(0, rng.int(fistMax(s, seat) + 1)) };
+    }
+    // A team Legend lies in wait for this Volley: mostly it answers, or these places would hardly be reached.
+    const trap = !!s.leg?.flag || !!s.leg?.depth;
+    if (p.kind === 'reactions' && p.waiting.length > 0 && rng.next() < (trap ? 0.7 : 0.35)) {
+      const seat = pick(rng, p.waiting)!;
+      return rng.next() < (trap ? 0.1 : 0.5) ? { type: 'cover', seat } : { type: 'legendyAnswer', seat, ...(rng.next() < 0.5 ? { aim: 'guns' as const } : {}) };
+    }
+  }
   if (p.kind === 'choice') {
     const seat = pick(rng, p.waiting)!;
     const c = choiceFor(s, seat)!;
@@ -61,6 +81,10 @@ function randomAnswer(s: GameState, rng: Rng): Action {
 
 function randomAction(s: GameState, rng: Rng, perTurn: number): Action {
   if (s.pending) return randomAnswer(s, rng);
+  if (siteRules(s) && perTurn <= 60 && rng.next() < 0.3) {
+    const a = probaAction(s, rng);
+    if (a) return a;
+  }
   const side = s.active;
   const seats = seatsOf(s, side);
   const enemies = Object.values(s.ships).filter((x) => x.side !== side);
@@ -126,6 +150,57 @@ function randomAction(s: GameState, rng: Rng, perTurn: number): Action {
   }
 }
 
+/** A random action of the site's proby and of its sea map: mostly a legal one, so the rare rules get played. */
+function probaAction(s: GameState, rng: Rng): Action | null {
+  const side = s.active;
+  const seats = seatsOf(s, side);
+  const own = Object.values(s.ships).filter((x) => x.side === side);
+  const enemies = Object.values(s.ships).filter((x) => x.side !== side);
+  const anyShip = Object.values(s.ships);
+  const ctx = { s, data: probyData(data, s.proby), rng: createRng(1), events: [] as GameEvent[] };
+  const legal = rng.next() < 0.9;
+  const kinds: (() => Action | null | undefined)[] = [];
+  if (s.leg) {
+    kinds.push(() => {
+      const all = seats.flatMap((x) => powersOf(s.leg!.pick[side]).flatMap((power) => [undefined, ...anyShip.map((y) => y.code)].map((target) => ({ seat: x.code, power, target }))));
+      const ok = legal ? all.filter((x) => legendyRefusal(ctx, x.seat, x.target, x.power) === null) : all;
+      const a = pick(rng, ok);
+      // Half the time the cheap powers wait, so the scale gets to the dear ones.
+      if (a && a.power !== s.leg!.pick[side] && rng.next() < 0.5) return null;
+      return a && { type: 'legendy', seat: a.seat, power: a.power, ...(a.target ? { target: a.target } : {}) };
+    });
+  }
+  if (s.mk) {
+    kinds.push(() => {
+      const all = seats.flatMap((x) =>
+        (['morrow', 'board', 'home', 'swap', 'wet', 'catch', 'mend'] as const).flatMap((what) => {
+          const cards = ['morrow', 'swap', 'wet'].includes(what) ? x.hand : [undefined];
+          const targets = what === 'board' ? enemies.map((y) => y.code) : [undefined];
+          return cards.flatMap((card) => targets.map((target) => ({ what, seat: x.code, ...(card ? { card } : {}), ...(target ? { target } : {}) })));
+        }),
+      );
+      const a = pick(rng, legal ? all.filter((x) => mehRefusal(ctx, x) === null) : all);
+      return a && { type: 'mehanika', ...a };
+    });
+    if (s.redesign?.loot) kinds.push(() => ({ type: 'volley', ship: pick(rng, own)!.code, target: pick(rng, enemies)!.code, loot: rng.next() < 0.5 ? 'card' : 'powder' }));
+  }
+  if (s.redesign?.team?.squadron) kinds.push(() => ({ type: 'volley', ship: pick(rng, own)!.code, target: pick(rng, enemies)!.code, squad: true }));
+  if (s.redesign?.balans?.swordRam) kinds.push(() => ({ type: 'sword', ship: 'М' }));
+  if (s.seaCells) {
+    const zones = seaMapOf(s).cells.length;
+    kinds.push(
+      () => ({ type: 'bfMove', side, ship: pick(rng, own)!.code, to: legal ? pick(rng, seaMapOf(s).adj[pick(rng, own)!.pos])! : rng.int(zones + 1) }),
+      () => {
+        const t = pick(rng, enemies)!;
+        return { type: 'sword', ship: 'М', target: t.code, to: legal ? pick(rng, seaMapOf(s).adj[t.pos]) : rng.int(zones + 1) };
+      },
+      () => ({ type: 'seaFort', side, ship: pick(rng, own)!.code }),
+      () => ({ type: 'seaTurn', side, ship: pick(rng, own)!.code }),
+    );
+  }
+  return pick(rng, kinds)?.() ?? null;
+}
+
 /** A random action of the rules behind the flags (team Legend 3, the Manoeuvre and the hook of the field). */
 function redesignAction(s: GameState, rng: Rng, roll: number): Action {
   const side = s.active;
@@ -151,6 +226,84 @@ function redesignAction(s: GameState, rng: Rng, roll: number): Action {
   return { type: 'bfHook', side, ship: pick(rng, own)!.code, target: pick(rng, anyShip)?.code };
 }
 
+const deckOf = Object.fromEntries(data.ships.map((x) => [x.code, deckCards(data, x.code).map((c) => c.code).sort().join()]));
+const seaAll = seaCards(data).map((c) => c.code).sort().join();
+
+/** Every card is in one place: the decks with the cards on the table, the sea deck. Reserve games keep cards elsewhere. */
+export function lostCards(s: GameState): string[] {
+  const out: string[] = [];
+  const by: Record<string, string[]> = {};
+  const add = (code: string) => (by[code.split('-')[0]] ??= []).push(code);
+  for (const x of Object.values(s.ships)) for (const code of [...x.deck, ...x.hand, ...x.discard, ...x.plans]) add(code);
+  if (s.card && !s.card.legend) add(s.card.card);
+  // «Приказ на завтра»: the card lies under the ship.
+  if (s.mk?.morrow) add(s.mk.morrow.card);
+  for (const [deck, all] of Object.entries(deckOf)) {
+    const now = (by[deck] ?? []).sort();
+    if (now.join() !== all) {
+      const want = all.split(',');
+      const twice = now.filter((c, i) => now[i - 1] === c);
+      out.push(`колода ${deck}: пропали ${want.filter((c) => !now.includes(c)).join(' ') || '—'}, удвоились ${twice.join(' ') || '—'}`);
+    }
+    delete by[deck];
+  }
+  if (Object.keys(by).length > 0) out.push(`чужие карты: ${Object.values(by).flat().join(' ')}`);
+  if (s.sea) {
+    const sea = [...s.sea.deck, ...s.sea.discard, ...(s.sea.current ? [s.sea.current] : [])].sort().join();
+    if (sea !== seaAll) out.push('колода моря: карты потеряны или повторяются');
+  }
+  return out;
+}
+
+/** The engine waits for a decision: every seat it waits for has an answer the rules accept. Otherwise the game is stuck. */
+export function stuck(s: GameState): string[] {
+  const p = s.pending;
+  if (!p || s.winner) return [];
+  const answers: Action[] = [];
+  if (p.kind === 'jack') answers.push({ type: 'jack', play: true }, { type: 'jack', play: false });
+  else if (p.waiting.length === 0) {
+    // Only a window opened for the pause (the server closes it) may wait for nobody.
+    if (p.kind !== 'reactions' || !s.pauseEmptyWindows) return [`${p.kind}: ждём решения, а отвечать некому`];
+    answers.push({ type: 'closeWindow' });
+  } else if (p.kind === 'reactions') for (const seat of p.waiting) answers.push({ type: 'noReaction', seat });
+  else if (p.kind === 'tortuga') for (const side of p.waiting) answers.push({ type: 'tortuga', side, draws: {} });
+  else {
+    for (const seat of p.waiting) {
+      const c = choiceFor(s, seat);
+      if (!c) return [`${p.what}: ждём ${seat}, а выбирать нечего`];
+      answers.push({ type: 'choose', seat, cards: c.from.slice(0, c.min ?? c.count) });
+    }
+  }
+  const out: string[] = [];
+  for (const a of answers) {
+    try {
+      applyAction(s, a, data);
+    } catch (e) {
+      out.push(`ждём ответа, а он не принят: ${JSON.stringify(a)} — ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  return out;
+}
+
+/** What the proby and the sea map keep in the state. */
+function probaInvariants(s: GameState): string[] {
+  const out: string[] = [];
+  const leg = s.leg;
+  if (leg) {
+    for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as Side[]) if (!(leg.scale[side] >= 0 && leg.scale[side] <= leg.need[side])) out.push(`${side}: шкала Легенды ${leg.scale[side]} из ${leg.need[side]}`);
+    if (leg.depth && !s.ships[leg.depth].submerged && !s.ships[leg.depth].sunk) out.push('«Засада» ждёт, а корабль не под водой');
+  }
+  const stow = s.mk?.stow;
+  if (stow && (!s.ships[stow.captain].sunk || s.ships[stow.on].sunk)) out.push(`«Безбилетник» ${stow.captain} на ${stow.on}: корабль на плаву или место утонуло`);
+  for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as Side[]) {
+    const ships = aliveShips(s, side);
+    if (s.seaCells) {
+      for (const x of ships) if (!seaMapOf(s).cells[x.pos]) out.push(`${x.code}: зоны ${x.pos} нет на карте`);
+    } else if (ships.some((x) => x.pos !== 0 && x.pos !== 1) || (ships.length === 2 && ships[0].pos === ships[1].pos)) out.push(`${side}: места кораблей ${ships.map((x) => x.pos).join(', ')}`);
+  }
+  return out;
+}
+
 /** Broken invariants of the state after an action (`before` — the state before it, `events` — what it did). */
 export function invariants(before: GameState, s: GameState, action: Action, events: GameEvent[]): string[] {
   const out: string[] = [];
@@ -162,6 +315,7 @@ export function invariants(before: GameState, s: GameState, action: Action, even
     const x = s.ships[ship.code];
     for (const track of TRACKS) {
       const v = x.tracks[track];
+      if (!Number.isInteger(v)) bad(`${ship.code} ${track} не целое: ${v}`);
       if (v < (track === 'hull' ? 0 : TRACK_MIN[track]) || v > ship[track]) bad(`${ship.code} ${track} ${v}`);
     }
     const jack = s.pending?.kind === 'jack' && s.pending.ship === ship.code;
@@ -194,12 +348,14 @@ export function invariants(before: GameState, s: GameState, action: Action, even
     for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as const) if (aliveShips(s, side).length === 0) bad(`${side}: нет кораблей, а победителя нет`);
   }
   if (s.round > data.rules.maxRounds) bad(`раунд ${s.round}`);
+  if (siteRules(s) || !s.redesign) out.push(...lostCards(s), ...probaInvariants(s), ...stuck(s));
   // A ship under water is not hit by the enemy's Volleys or cards (14.8, Q14).
   for (const e of events) {
     if (e.type === 'hit' && before.ships[e.target].submerged && s.ships[e.target].submerged) bad(`Залп по ${e.target} под водой`);
     // Sea cards act on it as usual (Q14): they come with «Ход окончен» (a new round) or «Меч Тритона» in «Рифы»;
     // in its own turn it may take damage from its own moves («Рифы», «Кукла вуду»).
-    const seaOnly = ['endTurn', 'jack', 'tortuga', 'sword'].includes(action.type);
+    // «Ложные огни» (the proba «legendy») change places as «Меч Тритона» does.
+    const seaOnly = ['endTurn', 'jack', 'tortuga', 'sword'].includes(action.type) || (action.type === 'legendy' && action.power === 'lights');
     const x = before.ships[e.type === 'damage' ? e.ship : 'Ж'];
     if (e.type === 'damage' && x.submerged && before.active !== x.side && !seaOnly) bad(`урон по ${e.ship} под водой от действия ${action.type}`);
   }
@@ -207,10 +363,12 @@ export function invariants(before: GameState, s: GameState, action: Action, even
   const started = events.findIndex((e) => e.type === 'turnStarted');
   if (started >= 0 && !s.pending && !s.winner) {
     for (const seat of seatsOf(s, s.active)) {
-      const held = seat.hand.length + seat.plans.length;
+      // «Приказ на завтра»: the laid Order comes back after the draw, over the five cards.
+      const back = s.mk?.ready && seat.hand.includes(s.mk.ready) ? 1 : 0;
+      const held = seat.hand.length + seat.plans.length - back;
       const drew = events.slice(started).some((e) => e.type === 'drew' && e.seat === seat.code);
       // «На абордаж» with boardDrawCost (behind the flags): cards put in a fist are drawn that many fewer.
-      const less = before.r2?.l3?.drawLess?.[seat.code] ?? 0;
+      const less = (before.r2?.l3?.drawLess?.[seat.code] ?? 0) + (before.leg?.less?.[seat.code] ?? 0);
       if (held < data.rules.hand - less && seat.deck.length + seat.discard.length > 0) bad(`${seat.code}: после добора ${held} карт, а колода не пуста`);
       if (drew && held > data.rules.hand) bad(`${seat.code}: добрал до ${held}`);
     }
@@ -230,15 +388,24 @@ export interface FuzzResult {
   counts: Record<string, number>;
 }
 
+/** The options of a random game besides its seed and variant: the proby, the sea map, the team Legends. */
+export type FuzzOptions = Pick<GameOptions, 'proby' | 'seaMap' | 'legendy'>;
+
 /** One random game; stops at the first broken invariant or exception. */
 export function fuzzGame(
   seed: number,
   variant: Variant,
   log?: (a: Action, state: GameState, events: GameEvent[]) => void,
   redesign?: Redesign,
+  site: FuzzOptions = {},
+  /** Every created game: its options (for the record) and the state it starts from. */
+  onStart?: (options: GameOptions, state: GameState, events: GameEvent[]) => void,
 ): FuzzResult {
   const rng = createRng(seed ^ 0x2f6b1a3d);
-  let s = createGame(data, { seed, variant, pauseEmptyWindows: rng.next() < 0.2, ...(redesign ? { redesign } : {}) }).state;
+  const options: GameOptions = { seed, variant, pauseEmptyWindows: rng.next() < 0.2, ...(redesign ? { redesign } : {}), ...site };
+  const created = createGame(data, options);
+  let s = created.state;
+  onStart?.(options, s, created.events);
   const counts: Record<string, number> = {};
   const count = (k: string) => (counts[k] = (counts[k] ?? 0) + 1);
   let applied = 0;
@@ -282,58 +449,3 @@ export function fuzzGame(
   }
   return { seed, actions: applied, rounds: s.round, winner: s.winner, failure: s.winner ? null : 'партия не закончилась за 40 000 действий', at: applied, action: null, counts };
 }
-
-function main(): void {
-  const args = process.argv.slice(2);
-  const arg = (name: string, def: number) => {
-    const i = args.indexOf(`--${name}`);
-    return i >= 0 ? Number(args[i + 1]) : def;
-  };
-  const games = arg('games', 1000);
-  const base = arg('seed', 1);
-  const only = arg('only', 0);
-  // --config <name>: the rules behind the flags from scripts/battlefield-configs.ts (full, gridB, …); none by default.
-  const ci = args.indexOf('--config');
-  const configName = ci >= 0 ? args[ci + 1] : undefined;
-  // --sea <variant> --map <map>: the sea map of «Поле и мир» (scripts/pole-mir-configs.ts) over FULL.
-  const si = args.indexOf('--sea');
-  const mi = args.indexOf('--map');
-  const seaName = si >= 0 ? `${args[si + 1]} / ${mi >= 0 ? args[mi + 1] : 'open-sea'}` : undefined;
-  // A config name is looked up in the field's configs, then in the mechanics' ones (scripts/mehaniki-configs.ts).
-  const CONFIGS: Record<string, { name: string; redesign?: Redesign }> = { ...BF_CONFIGS, ...MEH_CONFIGS };
-  const redesign = si >= 0 ? seaRedesign(args[si + 1], mi >= 0 ? args[mi + 1] : 'open-sea') : configName ? CONFIGS[configName]?.redesign : undefined;
-  if (configName && !redesign) throw new Error(`нет конфига ${configName}: ${Object.keys(CONFIGS).join(', ')}`);
-  const variants: Variant[] = ['standard', 'standard', 'quick', 'first'];
-  if (only) {
-    const variant = variants[arg('variant', 0)];
-    const r = fuzzGame(only, variant, (a) => console.log(JSON.stringify(a)), redesign);
-    console.log(JSON.stringify({ ...r, counts: undefined }, null, 1));
-    return;
-  }
-  const seeds = createRng(base);
-  const totals: Record<string, number> = {};
-  const winners: Record<string, number> = {};
-  const failures: FuzzResult[] = [];
-  let actions = 0;
-  const t0 = Date.now();
-  for (let g = 0; g < games; g++) {
-    const seed = seeds.int(2 ** 31 - 2) + 1;
-    const variant = variants[g % variants.length];
-    const r = fuzzGame(seed, variant, undefined, redesign);
-    actions += r.actions;
-    for (const [k, v] of Object.entries(r.counts)) totals[k] = (totals[k] ?? 0) + v;
-    if (r.failure) {
-      failures.push(r);
-      console.log(`СБОЙ seed ${seed} (${variant}, --variant ${g % variants.length}), действие ${r.at}: ${r.failure.split('\n').slice(0, 4).join(' | ')}\n  ${JSON.stringify(r.action)}`);
-    } else winners[r.winner ?? '—'] = (winners[r.winner ?? '—'] ?? 0) + 1;
-  }
-  if (seaName) console.log(`Правила за флагами: морская карта ${seaName} (поверх FULL)`);
-  else if (configName) console.log(`Правила за флагами: ${configName} — ${CONFIGS[configName].name}`);
-  console.log(`Партий: ${games}, действий: ${actions}, сбоев: ${failures.length}, ${Math.round((Date.now() - t0) / 1000)} с`);
-  console.log(`Победы: ${JSON.stringify(winners)}`);
-  console.log(`Счётчики: ${JSON.stringify(totals)}`);
-  if (failures.length > 0) process.exitCode = 1;
-}
-
-// Run as a script (npm run fuzz); tests import fuzzGame without running it.
-if (!process.env.VITEST) main();
