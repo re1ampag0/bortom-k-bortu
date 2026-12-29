@@ -1,7 +1,7 @@
 // The flow «Баланс», 27.12 (docs/rules-2/balans-27-12.md): the marks of the variants of scripts/balans-configs.ts.
-//   npx vite-node scripts/balans.ts -- --config main,p7 [--bots base|novice30|plus|strong] [--games 3000] [--seeds 1,2] [--jobs 4]
+//   npx vite-node scripts/balans.ts -- --config main,p7 [--bots base|novice30|plus|strong|ahead] [--games 3000] [--seeds 1,2] [--jobs 4]
 // base — the games of `npm run sim`; novice30 — both sides slip in 30 % of the decisions; plus — the base bot that plans
-// anew after every action («Опытный»); strong — «Наперёд». One process per part; a line and a JSON per variant and seed
+// anew after every action («Опытный»); strong — the site's «Сильный» since 29.12; ahead — «Сильный» before it, «Наперёд». One process per part; a line and a JSON per variant and seed
 // (report/balans/, not in git): a finished one is not played again, so a stopped run goes on with the same command.
 // --config nabor:mesta+signal — a set of the new mechanics as «?nabor=» (docs/rules-2/nabory-29-12.md); «@open-sea» after it —
 // on the sea map, «legendy=flag/deal» — with these team Legends, «~treasury~sword» — without these old rules (BotOff; noRegroup —
@@ -12,6 +12,7 @@ import raw from '../data/game-data.json';
 import { AHEAD_DEFAULT, aheadAgent, baseNext, playAgents, settleWith, turnDecision, type Agent } from '../src/engine/ai/ahead';
 import { botAnswer, botTurn, newBotMemory, type BotFeedback, type BotOff } from '../src/engine/ai/bot';
 import { noviceSlip } from '../src/engine/ai/novice';
+import { STRONG_TUNE } from '../src/engine/ai/strongTune';
 import { loadGameData } from '../src/engine/data';
 import { applyAction, createGame } from '../src/engine/engine';
 import { PROBY, parseNabor, patchData, probyData } from '../src/engine/proby';
@@ -72,10 +73,13 @@ function stepper(name: string, step: (s: GameState, data: GameData) => ReturnTyp
 
 function agent(bots: string, off: BotOff, seed: number): Agent {
   const mem = newBotMemory(seed);
-  if (bots === 'strong') {
-    const o = { ...AHEAD_DEFAULT, off: { ПИРАТЫ: off, КОМПАНИЯ: off } };
+  if (bots === 'strong' || bots === 'ahead') {
+    // strong — as STRONG of scripts/smart-bots-2.ts: the site's bot without its time limit, half its rollouts for speed.
+    const own = (side: Side): BotOff => (bots === 'ahead' ? off : Object.assign(new Set([...off, 'plain']), { tune: STRONG_TUNE[side] }));
+    const offs = { ПИРАТЫ: own('ПИРАТЫ'), КОМПАНИЯ: own('КОМПАНИЯ') };
+    const o = { ...AHEAD_DEFAULT, ...(bots === 'strong' ? { more: true, budget: 100, maxCandidates: 50 } : {}), off: offs };
     const rng = createRng(seed ^ 0x2f6b1a3d);
-    return stepper('strong', (s, data) => turnDecision(s, data, o, rng)?.action ?? baseNext(s, data, off), aheadAgent(o, seed).answer);
+    return stepper(bots, (s, data) => turnDecision(s, data, o, rng)?.action ?? baseNext(s, data, offs[s.active]), aheadAgent(o, seed).answer);
   }
   if (bots === 'plus') return stepper('plus', (s, data) => baseNext(s, data, off), (s, data) => botAnswer(s, data, mem));
   const slip = Number(/^novice(\d+)$/.exec(bots)?.[1]) / 100;
@@ -209,7 +213,7 @@ async function run(): Promise<void> {
   const seeds = arg('seeds', '1').split(',');
   // Many small parts: the processes take them one by one, so none waits for the slowest.
   // --parts 1 — a long list of variants: a process a variant, less time lost on starting them.
-  const parts = Math.min(Number(arg('parts', bots === 'strong' ? '16' : '4')), games);
+  const parts = Math.min(Number(arg('parts', ['strong', 'ahead'].includes(bots) ? '16' : '4')), games);
   const cut = process.argv.includes('--parts') ? `-n${parts}` : '';
   fs.mkdirSync('report/balans', { recursive: true });
   const queue: (() => Promise<void>)[] = [];
