@@ -1,0 +1,870 @@
+# События: что произошло
+GameEvent
+  | { type: 'roundStarted'; round: number; }
+  | { type: 'seaRevealed'; card: string; reshuffled: boolean; }
+  | { type: 'turnStarted'; side: Side; }
+  | { type: 'turnEnded'; side: Side; }
+  | { type: 'powderGained'; side: Side; amount: number; burned: number; reason: PowderReason; }
+  | { type: 'powderSpent'; side: Side; amount: number; reason: SpendReason; }
+  | { type: 'soulsSpent'; ship: string; amount: number; }
+  | { type: 'fireDamage'; ship: string; fires: number; }
+  | { type: 'fireAdded'; ship: string; fires: number; }
+  | { type: 'fireOut'; seat: string; card: string; fires: number; }
+  | { type: 'drew'; seat: string; count: number; cards?: string[]; }
+  | { type: 'deckReshuffled'; seat: string; }
+  | { type: 'damage'; ship: string; track: Track; amount: number; toHull: number; }
+  | { type: 'sunk'; ship: string; }
+  | { type: 'volley'; ship: string; target: string; charge: string | null; chargeFrom: string | null; diagonal: boolean; joint: boolean; damage: number; track: Track; terms: Term[]; }
+  | { type: 'cardPlayed'; seat: string; ship: string; card: string; }
+  | { type: 'sold'; seat: string; card: string; }
+  | { type: 'passed'; seat: string; to: string; card: string; }
+  | { type: 'regrouped'; side: Side; ships: string[]; }
+  | { type: 'covered'; seat: string; target: string; }
+  | { type: 'signal'; side: Side; }
+  | { type: 'spotted'; ship: string; target: string; }
+  | { type: 'teamUlt'; side: Side; ult: TeamUlt; strong: boolean; }
+  | { type: 'glory'; side: Side; glory: number; }
+  | { type: 'sideCovered'; seat: string; target: string; lone: boolean; }
+  | { type: 'crewMoved'; from: string; to: string; }
+  | { type: 'held'; ship: string; }
+  | { type: 'holdFired'; ship: string; target: string; damage: number; }
+  | { type: 'stanceSet'; side: Side; stance: Stance; }
+  | { type: 'adrift'; ship: string; }
+  | { type: 'pumped'; ship: string; by: 'card' | 'powder'; }
+  | { type: 'legend2'; side: Side; ship: string; full: boolean; round: number; }
+  | { type: 'legend3'; side: Side; ship: string; kind: string; full: boolean; round: number; cards: number; target: string | null; }
+  | { type: 'legend3fx'; side: Side; what: string; n: number; }
+  | { type: 'legendy'; side: Side; kind: LegendyKind; power: LegendyPower; ship: string; what: LegendyWhat; target: string | null; n: number; cards?: Record<string, string[]>; }
+  | { type: 'mehanika'; side: Side; what: MehanikaWhat; ship: string; target: string | null; n: number; card?: string; }
+  | { type: 'teamFx'; side: Side; what: string; ship: string; }
+  | { type: 'swordBlock'; ship: string; }
+  | { type: 'revengeShot'; ship: string; target: string; damage: number; }
+  | { type: 'swapped'; side: Side; reason: SwapReason; ships: string[]; }
+  | { type: 'seaMoved'; side: Side; ship: string; from: number; to: number; reason: SeaMoveReason; }
+  | { type: 'seaTurned'; side: Side; ship: string; at: number; axis: 'h' | 'v'; }
+  | { type: 'hit'; ship: string; target: string; damage: number; track: Track; terms: Term[]; }
+  | { type: 'volleyCancelled'; ship: string; target: string; }
+  | { type: 'windowOpened'; window: ReactionWindow; side: Side; seats: string[]; }
+  | { type: 'reaction'; seat: string; ship: string; card: string; fromPlan: boolean; }
+  | { type: 'noReaction'; seat: string; }
+  | { type: 'jackEscaped'; ship: string; }
+  | { type: 'legendPlayed'; seat: string; card: string; target: string | null; }
+  | { type: 'legendSignal'; seat: string; card: string; target: string | null; }
+  | { type: 'signalLost'; seat: string; card: string; }
+  | { type: 'fireBurst'; ship: string; n: number; }
+  | { type: 'cardCancelled'; card: string; }
+  | { type: 'cardLost'; card: string; }
+  | { type: 'planned'; seat: string; count: number; }
+  | { type: 'dived'; ship: string; }
+  | { type: 'surfaced'; ship: string; strike?: boolean; reactable?: true; }
+  | { type: 'sword'; ship: string; }
+  | { type: 'treasury'; ship: string; }
+  | { type: 'heart'; ship: string; }
+  | { type: 'jonesFree'; ship: string; }
+  | { type: 'soulsGained'; ship: string; amount: number; }
+  | { type: 'soulsUsed'; ship: string; track: Track; }
+  | { type: 'seaEffect'; key: string; ship?: string; }
+  | { type: 'powderLost'; side: Side; amount: number; }
+  | { type: 'restored'; ship: string; track: Track; amount: number; }
+  | { type: 'cardResolved'; card: string; to: 'discard' | 'stolen' | 'gone'; seat: string | null; }
+  | { type: 'stolen'; seat: string; from: string; card: string; chosen?: boolean; }
+  | { type: 'discarded'; seat: string; card: string; }
+  | { type: 'shown'; seat: string; to: string; }
+  | { type: 'seaLooked'; seat: string; }
+  | { type: 'dice'; cards: Record<string, string>; winner: string | null; }
+  | { type: 'flagSet'; ship: string; flag: 'parley' | 'voodoo' | 'blockade' | 'mark' | 'noReact'; }
+  | { type: 'turnFlag'; side: Side; flag: 'volleyBonus' | 'noDiag' | 'noReactTeam'; n: number; }
+  | { type: 'limitRaised'; ship: string; n: number; }
+  | { type: 'conceded'; side: Side; }
+  | { type: 'gameOver'; winner: Winner; reason: 'sunk' | 'rounds' | 'concede'; }
+  | { type: 'burning'; ship: string; }
+  | { type: 'towed'; ship: string; by: string; }
+  | { type: 'struck'; side: Side; }
+  | { type: 'prize'; side: Side; target: string; }
+  | { type: 'guarded'; ship: string; target: string; }
+  | { type: 'botWhy'; text: string; }
+
+# Действия: что можно сделать
+Action
+  | { type: 'volley'; ship: string; target: string; charge?: string; chargeFrom?: string; paid?: number; heart?: boolean; squad?: boolean; loot?: 'card' | 'powder'; }
+  | ({ type: 'playCard'; seat: string; card: string; } & CardParams)
+  | { type: 'choose'; seat: string; cards: string[]; }
+  | { type: 'playLegend'; seat: string; target?: string; }
+  | { type: 'sell'; seat: string; card: string; }
+  | { type: 'pass'; seat: string; card: string; }
+  | { type: 'regroup'; side: Side; }
+  | { type: 'cover'; seat: string; }
+  | { type: 'signal'; side: Side; }
+  | { type: 'spot'; ship: string; target: string; }
+  | { type: 'teamUlt'; side: Side; }
+  | { type: 'crewMove'; from: string; to: string; }
+  | { type: 'hold'; ship: string; }
+  | { type: 'holdShot'; seat: string; }
+  | { type: 'stance'; side: Side; stance: Stance; }
+  | { type: 'legend2'; seat: string; full: boolean; }
+  | { type: 'legend3'; seat: string; full: boolean; target?: string; cards?: string[]; n?: number; }
+  | { type: 'legendy'; seat: string; target?: string; power?: LegendyPower; }
+  | { type: 'legendyAnswer'; seat: string; aim?: 'guns'; }
+  | { type: 'mehanika'; what: MehanikaDo; seat: string; card?: string; target?: string; tracks?: Track[]; }
+  | { type: 'extinguish'; seat: string; card: string; }
+  | { type: 'dive'; ship: string; }
+  | { type: 'sword'; ship: string; target?: string; to?: number; }
+  | { type: 'bfMove'; side: Side; ship: string; to: number; pearl?: boolean; }
+  | { type: 'bfHook'; side: Side; ship: string; target?: string; }
+  | { type: 'seaFort'; side: Side; ship: string; }
+  | { type: 'seaTurn'; side: Side; ship: string; }
+  | { type: 'treasury'; ship: string; }
+  | { type: 'souls'; ship: string; track: Track; }
+  | { type: 'endTurn'; side: Side; plans?: string[]; }
+  | { type: 'react'; seat: string; card: string; }
+  | { type: 'noReaction'; seat: string; }
+  | { type: 'openFlag'; seat: string; }
+  | { type: 'aid'; ship: string; }
+  | { type: 'closeWindow'; }
+  | { type: 'jack'; play: boolean; }
+  | { type: 'tortuga'; side: Side; draws: Record<string, number>; }
+  | { type: 'concede'; side: Side; }
+
+# Чего движок ждёт и что видно на столе
+Pending
+  | { kind: 'reactions'; window: ReactionWindow; subject: 'volley' | 'card'; side: Side; waiting: string[]; }
+  | { kind: 'jack'; ship: string; }
+  | { kind: 'tortuga'; waiting: Side[]; }
+  | { kind: 'choice'; what: ChoiceWhat; seat: string; waiting: string[]; options: string[]; picks: Record<string, string>; give?: string; }
+GameState
+  seed: number
+  rng: number
+  variant: Variant
+  round: number
+  active: Side
+  ships: Record<string, ShipState>
+  teams: Record<Side, TeamState>
+  sea: SeaState | null
+  redesign?: Redesign
+  proby?: string[]
+  signals?: LegendSignal[]
+  bfRange?: 0 | 1 | 2
+  seaCells?: { fort: Record<number, Side>; loot: number[]; reefHit?: Record<string, number>; axis?: Record<string, 'h' | 'v'>; prize?: Side; poolHit?: Record<string, number>; }
+  r2?: R2State
+  leg?: LegState
+  mk?: MehState
+  surv?: { towed?: string[]; }
+  turn: TurnState
+  winner: Winner | null
+  queue: Step[]
+  pending: Pending | null
+  volley: VolleyState | null
+  card: CardResolution | null
+  pauseEmptyWindows?: boolean
+  first?: Side
+L3Pirates
+  | 'barrel'
+  | 'wager'
+  | 'hook'
+  | 'fireship'
+  | 'byShip'
+  | 'ambush'
+  | 'relay'
+  | 'boarding'
+  | 'ransom'
+L3Company
+  | 'reserve'
+  | 'ranks'
+  | 'line'
+  | 'frigate'
+  | 'byShip'
+  | 'crossfire'
+  | 'flagship'
+  | 'flagfire'
+  | 'deal'
+  | 'depth'
+  | 'smoke'
+
+# Партия
+## engine.ts
+createGame(mainData: GameData, options: GameOptions): { state: GameState; events: GameEvent[]; }
+applyAction(state: GameState, action: Action, mainData: GameData): { state: GameState; events: GameEvent[]; }
+## view.ts
+HIDDEN = '?'
+seesHand(state: GameState, viewer: Viewer, seat: string, options?: ViewOptions): boolean
+viewFor(state: GameState, viewer: Viewer, options?: ViewOptions): GameState
+eventFor(state: GameState, viewer: Viewer, event: GameEvent, options?: ViewOptions): GameEvent
+eventsFor(state: GameState, viewer: Viewer, events: GameEvent[], options?: ViewOptions): GameEvent[]
+## match.ts
+replay(data: GameData, setup: MatchSetup, actions: Action[], onStep?: (step: ReplayStep, index: number) => void): GameState
+makeRecord(data: GameData, setup: MatchSetup, actions: Action[]): MatchRecord
+parseRecord(json: unknown): MatchRecord
+revealsInfo(before: GameState, after: GameState, events: GameEvent[], side: Side): string | null
+matchTotals(data: GameData, setup: MatchSetup, actions: Action[]): Record<Side, SideTotals>
+describe(data: GameData, before: GameState, action: Action | null, events: GameEvent[], index: number): LogLine[]
+turnSummary(data: GameData, events: GameEvent[]): { side: Side; text: string; } | null
+cardsWord = (n: number) => `${n} ${plural(n, 'карта', 'карты', 'карт')}`
+powderWord = (n: number) => `${n} ${plural(n, 'Порох', 'Пороха', 'Пороха')}`
+sideGenitive = (side: Side) => SIDE_GEN[side]
+
+# Подсказки
+## hints.ts
+tryAction(state: GameState, action: Action, data: GameData): Tried
+refusal(state: GameState, action: Action, data: GameData): string | null
+TRACK_NAME = { hull: 'Корпус', sails: 'Паруса', guns: 'Пушки', crew: 'Команда' }
+TRACK_DATIVE = { hull: 'Корпусу', sails: 'Парусам', guns: 'Пушкам', crew: 'Команде' }
+alsoText(fx: Fx, cancelled?: boolean): string
+formatTerms(terms: Term[]): string
+decider(s: GameState): Decider | null
+isHidden = (card: string) => card === HIDDEN
+cardNeeds(s: GameState, data: GameData, seat: string, card: string, params?: CardParams): CardNeeds
+playOptions(s: GameState, data: GameData, seat: string, card: string): PlayOptions
+damageResult(ship: ShipState, track: Track, n: number): TrackChange
+previewVolley(s: GameState, data: GameData, order: VolleyOrder): VolleyPreview | { ok: false; reason: string; }
+volleyTargets(s: GameState, data: GameData, order: Omit<VolleyOrder, 'target'>): { targets: VolleyTarget[]; reason: string | null; }
+threat(s: GameState, data: GameData): { title: string; detail: string; } | null
+threatLine(s: GameState, data: GameData): string | null
+previewReaction(s: GameState, data: GameData, seat: string, card: string): { ok: true; label: string; } | { ok: false; reason: string; }
+reactionNow(s: GameState, data: GameData, seat: string, card: string): { ok: true; text: string; } | { ok: false; reason: string; }
+abilityButtons(s: GameState, data: GameData, code: string): AbilityButton[]
+heartTargets(s: GameState, data: GameData, code: string): VolleyTarget[]
+legendOptions(s: GameState, data: GameData, seat: string): { actions: Action[]; reason: string | null; }
+legendyActions(s: GameState, data: GameData, side: Side, only?: LegendyPower): { actions: Extract<Action, { type: 'legendy'; }>[]; reason: string | null; }
+hasUsefulMoves(s: GameState, data: GameData, side: Side): boolean
+unfiredShips(s: GameState, data: GameData, side: Side): string[]
+## turnSteps.ts
+regroupPrice(s: GameState, data: GameData, side: Side): { ok: true; cost: number; } | { ok: false; reason: string; }
+turnSteps(s: GameState, data: GameData, side: Side): TurnStep[]
+forgotten(s: GameState, data: GameData, side: Side, comfort?: { burn?: boolean; }): Reminder[]
+## comfort.ts
+burnReminder(s: GameState, data: GameData, side: Side): Reminder | null
+lastPowderWarning(s: GameState, data: GameData, side: Side, action: Action): string | null
+reactionFate(s: GameState, data: GameData, seat: string, card: string | null): string | null
+## movePreview.ts
+manoeuvreName(s: GameState): 'Манёвр' | 'Перестроение'
+movePreview(s: GameState, data: GameData, side: Side): MovePreview
+fieldMoves(s: GameState): boolean
+movableShips(s: GameState, data: GameData, side: Side): string[]
+hasMoved(s: GameState): boolean
+shipMoveLines(p: MovePreview, ship: string, limit?: number, placeName?: (cell: number) => string): string[]
+## regroupPreview.ts
+regroupPreview(s: GameState, data: GameData, side: Side): RegroupPreview
+## explain.ts
+shipNotes(s: GameState, data: GameData, code: string): Note[]
+termList(data: GameData): TermInfo[]
+findTerms(text: string, data: GameData): TermSpan[]
+## legendNow.ts
+legendNow(s: GameState, data: GameData, code: string, played?: boolean): LegendNow | null
+teamLegendNow(s: GameState, side: Side): LegendNow | null
+
+# Из чего они состоят
+AbilityButton
+  key: string
+  label: string
+  short: string
+  action: Action
+BotLevel
+  | 'novice'
+  | 'normal'
+  | 'skilled'
+  | 'strong'
+CardNeeds
+  target: 'ship' | 'seat' | null
+  ship: boolean
+  cells: number
+  souls: number | null
+  regroup: boolean
+  repairShip: string | null
+CardParams
+  target?: string
+  ship?: string
+  repair?: Partial<Record<Track, number>>
+  souls?: number
+  regroup?: boolean
+  forAlly?: boolean
+CardResolution
+  card: string
+  seat: string
+  ship: string
+  targets: string[]
+  target: string | null
+  crew: boolean
+  cancelled: boolean
+  crewCancelled: boolean
+  legend: boolean
+  fromPlan: boolean
+  params: CardParams
+  stolenBy: string | null
+  lost: boolean
+ChoiceWhat
+  | 'compass'
+  | 'toPlan'
+  | 'pass'
+  | 'spy'
+  | 'tia'
+  | 'bell'
+  | 'dice'
+  | 'stowTake'
+  | LegChoiceWhat
+Controller
+  | 'human'
+  | 'bot'
+Decider
+  kind: DecisionKind
+  side: Side
+  seats: string[]
+DecisionKind
+  | 'turn'
+  | 'reactions'
+  | 'jack'
+  | 'tortuga'
+  | 'choice'
+Fork
+  n: number
+  round: number
+  turn: Side
+  winner: Winner
+  endRound: number
+Fx
+  ops?: Op[]
+  r?: string
+  dmg?: number
+  track?: Track
+  n?: number
+  counter?: [ Track, number | 'guns' ]
+  counter2?: [ Track, number | 'guns' ]
+  boarding?: [ Track, number | 'guns' ]
+  plan?: Fx
+  fire?: number
+  if_fire?: number
+  if_damaged?: number
+  burst?: number
+  also?: [ Track, number ]
+  vs?: string
+  self_only?: boolean
+  no_diag?: boolean
+  cards?: boolean
+  both?: boolean
+  diag_only?: boolean
+  plan_any?: boolean
+  paid?: boolean
+  no_react?: boolean
+GameOptions
+  seed: number
+  variant?: Variant
+  positions?: Partial<Record<Side, [ string, string ]>>
+  sea?: boolean
+  legends?: boolean
+  pauseEmptyWindows?: boolean
+  first?: Side
+  redesign?: Redesign
+  seaMap?: string
+  proby?: string[]
+  layout?: LayoutId
+  legendy?: Partial<Record<Side, LegendyKind>>
+L3State
+  reserve?: number
+  ranks?: { full: boolean; }
+  line?: { full: boolean; }
+  frigate?: { ship: string; hull: number; }
+  trap?: { side: Side; full: boolean; flag?: string; uses?: number; }
+  hookBack?: { from: string; to: string; }
+  flag?: { ship: string; n: number; }
+  barrelReact?: string
+  depth?: { ship: string; n: number; round: number; used?: boolean; }
+  smoke?: { full: boolean; used?: boolean; }
+  hookRisk?: string
+  drawLess?: Record<string, number>
+  skipCharge?: Side
+  flagRound?: number
+  played?: Record<string, number>
+L3Turn
+  wager?: { target: string; full: boolean; used?: boolean; stake?: number; }
+  ransom?: { target: string; paid: boolean; full: boolean; }
+  hook?: { target: string; ship: string; n: number; first?: boolean; used?: boolean; plusUsed?: boolean; }
+  relay?: { ship: string; n: number; noReact: boolean; used?: boolean; }
+  fireAll?: boolean
+  jointPlus?: number
+LayoutId
+  | 'exam'
+  | 'pokaz'
+LegChoiceWhat
+  | 'fist'
+  | 'boat'
+  | 'boatTake'
+  | 'deal'
+  | 'raise'
+LegState
+  pick: Record<Side, LegendyKind>
+  need: Record<Side, number>
+  scale: Record<Side, number>
+  lost: Record<string, number>
+  played: Record<Side, number>
+  board?: { from: string; to: string; raid?: boolean; }
+  hooks?: { from: string; to: string; }
+  white?: string
+  less?: Record<string, number>
+  flag?: string
+  flagDead?: boolean
+  boat?: { from: string; to: string; fire?: boolean; }
+  caught?: string
+  robbed?: string
+  take?: number
+  depth?: string
+  order?: { by: string; pos: Pos; lost: number; power?: 'disarm' | 'sweep'; }
+  deal?: { by: string; to: string; power?: 'toll' | 'threat'; }
+LegendNow
+  kind: 'ship' | 'team'
+  name: string
+  charge: { have: number; need: number; what: 'Порох' | 'Души' | 'Заряд'; } | null
+  ready: boolean
+  status: string
+  now: string[]
+LegendSignal
+  seat: string
+  card: string
+  target: string | null
+LegendyKind
+  | 'boarding'
+  | 'flag'
+  | 'boat'
+  | 'depth'
+  | 'order'
+  | 'deal'
+LegendyPower
+  | LegendyKind
+  | 'hooks'
+  | 'raid'
+  | 'lights'
+  | 'white'
+  | 'spy'
+  | 'fireboat'
+  | 'vanish'
+  | 'raise'
+  | 'disarm'
+  | 'sweep'
+  | 'toll'
+  | 'threat'
+LegendyWhat
+  | 'played'
+  | 'won'
+  | 'lost'
+  | 'draw'
+  | 'opened'
+  | 'unused'
+  | 'caught'
+  | 'endured'
+  | 'struck'
+  | 'broken'
+  | 'taken'
+  | 'refused'
+  | 'paid'
+  | 'inspected'
+  | 'thrown'
+  | 'raised'
+LogKind
+  | 'round'
+  | 'turn'
+  | 'action'
+  | 'damage'
+  | 'info'
+  | 'end'
+LogLine
+  text: string
+  kind: LogKind
+  round: number
+  turn: Side
+  action: number
+  cards: string[]
+  why?: string
+  sea?: string
+MatchRecord
+  format: 'bortom-k-bortu/match'
+  version: 1
+  dataVersion: string
+  setup: MatchSetup
+  actions: Action[]
+MatchSetup
+  game: GameOptions
+  players: Record<Side, Controller>
+  openHands: boolean
+  hints?: boolean
+  preset?: { name: string; data: Record<string, unknown>; }
+  bots?: BotLevel
+  fork?: Fork
+MehState
+  morrow?: { seat: string; card: string; lost: number; }
+  ready?: string
+  stow?: { captain: string; on: string; }
+  known?: string[]
+  wet?: string
+  quiet?: string[]
+  mended?: Record<string, number>
+MehanikaDo
+  | 'morrow'
+  | 'mend'
+  | 'board'
+  | 'home'
+  | 'swap'
+  | 'wet'
+  | 'catch'
+MehanikaWhat
+  | MehanikaDo
+  | 'loot'
+  | 'ready'
+  | 'broken'
+MoveOption
+  ship: string
+  to: number
+  pearl: boolean
+  place: string
+  powder: number
+  hull: number
+  ours: ShipChange[]
+  theirs: ShipChange[]
+  score: number
+  lines: string[]
+MovePreview
+  | { ok: true; stay: { ours: (Shot | null)[]; theirs: (Shot | null)[]; score: number; }; moves: MoveOption[]; }
+  | { ok: false; reason: string; }
+Note
+  key: string
+  title: string
+  text: string
+  until?: string
+  rule: string
+Op
+  = [ string, ...(string | number)[] ]
+PlayOptions
+  actions: Action[]
+  reason: string | null
+Pos
+  = number
+PowderReason
+  | 'hold'
+  | 'sell'
+  | 'sea'
+  | 'galleon'
+  | 'card'
+R2State
+  sinkRound?: number
+  swordTired?: string | null
+  bfCounter?: number
+  bfCut?: number
+  stance?: Partial<Record<Side, Stance>>
+  holding?: string[]
+  pumped?: string[]
+  charges?: Partial<Record<Side, number>>
+  hullAcc?: Record<string, number>
+  shield?: { side: Side; ship: string; n: number; } | null
+  l3?: L3State
+ReactionWindow
+  | 'before'
+  | 'after'
+RegroupPreview
+  | { ok: true; cost: number; ours: ShipChange[]; theirs: ShipChange[]; lines: string[]; }
+  | { ok: false; reason: string; }
+Reminder
+  key: ReminderKey
+  level: 'warn' | 'tip'
+  text: string
+  ships: string[]
+ReminderKey
+  | 'volley'
+  | 'cards'
+  | 'fire'
+  | 'legend'
+  | 'regroup'
+  | 'burn'
+ReplayStep
+  before: GameState
+  action: Action | null
+  events: GameEvent[]
+  after: GameState
+SeaMoveReason
+  | 'move'
+  | 'sword'
+  | 'jack'
+  | 'current'
+  | 'whirl'
+SeaState
+  deck: string[]
+  discard: string[]
+  current: string | null
+  peek?: { seat: string; n: number; }
+ShipChange
+  ship: string
+  before: Shot | null
+  after: Shot | null
+ShipState
+  code: string
+  side: Side
+  pos: Pos
+  hook?: string
+  hookBan?: boolean
+  tracks: Record<Track, number>
+  souls: number
+  fires: number
+  sunk: boolean
+  submerged: boolean
+  legend: boolean
+  deck: string[]
+  hand: string[]
+  discard: string[]
+  plans: string[]
+  lastDive: number | null
+  surfaced: boolean
+  blockaded: boolean
+  parley: boolean
+  voodoo: string | null
+  adrift?: boolean
+  burning?: boolean
+Shot
+  shooter: string
+  target: string
+  damage: number
+  diagonal: boolean
+Side
+  | 'ПИРАТЫ'
+  | 'КОМПАНИЯ'
+SideTotals
+  damage: number
+  income: number
+  spent: number
+SpendReason
+  | 'volley'
+  | 'card'
+  | 'regroup'
+  | 'reaction'
+  | 'ability'
+  | 'sea'
+Stance
+  | 'attack'
+  | 'defence'
+  | 'manoeuvre'
+Step
+  = StepKind & { same?: boolean; }
+StepKey
+  | 'sea'
+  | 'hold'
+  | 'fires'
+  | 'draw'
+  | 'cards'
+  | 'volleys'
+  | 'regroup'
+  | 'legend'
+  | 'plans'
+  | 'end'
+StepKind
+  | { k: 'startRound'; }
+  | { k: 'startTurn'; side: Side; }
+  | { k: 'fire'; ship: string; }
+  | { k: 'surface'; side: Side; }
+  | { k: 'signal'; side: Side; }
+  | { k: 'turnReady'; side: Side; }
+  | { k: 'breach'; side: Side; }
+  | { k: 'damage'; ship: string; track: Track; n: number; src: string | null; }
+  | { k: 'addFire'; ship: string; n: number; }
+  | { k: 'sink'; ship: string; }
+  | { k: 'swap'; side: Side; reason: SwapReason; }
+  | { k: 'tortuga'; }
+  | { k: 'seaEffect'; key: string; }
+  | { k: 'window'; window: ReactionWindow; subject: 'volley' | 'card'; }
+  | { k: 'volleyPaid'; }
+  | { k: 'volleyHit'; }
+  | { k: 'volleyFire'; }
+  | { k: 'volleyEnd'; }
+  | { k: 'cardEffect'; }
+  | { k: 'cardOp'; i: number; }
+  | { k: 'cardPaid'; }
+  | { k: 'cardEnd'; }
+  | { k: 'legendy'; at: 'order' | 'boat'; }
+  | { k: 'mehReady'; side: Side; }
+StepStatus
+  | 'done'
+  | 'open'
+  | 'skip'
+SwapReason
+  | 'regroup'
+  | 'sword'
+  | 'jack'
+  | 'current'
+  | 'maelstrom'
+  | 'lights'
+TeamState
+  powder: number
+  flag?: boolean
+  glory?: number
+  shield?: number
+TeamTurn
+  aided?: boolean
+  aidBy?: string
+  squad?: boolean
+  signal?: string
+  declared?: number
+TeamUlt
+  | 'blackFlag'
+  | 'closeRanks'
+Term
+  what: string
+  n: number
+  src?: TermSrc
+TermInfo
+  term: string
+  text: string
+  rule: string
+TermSpan
+  start: number
+  length: number
+  info: TermInfo
+TermSrc
+  | { kind: 'guns'; }
+  | { kind: 'diag'; }
+  | { kind: 'field'; }
+  | { kind: 'charge'; card: string | null; }
+  | { kind: 'sea'; card: string; }
+  | { kind: 'reaction'; card: string; }
+  | { kind: 'joint'; ally: string; }
+  | { kind: 'surface'; }
+  | { kind: 'flags'; }
+  | { kind: 'mark'; }
+  | { kind: 'paid'; }
+  | { kind: 'clear'; }
+  | { kind: 'extra'; card: string; }
+Track
+  | 'hull'
+  | 'sails'
+  | 'guns'
+  | 'crew'
+TrackChange
+  track: Track
+  from: number
+  to: number
+  hullFrom: number
+  hullTo: number
+Tried
+  | { ok: true; state: GameState; events: GameEvent[]; }
+  | { ok: false; reason: string; }
+TurnState
+  limit: Record<string, number>
+  played: Record<string, number>
+  volleys: Record<string, number>
+  captainPlayed: string[]
+  sold: string[]
+  passed: string[]
+  regrouped: boolean
+  firstTarget: string | null
+  firstShooter: string | null
+  jointUsed: boolean
+  tm?: TeamTurn
+  damaged: string[]
+  reactions: Record<string, number>
+  captainReacted: string[]
+  noReact: string[]
+  noReactTeam: boolean
+  reduceAll: Term[]
+  swordUsed: boolean
+  treasuryUsed: boolean
+  heartUsed: boolean
+  dived: string[]
+  fired?: string[]
+  volleyBonus: number
+  noDiag: boolean
+  marks: Record<string, number>
+  covered?: boolean
+  signal?: boolean
+  spot?: string | null
+  spotter?: string | null
+  spotUsed?: boolean
+  sideCovered?: boolean
+  crewMoved?: boolean
+  hullLost?: Record<string, number>
+  maneuverUsed?: boolean
+  pumpPlayed?: string[]
+  boost?: { ship: string; n: number; }
+  swapBlocked?: boolean
+  l3?: L3Turn
+  surv?: { crossUsed?: boolean; prized?: string[]; }
+  bfMoves?: number
+  bfPearl?: boolean
+  looted?: boolean
+  morrow?: boolean
+  boarded?: boolean
+  seaMoved?: string[]
+  seaTurned?: string[]
+  bfHooked?: string[]
+TurnStep
+  key: StepKey
+  title: string
+  detail: string
+  status: StepStatus
+  auto: boolean
+  ships: string[]
+Variant
+  | 'standard'
+  | 'first'
+  | 'quick'
+ViewOptions
+  allyHands?: boolean
+Viewer
+  | readonly string[]
+  | 'all'
+VolleyOrder
+  = Omit<Extract<Action, { type: 'volley'; }>, 'type'>
+VolleyPreview
+  ok: true
+  target: string
+  damage: number
+  track: Track
+  terms: Term[]
+  diagonal: boolean
+  noReact: boolean
+  also: string
+  change: TrackChange
+VolleyState
+  shooter: string
+  target: string
+  rest: string[]
+  both: boolean
+  charge: string | null
+  chargeFrom: string | null
+  fx: Fx
+  fromPlan: boolean
+  paid: number
+  chargeCancelled: boolean
+  guns: number
+  diagonal: boolean
+  rake?: number
+  chase?: number
+  seaNoDiag: boolean
+  joint: boolean
+  storm: number
+  clear: number
+  surfaced: number
+  reduceAll: Term[]
+  ifFire: boolean
+  ifDamaged: boolean
+  fires?: number
+  redirected?: boolean
+  adjust: Term[]
+  track: Track
+  noReact: boolean
+  swapOnly?: boolean
+  cancelled: boolean
+  crewCancelled: boolean
+  heart: boolean
+  bonus: number
+  mark: number
+  lineNoDiag: boolean
+  signalFirst?: boolean
+  squad?: number
+  loot?: 'card' | 'powder'
+  squadFlat?: boolean
+  extra: Term | null
+VolleyTarget
+  target: string
+  preview: VolleyPreview
+Winner
+  | Side
+  | 'НИЧЬЯ'
+
+# Слова, по которым экран узнаёт событие
+seaEffect.key из карт моря = calm, caravan, clear, current, fleet, fog, maelstrom, mermaids, moon, reefs, rum, storm, thunder, tortuga, wave, wet, wind
+seaEffect.key ещё = fort, fortTaken, galleonTaken
+teamFx.what = aid, freeSecond, squadron
+legend3fx.what = ambush, ambushFull, boardDraw, boardLost, boardWon, crossfire, dealRefused, dealShot, dealTaken, depth, frigate, ranks, ransomFight, ransomPaid, reserve, smoke, wagerLost, wagerWon
