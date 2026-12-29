@@ -60,7 +60,7 @@ export function strongMove(state: GameState, data: GameData, opts: StrongMoveOpt
 
 function allowed(state: GameState, data: GameData, a: Action): boolean {
   try {
-    applyAction(structuredClone(state), a, data);
+    applyAction(state, a, data);
     return true;
   } catch {
     return false;

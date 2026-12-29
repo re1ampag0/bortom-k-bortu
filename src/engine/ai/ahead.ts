@@ -12,6 +12,7 @@
 //      and the position is scored (a win 1, a loss 0, else the weighted features of smart.ts through a sigmoid);
 //   4. all candidates are played in the same worlds (common random numbers); after each round the worse half is
 //      dropped (sequential halving), so the budget goes to the close calls.
+import { cloneState } from '../clone';
 import { applyAction } from '../engine';
 import { legalReactions } from '../reactions';
 import { flagRefusal } from '../legend3';
@@ -27,14 +28,15 @@ import {
   hasAbility,
   shipData,
   type Action,
+  type CardParams,
   type GameState,
   type ShipState,
 } from '../state';
-import type { GameData, Side } from '../types';
+import type { CardInstance, GameData, Side } from '../types';
 import { botAnswer, botTurn, maxBy, newBotMemory, TurnBot, type BotFeedback, type BotMemory, type BotOff } from './bot';
 import { BASE_WEIGHTS, MAX_TURNS, determinize, evaluate, legendPlans, rollout, type Chooser, type Plan } from './smart';
 
-const clone = (s: GameState): GameState => structuredClone(s);
+const clone = (s: GameState): GameState => cloneState(s);
 
 export interface Cand {
   label: string;
@@ -195,7 +197,7 @@ export function planTurn(state: GameState, data: GameData, plan: Plan, mem: BotM
 
 /** The site's bot: its turn and its answers. */
 export function baseAgent(off: BotOff, seed: number): Agent {
-  const mem = newBotMemory(seed);
+  const mem = newBotMemory(seed, off.tune ? off : undefined);
   return {
     name: 'base',
     turn: (s, data, answer) => planTurn(s, data, { label: 'база', prefix: [], off }, mem, answer),
@@ -275,7 +277,11 @@ export function playAgents(
 
 // ---------- rollouts
 
-const baseAnswer = (data: GameData, mem: BotMemory): Answerer => (s) => botAnswer(s, data, mem);
+/** The base bots' answers, each side with its own numbers (BotOff.tune). */
+const baseAnswer = (data: GameData, mem: BotMemory, off: Record<Side, BotOff>): Answerer => (s) => {
+  mem.off = off[pendingSide(s)];
+  return botAnswer(s, data, mem);
+};
 
 /**
  * Plays on with base bots: the current turn to its end (the base bot takes over in the middle of it), then `horizon`
@@ -283,7 +289,7 @@ const baseAnswer = (data: GameData, mem: BotMemory): Answerer => (s) => botAnswe
  */
 export function rolloutFrom(state: GameState, data: GameData, seed: number, off: Record<Side, BotOff>, horizon: number): GameState {
   const mem = newBotMemory(seed);
-  const answer = baseAnswer(data, mem);
+  const answer = baseAnswer(data, mem, off);
   let s = settleWith(state, data, answer);
   const turns = horizon > 0 ? horizon + 1 : MAX_TURNS;
   for (let i = 0; i < turns && !s.winner; i++) s = planTurn(s, data, { label: 'база', prefix: [], off: off[s.active] }, mem, answer);
@@ -333,6 +339,9 @@ export function turnCandidates(state: GameState, data: GameData, off: BotOff): C
       if ((c.type !== 'ПРИКАЗ' && c.type !== 'РЕМОНТ') || c.cost > powder || seen.has(c.name)) continue;
       seen.add(c.name);
       const params = bot.cardParams(as, c);
+      // Stream «Боты», 29.12: the ship a Repair goes to («Фонтан молодости», «Живые снасти») and where the cells go are
+      // choices too: the base bot always mends the Guns first.
+      for (const extra of repairChoices(c, params, al)) add(`карта ${p.code}: ${c.name} (${JSON.stringify(extra)})`, { type: 'playCard', seat: p.code, card: code, ...params, ...extra, regroup: false });
       add(`карта ${p.code}: ${c.name}${params.target ? ` → ${params.target}` : ''}`, { type: 'playCard', seat: p.code, card: code, ...params, regroup: false });
       // Other targets among the enemy ships.
       if (params.target && s.ships[params.target]?.side !== side) {
@@ -404,7 +413,22 @@ export function turnCandidates(state: GameState, data: GameData, off: BotOff): C
       seen.add(name(c));
       add(`конец хода, в План: ${name(c)}`, { type: 'endTurn', side, plans: [c] });
     }
+    // Two Plans at once: the best three cards for a Plan in pairs.
+    if (pearl.plans.length + 2 <= data.rules.plansMax) {
+      const best = [...pearl.hand].sort((a, b) => bot.planValue(b) - bot.planValue(a)).slice(0, 3);
+      best.forEach((a, i) => best.slice(i + 1).forEach((b) => add(`конец хода, в План: ${name(a)}, ${name(b)}`, { type: 'endTurn', side, plans: [a, b] })));
+    }
   } else add('конец хода', { type: 'endTurn', side });
+  return out;
+}
+
+/** Other ways to play a Repair: the other ship of the team, all cells to the Hull. */
+function repairChoices(c: CardInstance, params: { ship?: string }, al: ShipState[]): Partial<CardParams>[] {
+  const out: Partial<CardParams>[] = [];
+  for (const op of c.fx.ops ?? []) {
+    if (op[0] === 'repair_track_any') for (const x of al) if (x.code !== params.ship) out.push({ ship: x.code });
+    if (op[0] === 'repair_self' || op[0] === 'repair_ally') out.push({ repair: { hull: Number(op[1]) } });
+  }
   return out;
 }
 

@@ -9,6 +9,7 @@
 //   on average is taken.
 // - «Эволюция» (WeightedChooser): each plan is played for the own turn and the enemy's base reply on two guesses, the
 //   position is scored by weighted features (WEIGHT_NAMES); scripts/smart-bots.ts evolves the weights by tournaments.
+import { cloneState } from '../clone';
 import { applyAction } from '../engine';
 import { l3Kind, l3n } from '../legend3';
 import { legendyRefusal, noTarget, powersOf } from '../legendy';
@@ -31,7 +32,7 @@ export type Chooser = (state: GameState, data: GameData, rng: Rng) => Plan;
 
 export const MAX_TURNS = 80;
 
-const clone = (s: GameState): GameState => structuredClone(s);
+const clone = (s: GameState): GameState => cloneState(s);
 
 /** Answers every pending decision with the base bots. */
 function settle(state: GameState, data: GameData, mem: BotMemory): GameState {

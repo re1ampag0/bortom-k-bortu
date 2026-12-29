@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import raw from '../data/game-data.json';
 import { AHEAD_DEFAULT, aheadAgent, baseAgent, baseNext, chooserAgent, newStats, playAgents, settleWith, type Agent, type AheadStats } from '../src/engine/ai/ahead';
 import { strongMove } from '../src/engine/ai/strongMove';
+import { STRONG_TUNE } from '../src/engine/ai/strongTune';
 import { noviceSlip } from '../src/engine/ai/novice';
 import { skilledNext } from '../src/engine/ai/skilled';
 import { applyAction } from '../src/engine/engine';
@@ -144,6 +145,9 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
     return aheadBanned(bare, off, side, seed, banned.split('+'), stats);
   }
   if (spec === 'base') return baseAgent(off[side], seed);
+  // Stream «Боты», 29.12: «base{sellFirst=1.6,again=1}» — the base bot with its own numbers (BotTune of bot.ts).
+  const tuned = /^base\{(.*)\}$/.exec(spec);
+  if (tuned) return baseAgent(withTune(off[side], numbers(tuned[1])), seed);
   // «Ложный флаг» 3 (window «Механики»): «Перебор» decides the flag by rollouts; without a flag nothing changes.
   if (spec === 'mc') return chooserAgent('mc', monteCarloChooser({ guesses: 4, limit: 24, off }), seed, { guesses: 4, off });
   if (spec === 'w' || spec.startsWith('w:')) {
@@ -151,8 +155,21 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
     return chooserAgent(spec, weightedChooser({ weights, guesses: 2, limit: 24, off }), seed);
   }
   if (spec === 'ahead' || spec.startsWith('ahead:')) return aheadBanned(spec, off, side, seed, [], stats);
+  // Stream «Боты», 29.12: «ahead{budget=384,maxCandidates=60,horizon=2,…}» — the numbers of this side only, so that one
+  // side may think longer than the other (AheadOptions).
+  const own = /^ahead\{(.*)\}$/.exec(spec);
+  if (own) {
+    const nums = Object.fromEntries(own[1].split(',').filter(Boolean).map((kv) => kv.split('=')).map(([k, v]) => [k, k === 'weights' ? v.split('/').map(Number) : Number(v)]));
+    // «tune=1» — both sides of its guesses play with STRONG_TUNE; «tune=0» — with the base bot's numbers.
+    const guess = nums.tune === undefined ? off : { ПИРАТЫ: withTune(off.ПИРАТЫ, TUNES[nums.tune as number]?.ПИРАТЫ), КОМПАНИЯ: withTune(off.КОМПАНИЯ, TUNES[nums.tune as number]?.КОМПАНИЯ) };
+    return aheadAgent({ ...AHEAD_DEFAULT, ...nums, off: guess, stats }, seed, spec);
+  }
   throw new Error(`Нет бота ${spec}`);
 }
+
+const TUNES: (Record<Side, BotOff['tune']> | undefined)[] = [undefined, STRONG_TUNE, { ПИРАТЫ: { sellFirst: 1.8, again: 1, reserve: 0 }, КОМПАНИЯ: { sellFirst: 1.8, again: 1, reserve: 0 } }];
+const numbers = (list: string): Record<string, number> => Object.fromEntries(list.split(',').filter(Boolean).map((kv) => kv.split('=')).map(([k, v]) => [k, Number(v)]));
+export const withTune = (off: BotOff, tune: BotOff['tune']): BotOff => Object.assign(new Set(off), { tune });
 
 function noviceAgent(slip: number | undefined, off: BotOff, seed: number): Agent {
   const mem = newBotMemory(seed);
