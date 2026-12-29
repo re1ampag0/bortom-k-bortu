@@ -381,7 +381,8 @@ L3Turn
   fireAll?: boolean
   jointPlus?: number
 LayoutId
-  = 'exam'
+  | 'exam'
+  | 'pokaz'
 LegChoiceWhat
   | 'fist'
   | 'boat'
