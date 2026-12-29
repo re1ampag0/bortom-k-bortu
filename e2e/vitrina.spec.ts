@@ -115,6 +115,9 @@ test('the show goes on without the internet', async ({ browser }) => {
     await page.getByTestId('exam-again').click();
     await page.getByTestId('exam-again').click();
     await expect(hull(page, 'И')).toHaveText('5/12');
+    // «?pokaz», never opened before, is the same show with another table
+    await page.goto(`http://127.0.0.1:${PORT}${BASE}?pokaz&speed=fast`);
+    await expect(hull(page, 'И')).toHaveText('6/12');
     expect(lost.filter((u) => !u.endsWith('files.json') && !u.endsWith('sw.js'))).toEqual([]);
   } finally {
     await context.close();
