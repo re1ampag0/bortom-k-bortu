@@ -1,5 +1,5 @@
-// «?pokaz» — the table of the host's printed sheet for 21.01.2027 (docs/deliverables/pokaz-yanvar.md). Every number of the
-// sheet goes through the real engine: a change here means the printed sheet is wrong.
+// «?pokaz» — the table of the host's printed sheet for 21.01.2027 (docs/deliverables/pokaz-yanvar.md). The numbers
+// of the sheet go through the real engine: a change here means the printed sheet is wrong.
 import { describe, expect, it } from 'vitest';
 import siteData from '../data/game-data.json';
 import { loadGameData } from '../src/engine/data';
@@ -121,14 +121,46 @@ describe('Показ по шпаргалке: ход Пиратов', () => {
     expect([both.end().hull('Г'), both.powder()]).toEqual([2, [1, 3]]);
   });
 
-  it('план В: Джек спасает от первого удара, от второго — «Уйти по ветру» или «Прикрыть бортом»', () => {
+  it('план В: Джек спасает от первого удара; от Залпа «Голландца» с Ядрами — только «Прикрыть бортом», от «Ничего личного» — ничто', () => {
     const c = () => show().volley('М', 'Г', 'Ядра').end().volley('И', 'Ж', 'Ядра').jack();
     const d = c();
     expect([d.hull('Г'), d.hull('Ж'), d.powder(), d.s.ships['Ж'].pos === d.s.ships['Г'].pos]).toEqual([2, 2, [1, 4], true]);
-    d.volley('Г', 'Ж');
-    expect([d.damage, d.hull('Ж')]).toEqual([4, 0]);
-    expect(c().volley('Г', 'Ж', undefined, WIND).hull('Ж')).toBe(1);
-    expect(c().volley('Г', 'Ж', undefined, BOARD).hull('М')).toBe(5);
+    expect([d.volley('Г', 'Ж', 'Ядра').damage, d.hull('Ж')]).toEqual([5, 0]);
+    expect(c().volley('Г', 'Ж', 'Ядра', WIND).hull('Ж')).toBe(0);
+    expect(c().volley('Г', 'Ж', 'Ядра', BOARD).hull('М')).toBe(4);
+    expect(c().card('И', 'Ничего личного', 'Ж').hull('Ж')).toBe(0);
+  });
+
+  it('гости по-своему: первой стреляет «Жемчужина» — «Голландец» тонет за 2 Пороха', () => {
+    const d = show().volley('Ж', 'Г');
+    expect([d.damage, d.hull('Г')]).toEqual([1, 6]);
+    d.volley('М', 'Г', 'Ядра');
+    expect([d.damage, d.hull('Г'), d.powder()]).toEqual([6, 0, [2, 2]]);
+  });
+
+  it('гости по-своему: Залпы по «Индевору»; одна «Двойная обшивка» не спасает, с «Водоворотом» — спасает', () => {
+    const PLATE = 'И: Двойная обшивка';
+    const at = (first: string[] = [], second: string[] = []) => show().volley('Ж', 'И', 'Ядра', ...first).volley('М', 'И', 'Ядра', ...second);
+    expect(show().volley('Ж', 'И', 'Ядра').damage).toBe(4);
+    expect([at().damage, at().hull('И'), at().powder()]).toEqual([4, 0, [2, 2]]);
+    expect([at([PLATE]).hull('И'), at([], [PLATE]).hull('И')]).toEqual([0, 0]);
+    expect(at([PLATE, WHIRL]).hull('И')).toBe(2);
+  });
+
+  it('гости по-своему: нырнул от плана А — Перестроение, Залп «Жемчужины», проданная карта и «Бутылка»', () => {
+    const d = show().volley('М', 'Г', 'Ядра', DEEP).do({ type: 'regroup', side: 'ПИРАТЫ' });
+    expect(d.powder()).toEqual([3, 1]);
+    d.volley('Ж', 'Г', 'Ядра');
+    expect([d.damage, d.hull('Г')]).toEqual([4, 3]);
+    d.do({ type: 'sell', seat: 'М', card: cardIn(d.s, 'М', 'Плотник') });
+    expect([d.powder()[0], d.bottle().hull('Г')]).toEqual([3, 0]);
+  });
+
+  it('«Плотник» заранее: 5 → 7, удар «Индевора» на 5 оставляет 2', () => {
+    const d = show().volley('М', 'Г', 'Ядра').bottle();
+    d.do({ type: 'playCard', seat: 'Ж', card: cardIn(d.s, 'Ж', 'Плотник'), repair: { hull: 2 } });
+    expect(d.hull('Ж')).toBe(7);
+    expect(d.end().volley('И', 'Ж', 'Ядра').hull('Ж')).toBe(2);
   });
 });
 
@@ -141,6 +173,16 @@ describe('Показ по шпаргалке: ход Компании', () => {
     expect(d.powder()).toEqual([1, 4]);
     expect(['И', 'Г'].map((c) => d.s.ships[c].hand.length)).toEqual([5, 5]);
     expect(namesOf(d.s.ships['Г'].hand).slice(0, 4)).toEqual(['Ядра', 'Картечь', 'Водоворот', 'Чёрная метка']);
+    expect(namesOf(d.s.ships['Г'].hand).at(-1)).toBe('Ответ из пучины');
+    expect(namesOf(planB([WHIRL], [DEEP]).end().s.ships['Г'].hand).slice(3)).toEqual(['Ответ из пучины', 'Сто лет службы']);
+  });
+
+  it('Кракен не сработает: «Картечь», даже с «Чёрной меткой», даёт вторую Душу, а не третью', () => {
+    for (const d of [company(), company().card('Г', 'Чёрная метка', 'М')]) {
+      d.volley('Г', 'М', 'Картечь');
+      expect(d.s.ships['Г'].souls).toBe(2);
+      expect(() => d.do({ type: 'playLegend', seat: 'Г', target: 'Ж' })).toThrow();
+    }
   });
 
   it('«Индевор» с Ядрами топит «Жемчужину»; спасают «Уйти по ветру» и «Прикрыть бортом»', () => {
@@ -154,12 +196,16 @@ describe('Показ по шпаргалке: ход Компании', () => {
   it('«Чёрная метка» и «Прикрыть бортом»: «Месть» получает 6, Корпус 2', () => {
     const d = company().card('Г', 'Чёрная метка', 'Ж').volley('И', 'Ж', 'Ядра', BOARD);
     expect([d.damage, d.hull('М')]).toEqual([6, 2]);
+    const wind = company().card('Г', 'Чёрная метка', 'Ж').volley('И', 'Ж', 'Ядра', WIND);
+    expect(wind.hull('Ж')).toBe(1);
+    expect(wind.volley('Г', 'Ж').hull('Ж')).toBe(0);
   });
 
   it('«Ничего личного» и Залп: «Уйти по ветру» уже не спасает, «Прикрыть бортом» спасает', () => {
     const d = () => company().card('И', 'Ничего личного', 'Ж');
     expect(d().hull('Ж')).toBe(2);
     expect(d().volley('И', 'Ж', 'Ядра', WIND).hull('Ж')).toBe(0);
+    expect(company().volley('И', 'Ж', 'Ядра', WIND).card('И', 'Ничего личного', 'Ж').hull('Ж')).toBe(0);
     const saved = d().volley('И', 'Ж', 'Ядра', BOARD);
     expect([saved.hull('Ж'), saved.hull('М')]).toEqual([2, 4]);
   });
