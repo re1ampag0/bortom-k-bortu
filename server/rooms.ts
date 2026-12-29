@@ -42,6 +42,8 @@ interface SeatState {
   bot: boolean;
   /** A bot plays for the player who left; they take the seat back when they return. */
   replaced: boolean;
+  /** The name of the player who left the room in the middle of the game. */
+  left?: string;
 }
 
 export interface RoomRecord {
@@ -200,7 +202,7 @@ export class Room {
     const seats: RoomInfo['seats'] = {};
     for (const [code, x] of Object.entries(this.seats)) {
       const p = x.player ? this.players.get(x.player) : undefined;
-      seats[code] = { player: x.player, name: p?.name ?? null, bot: x.bot, online: !!p && p.conns > 0, replaced: x.replaced };
+      seats[code] = { player: x.player, name: p?.name ?? x.left ?? null, bot: x.bot, online: !!p && p.conns > 0, replaced: x.replaced };
     }
     const seated = new Set(Object.values(this.seats).map((x) => x.player));
     return {
@@ -571,6 +573,7 @@ export class Room {
   /** The player leaves the room for good: in the lobby the seats are freed, in a game they wait for a bot. */
   leave(playerId: string): void {
     if (this.phase === 'lobby') for (const seat of this.seatsOf(playerId)) this.seats[seat].player = null;
+    else for (const seat of this.seatsOf(playerId)) this.seats[seat].left = this.players.get(playerId)?.name;
     this.players.delete(playerId);
     this.claims.delete(playerId);
     if (this.creator === playerId) {

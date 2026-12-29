@@ -65,7 +65,7 @@ interface Conn {
   refilled: number;
   alive: boolean;
   /**
-   * The last room and game messages sent, as text: an update that changes nothing for this connection is not sent.
+   * The last room and game messages sent, as text (a game — without its log lines): an update that changes nothing for this connection is not sent.
    * Otherwise a secret signal of one team sent the other team an empty update at that moment (Ревизор R-08).
    */
   sentRoom?: string;
@@ -110,10 +110,11 @@ export async function startServer(options: ServerOptions): Promise<GameServer> {
   };
   /** Sends a room or game message unless this connection already has exactly it. */
   const sendChanged = (c: Conn, key: 'sentRoom' | 'sentGame', msg: ServerMsg) => {
-    const text = JSON.stringify(msg);
-    if (c[key] === text) return;
-    c[key] = text;
-    if (c.ws.readyState === c.ws.OPEN) c.ws.send(text);
+    // The log goes in pieces: a message without new lines is compared with the last one without its lines.
+    const same = JSON.stringify(msg.t === 'game' ? { ...msg.game, log: [], logFrom: 0 } : msg);
+    if (c[key] === same && !(msg.t === 'game' && (msg.game.log.length > 0 || msg.game.logFrom === 0))) return;
+    c[key] = same;
+    send(c, msg);
   };
 
   /** Sends the room and the game to everybody in it and saves it; changes of one message go out together. */

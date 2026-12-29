@@ -129,6 +129,8 @@ export class NetClient {
   roomData: GameData | null;
   /** Why the preset of the room could not be loaded, in Russian. */
   presetError: string | null = null;
+  /** The seats the table on the screen is seen from. */
+  seatKey = '';
   private presetHash = '';
   private waitingGames: GameInfo[] = [];
 
@@ -306,6 +308,10 @@ export class NetClient {
   }
 
   private takeGame(info: GameInfo): void {
+    // The seats changed in the middle of the game: the table and its log are read from another place.
+    const seats = (this.room?.you.seats ?? []).join('');
+    if (this.game && seats !== this.seatKey) this.game = null;
+    this.seatKey = seats;
     if (!this.game || !this.room) this.game = new NetGame(this, probyData(this.roomData!, info.view.proby), info, this.room!, this.saved?.seen ?? null);
     else this.game.update(info);
   }

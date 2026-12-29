@@ -18,6 +18,7 @@ import { loadSettings } from '../storage';
 import { probyNames } from '../../engine/proby';
 import { ProbyPick } from '../start/ProbyPick';
 import { urlProby, urlSeaMap } from '../seed';
+import { ClaimLines } from './Claims';
 import { rememberPlacement, rememberedPlacement } from '../../net/comfort';
 
 const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
@@ -26,6 +27,14 @@ const BASE = import.meta.env.BASE_URL;
 /** The room code from the link «…?room=ABCDE». */
 export function roomFromUrl(): string {
   return normalizeCode(new URLSearchParams(location.search).get('room') ?? '');
+}
+
+/** «Выйти из комнаты»: the code goes from the address too, or the entry screen would take the player straight back in. */
+function leaveRoom(client: NetClient): void {
+  const url = new URL(location.href);
+  url.searchParams.delete('room');
+  history.replaceState(null, '', url);
+  client.leave();
 }
 
 /** The saved seat, unless the link leads to another room: then the link wins. */
@@ -81,9 +90,10 @@ function Connected({
   if (room?.phase === 'game' && client.game) {
     return (
       <Game
-        key={`${room.code}-${room.match}`}
+        // A seat taken during the game («Это я, с другого устройства») is another place at the table.
+        key={`${room.code}-${room.match}-${client.seatKey}`}
         game={client.game}
-        onExit={() => client.leave()}
+        onExit={() => leaveRoom(client)}
         onRestart={() => {}}
       />
     );
@@ -96,7 +106,7 @@ function Connected({
       <MenuSurface kind="net"><main className="menu-net" data-testid="net-preset-wait">
         <header className="setup-head"><h1 className="menu-title">Комната {room.code}</h1></header>
         <p className={client.presetError ? 'error' : 'muted'} role="status">{client.presetError ?? `Загружаем данные пресета «${room.preset?.name}»…`}</p>
-        {client.presetError && <button className="menu-link" onClick={() => client.leave()}><Arrow back/><span>Выйти из комнаты</span></button>}
+        {client.presetError && <button className="menu-link" onClick={() => leaveRoom(client)}><Arrow back/><span>Выйти из комнаты</span></button>}
       </main></MenuSurface>
     );
   }
@@ -288,7 +298,7 @@ function RoomLobby({ data, client, room }: { data: GameData; client: NetClient; 
   return (
     <MenuSurface kind="net"><main className={"menu-net room"+(qrOpen?" menu-room-showqr":"")} data-testid="room"><div className="menu-bunting" aria-hidden="true">{Array.from({length:13},(_,i)=><i key={i}/>)}</div>
       <header className="setup-head">
-        <button className="menu-link menu-room-exit" onClick={()=>client.leave()}><Arrow back/><span className="menu-desktop">Выйти из комнаты</span><span className="menu-phone">Игра по сети</span></button>
+        <button className="menu-link menu-room-exit" onClick={()=>leaveRoom(client)}><Arrow back/><span className="menu-desktop">Выйти из комнаты</span><span className="menu-phone">Игра по сети</span></button>
         <ConnectionLine client={client} />
         {client.error && <p className="error">{client.error.text}</p>}
       </header>
@@ -350,6 +360,7 @@ function RoomLobby({ data, client, room }: { data: GameData; client: NetClient; 
           </div>
         ))}
       </section>
+      <ClaimLines client={client} room={room} />
       {room.spectators.length > 0 && <p className="muted">Смотрят: {room.spectators.join(', ')}</p>}
       {room.coin && (
         <p className="note" data-testid="coin">
@@ -379,7 +390,7 @@ function RoomLobby({ data, client, room }: { data: GameData; client: NetClient; 
             inputMode="numeric"
             placeholder="случайный"
             data-testid="room-seed"
-            value={st.seed ?? ''}
+            value={st.seed === 0 ? 'задан' : (st.seed ?? '')}
             onChange={(e) => set({ seed: Number(e.target.value) || null })}
           />
         </label>
@@ -461,9 +472,10 @@ function NetPlacement({ data, client, room }: { data: GameData; client: NetClien
           {side && placed ? 'Расстановка выбрана. Ждём противника…' : 'Ждём, пока команды расставят корабли…'}
         </p>
       )}
+      <ClaimLines client={client} room={room} />
       {away.map((x) => (
         <p key={x.code} className="net-line">
-          {x.name}: нет связи.{' '}
+          {x.name ?? 'Игрок'}: нет связи.{' '}
           <button className="btn small" onClick={() => client.send({ t: 'replace', seat: x.code })} data-testid={`replace-${x.code}`}>
             Заменить ботом
           </button>
