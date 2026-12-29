@@ -26,6 +26,7 @@ import { DEFAULT_ROOM_SETTINGS } from '../src/net/protocol';
 import { SIGNAL_MS, signalText } from '../src/net/signals';
 import raw from './fixtures/game-data.v0.3.json';
 import { codesOf, data } from './helpers';
+import { soakGame } from '../scripts/net-soak';
 
 const DELAYS = { bot: [0, 0] as [number, number], pause: [5, 5] as [number, number] };
 const dirs: string[] = [];
@@ -1370,4 +1371,413 @@ describe('Ревизор: the game does not hang', () => {
     await new Promise((r) => setTimeout(r, 200));
     expect(v.messages).toBe(seen);
   });
+});
+
+// ——— 29.12, docs/tasks/2912-2-set.md ———
+
+/** A seed where the first Volley of «Жемчужина» at «Индевор» finds a Reaction at `n` ships of the Company. */
+function seedWithReactions(n: number): number {
+  for (let seed = 1; seed < 5000; seed++) {
+    const s = createGame(data, { seed, positions: { ПИРАТЫ: ['Ж', 'М'], КОМПАНИЯ: ['И', 'Г'] }, pauseEmptyWindows: true }).state;
+    const r = applyAction(s, { type: 'volley', ship: 'Ж', target: 'И' }, data).state;
+    if (r.pending?.kind === 'reactions' && r.pending.waiting.length === n) return seed;
+  }
+  throw new Error('no seed');
+}
+
+/** Every defender presses «Без Реакции» in every window until the Volley is over. */
+async function declineAll(attacker: Client, defenders: Client[]): Promise<void> {
+  const end = Date.now() + 4000;
+  while (attacker.view.volley !== null || attacker.view.pending) {
+    if (Date.now() > end) throw new Error(`Залп не кончился: ${JSON.stringify(attacker.view.pending)}`);
+    for (const d of defenders) {
+      const p = d.view.pending;
+      const seat = p?.kind === 'reactions' ? p.waiting.find((x) => d.room!.you.seats.includes(x)) : undefined;
+      if (seat) d.send({ t: 'act', action: { type: 'noReaction', seat }, at: d.game!.actions });
+    }
+    await new Promise((ok) => setTimeout(ok, 10));
+  }
+}
+
+describe('29.12: the attackers do not learn who held a Reaction', () => {
+  it('a full window, a half-full and an empty one look the same: no «без Реакции» with a ship, no extra messages', async () => {
+    const seen: string[] = [];
+    for (const n of [0, 1, 2]) {
+      const { srv } = await server();
+      const { all } = await table(srv, { Аня: ['Ж', 'М'], Вера: ['И'], Гоша: ['Г'] }, { seed: seedWithReactions(n), sea: false });
+      const [a, c, d] = all;
+      const sent: GameInfo[] = [];
+      a.ws.on('message', (raw) => {
+        const m = JSON.parse(raw.toString()) as ServerMsg;
+        if (m.t === 'game') sent.push(m.game);
+      });
+      a.act({ type: 'volley', ship: 'Ж', target: 'И' });
+      await a.until(() => a.view.pending?.kind === 'reactions', 'окно');
+      // «Напомнить» says nothing either: an empty window is not refused as such.
+      if (n === 0) a.send({ t: 'remind' });
+      await declineAll(a, [c, d]);
+      expect(a.errors).toEqual([]);
+      expect(JSON.stringify(sent)).not.toContain('"type":"noReaction"');
+      seen.push(sent.map((g) => `${g.actions}: ${g.recent.map((r) => `${r.n} ${r.action.type} ${r.by}`).join(', ')}`).join(' | '));
+    }
+    expect(new Set(seen).size, seen.join('\n')).toBe(1);
+  });
+
+  it('control: the ally still sees that the seat has answered', async () => {
+    const { srv } = await server();
+    const { all } = await table(srv, { Аня: ['Ж', 'М'], Вера: ['И'], Гоша: ['Г'] }, { seed: seedWithReactions(2), sea: false });
+    const [a, c, d] = all;
+    a.act({ type: 'volley', ship: 'Ж', target: 'И' });
+    await c.until(() => c.view.pending?.kind === 'reactions', 'окно');
+    c.act({ type: 'noReaction', seat: 'И' });
+    await d.until(() => d.game!.last?.action.type === 'noReaction', 'ответ союзника');
+    expect(d.view.pending).toMatchObject({ kind: 'reactions', waiting: ['Г'] });
+    expect(a.view.pending).toMatchObject({ kind: 'reactions', waiting: ['И', 'Г'] });
+  });
+});
+
+describe('29.12: a press that comes twice or late', () => {
+  it('the same button twice before the answer: one action, no refusal; pressed again later it is a new one', async () => {
+    const { srv } = await server();
+    const { all } = await table(srv, { Аня: ['Ж', 'М'], Боря: ['И', 'Г'] }, { seed: 7, sea: false });
+    const [a] = all;
+    const at = a.game!.actions;
+    const before = a.view.ships['Ж'].pos;
+    for (let i = 0; i < 2; i++) a.send({ t: 'act', action: { type: 'regroup', side: 'ПИРАТЫ' }, at });
+    a.send({ t: 'ping' });
+    await a.until(() => a.view.ships['Ж'].pos !== before, 'перестроение');
+    await new Promise((r) => setTimeout(r, 50));
+    expect(srv.rooms.get(a.room!.code)!.table!.actions).toEqual([{ type: 'regroup', side: 'ПИРАТЫ' }]);
+    expect(a.refused).toEqual([]);
+    // Pressed on the new table — a new action: the engine answers it.
+    a.send({ t: 'act', action: { type: 'regroup', side: 'ПИРАТЫ' }, at: a.game!.actions });
+    await a.until(() => a.refused.length > 0 || a.game!.actions > at + 1, 'второе нажатие дошло до движка');
+  });
+
+  it('«Без Реакции» of the last window does not answer the next one', async () => {
+    const { srv } = await server();
+    const { code, all } = await table(srv, { Аня: ['Ж', 'М'], Боря: ['И', 'Г'] }, { seed: seedWithReactions(1), sea: false });
+    const [a, b] = all;
+    const t = srv.rooms.get(code)!.table!;
+    a.act({ type: 'volley', ship: 'Ж', target: 'И' });
+    await b.until(() => b.view.pending?.kind === 'reactions', 'первое окно');
+    const old = b.game!.actions;
+    const seat = (b.view.pending as { waiting: string[] }).waiting[0];
+    await declineAll(a, [b]);
+    a.act({ type: 'volley', ship: 'М', target: 'И' });
+    await b.until(() => b.view.pending?.kind === 'reactions' && b.game!.actions > old + 1, 'второе окно');
+    const waiting = (t.state.pending as { waiting: string[] }).waiting;
+    expect(waiting).toContain(seat);
+    b.send({ t: 'act', action: { type: 'noReaction', seat }, at: old });
+    b.send({ t: 'act', action: { type: 'cover', seat }, at: old });
+    await b.until(() => b.refused.length > 0, 'ответ на опоздавшее');
+    expect((t.state.pending as { waiting: string[] }).waiting).toEqual(waiting);
+  });
+
+  it('what was pressed without a connection in an earlier turn does nothing in this one', async () => {
+    const { srv } = await server();
+    const { code, all } = await table(srv, { Аня: ['Ж', 'М'], Боря: ['И', 'Г'] }, { seed: 7, sea: false });
+    const [a, b] = all;
+    const t = srv.rooms.get(code)!.table!;
+    const old = a.game!.actions;
+    a.send({ t: 'ready', at: old });
+    await b.until(() => b.view.active === 'КОМПАНИЯ', 'ход Компании');
+    b.send({ t: 'ready', at: b.game!.actions });
+    await a.until(() => a.view.round === 2 && a.view.active === 'ПИРАТЫ' && !a.view.pending, 'второй раунд');
+    const n = t.actions.length;
+    a.send({ t: 'ready', at: old });
+    a.send({ t: 'act', action: { type: 'regroup', side: 'ПИРАТЫ' }, at: old });
+    await a.until(() => a.refused.length > 0, 'отказ');
+    expect(a.refused[0]).toMatch(/ход сменился/);
+    expect(t.actions.length).toBe(n);
+    expect(t.ready.size).toBe(0);
+    // The page of before (without `at`) plays as it did.
+    a.send({ t: 'ready' });
+    await b.until(() => b.view.active === 'КОМПАНИЯ' && b.view.round === 2, 'ход Компании, раунд 2');
+  });
+});
+
+describe('29.12: the same player from another device', () => {
+  const later = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const gone = async (c: Client, watcher: Client, seat: string) => {
+    c.close();
+    await watcher.until(() => !watcher.room!.seats[seat].online, 'пропал');
+  };
+
+  it('the ally lets the newcomer in: the seats, the hand and the log are theirs; the old device only watches', async () => {
+    const { srv } = await server();
+    const { code, all } = await table(srv, { Аня: ['Ж', 'М'], Вера: ['И'], Гоша: ['Г'] }, { seed: 7 });
+    const [a, c, d] = all;
+    const oldToken = c.token;
+    const x = await enter(srv, 'Вера', code);
+    await x.until(() => !!x.game, 'стол');
+    x.send({ t: 'claim', seat: 'И' });
+    await x.until(() => x.errors.length > 0, 'отказ: Вера в сети');
+    expect(x.errors).toEqual(['Этот игрок в сети']);
+    await gone(c, x, 'И');
+    x.send({ t: 'claim', seat: 'И' });
+    await d.until(() => (d.room!.claims ?? []).length > 0, 'просьба у союзника');
+    expect(d.room!.claims).toEqual([{ id: x.room!.you.id, name: 'Вера', seats: ['И'] }]);
+    await x.until(() => x.room!.claimed?.join() === 'И', 'просьба ушла');
+    // The enemy is not asked, and cannot answer though they made the room.
+    expect(a.room!.claims).toEqual([]);
+    a.send({ t: 'answerClaim', player: x.room!.you.id, ok: true });
+    await a.until(() => a.errors.length > 0, 'отказ противнику');
+    expect(x.room!.you.seats).toEqual([]);
+    expect(x.view.ships['И'].hand.every((k) => k === HIDDEN)).toBe(true);
+    d.send({ t: 'answerClaim', player: x.room!.you.id, ok: true });
+    await x.until(() => x.room!.you.seats.join() === 'И' && x.view.ships['И'].hand.every((k) => k !== HIDDEN), 'место');
+    const back = await new Client(`ws://127.0.0.1:${srv.port}/ws`, 'Вера, старый телефон').open();
+    back.send({ t: 'hello', token: oldToken });
+    await back.until(() => !!back.game, 'старое устройство');
+    expect(back.room!.you.seats).toEqual([]);
+    expect(back.view.ships['И'].hand.every((k) => k === HIDDEN)).toBe(true);
+    for (const y of [a, x, d]) {
+      y.auto = true;
+      y.autoplay();
+    }
+    for (const y of [a, x, d]) await y.until(() => finished(y), 'конец партии', 60_000);
+    for (const y of [a, x, d, back]) expect(y.problems).toEqual([]);
+  }, 90_000);
+
+  it('a refusal, a second ask not at once; alone against bots the seat comes back without asking, from the bot too', async () => {
+    const { srv } = await server(undefined, { delays: { ...DELAYS, away: 60 } });
+    const { code, all } = await table(srv, { Аня: ['Ж'], Боря: ['И'] }, { seed: 7 });
+    const [a, b] = all;
+    const x = await enter(srv, 'Боря', code);
+    await gone(b, x, 'И');
+    await later(80);
+    x.send({ t: 'claim', seat: 'И' });
+    await a.until(() => a.room!.claims!.length === 1, 'просьба');
+    a.send({ t: 'answerClaim', player: x.room!.you.id, ok: false });
+    await x.until(() => x.room!.claimed === null, 'отказ');
+    x.send({ t: 'claim', seat: 'И' });
+    await x.until(() => x.errors.length > 0, 'не сразу');
+    expect(x.errors[0]).toMatch(/раз в 10 секунд/);
+    a.send({ t: 'replace', seat: 'И' });
+    await x.until(() => x.room!.seats['И'].bot, 'бот');
+    await gone(a, x, 'Ж');
+    await later(80);
+    x.send({ t: 'claim', seat: 'И' });
+    await x.until(() => x.room!.you.seats.join() === 'И', 'место без вопросов');
+    expect(x.room!.seats['И']).toMatchObject({ bot: false, replaced: false, online: true });
+    expect(x.game!.bots).not.toContain('И');
+  });
+
+  it('a blink of the network hands the seat to nobody: neither the enemy nor an empty table gives it at once', async () => {
+    const { srv } = await server();
+    const { code, all } = await table(srv, { Аня: ['Ж', 'М'], Боря: ['И', 'Г'] }, { seed: 7 });
+    const [a, b] = all;
+    const x = await enter(srv, 'Боря', code);
+    await gone(b, x, 'И');
+    x.send({ t: 'claim', seat: 'И' });
+    await x.until(() => x.errors.length > 0, 'отказ при противнике');
+    await gone(a, x, 'Ж');
+    x.send({ t: 'claim', seat: 'Ж' });
+    await x.until(() => x.errors.length > 1, 'отказ при пустом столе');
+    for (const e of x.errors) expect(e).toMatch(/подождите полминуты/);
+    expect(x.room!.you.seats).toEqual([]);
+  });
+
+  it('a wrong «Пустить»: the first owner takes the seats and the rights of the creator back by a press', async () => {
+    const { srv } = await server(undefined, { delays: { ...DELAYS, away: 40 } });
+    const { code, all } = await table(srv, { Аня: ['Ж', 'М'], Боря: ['И', 'Г'] }, { seed: 7 });
+    const [a, b] = all;
+    const x = await enter(srv, 'Чужой', code);
+    await gone(a, x, 'Ж');
+    await later(60);
+    x.send({ t: 'claim', seat: 'Ж' });
+    await b.until(() => b.room!.claims!.length === 1, 'просьба');
+    b.send({ t: 'answerClaim', player: x.room!.you.id, ok: true });
+    await x.until(() => x.room!.you.seats.length === 2 && x.room!.you.creator, 'место у чужого');
+    expect(x.room!.yours).toEqual([]);
+    const back = await new Client(`ws://127.0.0.1:${srv.port}/ws`, 'Аня').open();
+    back.send({ t: 'hello', token: a.token });
+    await back.until(() => back.room?.yours?.length === 2, 'место помнит Аню');
+    expect(back.room!.you.seats).toEqual([]);
+    back.send({ t: 'claim', seat: 'Ж' });
+    await back.until(() => back.room!.you.seats.length === 2, 'место снова у Ани');
+    await x.until(() => x.room!.you.seats.length === 0, 'чужой смотрит');
+    expect(back.room!.you.creator).toBe(true);
+    expect(x.view.ships['Ж'].hand.every((k) => k === HIDDEN)).toBe(true);
+    x.send({ t: 'claim', seat: 'Ж' });
+    await x.until(() => x.errors.length > 0, 'отказ');
+    expect(x.errors).toEqual(['Этот игрок в сети']);
+  });
+
+  it('who asked and then sat down at a free ship does not get a seat in the other team too', async () => {
+    const { srv } = await server(undefined, { delays: { ...DELAYS, away: 0 } });
+    const a = await enter(srv, 'Аня');
+    const code = a.room!.code;
+    const b = await enter(srv, 'Боря', code);
+    const x = await enter(srv, 'Вера', code);
+    a.send({ t: 'sit', seat: 'Ж' });
+    b.send({ t: 'sit', seat: 'И' });
+    await x.until(() => x.room!.seats['И'].online, 'сели');
+    await gone(b, x, 'И');
+    x.send({ t: 'claim', seat: 'И' });
+    await a.until(() => a.room!.claims!.length === 1, 'просьба');
+    x.send({ t: 'sit', seat: 'М' });
+    await a.until(() => a.room!.seats['М'].player !== null, 'села');
+    expect(a.room!.claims).toEqual([]);
+    a.send({ t: 'answerClaim', player: x.room!.you.id, ok: true });
+    await a.until(() => a.errors.length > 0, 'отказ');
+    expect(x.room!.you.seats).toEqual(['М']);
+  });
+});
+
+describe('29.12: people come and go', () => {
+  it('the number of the game stays with the one who typed it: the next creator does not read it', async () => {
+    const { srv } = await server();
+    const { all } = await table(srv, { Аня: ['Ж', 'М'], Боря: ['И', 'Г'] }, { seed: 4242 });
+    const [a, b] = all;
+    a.send({ t: 'leave' });
+    await b.until(() => b.room!.you.creator, 'новый создатель');
+    expect(b.room!.settings.seed).toBe(0);
+  });
+
+  it('«Реванш» does not wait for one who left or vanished after the victory: a bot takes the seat', async () => {
+    const { srv } = await server(undefined, { delays: { ...DELAYS, away: 150 } });
+    const { all } = await table(srv, { Аня: ['Ж', 'М'], Боря: ['И'], Вера: ['Г'] }, { seed: 7 });
+    const [a, b, c] = all;
+    a.send({ t: 'concede', on: true });
+    await a.until(() => finished(a), 'конец');
+    a.send({ t: 'rematch', on: true });
+    b.send({ t: 'rematch', on: true });
+    await a.until(() => a.room!.rematch?.agreed === 2, 'двое согласны');
+    expect(a.room!.rematch!.need).toBe(3);
+    c.close();
+    await a.until(() => a.room!.match === 2, 'реванш без Веры');
+    expect(a.room!.seats['Г']).toMatchObject({ bot: true, replaced: true });
+    // She comes back: the seat is hers.
+    const back = await new Client(`ws://127.0.0.1:${srv.port}/ws`, 'Вера').open();
+    back.send({ t: 'hello', token: c.token });
+    await a.until(() => !a.room!.seats['Г'].bot, 'Вера вернулась');
+    // The next game: Боря leaves for good after the victory, those who agreed go on.
+    a.send({ t: 'place', side: 'ПИРАТЫ', positions: ['Ж', 'М'] });
+    b.send({ t: 'place', side: 'КОМПАНИЯ', positions: ['И', 'Г'] });
+    await a.until(() => a.room!.phase === 'game' && !!a.game && !a.game.view.winner, 'вторая партия');
+    a.send({ t: 'concede', on: true });
+    await a.until(() => finished(a), 'конец второй');
+    a.send({ t: 'rematch', on: true });
+    back.send({ t: 'rematch', on: true });
+    await a.until(() => a.room!.rematch?.agreed === 2, 'двое согласны');
+    b.send({ t: 'leave' });
+    await a.until(() => a.room!.match === 3, 'реванш без Бори');
+  });
+
+  it('a press left from the last game (without a connection) does nothing in the next one', async () => {
+    const { srv } = await server();
+    const { all } = await table(srv, { Аня: ['Ж', 'М'], Боря: ['И', 'Г'] }, { seed: 7 });
+    const [a, b] = all;
+    b.send({ t: 'concede', on: true });
+    await a.until(() => finished(a), 'конец');
+    for (const x of all) x.send({ t: 'rematch', on: true });
+    await a.until(() => a.room!.match === 2, 'реванш');
+    a.send({ t: 'place', side: 'ПИРАТЫ', positions: ['Ж', 'М'] });
+    b.send({ t: 'place', side: 'КОМПАНИЯ', positions: ['И', 'Г'] });
+    await a.until(() => a.room!.phase === 'game' && !!a.game && !a.game.view.winner, 'вторая партия');
+    a.send({ t: 'ready', at: 50 });
+    a.send({ t: 'ready', at: 0, match: 1 });
+    a.send({ t: 'act', at: 0, match: 1, action: { type: 'regroup', side: 'ПИРАТЫ' } });
+    await a.until(() => a.refused.length + a.errors.length > 0, 'отказ');
+    expect([...a.refused, ...a.errors].join()).toContain('прошлая партия');
+    expect(a.game!.ready).toEqual([]);
+  });
+
+  it('the creator is gone: another person starts the game; the creator is back — theirs again', async () => {
+    const { srv } = await server();
+    const host = await enter(srv, 'Аня', undefined, { seed: 12345 });
+    const b = await enter(srv, 'Боря', host.room!.code);
+    b.send({ t: 'sit', seat: 'И' });
+    b.send({ t: 'start' });
+    await b.until(() => b.errors.length > 0, 'отказ');
+    expect(b.errors).toEqual(['Начинает создатель комнаты']);
+    // The number of the game gives away every deck: only its creator reads it.
+    expect(b.room!.settings.seed).toBe(0);
+    expect(host.room!.settings.seed).toBe(12345);
+    const token = host.token;
+    host.close();
+    await b.until(() => b.room!.you.creator, 'за создателя');
+    expect(b.room!.settings.seed).toBe(0);
+    const again = await new Client(`ws://127.0.0.1:${srv.port}/ws`, 'Аня').open();
+    again.send({ t: 'hello', token });
+    await b.until(() => !b.room!.you.creator, 'создатель вернулся');
+    again.close();
+    await b.until(() => b.room!.you.creator, 'снова за создателя');
+    b.send({ t: 'start' });
+    await b.until(() => b.room!.phase === 'placement', 'старт');
+  });
+
+  it('«Выйти» in one of two pages of a player closes both; the name stays at the seat; closed pages do not «watch»', async () => {
+    const { srv } = await server();
+    const { code, all } = await table(srv, { Аня: ['Ж'], Боря: ['И'] }, { seed: 7 });
+    const [a, b] = all;
+    const second = await new Client(`ws://127.0.0.1:${srv.port}/ws`, 'Боря, вторая вкладка').open();
+    second.send({ t: 'hello', token: b.token });
+    await second.until(() => !!second.game, 'вторая вкладка');
+    const eye = await enter(srv, 'Зритель', code);
+    await a.until(() => a.room!.spectators.length === 1, 'зритель');
+    eye.close();
+    await a.until(() => a.room!.spectators.length === 0, 'зритель ушёл');
+    b.send({ t: 'leave' });
+    await a.until(() => !a.room!.seats['И'].online, 'Боря вышел');
+    expect(a.room!.seats['И'].name).toBe('Боря');
+    second.send({ t: 'act', action: { type: 'regroup', side: 'КОМПАНИЯ' } });
+    await second.until(() => second.errors.length > 0, 'ответ второй вкладке');
+    expect(second.errors).toEqual(['Сначала войдите в комнату']);
+  });
+
+  it('«Создать» and «Войти» pressed twice leave no second room and no second player; out and in again shows the table', async () => {
+    const { srv } = await server();
+    const a = await new Client(`ws://127.0.0.1:${srv.port}/ws`, 'Аня').open();
+    a.send({ t: 'create', name: 'Аня', settings: { seed: 7 } });
+    a.send({ t: 'create', name: 'Аня', settings: { seed: 7 } });
+    await a.until(() => srv.rooms.size === 1 && a.room?.code === [...srv.rooms.keys()][0], 'одна комната');
+    const code = a.room!.code;
+    const b = await new Client(`ws://127.0.0.1:${srv.port}/ws`, 'Боря').open();
+    b.send({ t: 'join', code, name: 'Боря' });
+    b.send({ t: 'join', code, name: 'Боря' });
+    await b.until(() => !!b.room, 'вошёл');
+    expect(srv.rooms.get(code)!.players.size).toBe(2);
+    a.send({ t: 'sit', seat: 'Ж' });
+    a.send({ t: 'start' });
+    a.send({ t: 'place', side: 'ПИРАТЫ', positions: ['Ж', 'М'] });
+    await b.until(() => !!b.game, 'стол');
+    // The table has not moved meanwhile: the same first message must come again.
+    b.send({ t: 'leave' });
+    b.game = null;
+    b.send({ t: 'join', code, name: 'Боря' });
+    await b.until(() => !!b.game, 'стол после возвращения');
+  });
+
+  it('an error of a bot does not stop the game for the people: the plainest move instead', async () => {
+    const quiet = console.error;
+    const said: string[] = [];
+    console.error = (...x) => void said.push(x.join(' '));
+    try {
+      const t = new Table(data, { seed: 3, positions: { ПИРАТЫ: ['Ж', 'М'], КОМПАНИЯ: ['И', 'Г'] }, sea: false }, { ...DEFAULT_ROOM_SETTINGS }, ['Ж', 'М'], DELAYS, () => {});
+      // The bot of the Pirates breaks at every move.
+      (t as unknown as { teamBotStep: () => void }).teamBotStep = () => {
+        throw new TypeError('сломанный бот');
+      };
+      const end = Date.now() + 3000;
+      while (t.state.active === 'ПИРАТЫ' && Date.now() < end) await new Promise((r) => setTimeout(r, 10));
+      expect(t.state.active).toBe('КОМПАНИЯ');
+      expect(said.join()).toContain('сломанный бот');
+      t.dispose();
+    } finally {
+      console.error = quiet;
+    }
+  });
+});
+
+describe('29.12: whole games of people who press anything, next to bots (scripts/net-soak.ts)', () => {
+  for (const seed of [101, 102, 103, 104, 105, 106, 107, 108]) {
+    it(`seed ${seed}: random proby and map — the game ends, nobody gets a hidden card`, async () => {
+      const r = await soakGame(seed);
+      expect(r.problems, JSON.stringify(r.settings)).toEqual([]);
+      expect(r.winner).not.toBeNull();
+    }, 60_000);
+  }
 });
