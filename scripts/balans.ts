@@ -4,7 +4,8 @@
 // anew after every action («Опытный»); strong — «Наперёд». One process per part; a line and a JSON per variant and seed
 // (report/balans/, not in git): a finished one is not played again, so a stopped run goes on with the same command.
 // --config nabor:mesta+signal — a set of the new mechanics as «?nabor=» (docs/rules-2/nabory-29-12.md); «@open-sea» after it —
-// on the sea map, «legendy=flag/deal» — with these team Legends. The base bots also count how often each mechanic is used.
+// on the sea map, «legendy=flag/deal» — with these team Legends, «~treasury~sword» — without these old rules (BotOff; noRegroup —
+// no Regroup at all). The base bots also count how often each mechanic is used.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import raw from '../data/game-data.json';
@@ -31,11 +32,13 @@ const main = loadGameData(raw);
 /** A variant, or «proba:<id>+<id>» — the proby as the site plays them. */
 function configOf(key: string): BalansConfig & { proby?: string[]; legendy?: Record<Side, LegendyKind> } {
   if (key.startsWith('nabor:')) {
-    const [set, map] = key.slice(6).split('@');
+    const [head, map] = key.slice(6).split('@');
+    const [set, ...off] = head.split('~');
     const legs = /legendy=(\w+)\/(\w+)/.exec(set);
     const { ids, unknown } = parseNabor(set.replace(/=[^+]*/, '').replace(/\+/g, ','));
     if (unknown.length) throw new Error(`Таких механик нет: ${unknown.join(', ')}`);
-    return { name: key, proby: ids, ...(map ? { redesign: seaGameRedesign(map) } : {}), ...(legs ? { legendy: { ПИРАТЫ: legs[1] as LegendyKind, КОМПАНИЯ: legs[2] as LegendyKind } } : {}) };
+    const redesign = { ...(map ? seaGameRedesign(map) : {}), ...(off.includes('noRegroup') ? { noRegroup: true } : {}) };
+    return { name: key, proby: ids, off, ...(Object.keys(redesign).length ? { redesign } : {}), ...(legs ? { legendy: { ПИРАТЫ: legs[1] as LegendyKind, КОМПАНИЯ: legs[2] as LegendyKind } } : {}) };
   }
   if (key.startsWith('proba:')) return { name: `Проба ${key.slice(6)}`, proby: key.slice(6).split('+') };
   const c = BALANS[key];
