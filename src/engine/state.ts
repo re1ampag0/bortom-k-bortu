@@ -18,8 +18,8 @@ export type Variant = 'standard' | 'first' | 'quick';
  * the main game has no `redesign` at all.
  */
 export interface Redesign {
-  /** The proba «pole» (27.12): on the sea map — «Борт и нос» and the map's own mechanic (seaPlay.ts, withPole). */
-  pole?: boolean;
+  /** The proba «pole» (27.12): on the sea map — «Борт и нос» and the map's own mechanic (seaPlay.ts, withPole); an object — only its parts. */
+  pole?: boolean | { bow?: boolean; galleon?: boolean; maelpool?: boolean };
   /** What the bots do not do under these rules (BotOff of ai/bot.ts), added to their own `off`. */
   botOff?: string[];
   /** No «Перестроение» at all (the base game, «Прикрыть союзника»). */
@@ -89,6 +89,9 @@ export interface Redesign {
     side?: Side;
     /** The flow «Баланс»: it takes no Reaction of the ship's Sails; «без Реакций» still forbids it. */
     free?: boolean;
+    /** Only while the team has two ships (`pair`), only for its last one (`alone`); both or neither — always. */
+    pair?: boolean;
+    alone?: boolean;
   };
   /** C «Перебросить матросов» instead of «Передать карту»; extra card plays do not stack above the starting Crew + 1. */
   crewMove?: boolean;

@@ -9,7 +9,7 @@ import type { GameData, Side } from '../../engine/types';
 import { SIDE_LABEL } from '../game/text';
 import { loadSettings, storeSettings } from '../storage';
 import { probyNames } from '../../engine/proby';
-import { seedFrom, tossSeed, urlProby, urlSeaMap, urlSeedText } from '../seed';
+import { seedFrom, tossSeed, urlNabor, urlProby, urlSeaMap, urlSeedText } from '../seed';
 import { MAIN, MAIN_NAME, loadPresets, presetGameData } from '../presets';
 import { Coin } from './Coin';
 import { isLookV3 } from '../look/look';
@@ -52,7 +52,7 @@ export function Prep({
   const [seedText, setSeedText] = useState(urlSeedText);
   const [seed, setSeed] = useState(() => seedFrom(urlSeedText()));
   const [coin, setCoin] = useState<{ side: Side; seed: number; spinning: boolean } | null>(null);
-  const [more, setMore] = useState(() => urlProby()?.length === 0);
+  const [more, setMore] = useState(() => urlProby()?.length === 0 || !!urlNabor()?.unknown.length);
   const [variant, setVariant] = useState<Variant>('standard');
   const urlHints = new URLSearchParams(location.search).get('hints');
   const [hintsChoice, setHintsChoice] = useState<boolean | null>(() => (urlHints === null ? loadSettings().hints : urlHints === '1'));

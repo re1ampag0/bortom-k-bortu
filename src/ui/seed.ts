@@ -1,5 +1,5 @@
 // Seeds of new games: random, or fixed by «?seed=N» in the address (tests, repeating a game).
-import { probyFromSearch } from '../engine/proby';
+import { parseNabor, probyFromSearch } from '../engine/proby';
 import { createRng } from '../engine/rng';
 import { isSharedSeaMap } from '../engine/seaMaps';
 
@@ -35,5 +35,11 @@ export function urlSeaMap(): string | null {
   return isSharedSeaMap(id) ? id : null;
 }
 
-/** «?proby=<id>,<id>» — the «Пробы» ticked by the address; null without the key (then the block is not shown at all). */
+/** «?proby=<id>,<id>», «?nabor=<id>,<id>» — the «Пробы» ticked by the address; null without the keys (then the block is not shown at all). */
 export const urlProby = (): string[] | null => probyFromSearch(location.search);
+
+/** «?nabor»: the block shows single mechanics; the words of the address nobody knows (a slip in a list typed by hand). Null without the key. */
+export function urlNabor(): { unknown: string[] } | null {
+  const v = new URLSearchParams(location.search).get('nabor');
+  return v === null ? null : { unknown: parseNabor(v).unknown };
+}
