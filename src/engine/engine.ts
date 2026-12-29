@@ -185,7 +185,9 @@ export function applyAction(
     default:
       throw new RuleError(`Неизвестное действие ${(action as { type: string }).type}`);
   }
-  checkGameOver(ctx);
+  // An answer in the middle of an effect («Джек ускользает» declined in «Гроза»): the rest of the effect comes first, so the
+  // last ships of both teams sunk by it make a draw (RULES.md 19.2).
+  if (!s.queue[0]?.same) checkGameOver(ctx);
   runQueue(ctx);
   if (s.mk) mehSettle(s);
   s.rng = rng.state;

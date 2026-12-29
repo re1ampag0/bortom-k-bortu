@@ -10,5 +10,8 @@ tmp/
 e2e-shots/
 report/
 
+# The new screen comes as a ready folder: whatever its folders are called, all of it is the site.
+!/public/novyy-boy/**
+
 # Secrets of the server (ADMIN_PASSWORD): never in git
 .env

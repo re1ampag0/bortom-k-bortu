@@ -1,8 +1,11 @@
 // «Витрина для экзамена»: a table laid out beforehand (data/showcase.json). The layout «exam» is the one of the show of
 // 21.01.2027, second version (tests/demo-exam-2.test.ts): the end of round 2, the next step opens the sea card of round 3.
+// The layout «pokaz» (?pokaz) is the table of docs/deliverables/pokaz-yanvar.md, the sheet printed for the host; every number
+// of that sheet goes through the engine in tests/pokaz.test.ts.
 import layouts from '../../data/showcase.json' with { type: 'json' };
 import type { MatchSetup } from './match';
 import { deckCards, seaCards } from './data';
+import type { Rng } from './rng';
 import type { GameState } from './state';
 import type { GameData, Side } from './types';
 
@@ -14,6 +17,8 @@ interface Seat {
   hand: string[];
   /** The cards on the top of the deck, the first is drawn first; the rest follow in the order of the data. */
   top: string[];
+  /** So many cards lie in the discard, and the deck is shuffled (the seed of the game decides which). Without it: none, in order. */
+  discard?: number;
 }
 
 interface Layout {
@@ -24,11 +29,11 @@ interface Layout {
   powder: Record<Side, number>;
   legendsPlayed: string[];
   souls: Record<string, number>;
-  sea: { open: string; top: string[] };
+  sea: { open: string; top: string[]; discard?: string[] };
   seats: Record<string, Seat>;
 }
 
-export type LayoutId = 'exam';
+export type LayoutId = 'exam' | 'pokaz';
 const LAYOUTS = layouts as unknown as Record<LayoutId, Layout>;
 
 /** The show of the exam: both teams at one screen, open hands. */
@@ -50,11 +55,11 @@ export function showcaseTable(data: GameData, id: LayoutId): Pick<Layout, 'round
     if (!card) throw new Error(`Раскладка «${name}»: нет карты моря «${key}»`);
     return card.code;
   };
-  return { round, powder, legendsPlayed, sea: { open: code(sea.open), top: sea.top.map(code) } };
+  return { round, powder, legendsPlayed, sea: { open: code(sea.open), top: sea.top.map(code), ...(sea.discard ? { discard: sea.discard.map(code) } : {}) } };
 }
 
 /** Lays the table out in a new game, before its first step. The names must be in the data: a wrong one is an error. */
-export function layOut(s: GameState, data: GameData, id: LayoutId): void {
+export function layOut(s: GameState, data: GameData, id: LayoutId, rng: Rng): void {
   const layout = LAYOUTS[id];
   if (!layout) throw new Error(`Нет раскладки «${id}»`);
   s.round = layout.round;
@@ -68,15 +73,17 @@ export function layOut(s: GameState, data: GameData, id: LayoutId): void {
       return free.splice(i, 1)[0].code;
     };
     ship.hand = seat.hand.map(take);
-    ship.deck = [...seat.top.map(take), ...free.map((c) => c.code)];
-    ship.discard = [];
+    const top = seat.top.map(take);
+    if (seat.discard) rng.shuffle(free);
+    ship.discard = free.splice(0, seat.discard ?? 0).map((c) => c.code);
+    ship.deck = [...top, ...free.map((c) => c.code)];
     ship.plans = [];
     ship.souls = layout.souls[code] ?? ship.souls;
     if (layout.legendsPlayed.includes(code)) ship.legend = false;
   }
   for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as Side[]) s.teams[side].powder = layout.powder[side];
   if (s.sea) {
-    const { open, top } = showcaseTable(data, id).sea;
-    s.sea = { deck: [...top, ...s.sea.deck.filter((c) => c !== open && !top.includes(c))], discard: [], current: open };
+    const { open, top, discard = [] } = showcaseTable(data, id).sea;
+    s.sea = { deck: [...top, ...s.sea.deck.filter((c) => c !== open && !top.includes(c) && !discard.includes(c))], discard, current: open };
   }
 }

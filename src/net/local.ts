@@ -65,6 +65,8 @@ export class LocalGame {
   private strongTurn = '';
   private strongSpent = 0;
   private strongAsked = -1;
+  /** The number of the action where the strong bot's pick was refused: the base bot plays it. */
+  private strongRefused = -1;
   /** A strong bot is thinking now (the interface may say «Бот думает…»); the table stays live. */
   thinking = false;
 
@@ -272,7 +274,7 @@ export class LocalGame {
     // its own time: the person waits for it alone.
     const shared = !answer || this.isBot(this.state.active);
     const turnLeft = STRONG_TURN_MS - this.strongSpent;
-    const left = !answer ? turnLeft : shared ? Math.min(STRONG_ANSWER_MS, turnLeft) : STRONG_ANSWER_MS;
+    const left = this.strongRefused === n ? 0 : !answer ? turnLeft : shared ? Math.min(STRONG_ANSWER_MS, turnLeft) : STRONG_ANSWER_MS;
     this.strongAsked = n;
     this.thinking = true;
     const state = this.state;
@@ -291,6 +293,8 @@ export class LocalGame {
       } catch (e) {
         if (!(e instanceof RuleError)) throw e;
         // should not happen (strongMove checks its pick on the real state): the base bot's move instead
+        // (in the other team's turn too, where the time of the turn says nothing)
+        this.strongRefused = n;
         this.strongSpent = STRONG_TURN_MS;
       }
       this.changed();
