@@ -266,8 +266,8 @@ export class Table {
    */
   seenBy(seats: readonly Seat[], at: number): number {
     const shown = this.shown[this.keyOf(seats)] ?? [];
-    // More than there was to see: the number is of another game.
-    return at > shown.length ? 0 : (shown[at] ?? this.actions.length);
+    // More than there was to see: the number is of another game. Before everything, the first turn (turnAt 0) too.
+    return at > shown.length ? -1 : (shown[at] ?? this.actions.length);
   }
 
   /** Why an action pressed when the player had seen `seen` actions is out of date, or null. */

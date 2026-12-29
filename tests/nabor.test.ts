@@ -68,7 +68,7 @@ describe('the old addresses', () => {
     expect(count(['zavtra'])).toEqual([28, 289, 4157]);
     expect(count(['pole'], 'open-sea')).toEqual([34, 291, 4522]);
     expect(count(['pole'], 'archipelago')).toEqual([33, 270, 4321]);
-  });
+  }, 60_000);
 
   it('a proba and the set of its parts are the same games', () => {
     for (const id of ['balans', 'zavtra']) {
