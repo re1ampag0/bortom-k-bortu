@@ -34,6 +34,7 @@ import {
 } from '../state';
 import type { CardInstance, GameData, Side } from '../types';
 import { botAnswer, botTurn, maxBy, newBotMemory, TurnBot, type BotFeedback, type BotMemory, type BotOff } from './bot';
+import { captainLikes } from './captains';
 import { BASE_WEIGHTS, MAX_TURNS, determinize, evaluate, legendPlans, rollout, type Chooser, type Plan } from './smart';
 
 const clone = (s: GameState): GameState => cloneState(s);
@@ -577,6 +578,8 @@ export interface AheadOptions {
   /** Weights of the position (smart.ts WEIGHT_NAMES) and the scale of the sigmoid. */
   weights: number[];
   scale: number;
+  /** Stream «Боты», 29.12: «Характеры капитанов» — the chance of winning (0…1) one point of captainLikes is worth. */
+  taste?: number;
   /** Stream «Боты», 29.12: the additional candidates of turnCandidates. */
   more?: boolean;
   /** Candidates tried at most (the base bot's choice always among them). */
@@ -629,6 +632,7 @@ export function choose(state: GameState, data: GameData, side: Side, cands: Cand
     return worlds[i];
   };
   const sum = new Array(cands.length).fill(0);
+  const liked = cands.map((c) => (o.taste ? o.taste * captainLikes(state, data, c.action) : 0));
   const n = new Array(cands.length).fill(0);
   let alive = cands.map((_, i) => i);
   const rounds = Math.max(1, Math.ceil(Math.log2(cands.length)));
@@ -643,7 +647,7 @@ export function choose(state: GameState, data: GameData, side: Side, cands: Cand
     const per = Math.max(2, Math.floor(o.budget / (alive.length * rounds)));
     for (const [at, i] of alive.entries()) {
       if (at >= limit) break;
-      if (late()) return alive.filter((x) => n[x] > 0).sort((a, b) => sum[b] / n[b] - sum[a] / n[a])[0] ?? alive[0];
+      if (late()) return alive.filter((x) => n[x] > 0).sort((a, b) => sum[b] / n[b] + liked[b] - sum[a] / n[a] - liked[a])[0] ?? alive[0];
       for (let k = 0; k < per && !(k && late()); k++) {
         const w = world(n[i]);
         const after = apply(clone(w.s), cands[i].action, data);
@@ -660,7 +664,7 @@ export function choose(state: GameState, data: GameData, side: Side, cands: Cand
       }
     }
     alive = alive.slice(0, limit);
-    const mean = (i: number) => (n[i] ? sum[i] / n[i] : -2) + (i === 0 ? (o.baseMargin ?? 1e-6) : 0);
+    const mean = (i: number) => (n[i] ? sum[i] / n[i] + liked[i] : -2) + (i === 0 ? (o.baseMargin ?? 1e-6) : 0);
     alive.sort((a, b) => mean(b) - mean(a));
     if (deadline !== undefined && Date.now() > deadline) return alive[0];
     alive = alive.slice(0, Math.ceil(alive.length / 2));

@@ -10,7 +10,8 @@ import type { GameData, Side } from '../types';
 import { applyAction } from '../engine';
 import { AHEAD_DEFAULT, answerCandidates, baseNext, choose, determinizeFor, pendingSide, prune, turnDecision, type AheadOptions } from './ahead';
 import { botAnswer, newBotMemory, type BotOff } from './bot';
-import { STRONG_TUNE } from './strongTune';
+import { captainsOn } from './captains';
+import { STRONG_TASTE, STRONG_TUNE } from './strongTune';
 
 export interface StrongMoveOptions {
   /** Thinking time of this one action, ms, with everything in it (default 1500). Past it — the best of what is tried. */
@@ -38,6 +39,7 @@ export function strongMove(state: GameState, data: GameData, opts: StrongMoveOpt
   const o: AheadOptions = {
     ...AHEAD_DEFAULT,
     more: true,
+    taste: captainsOn(state, opts.off ?? new Set()) ? STRONG_TASTE : 0,
     budget: opts.budget ?? AHEAD_DEFAULT.budget,
     horizon: opts.horizon ?? AHEAD_DEFAULT.horizon,
     maxCandidates: opts.maxCandidates ?? AHEAD_DEFAULT.maxCandidates,
@@ -73,7 +75,7 @@ export function quickMove(state: GameState, data: GameData, opts: Pick<StrongMov
 
 /** Each side of the guesses plays with its own numbers (strongTune.ts). */
 function strongOffs(off: BotOff = new Set()): Record<Side, BotOff> {
-  const own = (side: Side): BotOff => Object.assign(new Set(off), { tune: STRONG_TUNE[side] });
+  const own = (side: Side): BotOff => Object.assign(new Set([...off, 'plain']), { tune: STRONG_TUNE[side] });
   return { ПИРАТЫ: own('ПИРАТЫ'), КОМПАНИЯ: own('КОМПАНИЯ') };
 }
 

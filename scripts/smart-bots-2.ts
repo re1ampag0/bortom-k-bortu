@@ -14,7 +14,7 @@ import raw from '../data/game-data.json';
 import { AHEAD_DEFAULT, aheadAgent, baseAgent, baseNext, chooserAgent, newStats, playAgents, settleWith, type Agent, type AheadStats } from '../src/engine/ai/ahead';
 import { STRONG_ANSWER_MS, STRONG_BUDGET, STRONG_CANDIDATES, STRONG_RESERVE_MS, STRONG_TURN_MS, searchTime } from '../src/net/strongBot';
 import { quickMove, strongMove } from '../src/engine/ai/strongMove';
-import { STRONG_TUNE } from '../src/engine/ai/strongTune';
+import { STRONG_TASTE, STRONG_TUNE } from '../src/engine/ai/strongTune';
 import { noviceSlip } from '../src/engine/ai/novice';
 import { skilledNext } from '../src/engine/ai/skilled';
 import { applyAction } from '../src/engine/engine';
@@ -155,9 +155,9 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
     const ban = own[2]?.split('+') ?? [];
     const offOf = (x: Side): BotOff => {
       const set = new Set([...off[x], ...(x === side ? ban.filter((b) => b.startsWith('off:')).map((b) => b.slice(4)) : [])]);
-      return tune ? withTune(set, STRONG_TUNE[x]) : set;
+      return tune ? withTune(set.add('plain'), STRONG_TUNE[x]) : set;
     };
-    return aheadAgent({ ...AHEAD_DEFAULT, more: !!tune, ...nums, off: { ПИРАТЫ: offOf('ПИРАТЫ'), КОМПАНИЯ: offOf('КОМПАНИЯ') }, stats, ...(ban.length ? { ban } : {}) }, seed, spec);
+    return aheadAgent({ ...AHEAD_DEFAULT, more: !!tune, taste: tune && off[side].has('captains') ? STRONG_TASTE : 0, ...nums, off: { ПИРАТЫ: offOf('ПИРАТЫ'), КОМПАНИЯ: offOf('КОМПАНИЯ') }, stats, ...(ban.length ? { ban } : {}) }, seed, spec);
   }
   // Window «Боты и баланс»: «<bot>^pass+sell» — «Наперёд» that never tries these kinds of actions (the search for holes).
   const [bare, banned] = spec.split('^');

@@ -1,8 +1,9 @@
 // Stream «Боты», 29.12 (docs/progress/boty-29-12.md): how the strong bot imagines the turns ahead, and its time limits.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import raw from '../data/game-data.json';
-import { baseAgent, determinizeFor, pendingSide, playAgents, turnCandidates } from '../src/engine/ai/ahead';
+import { AHEAD_DEFAULT, baseAgent, choose, determinizeFor, pendingSide, playAgents, turnCandidates } from '../src/engine/ai/ahead';
 import { BASE_TUNE, type BotOff } from '../src/engine/ai/bot';
+import { captainLikes, captainsOn } from '../src/engine/ai/captains';
 import { quickMove, strongMove } from '../src/engine/ai/strongMove';
 import { STRONG_TUNE } from '../src/engine/ai/strongTune';
 import { cloneState } from '../src/engine/clone';
@@ -169,5 +170,26 @@ describe('the time of the strong bot', () => {
     t.ships.Ж.hand.pop();
     t.ships.Ж.tracks.hull = 1;
     expect(s).toEqual(createGame(data, { seed: 34 }).state);
+  });
+});
+
+describe('«Характеры капитанов» of the strong bot', () => {
+  const s = createGame(data, { seed: 21 }).state;
+  const cands = turnCandidates(s, data, none, true);
+  const likes = cands.map((c) => captainLikes(s, data, c.action));
+  const pick = (taste: number) => choose(s, data, s.active, cands, { ...AHEAD_DEFAULT, off: { ПИРАТЫ: none, КОМПАНИЯ: none }, budget: 40, maxCandidates: 50, taste }, createRng(5));
+
+  it('the manner decides the move only through the weight given to it', () => {
+    expect(new Set(likes).size).toBeGreaterThan(1);
+    // A weight above any chance of winning: always the most liked action. No weight — the choice of before.
+    expect(likes[pick(10)]).toBe(Math.max(...likes));
+    expect(pick(0)).toBe(choose(s, data, s.active, cands, { ...AHEAD_DEFAULT, off: { ПИРАТЫ: none, КОМПАНИЯ: none }, budget: 40, maxCandidates: 50 }, createRng(5)));
+  });
+
+  it('in the guesses everyone plays plainly', () => {
+    const on: GameState = { ...s, proby: ['kapitany'] };
+    expect(captainsOn(on, none)).toBe(true);
+    expect(captainsOn(on, new Set(['plain']))).toBe(false);
+    expect(captainsOn(s, none)).toBe(false);
   });
 });
