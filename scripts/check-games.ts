@@ -227,8 +227,9 @@ async function botGames(name: string, level: BotLevel, games: number, base: numb
         if (level === 'strong') {
           // The table's budget (LocalGame.strongStep): 3 s a turn, 1.5 s an answer in the other team's turn.
           const answer = !!s.pending && decider(s)?.side !== s.active;
-          const action = strongStep(s, data, answer ? STRONG_ANSWER_MS : STRONG_TURN_MS - spent, (seed ^ Math.imul(n + 1, 0x9e3779b1)) >>> 0);
-          if (!answer) spent += performance.now() - t0;
+          const action = strongStep(s, data, answer ? Math.min(STRONG_ANSWER_MS, STRONG_TURN_MS - spent) : STRONG_TURN_MS - spent, (seed ^ Math.imul(n + 1, 0x9e3779b1)) >>> 0);
+          // Bots against bots, as LocalGame counts: the answers are a part of the turn's time.
+          spent += performance.now() - t0;
           if (!action) throw new Error('бот не нашёл хода');
           (game as unknown as { apply(a: Action, by: 'bot'): GameEvent[] }).apply(action, 'bot');
         } else if (!game.botStep()) throw new Error('бот не ходит, а партия не окончена');

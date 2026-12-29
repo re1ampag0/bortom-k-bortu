@@ -43,15 +43,13 @@ import { diveCost, heartCost, heartCrew, heartNoCharge, legendTooEarly, soulsCre
 import { isSea, seaChase, seaRake, seaRulesOf } from '../seaPlay';
 
 const TRACKS: Track[] = ['hull', 'sails', 'guns', 'crew'];
-const TRACK_W: Record<Track, number> = { hull: 1.0, guns: 1.3, crew: 0.9, sails: 0.5 };
+const trackWeights = (t: BotTune): Record<Track, number> => ({ hull: 1, guns: t.guns, crew: t.crew, sails: t.sails });
 /** Operations a bot plays before its Volleys (sim.py SETUP_OPS). */
 const SETUP_OPS = new Set([
   'draw', 'draw_to_plan', 'to_plan', 'powder', 'mark', 'team_volley_bonus', 'no_react_team', 'no_diag_turn',
   'ally_extra_plays', 'extra_plays', 'kill_reaction', 'steal_random', 'rob', 'parley', 'lose_crew', 'pass',
   'ally_draw', 'dice', 'discard_enemy_each', 'soul',
 ]);
-/** Minimum score of a Legend (sim.py Cfg.legend_thr). */
-const LEGEND_THR = 4;
 /** Reactions one team plays at most against one Volley or card (sim.py Game.react). */
 const MAX_REACTIONS = 4;
 /** Actions in one turn at most: a guard against a bot that loops. */
@@ -68,8 +66,59 @@ export interface BotFeedback {
  * «Сердце Дейви Джонса», Plans, «Корабль в бутылке», «Джек ускользает». «souls» and «free_regroup» are rules, not choices:
  * the lab turns them off in a copy of the data (sim/lab.ts).
  */
-export type BotOff = ReadonlySet<string>;
+export type BotOff = ReadonlySet<string> & {
+  /** Stream «Боты», 29.12: the estimates of this side's bot, where they differ from the base bot's (BASE_TUNE). */
+  readonly tune?: Partial<BotTune>;
+};
 const NO_OFF: BotOff = new Set();
+
+/**
+ * Stream «Боты», 29.12 (docs/progress/boty-29-12.md): the numbers of the bot's estimates in one place. BASE_TUNE is the
+ * base bot, the scale of the balance (the Pirates 46.5 %): never change it. The strong bot thinks with its own numbers.
+ */
+export interface BotTune {
+  /** The worth of Powder in points: a factor of the price of a card. */
+  pv: number;
+  /** Sinking a ship; how much dearer the last cells of the Hull are. */
+  kill: number;
+  low: number;
+  /** The least worth of a card played; of a ship's Legend. */
+  net: number;
+  legend: number;
+  /** Powder kept while the team holds a Reaction that costs Powder. */
+  reserve: number;
+  /** The Hull of the «Жемчужина» at which the price of «Джек ускользает» is kept too (0 — never). */
+  jackAt: number;
+  /** At the end of the turn a card not worth more than this is sold while the Hold has less Powder than this. */
+  sellKv: number;
+  sellPowder: number;
+  /** At the start of the turn each ship sells a card not worth more than this (0 — never). */
+  sellFirst: number;
+  /** The tracks (the Hull is 1), a Fire, a card drawn, «Право на переговоры», a repaired cell. */
+  guns: number;
+  crew: number;
+  sails: number;
+  fire: number;
+  draw: number;
+  parley: number;
+  repair: number;
+  /** A Reaction is played when it is worth more than react + reactCost × its price. */
+  react: number;
+  reactCost: number;
+  /** The gain a change of places needs. */
+  regroup: number;
+  /** The Hull at which the «Голландец» dives. */
+  dive: number;
+  /** How many more times the turn is gone through from the top before it is ended. */
+  again: number;
+}
+
+export const BASE_TUNE: Readonly<BotTune> = {
+  pv: 1, kill: 6, low: 3, net: 0.6, legend: 4, reserve: 1, jackAt: 0, sellKv: 1.1, sellPowder: 4, sellFirst: 0,
+  guns: 1.3, crew: 0.9, sails: 0.5, fire: 1.5, draw: 1, parley: 0.9, repair: 1.1, react: 0.9, reactCost: 1.1,
+  regroup: 0.12, dive: 4, again: 0,
+};
+const BASE_TRACK_W = trackWeights(BASE_TUNE);
 
 /** Bot memory kept by the driver between answers. */
 export interface BotMemory {
@@ -130,6 +179,9 @@ export const minBy = <T>(items: T[], key: (x: T) => number) => maxBy(items, (x) 
 export class View {
   /** «Характеры капитанов» (captains.ts): off in the main game and in the balance. */
   captainsPlay: boolean;
+  /** The numbers of the estimates: the base bot's, unless the side has its own. */
+  readonly tune: Readonly<BotTune>;
+  readonly trackW: Readonly<Record<Track, number>>;
 
   constructor(
     public s: GameState,
@@ -137,6 +189,8 @@ export class View {
     off: BotOff = NO_OFF,
   ) {
     this.captainsPlay = captainsOn(s, off);
+    this.tune = off.tune ? { ...BASE_TUNE, ...off.tune } : BASE_TUNE;
+    this.trackW = off.tune ? trackWeights(this.tune) : BASE_TRACK_W;
   }
 
   get ctx(): Ctx {
@@ -189,16 +243,16 @@ export class View {
     if (track === 'hull') {
       const hull = tgt.tracks.hull;
       const m = Math.min(n, cap);
-      let v = Math.min(m, hull) * (1 + 3.0 / (hull + 1));
+      let v = Math.min(m, hull) * (1 + this.tune.low / (hull + 1));
       if (m >= hull) v += kill;
       return v;
     }
     const room = tgt.tracks[track] - TRACK_MIN[track];
     const take = Math.min(n, room);
     const over = Math.min(n - take, cap);
-    let w = TRACK_W[track];
+    let w = this.trackW[track];
     if (track === 'crew' && src && hasAbility(this.data, src, ABILITY.eternalService)) w += 0.6;
-    let v = take * w + over * (1 + 3.0 / (tgt.tracks.hull + 1));
+    let v = take * w + over * (1 + this.tune.low / (tgt.tracks.hull + 1));
     if (over >= tgt.tracks.hull) v += kill;
     return v;
   }
@@ -206,7 +260,7 @@ export class View {
   /** Value of sinking a ship: 6 (sim.py); more when the first sinking ends the game (B1) or the final round (B2). */
   killBonus(): number {
     const r = this.s.redesign;
-    return r?.firstSink ? 30 : r?.finalRound ? 14 : 6;
+    return r?.firstSink ? 30 : r?.finalRound ? 14 : this.tune.kill;
   }
 
   /** How much the bot wants to keep a card (sim.py AI.keep_value). */
@@ -267,7 +321,7 @@ export class TurnBot extends View {
 
   pv(): number {
     const p = this.powder(this.side);
-    return p >= 6 ? 0.75 : p >= 3 ? 1.0 : 1.25;
+    return (p >= 6 ? 0.75 : p >= 3 ? 1.0 : 1.25) * this.tune.pv;
   }
 
   volleyed(ship: ShipState): boolean {
@@ -282,13 +336,21 @@ export class TurnBot extends View {
   }
 
   reactReserve(): number {
+    const jack = this.jackReserve();
+    if (this.tune.reserve <= jack) return jack;
     for (const p of this.players(this.side)) {
       for (const code of [...p.hand, ...p.plans]) {
         const c = this.card(code);
-        if (c.type === 'РЕАКЦИЯ' && c.cost) return 1;
+        if (c.type === 'РЕАКЦИЯ' && c.cost) return this.tune.reserve;
       }
     }
-    return 0;
+    return jack;
+  }
+
+  private jackReserve(): number {
+    if (!this.tune.jackAt || this.off.has('jack')) return 0;
+    const x = this.alive(this.side).find((y) => y.legend && y.tracks.hull <= this.tune.jackAt && this.card(`${y.code}-Л`).fx.r === 'escape');
+    return x ? this.card(`${x.code}-Л`).cost : 0;
   }
 
   reserve(): number {
@@ -345,7 +407,7 @@ export class TurnBot extends View {
       const a = Number(op[1]);
       switch (k) {
         case 'draw':
-          total += a * (s.hand.length < 7 ? 1.0 : 0.4);
+          total += a * (s.hand.length < 7 ? 1.0 : 0.4) * this.tune.draw;
           break;
         case 'draw_to_plan':
         case 'ally_draw':
@@ -361,7 +423,7 @@ export class TurnBot extends View {
           total += Math.min(a, this.powder(this.enemy)) * 1.8;
           break;
         case 'parley':
-          total += Math.max(0, ...this.enemies().map((e) => e.tracks.guns)) * 0.9;
+          total += Math.max(0, ...this.enemies().map((e) => e.tracks.guns)) * this.tune.parley;
           break;
         case 'steal_random':
           total += this.players(this.enemy).some((p) => p.hand.length > 0) ? 1.8 : 0;
@@ -406,12 +468,12 @@ export class TurnBot extends View {
           total += this.repairValue(s, a);
           break;
         case 'repair_track':
-          total += Math.min(Number(op[2]), this.missing(s, op[1] as Track)) * TRACK_W[op[1] as Track] * 1.1;
+          total += Math.min(Number(op[2]), this.missing(s, op[1] as Track)) * this.trackW[op[1] as Track] * this.tune.repair;
           break;
         case 'repair_track_any': {
           const track = op[1] as Track;
           const cands = ally ? [s, ally] : [s];
-          total += Math.max(...cands.map((x) => Math.min(Number(op[2]), this.missing(x, track)) * TRACK_W[track] * 1.1));
+          total += Math.max(...cands.map((x) => Math.min(Number(op[2]), this.missing(x, track)) * this.trackW[track] * this.tune.repair));
           break;
         }
         case 'repair_ally':
@@ -446,7 +508,7 @@ export class TurnBot extends View {
           const t = maxBy(es, (e) => e.tracks.hull);
           if (!t) return [-9, null];
           tgt = t;
-          total += Math.min(Number(op[2]), maxFires - t.fires) * 1.5;
+          total += Math.min(Number(op[2]), maxFires - t.fires) * this.tune.fire;
           break;
         }
         case 'voodoo': {
@@ -493,7 +555,7 @@ export class TurnBot extends View {
     let left = n;
     for (const tr of ['guns', 'hull', 'crew', 'sails'] as Track[]) {
       const k = Math.min(left, this.missing(s, tr));
-      v += k * TRACK_W[tr] * 1.1;
+      v += k * this.trackW[tr] * this.tune.repair;
       left -= k;
     }
     return v;
@@ -646,7 +708,7 @@ export class TurnBot extends View {
         if (isSea(this.s) && !fx.fire && !e.adrift && d - this.seaMoveFire(s) <= 0) continue;
         // B3 «Пробоина»: any Volley sinks a ship adrift.
         let v = e.adrift ? 10 : this.dmgValue(e, track, d, s);
-        if (fx.fire && e.fires < this.data.rules.maxFires) v += 1.5;
+        if (fx.fire && e.fires < this.data.rules.maxFires) v += this.tune.fire;
         // The second damage is worth playing the card for, not changing the target for: the same for every target.
         if (fx.also && d > 0 && e.tracks[fx.also[0]] > TRACK_MIN[fx.also[0]]) v += 0.7;
         if (fx.burst && d < e.tracks.hull) v -= 1.1 * e.fires;
@@ -668,14 +730,17 @@ export class TurnBot extends View {
  */
 export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff = NO_OFF): Generator<Action, void, BotFeedback> {
   const side = state.active;
-  if (state.redesign?.botOff) off = new Set([...off, ...state.redesign.botOff]);
+  if (state.redesign?.botOff) off = Object.assign(new Set([...off, ...state.redesign.botOff]), { tune: off.tune });
   const bot = new TurnBot(state, data, side, rng, off);
   let actions = 0;
+  /** Actions the engine accepted. */
+  let done = 0;
   /** Sends an action; true if the engine accepted it. */
   function* act(action: Action): Generator<Action, boolean, BotFeedback> {
     if (++actions > MAX_TURN_ACTIONS) throw new Error(`Bot made more than ${MAX_TURN_ACTIONS} actions in one turn`);
     const r = yield action;
     bot.s = r.state;
+    if (!r.error) done++;
     return !r.error;
   }
 
@@ -708,60 +773,72 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
   }
   if (bot.winner) return;
 
-  yield* fieldMove(false);
-  yield* regroup();
-  yield* legends();
-  yield* teamUlt();
-  yield* legend2('before');
-  if (bot.s.mk) yield* mehBefore(bot, act);
-  yield* playPhase('setup');
-  yield* sword();
-  yield* signal();
-  yield* spot();
-  const ships = [...bot.alive(side)].sort((a, b) => b.tracks.guns - a.tracks.guns).map((x) => x.code);
-  for (const code of ships) {
-    if (bot.winner) return;
-    if (bot.ship(code).sunk) continue;
-    if (yield* maybeDive(code)) continue;
-    if (yield* maybeAid(code)) continue;
-    if (bot.s.redesign?.mend) {
-      const mend = wantMend(bot, code);
-      if (mend && (yield* act(mend))) continue;
-    }
-    if (yield* maybeHold(code)) continue;
-    yield* doVolley(code, false);
-    yield* fieldMove(true);
-    yield* midRegroup();
-    yield* midSword();
-  }
-  // The window «Живучесть», «Две команды у пушек»: a lone ship fires once more.
-  if (bot.s.redesign?.survival?.twoCrews) {
-    for (const code of ships) {
-      const x = bot.ship(code);
-      for (let k = 0; k < 3 && !bot.winner && !x.sunk && !bot.volleyed(bot.ship(code)); k++) {
-        const before = bot.s.turn.volleys[code] ?? 0;
-        yield* doVolley(code, false);
-        if ((bot.s.turn.volleys[code] ?? 0) === before) break;
-      }
-    }
-  }
-  // Runs 3, item A, «Свистать всех наверх»: a ship given the ally's Volley fires once more.
-  if (bot.s.redesign?.legend3) {
-    for (const code of ships) {
-      const x = bot.ship(code);
-      if (!bot.winner && !x.sunk && (bot.s.turn.volleys[code] ?? 0) < shipData(data, code).volleysPerTurn) yield* doVolley(code, false);
-    }
-  }
-  if (!bot.winner) yield* heart();
-  if (!bot.winner) {
-    yield* legends();
-    yield* legend2('end');
-    yield* playPhase('main');
-    if (bot.s.mk && !bot.winner) yield* mehEnd(bot, act);
+  yield* sellFirst();
+  yield* phases();
+  for (let i = 0; i < bot.tune.again && !bot.winner; i++) {
+    const before = done;
+    yield* sellOne(false);
+    yield* phases();
+    if (done === before) break;
   }
   if (!bot.winner) {
     yield* sellOne(false);
     yield* act({ type: 'endTurn', side, plans: makePlans() });
+  }
+
+  /** The turn from its top: the change of places, the Legends, the cards before the Volleys, the Volleys, the other cards. */
+  function* phases(): Generator<Action, void, BotFeedback> {
+    yield* fieldMove(false);
+    yield* regroup();
+    yield* legends();
+    yield* teamUlt();
+    yield* legend2('before');
+    if (bot.s.mk) yield* mehBefore(bot, act);
+    yield* playPhase('setup');
+    yield* sword();
+    yield* signal();
+    yield* spot();
+    const ships = [...bot.alive(side)].sort((a, b) => b.tracks.guns - a.tracks.guns).map((x) => x.code);
+    for (const code of ships) {
+      if (bot.winner) return;
+      if (bot.ship(code).sunk) continue;
+      if (yield* maybeDive(code)) continue;
+      if (yield* maybeAid(code)) continue;
+      if (bot.s.redesign?.mend) {
+        const mend = wantMend(bot, code);
+        if (mend && (yield* act(mend))) continue;
+      }
+      if (yield* maybeHold(code)) continue;
+      yield* doVolley(code, false);
+      yield* fieldMove(true);
+      yield* midRegroup();
+      yield* midSword();
+    }
+    // The window «Живучесть», «Две команды у пушек»: a lone ship fires once more.
+    if (bot.s.redesign?.survival?.twoCrews) {
+      for (const code of ships) {
+        const x = bot.ship(code);
+        for (let k = 0; k < 3 && !bot.winner && !x.sunk && !bot.volleyed(bot.ship(code)); k++) {
+          const before = bot.s.turn.volleys[code] ?? 0;
+          yield* doVolley(code, false);
+          if ((bot.s.turn.volleys[code] ?? 0) === before) break;
+        }
+      }
+    }
+    // Runs 3, item A, «Свистать всех наверх»: a ship given the ally's Volley fires once more.
+    if (bot.s.redesign?.legend3) {
+      for (const code of ships) {
+        const x = bot.ship(code);
+        if (!bot.winner && !x.sunk && (bot.s.turn.volleys[code] ?? 0) < shipData(data, code).volleysPerTurn) yield* doVolley(code, false);
+      }
+    }
+    if (!bot.winner) yield* heart();
+    if (!bot.winner) {
+      yield* legends();
+      yield* legend2('end');
+      yield* playPhase('main');
+      if (bot.s.mk && !bot.winner) yield* mehEnd(bot, act);
+    }
   }
 
   // ---------- parts of the turn
@@ -1076,7 +1153,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     // «Характеры капитанов»: Jack slips away from the Guns sooner than the others.
     const jack = bot.captainsPlay && al.some((x) => hasAbility(data, x, ABILITY.fasterThanWind));
     // «eager:regroup» (scripts/sim-rules2.ts): Regroup on any gain, not only a clear one.
-    if (d1 < d0 - (off.has('eager:regroup') ? 0 : jack ? 0.025 : 0.12)) yield* act({ type: 'regroup', side });
+    if (d1 < d0 - (off.has('eager:regroup') ? 0 : jack ? 0.025 : bot.tune.regroup)) yield* act({ type: 'regroup', side });
   }
 
   /** Window «Поле боя»: the Manoeuvre on the field (fieldBot.ts); before the Volleys the Sword may follow it. */
@@ -1120,7 +1197,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
       if (L.soul && s.souls < L.soul) continue;
       if (bot.powder(side) < L.cost) continue;
       const [sc] = bot.cardScore(s, L, 'main');
-      if (sc - L.cost * bot.pv() - L.soul * 0.5 >= LEGEND_THR) {
+      if (sc - L.cost * bot.pv() - L.soul * 0.5 >= bot.tune.legend) {
         yield* act({ type: 'playLegend', seat: code, target: bot.cardParams(s, L).target });
       }
     }
@@ -1140,7 +1217,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
           if (powder - c.cost < res && c.cost > 0) continue;
           const [sc] = bot.cardScore(s, c, phase);
           const net = sc - c.cost * bot.pv() - c.soul * 0.9;
-          if (net >= 0.6 && (!best || net > best.net)) best = { net, seat: s.code, card: code, s };
+          if (net >= bot.tune.net && (!best || net > best.net)) best = { net, seat: s.code, card: code, s };
         }
       }
       const al = bot.alive(side);
@@ -1157,7 +1234,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
             if (powder - c.cost < res && c.cost > 0) continue;
             const [sc] = bot.cardScore(ally, c, phase);
             const net = sc - c.cost * bot.pv() - c.soul * 0.9 - (flagRule ? 0.8 : 0);
-            if (net >= 0.6 && (!best || net > best.net)) best = { net, seat: s.code, card: code, s: ally, forAlly: true };
+            if (net >= bot.tune.net && (!best || net > best.net)) best = { net, seat: s.code, card: code, s: ally, forAlly: true };
           }
         }
       }
@@ -1169,7 +1246,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
           if (powder - c.cost < res && c.cost > 0) continue;
           const [sc] = bot.cardScore(al[0], c, phase);
           const net = sc - c.cost * bot.pv();
-          if (net >= 0.6 && (!best || net > best.net)) best = { net, seat: cap.code, card: code, s: al[0] };
+          if (net >= bot.tune.net && (!best || net > best.net)) best = { net, seat: cap.code, card: code, s: al[0] };
         }
       }
       if (!best) {
@@ -1204,7 +1281,7 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     if (bot.s.teams[s.side].powder < diveCost(bot.s)) return false;
     const threat = bot.alive(bot.enemy).reduce((sum, e) => sum + e.tracks.guns, 0) + 2;
     const hull = s.tracks.hull;
-    if ((hull <= 4 || (hull <= 6 && threat >= hull)) && hull < ally.tracks.hull) {
+    if ((hull <= bot.tune.dive || (hull <= bot.tune.dive + 2 && threat >= hull)) && hull < ally.tracks.hull) {
       return yield* act({ type: 'dive', ship: code });
     }
     return false;
@@ -1285,6 +1362,16 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
     return other?.code === t.code || s.tracks.guns + ally.tracks.guns >= t.tracks.hull;
   }
 
+  /** The strong bot's habit: a spare card of every ship becomes Powder at the start of the turn. The base bot never does it. */
+  function* sellFirst(): Generator<Action, void, BotFeedback> {
+    if (!bot.tune.sellFirst || off.has('sell')) return;
+    for (const code of bot.players(side).map((x) => x.code)) {
+      const p = bot.ship(code);
+      if (bot.s.turn.sold.includes(code) || p.hand.length === 0 || bot.powder(side) >= data.econ.cap) continue;
+      const c = minBy(p.hand, (card) => bot.keepValue(p, card))!;
+      if (bot.keepValue(p, c) <= bot.tune.sellFirst) yield* act({ type: 'sell', seat: code, card: c });
+    }
+  }
   function* sellOne(force: boolean): Generator<Action, boolean, BotFeedback> {
     // «sell» (window «Боты и баланс», clean bans of the strong bot's rollouts): this side never sells a card.
     if (off.has('sell')) return false;
@@ -1295,8 +1382,8 @@ export function* botTurn(state: GameState, data: GameData, rng: Rng, off: BotOff
       const c = minBy(p.hand, (card) => bot.keepValue(p, card))!;
       const kv = bot.keepValue(p, c);
       // «Характеры капитанов»: Beckett turns spare cards into Powder also with a fuller Hold.
-      const low = bot.captainsPlay && hasAbility(data, p, ABILITY.treasury) ? 6 : 4;
-      if (force || (kv < 1.1 && bot.powder(side) < low)) {
+      const low = bot.captainsPlay && hasAbility(data, p, ABILITY.treasury) ? 6 : bot.tune.sellPowder;
+      if (force || (kv < bot.tune.sellKv && bot.powder(side) < low)) {
         yield* act({ type: 'sell', seat: code, card: c });
         if (force) return true;
       }
@@ -1490,7 +1577,7 @@ function bestReaction(view: View): { seat: string; card: string } | null {
     for (const o of legalReactions(ctx, seat)) {
       const c = view.card(o.card);
       const val = reactValue(view, c, o.fromPlan, view.s.ships[o.ship], p.window, p.subject);
-      let thr = 0.9 + 1.1 * c.cost;
+      let thr = view.tune.react + view.tune.reactCost * c.cost;
       if (powder - c.cost < 1 && c.cost) thr += 0.3;
       if (val > 0 && view.captainsPlay) thr -= captainNerve(o.ship);
       const score = val - thr;
@@ -1535,8 +1622,8 @@ function reactValue(
     if (fx.self_only && tgt.code !== asShip.code) return 0;
     const [tr, n0] = fx.counter;
     const n = n0 === 'guns' ? asShip.tracks.guns : n0;
-    let val = n * TRACK_W[tr];
-    if (fx.counter2) val += Number(fx.counter2[1]) * TRACK_W[fx.counter2[0]];
+    let val = n * view.trackW[tr];
+    if (fx.counter2) val += Number(fx.counter2[1]) * view.trackW[fx.counter2[0]];
     if (fx.fire) val += 1.5;
     if (tr === 'hull' && n >= att.tracks.hull) val += 5;
     return val;
