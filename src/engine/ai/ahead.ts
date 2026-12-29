@@ -629,12 +629,17 @@ export function choose(state: GameState, data: GameData, side: Side, cands: Cand
   const rounds = Math.max(1, Math.ceil(Math.log2(cands.length)));
   // Window «Боты и баланс»: past the deadline stop at once, the best mean among the tried (the base choice is tried first).
   const late = () => deadline !== undefined && Date.now() > deadline;
+  // Stream «Боты», 29.12: a slow device cannot try them all in the time given. After the base choice the bot knows what one
+  // guess costs and keeps as many candidates as it can compare properly (they stand in a random order, see prune).
+  let limit = alive.length;
+  const began = Date.now();
   for (let r = 0; r < rounds && alive.length > 1; r++) {
     // At least 2 worlds a candidate a round: one world decides too much by luck (the critic's review).
     const per = Math.max(2, Math.floor(o.budget / (alive.length * rounds)));
-    for (const i of alive) {
+    for (const [at, i] of alive.entries()) {
+      if (at >= limit) break;
       if (late()) return alive.filter((x) => n[x] > 0).sort((a, b) => sum[b] / n[b] - sum[a] / n[a])[0] ?? alive[0];
-      for (let k = 0; k < per; k++) {
+      for (let k = 0; k < per && !(k && late()); k++) {
         const w = world(n[i]);
         const after = apply(clone(w.s), cands[i].action, data);
         // Refused in this guess (its legality hangs on hidden cards): −1 by default; with `skipRefused` the guess is skipped.
@@ -644,7 +649,12 @@ export function choose(state: GameState, data: GameData, side: Side, cands: Cand
         n[i]++;
         if (o.stats) o.stats.rollouts++;
       }
+      if (deadline !== undefined && r === 0 && at === 0) {
+        const guesses = (deadline - Date.now()) / Math.max(0.2, (Date.now() - began) / per);
+        limit = Math.min(limit, Math.max(4, Math.floor(guesses / 5)));
+      }
     }
+    alive = alive.slice(0, limit);
     const mean = (i: number) => (n[i] ? sum[i] / n[i] : -2) + (i === 0 ? (o.baseMargin ?? 1e-6) : 0);
     alive.sort((a, b) => mean(b) - mean(a));
     if (deadline !== undefined && Date.now() > deadline) return alive[0];

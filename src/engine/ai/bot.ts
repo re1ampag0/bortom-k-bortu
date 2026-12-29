@@ -85,8 +85,10 @@ export interface BotTune {
   /** The least worth of a card played; of a ship's Legend. */
   net: number;
   legend: number;
-  /** Powder kept for a Reaction (0 — none, 1 — when there is a Reaction that costs Powder). */
+  /** Powder kept while the team holds a Reaction that costs Powder. */
   reserve: number;
+  /** The Hull of the «Жемчужина» at which the price of «Джек ускользает» is kept too (0 — never). */
+  jackAt: number;
   /** At the end of the turn a card not worth more than this is sold while the Hold has less Powder than this. */
   sellKv: number;
   sellPowder: number;
@@ -112,7 +114,7 @@ export interface BotTune {
 }
 
 export const BASE_TUNE: Readonly<BotTune> = {
-  pv: 1, kill: 6, low: 3, net: 0.6, legend: 4, reserve: 1, sellKv: 1.1, sellPowder: 4, sellFirst: 0,
+  pv: 1, kill: 6, low: 3, net: 0.6, legend: 4, reserve: 1, jackAt: 0, sellKv: 1.1, sellPowder: 4, sellFirst: 0,
   guns: 1.3, crew: 0.9, sails: 0.5, fire: 1.5, draw: 1, parley: 0.9, repair: 1.1, react: 0.9, reactCost: 1.1,
   regroup: 0.12, dive: 4, again: 0,
 };
@@ -334,14 +336,21 @@ export class TurnBot extends View {
   }
 
   reactReserve(): number {
-    if (!this.tune.reserve) return 0;
+    const jack = this.jackReserve();
+    if (this.tune.reserve <= jack) return jack;
     for (const p of this.players(this.side)) {
       for (const code of [...p.hand, ...p.plans]) {
         const c = this.card(code);
-        if (c.type === 'РЕАКЦИЯ' && c.cost) return 1;
+        if (c.type === 'РЕАКЦИЯ' && c.cost) return this.tune.reserve;
       }
     }
-    return 0;
+    return jack;
+  }
+
+  private jackReserve(): number {
+    if (!this.tune.jackAt || this.off.has('jack')) return 0;
+    const x = this.alive(this.side).find((y) => y.legend && y.tracks.hull <= this.tune.jackAt && this.card(`${y.code}-Л`).fx.r === 'escape');
+    return x ? this.card(`${x.code}-Л`).cost : 0;
   }
 
   reserve(): number {

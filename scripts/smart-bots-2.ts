@@ -12,7 +12,8 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import raw from '../data/game-data.json';
 import { AHEAD_DEFAULT, aheadAgent, baseAgent, baseNext, chooserAgent, newStats, playAgents, settleWith, type Agent, type AheadStats } from '../src/engine/ai/ahead';
-import { strongMove } from '../src/engine/ai/strongMove';
+import { STRONG_ANSWER_MS, STRONG_BUDGET, STRONG_CANDIDATES, STRONG_RESERVE_MS, STRONG_SEARCH_MS, STRONG_TURN_MS } from '../src/net/strongBot';
+import { quickMove, strongMove } from '../src/engine/ai/strongMove';
 import { STRONG_TUNE } from '../src/engine/ai/strongTune';
 import { noviceSlip } from '../src/engine/ai/novice';
 import { skilledNext } from '../src/engine/ai/skilled';
@@ -27,7 +28,7 @@ import { MEH_CONFIGS } from './mehaniki-configs';
 import { labSeeds } from '../src/engine/sim/lab';
 import { BF_CONFIGS } from './battlefield-configs';
 import { hookLock, inReach } from '../src/engine/field';
-import { aliveShips, type L3Company, type L3Pirates, type Redesign } from '../src/engine/state';
+import { aliveShips, type GameState, type L3Company, type L3Pirates, type Redesign } from '../src/engine/state';
 import type { Side } from '../src/engine/types';
 
 const data = loadGameData(raw);
@@ -136,6 +137,10 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
   if (nov) return noviceAgent(nov[1] ? Number(nov[1]) / 100 : undefined, off[side], seed);
   // Stream «Боты»: «skilled» — the site's «Опытный» (src/engine/ai/skilled.ts); «skilled0» — without the help of the ally.
   if (spec === 'skilled' || spec === 'skilled0') return skilledAgent(spec === 'skilled', off[side], seed);
+  // Stream «Боты», 29.12: «web» — the site's «Сильный» with its real time limits (strongStep; slow, depends on the machine),
+  // «web4» — the same on a device 4 times slower; «quick» — the strong bot without the search (quickMove).
+  const web = /^web(\d+)?$/.exec(spec);
+  if (web || spec === 'quick') return webAgent(spec, web ? Number(web[1] ?? 1) : 0, off[side], seed);
   const site = /^site(\d+)(?:h(\d+))?(?:c(\d+))?$/.exec(spec);
   if (site) return siteAgent(Number(site[1]), off[side], seed, site[2] ? Number(site[2]) : undefined, site[3] ? Number(site[3]) : undefined);
   // Window «Боты и баланс»: «<bot>^pass+sell» — «Наперёд» that never tries these kinds of actions (the search for holes).
@@ -218,6 +223,30 @@ function skilledAgent(team: boolean, off: BotOff, seed: number): Agent {
       return s;
     },
     answer: (s, data) => botAnswer(s, data, mem),
+  };
+}
+
+function webAgent(name: string, slow: number, off: BotOff, seed: number): Agent {
+  const step = (s: GameState, left: number, n: number) =>
+    slow && left >= STRONG_RESERVE_MS
+      ? strongMove(s, data, { msPerMove: Math.min(STRONG_SEARCH_MS, Math.max(left / 4, STRONG_RESERVE_MS - 50)) / slow, seed: seed + n, budget: STRONG_BUDGET, maxCandidates: STRONG_CANDIDATES, off })
+      : quickMove(s, data, { seed: seed + n, off });
+  let n = 0;
+  return {
+    name,
+    turn(state, data, answer) {
+      let s = settleWith(state, data, answer);
+      const turnOf = `${s.round}:${s.active}`;
+      let spent = 0;
+      for (let i = 0; i < 80 && !s.winner && `${s.round}:${s.active}` === turnOf; i++) {
+        const t = performance.now();
+        const a = step(s, STRONG_TURN_MS - spent, n++) ?? { type: 'endTurn' as const, side: s.active };
+        spent += (performance.now() - t) * Math.max(1, slow);
+        s = settleWith(applyAction(s, a, data).state, data, answer);
+      }
+      return s;
+    },
+    answer: (s) => step(s, STRONG_ANSWER_MS, n++)!,
   };
 }
 
