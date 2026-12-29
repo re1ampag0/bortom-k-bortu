@@ -26,6 +26,8 @@ const SIDES: Side[] = ['ПИРАТЫ', 'КОМПАНИЯ'];
 const SIDE_ACC: Record<Side, string> = { ПИРАТЫ: 'Пиратов', КОМПАНИЯ: 'Компанию' };
 /** «Напомнить» — not more often than this. */
 const REMIND_MS = 10_000;
+/** How long a player without a connection still counts as being here: for «Реванш» and for a seat no ally answers for. */
+const AWAY_MS = 30_000;
 export const ROOM_TTL_MS = 24 * 60 * 60 * 1000;
 
 export interface Player {
@@ -35,6 +37,8 @@ export interface Player {
   /** Open connections of the player; 0 — offline. */
   conns: number;
   lastRemind: number;
+  /** When the last connection was lost (not saved). */
+  awayAt?: number;
 }
 
 interface SeatState {
@@ -44,6 +48,10 @@ interface SeatState {
   replaced: boolean;
   /** The name of the player who left the room in the middle of the game. */
   left?: string;
+  /** Who sat here before the seat went to another device (claim): they may take it back without asking. */
+  was?: string;
+  /** The rights of the creator went with the seat, and come back with it. */
+  wasCreator?: boolean;
 }
 
 export interface RoomRecord {
@@ -53,9 +61,11 @@ export interface RoomRecord {
   created: number;
   updated: number;
   creator: string;
+  /** Who typed «Номер партии» (absent in older rooms: the creator). */
+  seedBy?: string;
   settings: RoomSettings;
   phase: Phase;
-  players: Omit<Player, 'conns' | 'lastRemind'>[];
+  players: Omit<Player, 'conns' | 'lastRemind' | 'awayAt'>[];
   seats: Record<Seat, SeatState>;
   placement: Partial<Record<Side, [string, string]>>;
   coin: string | null;
@@ -97,6 +107,9 @@ export class Room {
   private readonly claims = new Map<string, string>();
   /** The last action of each player that the game took, to tell a second click from a second action. */
   private readonly pressed = new Map<string, { text: string; at: number }>();
+  /** The person who typed «Номер партии»: all the decks follow from it, so nobody else learns it, the next creator neither. */
+  seedBy = '';
+  private rematchTimer: ReturnType<typeof setTimeout> | null = null;
   /** «Реванш»: a new seed even if the room fixed one. */
   private freshSeed = false;
   /** The server's preset of the room; null — the main data. `data` of the room is its data. */
@@ -126,6 +139,7 @@ export class Room {
       created: this.created,
       updated: this.updated,
       creator: this.creator,
+      seedBy: this.seedBy,
       settings: this.settings,
       phase: this.phase,
       players: [...this.players.values()].map(({ id, name, token }) => ({ id, name, token })),
@@ -141,7 +155,8 @@ export class Room {
   static fromRecord(data: GameData, r: RoomRecord, rng: Rng, delays: Delays, hooks: RoomHooks): Room {
     const room = new Room(data, r.code, r.creator, { ...DEFAULT_ROOM_SETTINGS, ...r.settings }, r.created, rng, delays, hooks);
     room.updated = r.updated;
-    for (const p of r.players) room.players.set(p.id, { ...p, conns: 0, lastRemind: 0 });
+    room.seedBy = r.seedBy ?? r.creator;
+    for (const p of r.players) room.players.set(p.id, { ...p, conns: 0, lastRemind: 0, awayAt: Date.now() });
     Object.assign(room.seats, r.seats);
     room.placement = r.placement ?? {};
     room.coin = r.coin;
@@ -153,6 +168,7 @@ export class Room {
   }
 
   dispose(): void {
+    if (this.rematchTimer) clearTimeout(this.rematchTimer);
     this.table?.dispose();
   }
 
@@ -210,13 +226,14 @@ export class Room {
       phase: this.phase,
       creator: this.creator,
       creatorOnline: (this.players.get(this.creator)?.conns ?? 0) > 0,
-      settings: this.settings.seed && this.creator !== playerId ? { ...this.settings, seed: 0 } : this.settings,
+      settings: this.settings.seed && this.seedBy !== playerId ? { ...this.settings, seed: 0 } : this.settings,
       seats,
       // A page closed or opened anew leaves its spectator behind: only those who are here watch.
       spectators: [...this.players.values()].filter((p) => !seated.has(p.id) && (p.conns > 0 || p.id === playerId)).map((p) => p.name),
       you: { id: me.id, name: me.name, seats: this.seatsOf(playerId), creator: this.host() === playerId },
       claims: [...this.claims].filter(([, owner]) => this.judges(owner).includes(playerId)).map(([id, owner]) => ({ id, name: this.players.get(id)?.name ?? 'Игрок', seats: this.seatsOf(owner) })),
       claimed: this.claims.has(playerId) ? this.seatsOf(this.claims.get(playerId)!) : null,
+      yours: Object.keys(this.seats).filter((x) => this.seats[x].was === playerId),
       coin: this.coin,
       placed: SIDES.filter((side) => this.placement[side]),
       match: this.match,
@@ -251,7 +268,18 @@ export class Room {
     const p = this.players.get(playerId);
     if (!p) return;
     p.conns = Math.max(0, p.conns - 1);
-    if (p.conns === 0) this.claims.delete(playerId);
+    if (p.conns === 0) {
+      this.claims.delete(playerId);
+      p.awayAt = Date.now();
+      // Those who stayed may have agreed to «Реванш» already: nobody waits for a player who does not come back.
+      if (this.rematchTimer) clearTimeout(this.rematchTimer);
+      this.rematchTimer = setTimeout(() => {
+        if (!this.rematchOpen()) return;
+        this.tryRematch();
+        this.changed();
+      }, this.awayMs + 5);
+      this.rematchTimer.unref?.();
+    }
     this.changed();
   }
 
@@ -272,6 +300,9 @@ export class Room {
         const mine = this.seatsOf(playerId);
         if (mine.some((x) => this.sideOf(x) !== this.sideOf(msg.seat))) return 'Можно сесть только на корабли одной команды';
         seat.player = playerId;
+        delete seat.was;
+        delete seat.wasCreator;
+        this.claims.delete(playerId);
         break;
       }
       case 'stand': {
@@ -293,7 +324,9 @@ export class Room {
       case 'settings': {
         if (!lobby) return 'Партия уже началась';
         if (!creator) return 'Настройки меняет создатель комнаты';
+        const { seed } = this.settings;
         this.settings = cleanSettings({ ...this.settings, ...msg.settings });
+        if (this.settings.seed !== seed) this.seedBy = playerId;
         break;
       }
       case 'coin':
@@ -390,6 +423,9 @@ export class Room {
     if (seats.length === 0) return 'Вы зритель: в этой партии у вас нет корабля';
     // What the player had seen when they pressed; without `at` (an old page) — everything.
     const seen = (msg.t === 'act' || msg.t === 'ready') && Number.isInteger(msg.at) ? t.seenBy(seats, msg.at!) : t.actions.length;
+    // Pressed without a connection in the last game, before «Реванш».
+    const old = (msg.t === 'act' || msg.t === 'ready') && Number.isInteger(msg.match) && msg.match !== this.match;
+    if (old) return msg.t === 'ready' ? null : 'Это была прошлая партия: началась новая';
     if (msg.t === 'ready' && t.oldTurn(seen)) return null;
     if (msg.t === 'ready' || msg.t === 'unready') return t.setReady(seats, msg.t === 'ready', msg.t === 'ready' ? msg.plans : undefined);
     if (msg.t === 'concede') return t.setConcede(seats, msg.on);
@@ -426,9 +462,20 @@ export class Room {
     const seat = this.seat(code);
     if (!seat?.player) return 'На этом месте нет игрока';
     if (this.seatsOf(playerId).length > 0) return 'У вас уже есть корабль';
+    // The first owner of the seat, by the token of their page: nobody to ask.
+    if (seat.was === playerId) {
+      this.giveSeats(seat.player, playerId, true);
+      this.changed();
+      return null;
+    }
     if (this.online(seat.player)) return 'Этот игрок в сети';
     const p = this.players.get(playerId)!;
-    if (this.judges(seat.player).length === 0) {
+    const judges = this.judges(seat.player);
+    // An ally sees that hand anyway. An enemy, or nobody at all, must not hand it over because of a blink of the network.
+    const side = this.sideOf(code);
+    const ally = judges.some((x) => this.seatsOf(x).some((y) => this.sideOf(y) === side));
+    if (!ally && !this.gone(seat.player)) return 'Связь пропала только что: подождите полминуты, игрок может вернуться сам';
+    if (judges.length === 0) {
       this.giveSeats(seat.player, playerId);
     } else {
       if (this.claims.get(playerId) === seat.player) return null;
@@ -445,21 +492,27 @@ export class Room {
     const owner = this.claims.get(asker);
     if (!owner) return 'Этой просьбы уже нет';
     if (!this.judges(owner).includes(playerId)) return 'Решает союзник этого игрока или создатель комнаты';
-    if (ok === true) this.giveSeats(owner, asker);
+    if (ok === true && this.seatsOf(asker).length > 0) this.claims.delete(asker);
+    else if (ok === true) this.giveSeats(owner, asker);
     else this.claims.delete(asker);
     this.changed();
     return null;
   }
 
-  /** The seats of a player who is gone go to the newcomer; if the old device comes back, it only watches. */
-  private giveSeats(owner: string, to: string): void {
-    for (const code of this.seatsOf(owner)) {
-      const seat = this.seats[code];
-      const bot = seat.bot;
-      this.seats[code] = { player: to, bot: false, replaced: false };
+  /**
+   * The seats of a player who is gone go to the newcomer. The seat remembers its first owner: if the old device comes
+   * back, it watches and takes its seats back by a press (`back`) — a wrong «Пустить» does not cost the game.
+   */
+  private giveSeats(owner: string, to: string, back = false): void {
+    let creator = this.creator === owner;
+    const codes = this.seatsOf(owner).filter((x) => !back || this.seats[x].was === to);
+    if (back) creator &&= codes.some((x) => this.seats[x].wasCreator);
+    for (const code of codes) {
+      const { bot, was, wasCreator } = this.seats[code];
+      this.seats[code] = { player: to, bot: false, replaced: false, ...(back ? {} : { was: was ?? owner, wasCreator: creator || wasCreator }) };
       if (bot) this.table?.setBot(code, false);
     }
-    if (this.creator === owner) this.creator = to;
+    if (creator) this.creator = to;
     this.rematch.delete(owner);
     this.pressed.delete(owner);
     for (const [id, x] of this.claims) if (x === owner || id === to) this.claims.delete(id);
@@ -471,9 +524,19 @@ export class Room {
     return this.phase === 'game' && !!this.table?.state.winner;
   }
 
-  /** The people at the table: they all must agree to «Реванш» (bots stay, spectators do not vote). */
+  private get awayMs(): number {
+    return this.delays.away ?? AWAY_MS;
+  }
+
+  /** The player left the room, or has had no connection for so long that nobody waits for them. */
+  private gone(playerId: string): boolean {
+    const p = this.players.get(playerId);
+    return !p || (p.conns === 0 && Date.now() - (p.awayAt ?? 0) >= this.awayMs);
+  }
+
+  /** The people at the table: they all must agree to «Реванш» (bots stay, spectators and those who are gone do not vote). */
   private rematchPeople(): string[] {
-    return [...new Set(Object.values(this.seats).filter((x) => x.player && !x.bot).map((x) => x.player!))];
+    return [...new Set(Object.values(this.seats).filter((x) => x.player && !x.bot).map((x) => x.player!))].filter((p) => !this.gone(p));
   }
 
   private voteRematch(playerId: string, on: boolean): string | null {
@@ -482,20 +545,26 @@ export class Room {
     if (!people.includes(playerId)) return 'Реванш решают игроки за столом';
     if (on) this.rematch.add(playerId);
     else this.rematch.delete(playerId);
-    if (people.every((p) => this.rematch.has(p))) {
-      // The same room, seats and bots; a new seed; the secret placement again.
-      this.rematch.clear();
-      this.table?.dispose();
-      this.table = null;
-      this.pressed.clear();
-      this.match++;
-      this.freshSeed = true;
-      this.phase = 'placement';
-      this.placement = {};
-      this.startIfPlaced();
-    }
+    this.tryRematch();
     this.changed();
     return null;
+  }
+
+  /** Everybody who is here agreed: the same room, seats and bots; a new seed; the secret placement again. */
+  private tryRematch(): void {
+    const people = this.rematchPeople();
+    if (!this.rematchOpen() || people.length === 0 || !people.every((p) => this.rematch.has(p))) return;
+    // A bot plays for those who are gone, as after «Заменить ботом»: they take the seat back when they return.
+    for (const x of Object.values(this.seats)) if (x.player && !x.bot && this.gone(x.player)) x.bot = x.replaced = true;
+    this.rematch.clear();
+    this.table?.dispose();
+    this.table = null;
+    this.pressed.clear();
+    this.match++;
+    this.freshSeed = true;
+    this.phase = 'placement';
+    this.placement = {};
+    this.startIfPlaced();
   }
 
   /** «Скачать партию»: the record after the end of the game, or the refusal. */
@@ -566,6 +635,7 @@ export class Room {
       this.table?.setBot(code, true);
     }
     if (placing) this.startIfPlaced();
+    else this.tryRematch();
     this.changed();
     return null;
   }
@@ -580,6 +650,8 @@ export class Room {
       const next = [...this.players.values()].find((p) => this.seatsOf(p.id).length > 0) ?? [...this.players.values()][0];
       if (next) this.creator = next.id;
     }
+    this.rematch.delete(playerId);
+    this.tryRematch();
     this.changed();
   }
 }

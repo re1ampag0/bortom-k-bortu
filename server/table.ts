@@ -26,6 +26,8 @@ export interface Delays {
   bot: [number, number];
   /** «Противник может ответить…» when the defenders have no Reaction: random between the two, ms. */
   pause: [number, number];
+  /** After this long without a connection a player counts as gone (Room), ms; AWAY_MS when absent. */
+  away?: number;
 }
 
 export interface TableRecord {
@@ -263,7 +265,9 @@ export class Table {
    * may come late (a second click, a button pressed without a connection) and must not answer another question.
    */
   seenBy(seats: readonly Seat[], at: number): number {
-    return this.shown[this.keyOf(seats)]?.[at] ?? this.actions.length;
+    const shown = this.shown[this.keyOf(seats)] ?? [];
+    // More than there was to see: the number is of another game.
+    return at > shown.length ? 0 : (shown[at] ?? this.actions.length);
   }
 
   /** Why an action pressed when the player had seen `seen` actions is out of date, or null. */

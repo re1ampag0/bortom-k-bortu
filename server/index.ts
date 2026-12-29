@@ -259,6 +259,7 @@ export async function startServer(options: ServerOptions): Promise<GameServer> {
         rooms.set(code, room);
         const player = newPlayer(room, cleanName(msg.name));
         room.creator = player.id;
+        room.seedBy = player.id;
         log(`Комната ${code} создана${preset ? ` на пресете «${preset.name}»` : ''}`);
         return attach(c, room, player);
       }

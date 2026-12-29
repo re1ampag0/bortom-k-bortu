@@ -527,12 +527,12 @@ export class NetGame {
 
   /** Sends the action; a refusal comes back later (see refusal). */
   act(action: Action): string | null {
-    this.client.send({ t: 'act', action, at: this.actions });
+    this.client.send({ t: 'act', action, at: this.actions, match: this.room.match });
     return null;
   }
 
   setReady(on: boolean, plans?: string[]): void {
-    this.client.send(on ? { t: 'ready', plans, at: this.actions } : { t: 'unready' });
+    this.client.send(on ? { t: 'ready', plans, at: this.actions, match: this.room.match } : { t: 'unready' });
   }
 
   voteConcede(on: boolean): void {

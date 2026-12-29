@@ -29,6 +29,14 @@ export function ClaimLines({ client, room }: { client: NetClient; room: RoomInfo
           </button>
         </p>
       ))}
+      {watching && !!room.yours?.length && (
+        <p className="net-line">
+          За вас играют с другого устройства.{' '}
+          <button className="btn small" data-testid="claim-back" onClick={() => client.send({ t: 'claim', seat: room.yours![0] })}>
+            Вернуть место себе
+          </button>
+        </p>
+      )}
       {watching &&
         awayPlayers(room).map((x) => (
           <p key={x.id} className="net-line">

@@ -73,7 +73,7 @@ export function NetBar({ game }: { game: NetGame }) {
   useEffect(()=>{if(asked)setLost(null);},[asked]);
   const items: ReactNode[] = [];
   const watching = room.you.seats.length === 0;
-  if (!game.state.winner && (asked || (watching && Object.values(room.seats).some((x) => x.player && !x.online)))) items.push(<ClaimLines key="claims" client={client} room={room} />);
+  if (!game.state.winner && (asked || (watching && !!room.yours?.length) || (watching && Object.values(room.seats).some((x) => x.player && !x.online)))) items.push(<ClaimLines key="claims" client={client} room={room} />);
   if (offline) {
     const long = client.lostAt !== null && now - client.lostAt > LOST_MS;
     items.push(

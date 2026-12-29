@@ -89,6 +89,8 @@ export interface RoomInfo {
   claims?: { id: string; name: string; seats: Seat[] }[];
   /** The seats this player asked for and waits; null — none. */
   claimed?: Seat[] | null;
+  /** Seats that were this player's until another device took them: the player takes them back without asking. */
+  yours?: Seat[];
   /** The number of the game in the room: «Реванш» starts the next one. */
   match: number;
   /** «Реванш» after the end of the game: how many people agreed of how many, and whether you did; null — no vote now. */
@@ -155,8 +157,8 @@ export type ClientMsg = { id?: number } & (
   | { t: 'start' }
   | { t: 'place'; side: Side; positions: [string, string] }
   /** `at` — GameInfo.actions of the screen the player pressed on (absent from old clients). */
-  | { t: 'act'; action: Action; at?: number }
-  | { t: 'ready'; plans?: string[]; at?: number }
+  | { t: 'act'; action: Action; at?: number; match?: number }
+  | { t: 'ready'; plans?: string[]; at?: number; match?: number }
   | { t: 'unready' }
   | { t: 'concede'; on: boolean }
   /** The captain of a sunk ship offers a Charge for the ally's Volley (the ally fires); a new offer replaces the old. */
