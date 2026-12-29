@@ -108,8 +108,11 @@ export function weightsFile(spec: string): { weights: number[]; scale?: number; 
   return key ? j[key] : j;
 }
 
-/** Window «Боты и баланс»: the best strong bot of the tournament on FULL (docs/rules-2/smart-bots-2.md, «Турнир ботов»). */
-export const STRONG = 'ahead';
+/**
+ * The best strong bot. Since 29.12 (stream «Боты», docs/progress/boty-29-12.md) its guesses are played by better bots
+ * (tune=1) and it tries every move; «ahead» is the one before (all numbers of docs/rules-2/ until 28.12).
+ */
+export const STRONG = 'ahead{tune=1,budget=100,maxCandidates=50}';
 
 export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, seed: number, stats?: AheadStats): Agent {
   // Stream «Боты»: «<bot>~» — the same bot with «Характеры капитанов» (src/engine/ai/captains.ts): base~, skilled~, novice~.
@@ -143,6 +146,19 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
   if (web || spec === 'quick') return webAgent(spec, web ? Number(web[1] ?? 1) : 0, off[side], seed);
   const site = /^site(\d+)(?:h(\d+))?(?:c(\d+))?$/.exec(spec);
   if (site) return siteAgent(Number(site[1]), off[side], seed, site[2] ? Number(site[2]) : undefined, site[3] ? Number(site[3]) : undefined);
+  // Stream «Боты», 29.12: «ahead{budget=384,maxCandidates=60,horizon=2,tune=1}» — the numbers of this side only, so that one
+  // side may think longer than the other (AheadOptions); «tune=1» — both sides of its guesses play with STRONG_TUNE.
+  // Bans as below: «ahead{…}^pass+sell».
+  const own = /^ahead\{(.*)\}(?:\^(.+))?$/.exec(spec);
+  if (own) {
+    const { tune, ...nums } = Object.fromEntries(own[1].split(',').filter(Boolean).map((kv) => kv.split('=')).map(([k, v]) => [k, k === 'weights' ? v.split('/').map(Number) : Number(v)])) as Record<string, number>;
+    const ban = own[2]?.split('+') ?? [];
+    const offOf = (x: Side): BotOff => {
+      const set = new Set([...off[x], ...(x === side ? ban.filter((b) => b.startsWith('off:')).map((b) => b.slice(4)) : [])]);
+      return tune ? withTune(set, STRONG_TUNE[x]) : set;
+    };
+    return aheadAgent({ ...AHEAD_DEFAULT, ...nums, off: { ПИРАТЫ: offOf('ПИРАТЫ'), КОМПАНИЯ: offOf('КОМПАНИЯ') }, stats, ...(ban.length ? { ban } : {}) }, seed, spec);
+  }
   // Window «Боты и баланс»: «<bot>^pass+sell» — «Наперёд» that never tries these kinds of actions (the search for holes).
   const [bare, banned] = spec.split('^');
   if (banned !== undefined) {
@@ -160,19 +176,9 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
     return chooserAgent(spec, weightedChooser({ weights, guesses: 2, limit: 24, off }), seed);
   }
   if (spec === 'ahead' || spec.startsWith('ahead:')) return aheadBanned(spec, off, side, seed, [], stats);
-  // Stream «Боты», 29.12: «ahead{budget=384,maxCandidates=60,horizon=2,…}» — the numbers of this side only, so that one
-  // side may think longer than the other (AheadOptions).
-  const own = /^ahead\{(.*)\}$/.exec(spec);
-  if (own) {
-    const nums = Object.fromEntries(own[1].split(',').filter(Boolean).map((kv) => kv.split('=')).map(([k, v]) => [k, k === 'weights' ? v.split('/').map(Number) : Number(v)]));
-    // «tune=1» — both sides of its guesses play with STRONG_TUNE; «tune=0» — with the base bot's numbers.
-    const guess = nums.tune === undefined ? off : { ПИРАТЫ: withTune(off.ПИРАТЫ, TUNES[nums.tune as number]?.ПИРАТЫ), КОМПАНИЯ: withTune(off.КОМПАНИЯ, TUNES[nums.tune as number]?.КОМПАНИЯ) };
-    return aheadAgent({ ...AHEAD_DEFAULT, ...nums, off: guess, stats }, seed, spec);
-  }
   throw new Error(`Нет бота ${spec}`);
 }
 
-const TUNES: (Record<Side, BotOff['tune']> | undefined)[] = [undefined, STRONG_TUNE, { ПИРАТЫ: { sellFirst: 1.8, again: 1, reserve: 0 }, КОМПАНИЯ: { sellFirst: 1.8, again: 1, reserve: 0 } }];
 const numbers = (list: string): Record<string, number> => Object.fromEntries(list.split(',').filter(Boolean).map((kv) => kv.split('=')).map(([k, v]) => [k, Number(v)]));
 export const withTune = (off: BotOff, tune: BotOff['tune']): BotOff => Object.assign(new Set(off), { tune });
 
