@@ -11,7 +11,7 @@ import type { GameData } from '../engine/types';
 /** The thinking time of a whole turn of the strong bot, ms: with the last step it stays under 3 s on a slow phone. */
 export const STRONG_TURN_MS = 2600;
 /** The thinking time of an answer in the other team's turn (a Reaction and the like), ms. */
-export const STRONG_ANSWER_MS = 900;
+export const STRONG_ANSWER_MS = 700;
 /** A strong decision is begun only with this much time left; with less — the quick step (quickMove). */
 export const STRONG_RESERVE_MS = 200;
 /** The longest search of one decision, ms: the turn's time goes to several decisions, not to the first. */

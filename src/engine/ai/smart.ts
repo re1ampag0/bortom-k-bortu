@@ -322,6 +322,9 @@ export const WEIGHT_NAMES = [
   'Пушки',
   'Команда',
   'Паруса',
+  // Stream «Боты», 29.12: only for the weights that name them (BASE_WEIGHTS has ten).
+  'Легенда корабля не сыграна',
+  'Души',
 ] as const;
 export const BASE_WEIGHTS = [3, 4, -2, 0.4, 0.4, 0.3, -0.5, 0.6, 0.3, 0.2];
 
@@ -342,6 +345,8 @@ export function features(s: GameState, data: GameData, side: Side): number[] {
       ships.reduce((sum, y) => sum + y.tracks.guns, 0) / 3,
       ships.reduce((sum, y) => sum + y.tracks.crew, 0) / 3,
       ships.reduce((sum, y) => sum + y.tracks.sails, 0) / 3,
+      ships.filter((y) => y.legend).length,
+      ships.reduce((sum, y) => sum + y.souls, 0) / 5,
     ];
   };
   const a = one(side);
@@ -351,7 +356,7 @@ export function features(s: GameState, data: GameData, side: Side): number[] {
 
 export function evaluate(s: GameState, data: GameData, side: Side, w: number[]): number {
   if (s.winner) return s.winner === side ? 1000 : s.winner === 'НИЧЬЯ' ? 0 : -1000;
-  return features(s, data, side).reduce((sum, f, i) => sum + f * w[i], 0);
+  return features(s, data, side).reduce((sum, f, i) => sum + f * (w[i] ?? 0), 0);
 }
 
 export interface WeightedOptions {
