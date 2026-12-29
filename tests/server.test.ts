@@ -1682,7 +1682,10 @@ describe('29.12: people come and go', () => {
     a.send({ t: 'act', at: 0, match: 1, action: { type: 'regroup', side: 'ПИРАТЫ' } });
     await a.until(() => a.refused.length + a.errors.length > 0, 'отказ');
     expect([...a.refused, ...a.errors].join()).toContain('прошлая партия');
+    // Neither press is counted: the first turn of the new game is not over.
+    await new Promise((r) => setTimeout(r, 200));
     expect(a.game!.ready).toEqual([]);
+    expect(a.game!.view.active).toBe('ПИРАТЫ');
   });
 
   it('the creator is gone: another person starts the game; the creator is back — theirs again', async () => {

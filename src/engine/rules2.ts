@@ -390,7 +390,9 @@ export function holdShot(ctx: Ctx, seat: string): void {
 /** «Подставить борт» of the side, or undefined when the side has none. */
 export function sideCoverOf(s: GameState, side: Side): Redesign['sideCover'] {
   const rule = s.redesign?.sideCover;
-  return rule && (!rule.side || rule.side === side) ? rule : undefined;
+  if (!rule || (rule.side && rule.side !== side)) return undefined;
+  if (rule.pair || rule.alone) return (aliveShips(s, side).length > 1 ? rule.pair : rule.alone) ? rule : undefined;
+  return rule;
 }
 
 /**
