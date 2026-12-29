@@ -1,8 +1,8 @@
 // Many whole games in rooms of the server without sockets (part 2 of 29.12, docs/tasks/2912-2-set.md): people who press
 // anything their screen offers sit next to bots, with every proba and on the sea map. Each one decides by what the
 // server sent them only. After every action: is the game still going, does any message carry what its reader may not see.
-//   npx vite-node scripts/net-soak.ts -- --games 200 --seed 1
-//   npx vite-node scripts/net-soak.ts -- --only 17            — one game again
+//   npx vite-node scripts/net-soak-run.ts -- --games 200 --seed 1
+//   npx vite-node scripts/net-soak-run.ts -- --only 17            — one game again
 import raw from '../data/game-data.json';
 import { Room } from '../server/rooms';
 import { choiceFor } from '../src/engine/cards';
@@ -215,7 +215,7 @@ export async function soakGame(seed: number, o: SoakOptions = {}): Promise<SoakR
           if (leaked.length > 0) bad(`действие ${count}, ${x.id} (${x.seats.join('') || 'зритель'}), ${part}: видны ${leaked.map((c) => `${c} в ${where(value, c)}`).join(', ')}; ход ${JSON.stringify(t.actions.at(-1))}`);
         }
         const side = x.seats.length > 0 ? t.state.ships[x.seats[0]].side : null;
-        if (!process.env.SKIP_NR) for (const m of text.matchAll(/"type":"noReaction","seat":"([ЖМИГ])"/g)) if (t.state.ships[m[1]].side !== side) bad(`действие ${count}, ${x.id}: виден отказ от Реакции ${m[1]} — у корабля была Реакция`);
+        for (const m of text.matchAll(/"type":"noReaction","seat":"([ЖМИГ])"/g)) if (t.state.ships[m[1]].side !== side) bad(`действие ${count}, ${x.id}: виден отказ от Реакции ${m[1]} — у корабля была Реакция`);
         const opt = { allyHands: settings.allyHands };
         const other = redeal(t.state, x.seats, settings.allyHands, rng);
         const a = JSON.stringify(viewFor(t.state, x.seats, opt));
@@ -301,31 +301,3 @@ export async function soakGame(seed: number, o: SoakOptions = {}): Promise<SoakR
   const s = room.table!.state;
   return { seed, settings: { proby, variant: settings.variant, seaMap: settings.seaMap, allyHands: settings.allyHands, legendy: settings.legendy }, seating, winner: s.winner, actions: room.table!.actions.length, rounds: s.round, problems };
 }
-
-async function main(): Promise<void> {
-  const args = process.argv.slice(2);
-  const arg = (name: string, def: number) => {
-    const i = args.indexOf(`--${name}`);
-    return i >= 0 ? Number(args[i + 1]) : def;
-  };
-  const only = arg('only', 0);
-  if (only) return console.log(JSON.stringify(await soakGame(only), null, 1));
-  const games = arg('games', 100);
-  const base = arg('seed', 1);
-  const wins: Record<string, number> = {};
-  let failed = 0;
-  let actions = 0;
-  const t0 = Date.now();
-  for (let g = 0; g < games; g++) {
-    const r = await soakGame(base * 100_000 + g);
-    actions += r.actions;
-    wins[r.winner ?? '—'] = (wins[r.winner ?? '—'] ?? 0) + 1;
-    if (r.problems.length === 0) continue;
-    failed++;
-    console.log(`СБОЙ ${r.seed} ${JSON.stringify(r.settings)} ${JSON.stringify(r.seating)}\n  ${r.problems.slice(0, 3).join('\n  ')}`);
-  }
-  console.log(`Партий: ${games}, действий: ${actions}, со сбоем: ${failed}, ${Math.round((Date.now() - t0) / 1000)} с. Победы: ${JSON.stringify(wins)}`);
-  if (failed > 0) process.exitCode = 1;
-}
-
-if (!process.env.VITEST) void main();

@@ -52,6 +52,7 @@ async function tab(browser: Browser, name: string, url: string, width = 1366, he
 /** Presses what a person would: answers, fires with every ship, ends the turn. On while localStorage.auto is set. */
 function autopilot(): void {
   let fired = '';
+  let aimed = 0;
   const seen = (e: Element | null): e is HTMLElement => !!e && (e as HTMLElement).offsetParent !== null && e.getAttribute('aria-disabled') !== 'true' && !(e as HTMLButtonElement).disabled;
   const list = (root: ParentNode, q: string) => Array.from(root.querySelectorAll(q)).filter(seen);
   const all = (q: string) => list(document, q);
@@ -78,10 +79,14 @@ function autopilot(): void {
     if (press('[data-testid="fire"]')) return;
     if (!document.title.startsWith('●')) return;
     const turn = document.querySelector('.status')?.textContent ?? '';
-    const target = document.querySelector('[data-testid="volley-panel"]') && all('[data-testid^="plate-"]')[Math.floor(Math.random() * 2)];
-    if (target) return target.click();
+    if (document.querySelector('[data-testid="volley-panel"]')) {
+      // No target takes the press (the ship has fired meanwhile): back, as a person would.
+      if (++aimed > 12 && press('[data-testid="cancel-volley"]')) return void (aimed = 0);
+      return all('[data-testid^="plate-"]')[Math.floor(Math.random() * 2)]?.click();
+    }
+    aimed = 0;
     const gun = all('.plank-buttons button[data-testid^="volley-"]').find((x) => !fired.includes(`${turn}${x.dataset.testid};`));
-    if (gun) {
+    if (gun && all('[data-testid="end-turn"]').length > 0) {
       fired += `${turn}${gun.dataset.testid};`;
       return gun.click();
     }
