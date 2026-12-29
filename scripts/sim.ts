@@ -5,6 +5,7 @@ import raw from '../data/game-data.json';
 import { loadGameData } from '../src/engine/data';
 import { PDF_REFERENCES, formatReport, runSims, summarize } from '../src/engine/sim/sim';
 import { parseNabor, probyParts } from '../src/engine/proby';
+import { isKnownSeaMap } from '../src/engine/seaMaps';
 import { seaGameRedesign } from '../src/engine/seaPlay';
 import type { Variant } from '../src/engine/state';
 
@@ -20,6 +21,10 @@ const { ids: proby, unknown } = parseNabor(`${arg('nabor', '')},${arg('proby', '
 const map = arg('map', '');
 if (unknown.length > 0) {
   console.error(`Таких механик нет: ${unknown.join(', ')}. Список — docs/rules-2/nabory-29-12.md`);
+  process.exit(1);
+}
+if (map && !isKnownSeaMap(map)) {
+  console.error(`Такой морской карты нет: ${map}. Есть open-sea, archipelago, fort-strait, hex-windward`);
   process.exit(1);
 }
 if (!map && probyParts(proby).some((p) => p.sea)) console.warn('Борт и нос, галеон и водоворот есть только на морской карте: добавьте --map open-sea');

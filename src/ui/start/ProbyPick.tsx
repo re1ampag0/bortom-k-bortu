@@ -1,5 +1,6 @@
 // The block «Пробы» of the game setup: new rules and features the author tries before saying «да» or «нет»
 // (src/engine/proby.ts). It is drawn only with «?proby» or «?nabor» in the address; «?nabor» gives every mechanic its own tick.
+import { useState } from 'react';
 import { PROBY } from '../../engine/proby';
 import { LEGENDY, LEGENDY_POWERS, LEGENDY_TEXT, legKindOf } from '../../engine/legendy';
 import type { GameOptions } from '../../engine/engine';
@@ -30,7 +31,9 @@ function LegendyPick({ value, onChange, disabled, testid }: { value: Pick; onCha
 
 export function ProbyPick({ value, onChange, disabled, testid, legendy, onLegendy }: { value: string[]; onChange: (v: string[]) => void; disabled?: boolean; testid: string; legendy: Pick; onLegendy: (v: Pick) => void }) {
   const nabor = urlNabor();
-  const rows = PROBY.filter((p) => value.includes(p.id) || (nabor ? !p.parts : !p.part));
+  // A set of single mechanics (the address, or a room made with one): their ticks stay when taken off.
+  const [single] = useState(() => !!nabor || PROBY.some((p) => p.part && value.includes(p.id)));
+  const rows = PROBY.filter((p) => value.includes(p.id) || (single ? !p.parts : !p.part));
   return (
     <section className="proby-pick" data-testid={testid}>
       <h2 className="menu-kicker">Пробы</h2>

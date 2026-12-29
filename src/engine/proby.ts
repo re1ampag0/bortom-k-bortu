@@ -18,6 +18,8 @@ export interface DataPatch {
   ships?: Record<string, Partial<Ship>>;
   /** New texts of the ship's abilities: by ship code, then by the name of the ability. */
   abilities?: Record<string, Record<string, string>>;
+  /** Abilities the ship no longer has, by ship code. */
+  drop?: Record<string, string[]>;
   /** By ship code, then by the name of the card in data/game-data.json (all its copies change). */
   decks?: Record<string, Record<string, Partial<Card>>>;
   /** Legends of the ships, by ship code. */
@@ -75,6 +77,11 @@ export const PROBY: readonly Proba[] = [
     id: 'eskadra',
     name: 'Залп эскадры',
     note: 'Два корабля дают один общий Залп за 2 Пороха; прибавки за совместный Залп больше нет',
+    rules: [
+      'Раз в ход команда может дать «Залп эскадры»: бьют Пушки обоих кораблей сразу. Цена 2 Пороха за всё, один Заряд, один ответ врага, штрафа за диагональ нет. Второй корабль свой Залп на этом потратил.',
+      'Второй корабль должен быть на плаву, не под водой и с Пушками. Первый Залп после всплытия и Залп с Зарядом «без Реакций» эскадрой не дают. После Залпа эскадры в этот ход нет «Сердца Дейви Джонса».',
+      'Прибавки +1 за два Залпа в одну цель больше нет.',
+    ],
     redesign: { team: { squadron: true, squadCost: 2, squadFlat: true } },
   },
   {
@@ -87,6 +94,11 @@ export const PROBY: readonly Proba[] = [
     id: 'bezbiletnik',
     name: 'Безбилетник',
     note: 'Капитан утонувшего корабля пробирается на вражеский корабль и вредит там, пока его не поймают; дважды на один корабль не пробраться',
+    rules: [
+      'Капитан утонувшего корабля может перебраться на вражеский корабль. Там раз в ход он делает одно: меняет свою карту на любую карту из руки этого игрока или сбрасывает свою карту и подмачивает Заряды, тогда этот корабль свой следующий ход стреляет без Зарядов.',
+      'Пока капитан там, за союзника он не играет ни карт, ни Реакций. Вернуться можно в свой ход.',
+      'Хозяин корабля ловит его в свой ход, это стоит одного розыгрыша карты. На корабль, где его поймали, капитан больше не проберётся.',
+    ],
     redesign: { stowaway: true },
   },
   {
@@ -141,6 +153,7 @@ export const PROBY: readonly Proba[] = [
     rules: [
       'Пираты перестраиваются не в свой ход, а под вражеским Залпом. Раз за ход Компании, когда она объявила Залп, пиратские корабли могут бесплатно поменяться местами: Залп примет тот, кто встал на место цели. Это не Реакция, Паруса не тратятся.',
       'Поменяться нельзя при «Штиле», под «Блокадой», если у кого-то из ваших кораблей Паруса 0 и когда Реакции запрещены. При «Рифах» каждый корабль теряет 1 Корпус. При «Попутном ветре» можно перестроиться и в свой ход.',
+      'Остался один корабль: он перестраивается в свой ход, как обычно.',
       'На морской карте корабли под Залпом местами не меняются: там они ходят по морю.',
     ],
     redesign: { sideCover: { ...SIDE_COVER, pair: true } },
@@ -154,6 +167,7 @@ export const PROBY: readonly Proba[] = [
     rules: [
       'Остался один пиратский корабль: раз за ход Компании он может за 1 Порох уйти из-под борта на пустое место, и этот Залп слабее на 2. В свой ход он больше не перестраивается (кроме «Попутного ветра»).',
       'Уйти нельзя при «Штиле», под «Блокадой», с Парусами 0 и когда Реакции запрещены. При «Рифах» корабль теряет 1 Корпус. На морской карте этого правила нет.',
+      'Вместе с «Поменяться под Залпом»: за ход Компании что-то одно, или поменяться, или уйти.',
     ],
     redesign: { sideCover: { ...SIDE_COVER, alone: true } },
   },
@@ -196,11 +210,54 @@ export const PROBY: readonly Proba[] = [
     name: 'Приказ на завтра',
     note: 'Компания платит сейчас и кладёт открытый Приказ на следующий ход: он сыграет сверх лимита карт, но сорвётся, если корабль потеряет 6 Корпуса. «Казны Компании» больше нет.',
     rules: ['Раз в ход корабль Компании кладёт лицом вверх один Приказ и сразу платит за него; на команду один такой Приказ. В следующий ход карта возвращается в руку: её можно сыграть даром и сверх лимита карт, не сыграли — сброс. Приказ сорван, если корабль за это время потерял 6 Корпуса или больше. «Казны Компании» в партии нет.'],
+    data: { abilities: { И: { 'Казна Компании': 'В этой партии вместо Казны — <b>«Приказ на завтра»</b>: раз в ход ваша команда может положить открытый Приказ и сразу заплатить за него. В следующий ход он играется даром и <b>сверх Команды</b>. Сорвётся, если корабль потеряет 6 Корпуса.' } } },
     redesign: { morrow: true },
   },
-  { id: 'bort', part: true, sea: true, name: 'Борт и нос', note: 'Только на морской карте: корабль бьёт бортом. Носом или кормой стреляет одна Пушка, а по чужому носу Залп сильнее на 1.', redesign: { pole: { bow: true } } },
-  { id: 'galeon', part: true, sea: true, name: 'Галеон', note: 'Только на морских картах «Открытое море» и «Клетки»: плывёт галеон, команда поднятого над ним флага каждый раунд получает 2 Пороха.', redesign: { pole: { galleon: true } } },
-  { id: 'vodovorot', part: true, sea: true, name: 'Водоворот', note: 'Только на морских картах «Архипелаг» и «Пролив с фортом»: кто не плыл и стоит рядом, того затягивает, минус 1 Парус.', redesign: { pole: { maelpool: true } } },
+  {
+    id: 'bort',
+    part: true,
+    sea: true,
+    name: 'Борт и нос',
+    note: 'Только на морской карте: корабль бьёт бортом. Носом или кормой стреляет одна Пушка, а по чужому носу или корме Залп сильнее на 1.',
+    rules: [
+      'Корабль стоит вдоль карты или поперёк: как проплыл, так и встал. Вместо хода его можно развернуть на месте. На дистанции корабль бьёт всеми Пушками только бортом, носом или кормой — одной. Если цель стоит к вам носом или кормой, Залп сильнее на 1. В упор это не считают.',
+      'В «Штиль» корабли идут на вёслах: 1 зона за 1 Порох.',
+    ],
+    redesign: { pole: { bow: true } },
+  },
+  {
+    id: 'galeon',
+    part: true,
+    sea: true,
+    name: 'Галеон',
+    note: 'Только на морских картах «Открытое море» и «Клетки»: плывёт галеон, команда поднятого над ним флага каждый раунд получает 2 Пороха.',
+    rules: ['Галеон плывёт по пунктиру, по зоне за раунд. Корабль в его зоне может вместо Залпа поднять над ним свой флаг. В начале раунда галеон платит 2 Пороха команде своего флага. Враг перехватывает флаг так же. В последней зоне пути флаг уже не поднять.'],
+    redesign: { pole: { galleon: true } },
+  },
+  {
+    id: 'vodovorot',
+    part: true,
+    sea: true,
+    name: 'Водоворот',
+    note: 'Только на морских картах «Архипелаг» и «Пролив с фортом»: кто не плыл и стоит рядом, того затягивает, минус 1 Парус.',
+    rules: ['Кто в свой ход не плыл и стоит рядом с водоворотом, того в конце хода затягивает. Кто попал в водоворот сам, течением или «Мечом Тритона», сразу теряет 1 Парус, но не чаще раза за раунд.'],
+    redesign: { pole: { maelpool: true } },
+  },
+  // Old rules a set may take away in return («добавил — что-то убрал»): the same list turns them off.
+  {
+    id: 'bez-mecha',
+    part: true,
+    name: 'Убрать: Меч Тритона',
+    note: 'У «Мести» больше нет «Меча Тритона»: никто не двигает вражеские корабли.',
+    data: { drop: { М: ['Меч Тритона'] } },
+  },
+  {
+    id: 'bez-perestroeniya',
+    part: true,
+    name: 'Убрать: Перестроение',
+    note: 'Никто не перестраивается в свой ход. «Поменяться под Залпом», если включено, остаётся.',
+    redesign: { noRegroup: true },
+  },
 ];
 
 /** Only the known ids, each once, in the order of the list: for the address, the settings of a room, old storage. */
@@ -217,7 +274,7 @@ const words = (text: string, list: readonly Proba[], split: boolean): string[] =
     .split(',')
     .map((x) => x.trim())
     .filter(Boolean)
-    .flatMap((x) => GROUPS[x] ?? [x])
+    .flatMap((x) => (Object.hasOwn(GROUPS, x) ? GROUPS[x] : [x]))
     .flatMap((id) => (split && list.find((p) => p.id === id)?.parts) || [id]);
 
 /**
@@ -283,6 +340,9 @@ export function patchData(data: GameData, patch: DataPatch): GameData {
   for (const [code, texts] of Object.entries(patch.abilities ?? {})) {
     for (const name of Object.keys(texts)) known('особенность', `${code}: ${name}`, !!data.ships.find((s) => s.code === code)?.abilities.some((a) => a.name === name));
   }
+  for (const [code, names] of Object.entries(patch.drop ?? {})) {
+    for (const name of names) known('особенность', `${code}: ${name}`, !!data.ships.find((s) => s.code === code)?.abilities.some((a) => a.name === name));
+  }
   for (const [code, cards] of Object.entries(patch.decks ?? {})) {
     for (const name of Object.keys(cards)) known('карта', `${code}: ${name}`, !!data.decks[code]?.some((c) => c.name === name));
   }
@@ -294,7 +354,8 @@ export function patchData(data: GameData, patch: DataPatch): GameData {
     rules: { ...data.rules, ...patch.rules },
     ships: data.ships.map((s) => {
       const texts = patch.abilities?.[s.code];
-      const ship = { ...s, ...patch.ships?.[s.code] };
+      const gone = patch.drop?.[s.code];
+      const ship = { ...s, ...patch.ships?.[s.code], ...(gone ? { abilities: s.abilities.filter((a) => !gone.includes(a.name)) } : {}) };
       return texts ? { ...ship, abilities: ship.abilities.map((a) => (texts[a.name] ? { ...a, text: texts[a.name] } : a)) } : ship;
     }),
     decks: Object.fromEntries(Object.entries(data.decks).map(([code, deck]) => [code, deck.map((c) => ({ ...c, ...patch.decks?.[code]?.[c.name] }))])),

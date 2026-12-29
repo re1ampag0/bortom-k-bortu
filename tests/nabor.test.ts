@@ -2,9 +2,10 @@
 // the old proby made of several mechanics play as before they were divided.
 import { describe, expect, it } from 'vitest';
 import { BALANS_CARDS, balansCards } from '../src/engine/balansCards';
-import { createGame } from '../src/engine/engine';
+import { applyAction, createGame } from '../src/engine/engine';
 import { PROBY, parseNabor, patchData, probyData, probyFromSearch, probyNames, probyParts, probyRedesign } from '../src/engine/proby';
 import { seaGameRedesign } from '../src/engine/seaPlay';
+import { labSeeds } from '../src/engine/sim/lab';
 import { playGame, runSims } from '../src/engine/sim/sim';
 import { sideCoverRefusal } from '../src/engine/rules2';
 import { createRng } from '../src/engine/rng';
@@ -50,6 +51,23 @@ describe('the old addresses', () => {
     }
     expect(createGame(data, { seed: 1, seaMap: 'open-sea', proby: ['galeon'] }).state.redesign!.field!.sea!.mech).toEqual(['galleon']);
     expect(createGame(data, { seed: 1, seaMap: 'open-sea', proby: ['vodovorot'] }).state.redesign!.field!.sea!.mech).toBeUndefined();
+  });
+
+  it('play the games counted before the proby were divided', () => {
+    // [the Pirates' wins, rounds, actions] of 60 games on integration/2026-12 18f107f. When the base bot is changed on
+    // purpose, these are counted anew; otherwise a saved link plays another game than it did.
+    const count = (proby: string[], map?: string) => {
+      const sum = [0, 0, 0];
+      for (const seed of labSeeds(1, 60)) {
+        const g = playGame(data, seed, 'standard', undefined, { proby, ...(map ? { redesign: seaGameRedesign(map) } : {}) });
+        [Number(g.winner === 'ПИРАТЫ'), g.rounds, g.actions].forEach((n, i) => (sum[i] += n));
+      }
+      return sum;
+    };
+    expect(count(['balans'])).toEqual([29, 269, 3802]);
+    expect(count(['zavtra'])).toEqual([28, 289, 4157]);
+    expect(count(['pole'], 'open-sea')).toEqual([34, 291, 4522]);
+    expect(count(['pole'], 'archipelago')).toEqual([33, 270, 4321]);
   });
 
   it('a proba and the set of its parts are the same games', () => {
@@ -99,10 +117,19 @@ describe('«?nabor»', () => {
       expect(!!s.redesign || probyData(data, [p.id]) !== data, p.id).toBe(true);
       expect(cleanSettings({ proby: [p.id] }).proby).toEqual([p.id]);
     }
-    // Every part belongs to a proba, and a proba made of parts brings nothing else.
-    const used = PROBY.flatMap((p) => p.parts ?? []);
+    // Every part belongs to a proba (or takes an old rule away), and a proba made of parts brings nothing else.
+    const used = [...PROBY.flatMap((p) => p.parts ?? []), 'bez-mecha', 'bez-perestroeniya'];
     expect(PROBY.filter((p) => p.part).map((p) => p.id).sort()).toEqual([...used].sort());
     for (const p of PROBY) if (p.parts) expect([p.redesign, p.data]).toEqual([undefined, undefined]);
+  });
+
+  it('«bez-mecha» and «bez-perestroeniya» take the old rules away', () => {
+    const s = createGame(data, { seed: 1, positions: POSITIONS, sea: false, proby: ['bez-mecha', 'bez-perestroeniya'] }).state;
+    s.teams['ПИРАТЫ'].powder = 8;
+    expect(() => applyAction(s, { type: 'sword', ship: 'М' }, data)).toThrow();
+    expect(regroupRefusal(refusals(s), 'ПИРАТЫ')).toContain('нет Перестроения');
+    expect(probyData(data, ['bez-mecha']).ships.find((x) => x.code === 'М')!.abilities.map((a) => a.name)).toEqual(['Греческий огонь']);
+    expect(parseNabor('constructor').unknown).toEqual(['constructor']);
   });
 
   it('all of them together: the bots finish the games', () => {
