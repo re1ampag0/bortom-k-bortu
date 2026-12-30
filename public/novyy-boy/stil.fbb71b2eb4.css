@@ -1408,6 +1408,8 @@ body.povt #lgd,body.povt #lgd-k,body.povt #lgd-t,body.povt #lgd-s{display:none!i
 .kn-on #top{opacity:0!important}
 #lgd-k,#lgd-k:focus,#lgd-k:focus-visible,#lgd:focus-visible{outline:0!important;box-shadow:none!important}
 body.kn-on #nb-nazad,body.kl-on #nb-nazad{display:none!important}
+#kng,#okno,#app{font-variant-numeric:lining-nums}
+.m95-s button{display:grid!important;place-items:center;padding:0!important;text-align:center!important;font-size:24px!important;line-height:1!important}
 
 
 .ef-tab.medal.pk.tE.veer #pls .pl .leg.gor{animation:none}
