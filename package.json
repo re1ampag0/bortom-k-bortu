@@ -30,7 +30,8 @@
     "sim:survival": "vite-node scripts/sim-survival.ts --",
     "sound:build": "node scripts/sound-build.mjs",
     "sound:measure": "node scripts/sound-measure.mjs",
-    "sound:listen": "node scripts/sound-listen.mjs"
+    "sound:listen": "node scripts/sound-listen.mjs",
+    "novyy": "node scripts/novyy-dvig.mjs"
   },
   "dependencies": {
     "@fontsource/alegreya": "^5.3.0",

@@ -36,6 +36,10 @@
 
 Все звуки и музыка в `public/sfx/` — свои: синтезированы кодом (`scripts/sound-synth/recipes.js`, сборка `scripts/sound-build.mjs`), без чужих записей, сэмплов и мелодий. Подробно — `public/sfx/LICENSES.md`.
 
+## «Новый бой», `public/novyy-boy/`
+
+Свой звук и свои мелодии плюс записи CC0 и инструменты CC0 и MIT, шрифт Marck Script (OFL). Полный список — `public/novyy-boy/AVTORY.md`.
+
 ## Рисунки и 3D-модели
 
 Свои: нарисованы генераторами проекта (`tools/card-art/`, `tools/3d-markers/`, SVG и CSS интерфейса). Кадров из фильмов и чужих изображений нет.
