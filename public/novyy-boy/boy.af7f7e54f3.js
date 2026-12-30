@@ -31918,8 +31918,13 @@ async function boot() {
   ZS(1);
 }
 boot().catch((e) => {
-  document.body.insertAdjacentHTML("afterbegin", `<p style="position:fixed;z-index:99;padding:16px;background:#000">Не запустилось: ${e.message}</p>`);
+  const g = /WebGL/i.test(e.message), t = g ? "Море не нарисовалось" : "Новый бой не запустился", o = g ? "Нужна видеокарта. Включите в настройках браузера «аппаратное ускорение» или откройте игру в свежем Chrome." : "Обновите страницу. Если не поможет, откройте игру в Chrome.";
   window.err = e.message + (e.stack || "");
+  console.error("не запустилось", e);
+  if (window.NB && window.NB.vest) return window.NB.vest(t, o + " Обычная игра работает и так.", 1);
+  const z = document.getElementById("zast");
+  z && z.remove();
+  document.body.insertAdjacentHTML("afterbegin", `<p style="position:fixed;inset:0;margin:0;z-index:99;display:grid;place-content:center;text-align:center;padding:16px;background:#0d2230;color:#f3ead6;font:500 20px/1.4 sans-serif"><b>${t}</b><br>${o}</p>`);
 });
 //! САЙТ: кнопка «На сайт» и загрузка вперёд
 {
