@@ -106,5 +106,6 @@ export function jack(ctx: Ctx, play: boolean): void {
   ship.legend = false;
   ship.tracks.hull = Math.min(data.rules.jackHull, startValue(data, code, 'hull'));
   ctx.events.push({ type: 'jackEscaped', ship: code });
-  pushSteps(s, { k: 'swap', side: ship.side, reason: 'jack' });
+  // In the middle of an effect the escape is a part of it: the end of the game is checked after the whole effect (19.2).
+  pushSteps(s, { k: 'swap', side: ship.side, reason: 'jack', ...(s.queue[0]?.same && { same: true }) });
 }

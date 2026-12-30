@@ -9,6 +9,7 @@
 //   on average is taken.
 // - «Эволюция» (WeightedChooser): each plan is played for the own turn and the enemy's base reply on two guesses, the
 //   position is scored by weighted features (WEIGHT_NAMES); scripts/smart-bots.ts evolves the weights by tournaments.
+import { cloneState } from '../clone';
 import { applyAction } from '../engine';
 import { l3Kind, l3n } from '../legend3';
 import { legendyRefusal, noTarget, powersOf } from '../legendy';
@@ -31,7 +32,7 @@ export type Chooser = (state: GameState, data: GameData, rng: Rng) => Plan;
 
 export const MAX_TURNS = 80;
 
-const clone = (s: GameState): GameState => structuredClone(s);
+const clone = (s: GameState): GameState => cloneState(s);
 
 /** Answers every pending decision with the base bots. */
 function settle(state: GameState, data: GameData, mem: BotMemory): GameState {
@@ -321,6 +322,9 @@ export const WEIGHT_NAMES = [
   'Пушки',
   'Команда',
   'Паруса',
+  // Stream «Боты», 29.12: only for the weights that name them (BASE_WEIGHTS has ten).
+  'Легенда корабля не сыграна',
+  'Души',
 ] as const;
 export const BASE_WEIGHTS = [3, 4, -2, 0.4, 0.4, 0.3, -0.5, 0.6, 0.3, 0.2];
 
@@ -341,6 +345,8 @@ export function features(s: GameState, data: GameData, side: Side): number[] {
       ships.reduce((sum, y) => sum + y.tracks.guns, 0) / 3,
       ships.reduce((sum, y) => sum + y.tracks.crew, 0) / 3,
       ships.reduce((sum, y) => sum + y.tracks.sails, 0) / 3,
+      ships.filter((y) => y.legend).length,
+      ships.reduce((sum, y) => sum + y.souls, 0) / 5,
     ];
   };
   const a = one(side);
@@ -350,7 +356,7 @@ export function features(s: GameState, data: GameData, side: Side): number[] {
 
 export function evaluate(s: GameState, data: GameData, side: Side, w: number[]): number {
   if (s.winner) return s.winner === side ? 1000 : s.winner === 'НИЧЬЯ' ? 0 : -1000;
-  return features(s, data, side).reduce((sum, f, i) => sum + f * w[i], 0);
+  return features(s, data, side).reduce((sum, f, i) => sum + f * (w[i] ?? 0), 0);
 }
 
 export interface WeightedOptions {

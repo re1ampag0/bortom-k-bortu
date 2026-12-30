@@ -2,6 +2,7 @@
 // Pure: the input state is not changed; randomness comes from the generator state stored in the game state.
 import { dive, sword, treasury, useSoul } from './abilities';
 import { choose, playCard } from './cards';
+import { cloneState } from './clone';
 import { checkGameOver } from './damage';
 import { jack, playLegend } from './legends';
 import { runQueue } from './queue';
@@ -59,7 +60,7 @@ export function applyAction(
   if (state.pending && action.type !== 'concede' && !ANSWERS[state.pending.kind].includes(action.type)) {
     throw new RuleError(`Ждём решения: ${WAITING_FOR[state.pending.kind]}`);
   }
-  const s = structuredClone(state);
+  const s = cloneState(state);
   const rng = createRng(s.rng);
   const ctx: Ctx = { s, data, rng, events: [] };
 
@@ -184,7 +185,9 @@ export function applyAction(
     default:
       throw new RuleError(`Неизвестное действие ${(action as { type: string }).type}`);
   }
-  checkGameOver(ctx);
+  // An answer in the middle of an effect («Джек ускользает» declined in «Гроза»): the rest of the effect comes first, so the
+  // last ships of both teams sunk by it make a draw (RULES.md 19.2).
+  if (!s.queue[0]?.same) checkGameOver(ctx);
   runQueue(ctx);
   if (s.mk) mehSettle(s);
   s.rng = rng.state;

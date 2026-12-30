@@ -12,7 +12,9 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import raw from '../data/game-data.json';
 import { AHEAD_DEFAULT, aheadAgent, baseAgent, baseNext, chooserAgent, newStats, playAgents, settleWith, type Agent, type AheadStats } from '../src/engine/ai/ahead';
-import { strongMove } from '../src/engine/ai/strongMove';
+import { STRONG_ANSWER_MS, STRONG_BUDGET, STRONG_CANDIDATES, STRONG_RESERVE_MS, STRONG_TURN_MS, searchTime } from '../src/net/strongBot';
+import { quickMove, strongMove } from '../src/engine/ai/strongMove';
+import { STRONG_TASTE, STRONG_TUNE } from '../src/engine/ai/strongTune';
 import { noviceSlip } from '../src/engine/ai/novice';
 import { skilledNext } from '../src/engine/ai/skilled';
 import { applyAction } from '../src/engine/engine';
@@ -26,7 +28,7 @@ import { MEH_CONFIGS } from './mehaniki-configs';
 import { labSeeds } from '../src/engine/sim/lab';
 import { BF_CONFIGS } from './battlefield-configs';
 import { hookLock, inReach } from '../src/engine/field';
-import { aliveShips, type L3Company, type L3Pirates, type Redesign } from '../src/engine/state';
+import { aliveShips, type GameState, type L3Company, type L3Pirates, type Redesign } from '../src/engine/state';
 import type { Side } from '../src/engine/types';
 
 const data = loadGameData(raw);
@@ -106,8 +108,11 @@ export function weightsFile(spec: string): { weights: number[]; scale?: number; 
   return key ? j[key] : j;
 }
 
-/** Window «Боты и баланс»: the best strong bot of the tournament on FULL (docs/rules-2/smart-bots-2.md, «Турнир ботов»). */
-export const STRONG = 'ahead';
+/**
+ * The best strong bot. Since 29.12 (stream «Боты», docs/progress/boty-29-12.md) its guesses are played by better bots
+ * (tune=1) and it tries every move; «ahead» is the one before (all numbers of docs/rules-2/ until 28.12).
+ */
+export const STRONG = 'ahead{tune=1,budget=100,maxCandidates=50}';
 
 export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, seed: number, stats?: AheadStats): Agent {
   // Stream «Боты»: «<bot>~» — the same bot with «Характеры капитанов» (src/engine/ai/captains.ts): base~, skilled~, novice~.
@@ -135,8 +140,25 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
   if (nov) return noviceAgent(nov[1] ? Number(nov[1]) / 100 : undefined, off[side], seed);
   // Stream «Боты»: «skilled» — the site's «Опытный» (src/engine/ai/skilled.ts); «skilled0» — without the help of the ally.
   if (spec === 'skilled' || spec === 'skilled0') return skilledAgent(spec === 'skilled', off[side], seed);
+  // Stream «Боты», 29.12: «web» — the site's «Сильный» with its real time limits (strongStep; slow, depends on the machine),
+  // «web4» — the same on a device 4 times slower; «quick» — the strong bot without the search (quickMove).
+  const web = /^web(\d+)?$/.exec(spec);
+  if (web || spec === 'quick') return webAgent(spec, web ? Number(web[1] ?? 1) : 0, off[side], seed);
   const site = /^site(\d+)(?:h(\d+))?(?:c(\d+))?$/.exec(spec);
   if (site) return siteAgent(Number(site[1]), off[side], seed, site[2] ? Number(site[2]) : undefined, site[3] ? Number(site[3]) : undefined);
+  // Stream «Боты», 29.12: «ahead{budget=384,maxCandidates=60,horizon=2,tune=1}» — the numbers of this side only, so that one
+  // side may think longer than the other (AheadOptions); «tune=1» — both sides of its guesses play with STRONG_TUNE.
+  // Bans as below: «ahead{…}^pass+sell».
+  const own = /^ahead\{(.*)\}(?:\^(.+))?$/.exec(spec);
+  if (own) {
+    const { tune, ...nums } = Object.fromEntries(own[1].split(',').filter(Boolean).map((kv) => kv.split('=')).map(([k, v]) => [k, k === 'weights' ? v.split('/').map(Number) : Number(v)])) as Record<string, number>;
+    const ban = own[2]?.split('+') ?? [];
+    const offOf = (x: Side): BotOff => {
+      const set = new Set([...off[x], ...(x === side ? ban.filter((b) => b.startsWith('off:')).map((b) => b.slice(4)) : [])]);
+      return tune ? withTune(set.add('plain'), STRONG_TUNE[x]) : set;
+    };
+    return aheadAgent({ ...AHEAD_DEFAULT, more: !!tune, taste: tune && off[side].has('captains') ? STRONG_TASTE : 0, ...nums, off: { ПИРАТЫ: offOf('ПИРАТЫ'), КОМПАНИЯ: offOf('КОМПАНИЯ') }, stats, ...(ban.length ? { ban } : {}) }, seed, spec);
+  }
   // Window «Боты и баланс»: «<bot>^pass+sell» — «Наперёд» that never tries these kinds of actions (the search for holes).
   const [bare, banned] = spec.split('^');
   if (banned !== undefined) {
@@ -144,6 +166,9 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
     return aheadBanned(bare, off, side, seed, banned.split('+'), stats);
   }
   if (spec === 'base') return baseAgent(off[side], seed);
+  // Stream «Боты», 29.12: «base{sellFirst=1.6,again=1}» — the base bot with its own numbers (BotTune of bot.ts).
+  const tuned = /^base\{(.*)\}$/.exec(spec);
+  if (tuned) return baseAgent(withTune(off[side], numbers(tuned[1])), seed);
   // «Ложный флаг» 3 (window «Механики»): «Перебор» decides the flag by rollouts; without a flag nothing changes.
   if (spec === 'mc') return chooserAgent('mc', monteCarloChooser({ guesses: 4, limit: 24, off }), seed, { guesses: 4, off });
   if (spec === 'w' || spec.startsWith('w:')) {
@@ -153,6 +178,9 @@ export function makeAgent(spec: string, off: Record<Side, BotOff>, side: Side, s
   if (spec === 'ahead' || spec.startsWith('ahead:')) return aheadBanned(spec, off, side, seed, [], stats);
   throw new Error(`Нет бота ${spec}`);
 }
+
+const numbers = (list: string): Record<string, number> => Object.fromEntries(list.split(',').filter(Boolean).map((kv) => kv.split('=')).map(([k, v]) => [k, Number(v)]));
+export const withTune = (off: BotOff, tune: BotOff['tune']): BotOff => Object.assign(new Set(off), { tune });
 
 function noviceAgent(slip: number | undefined, off: BotOff, seed: number): Agent {
   const mem = newBotMemory(seed);
@@ -201,6 +229,30 @@ function skilledAgent(team: boolean, off: BotOff, seed: number): Agent {
       return s;
     },
     answer: (s, data) => botAnswer(s, data, mem),
+  };
+}
+
+function webAgent(name: string, slow: number, off: BotOff, seed: number): Agent {
+  const step = (s: GameState, left: number, n: number) =>
+    slow && left >= STRONG_RESERVE_MS
+      ? strongMove(s, data, { msPerMove: searchTime(s, left) / slow, seed: seed + n, budget: STRONG_BUDGET, maxCandidates: STRONG_CANDIDATES, off })
+      : quickMove(s, data, { seed: seed + n, off });
+  let n = 0;
+  return {
+    name,
+    turn(state, data, answer) {
+      let s = settleWith(state, data, answer);
+      const turnOf = `${s.round}:${s.active}`;
+      let spent = 0;
+      for (let i = 0; i < 80 && !s.winner && `${s.round}:${s.active}` === turnOf; i++) {
+        const t = performance.now();
+        const a = step(s, STRONG_TURN_MS - spent, n++) ?? { type: 'endTurn' as const, side: s.active };
+        spent += (performance.now() - t) * Math.max(1, slow);
+        s = settleWith(applyAction(s, a, data).state, data, answer);
+      }
+      return s;
+    },
+    answer: (s) => step(s, STRONG_ANSWER_MS, n++)!,
   };
 }
 

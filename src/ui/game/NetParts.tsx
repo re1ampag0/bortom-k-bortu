@@ -9,6 +9,7 @@ import { LOST_MS, type NetGame } from '../../net/ws';
 export const AWAY_GRACE_MS = 8000;
 import { SIDE_LABEL } from './text';
 import {Sheet} from '../Sheet';
+import { ClaimLines } from '../net/Claims';
 
 /** The captain offered a Charge for the ally's Volley (P6): the ally decides; «Отозвать». */
 export function OfferPanel({ title, onWithdraw }: { title: string; onWithdraw: () => void }) {
@@ -67,7 +68,12 @@ export function NetBar({ game }: { game: NetGame }) {
   },[absentKey,room.you.creator,game.state.winner]);
   const lostName=lost?Object.values(room.seats).find((x)=>x.player===lost)?.name??'Игрок':'';
   const missing=Object.entries(room.seats).filter(([,x])=>x.player===lost&&!x.bot&&!x.online);
+  // Somebody asks for the seat of the player who is gone: the line with the answer must not lie under the window.
+  const asked=!!room.claims?.length;
+  useEffect(()=>{if(asked)setLost(null);},[asked]);
   const items: ReactNode[] = [];
+  const watching = room.you.seats.length === 0;
+  if (!game.state.winner && (asked || (watching && !!room.yours?.length) || (watching && Object.values(room.seats).some((x) => x.player && !x.online)))) items.push(<ClaimLines key="claims" client={client} room={room} />);
   if (offline) {
     const long = client.lostAt !== null && now - client.lostAt > LOST_MS;
     items.push(
@@ -84,11 +90,11 @@ export function NetBar({ game }: { game: NetGame }) {
     );
   }
   for (const id of away) {
-    if (id === lost) continue; // The open sheet already explains this departure.
+    if (id === lost || watching) continue; // The open sheet, or the line «Это я», already tells of this departure.
     const seat = Object.entries(room.seats).find(([, x]) => x.player === id)!;
     items.push(
       <p key={id} className="net-line">
-        {seat[1].name}: нет связи.{' '}
+        {seat[1].name ?? 'Игрок'}: нет связи.{' '}
         {canReplace && !game.state.winner && lost!==id && (
           <button className="btn small" onClick={() => game.replace(seat[0])} data-testid={`replace-${seat[0]}`}>
             Заменить ботом

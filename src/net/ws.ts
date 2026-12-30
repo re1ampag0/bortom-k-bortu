@@ -129,6 +129,8 @@ export class NetClient {
   roomData: GameData | null;
   /** Why the preset of the room could not be loaded, in Russian. */
   presetError: string | null = null;
+  /** The seats the table on the screen is seen from. */
+  seatKey = '';
   private presetHash = '';
   private waitingGames: GameInfo[] = [];
 
@@ -306,6 +308,10 @@ export class NetClient {
   }
 
   private takeGame(info: GameInfo): void {
+    // The seats changed in the middle of the game: the table and its log are read from another place.
+    const seats = (this.room?.you.seats ?? []).join('');
+    if (this.game && seats !== this.seatKey) this.game = null;
+    this.seatKey = seats;
     if (!this.game || !this.room) this.game = new NetGame(this, probyData(this.roomData!, info.view.proby), info, this.room!, this.saved?.seen ?? null);
     else this.game.update(info);
   }
@@ -316,6 +322,8 @@ export class NetClient {
   }
 
   leave(): void {
+    // Without a connection the server hears it later, and has to know who leaves; nothing pressed before counts.
+    if (this.ws?.readyState !== WebSocket.OPEN) this.queue = this.saved ? [{ t: 'hello', token: this.saved.token }] : [];
     this.send({ t: 'leave' });
     this.forget();
   }
@@ -519,12 +527,12 @@ export class NetGame {
 
   /** Sends the action; a refusal comes back later (see refusal). */
   act(action: Action): string | null {
-    this.client.send({ t: 'act', action });
+    this.client.send({ t: 'act', action, at: this.actions, match: this.room.match });
     return null;
   }
 
   setReady(on: boolean, plans?: string[]): void {
-    this.client.send(on ? { t: 'ready', plans } : { t: 'unready' });
+    this.client.send(on ? { t: 'ready', plans, at: this.actions, match: this.room.match } : { t: 'unready' });
   }
 
   voteConcede(on: boolean): void {
@@ -547,6 +555,15 @@ export class NetGame {
   /** «Сигналы за столом»: a phrase of `seat`, pointing at `target` when the phrase needs a ship. */
   signal(seat: Seat, kind: SignalKind, target: Seat | null = null): void {
     this.client.send({ t: 'signal', seat, kind, target });
+  }
+
+  /** «Это я, с другого устройства»: asks for the seats of the player of `seat`, who is not connected. */
+  claim(seat: Seat): void {
+    this.client.send({ t: 'claim', seat });
+  }
+
+  answerClaim(player: string, ok: boolean): void {
+    this.client.send({ t: 'answerClaim', player, ok });
   }
 
   replace(seat: Seat): void {

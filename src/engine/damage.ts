@@ -190,6 +190,15 @@ export function checkGameOver(ctx: Ctx): boolean {
       ? sides.filter((side) => teamShips(s, side).some((x) => x.sunk))
       : sides.filter((side) => aliveShips(s, side).length === 0);
   if (lost.length === 0) return false;
+  // The Pearl waits for «Джек ускользает», hit by the same effect: Hull 0 may not stay afloat on the end screen (11.2).
+  if (s.pending?.kind === 'jack') {
+    const { ship } = s.pending;
+    // The other team has lost: the answer decides between a win and a draw (19.2), so it comes first.
+    if (!lost.includes(getShip(s, ship).side)) return false;
+    // Her own team has lost already («Быстрый бой»: «Месть» has sunk): there is nothing to save, she sinks.
+    s.pending = null;
+    sinkShip(ctx, ship);
+  }
   s.winner = lost.length === 2 ? 'НИЧЬЯ' : otherSide(lost[0]);
   ctx.events.push({ type: 'gameOver', winner: s.winner, reason: 'sunk' });
   return true;

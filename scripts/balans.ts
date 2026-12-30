@@ -1,21 +1,26 @@
 // The flow «Баланс», 27.12 (docs/rules-2/balans-27-12.md): the marks of the variants of scripts/balans-configs.ts.
-//   npx vite-node scripts/balans.ts -- --config main,p7 [--bots base|novice30|plus|strong] [--games 3000] [--seeds 1,2] [--jobs 4]
+//   npx vite-node scripts/balans.ts -- --config main,p7 [--bots base|novice30|plus|strong|ahead] [--games 3000] [--seeds 1,2] [--jobs 4]
 // base — the games of `npm run sim`; novice30 — both sides slip in 30 % of the decisions; plus — the base bot that plans
-// anew after every action («Опытный»); strong — «Наперёд». One process per part; a line and a JSON per variant and seed
+// anew after every action («Опытный»); strong — the site's «Сильный» since 29.12; ahead — «Сильный» before it, «Наперёд». One process per part; a line and a JSON per variant and seed
 // (report/balans/, not in git): a finished one is not played again, so a stopped run goes on with the same command.
+// --config nabor:mesta+signal — a set of the new mechanics as «?nabor=» (docs/rules-2/nabory-29-12.md); «@open-sea» after it —
+// on the sea map, «legendy=flag/deal» — with these team Legends, «~treasury~sword» — without these old rules (BotOff; noRegroup —
+// no Regroup at all). The base bots also count how often each mechanic is used.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import raw from '../data/game-data.json';
 import { AHEAD_DEFAULT, aheadAgent, baseNext, playAgents, settleWith, turnDecision, type Agent } from '../src/engine/ai/ahead';
 import { botAnswer, botTurn, newBotMemory, type BotFeedback, type BotOff } from '../src/engine/ai/bot';
 import { noviceSlip } from '../src/engine/ai/novice';
+import { STRONG_TUNE } from '../src/engine/ai/strongTune';
 import { loadGameData } from '../src/engine/data';
 import { applyAction, createGame } from '../src/engine/engine';
-import { patchData, probyData } from '../src/engine/proby';
+import { PROBY, parseNabor, patchData, probyData } from '../src/engine/proby';
 import { createRng } from '../src/engine/rng';
 import { labSeeds } from '../src/engine/sim/lab';
 import { playGame } from '../src/engine/sim/sim';
-import type { GameState } from '../src/engine/state';
+import { seaGameRedesign } from '../src/engine/seaPlay';
+import { cardByCode, type Action, type GameEvent, type GameState, type LegendyKind } from '../src/engine/state';
 import type { GameData, Side } from '../src/engine/types';
 import { BALANS, type BalansConfig } from './balans-configs';
 
@@ -26,7 +31,16 @@ const arg = (name: string, fallback: string): string => {
 const main = loadGameData(raw);
 
 /** A variant, or «proba:<id>+<id>» — the proby as the site plays them. */
-function configOf(key: string): BalansConfig & { proby?: string[] } {
+function configOf(key: string): BalansConfig & { proby?: string[]; legendy?: Record<Side, LegendyKind> } {
+  if (key.startsWith('nabor:')) {
+    const [head, map] = key.slice(6).split('@');
+    const [set, ...off] = head.split('~');
+    const legs = /legendy=(\w+)\/(\w+)/.exec(set);
+    const { ids, unknown } = parseNabor(set.replace(/=[^+]*/, '').replace(/\+/g, ','));
+    if (unknown.length) throw new Error(`Таких механик нет: ${unknown.join(', ')}`);
+    const redesign = { ...(map ? seaGameRedesign(map) : {}), ...(off.includes('noRegroup') ? { noRegroup: true } : {}) };
+    return { name: key, proby: ids, off, ...(Object.keys(redesign).length ? { redesign } : {}), ...(legs ? { legendy: { ПИРАТЫ: legs[1] as LegendyKind, КОМПАНИЯ: legs[2] as LegendyKind } } : {}) };
+  }
   if (key.startsWith('proba:')) return { name: `Проба ${key.slice(6)}`, proby: key.slice(6).split('+') };
   const c = BALANS[key];
   if (!c) throw new Error(`Нет варианта ${key}: ${Object.keys(BALANS).join(', ')}`);
@@ -59,10 +73,13 @@ function stepper(name: string, step: (s: GameState, data: GameData) => ReturnTyp
 
 function agent(bots: string, off: BotOff, seed: number): Agent {
   const mem = newBotMemory(seed);
-  if (bots === 'strong') {
-    const o = { ...AHEAD_DEFAULT, off: { ПИРАТЫ: off, КОМПАНИЯ: off } };
+  if (bots === 'strong' || bots === 'ahead') {
+    // strong — as STRONG of scripts/smart-bots-2.ts: the site's bot without its time limit, half its rollouts for speed.
+    const own = (side: Side): BotOff => (bots === 'ahead' ? off : Object.assign(new Set([...off, 'plain']), { tune: STRONG_TUNE[side] }));
+    const offs = { ПИРАТЫ: own('ПИРАТЫ'), КОМПАНИЯ: own('КОМПАНИЯ') };
+    const o = { ...AHEAD_DEFAULT, ...(bots === 'strong' ? { more: true, budget: 100, maxCandidates: 50 } : {}), off: offs };
     const rng = createRng(seed ^ 0x2f6b1a3d);
-    return stepper('strong', (s, data) => turnDecision(s, data, o, rng)?.action ?? baseNext(s, data, off), aheadAgent(o, seed).answer);
+    return stepper(bots, (s, data) => turnDecision(s, data, o, rng)?.action ?? baseNext(s, data, offs[s.active]), aheadAgent(o, seed).answer);
   }
   if (bots === 'plus') return stepper('plus', (s, data) => baseNext(s, data, off), (s, data) => botAnswer(s, data, mem));
   const slip = Number(/^novice(\d+)$/.exec(bots)?.[1]) / 100;
@@ -92,6 +109,40 @@ function agent(bots: string, off: BotOff, seed: number): Agent {
   };
 }
 
+/** The changed cards of the set: «Ж:Книппели» → the id of its switch. */
+const CARD_OF: Record<string, string> = Object.fromEntries(
+  PROBY.flatMap((p) => Object.entries(p.data?.decks ?? {}).flatMap(([ship, cards]) => Object.keys(cards).map((name) => [`${ship}:${name}`, p.id]))),
+);
+
+/** What the events of one action say about the use of the new mechanics: the ids of their switches (`!id` — it failed). */
+function usesOf(before: GameState, action: Action | null, events: GameEvent[]): string[] {
+  const out: string[] = [];
+  const card = (code: string) => {
+    const id = CARD_OF[`${code[0]}:${cardByCode(main, code).name}`];
+    if (id) out.push(id);
+  };
+  if (action?.type === 'volley' && action.charge) card(action.charge);
+  if (action?.type === 'volley' && action.squad) out.push('eskadra');
+  for (const e of events) {
+    if (e.type === 'sideCovered') {
+      out.push(e.lone ? 'odinokiy' : 'mesta');
+      if (before.volley?.swapOnly) out.push('vsplytie');
+    } else if (e.type === 'legendSignal') out.push('signal');
+    else if (e.type === 'signalLost') out.push('!signal');
+    else if (e.type === 'cardPlayed' || e.type === 'reaction') card(e.card);
+    else if (e.type === 'sword' && before.redesign?.balans?.swordRam) out.push('mech');
+    else if (e.type === 'legendy' && e.what === 'played') out.push(`legendy ${e.side}`);
+    else if (e.type === 'mehanika' && e.what === 'loot') out.push('grabezh');
+    else if (e.type === 'mehanika' && e.what === 'morrow') out.push('prikaz-zavtra');
+    else if (e.type === 'mehanika' && e.what === 'broken') out.push('!prikaz-zavtra');
+    else if (e.type === 'mehanika' && e.what === 'board') out.push('bezbiletnik');
+    else if (e.type === 'hit' && e.terms.some((t) => t.what === 'в нос')) out.push('bort');
+    else if (e.type === 'seaEffect' && e.key === 'galleonTaken') out.push('galeon');
+    else if (e.type === 'seaMoved' && e.reason === 'whirl') out.push('vodovorot');
+  }
+  return out;
+}
+
 type Sums = Record<string, number>;
 const add = (o: Sums, k: string, n = 1) => (o[k] = (o[k] ?? 0) + n);
 
@@ -110,7 +161,13 @@ function play(key: string, bots: string, seeds: number[]): Sums {
     let winner: string;
     let rounds: number;
     if (bots === 'base') {
-      const g = playGame(data, seed, 'standard', see, { off, redesign: c.redesign, proby: c.proby });
+      const g = playGame(data, seed, 'standard', see, {
+        off,
+        redesign: c.redesign,
+        proby: c.proby,
+        legendy: c.legendy,
+        ...(c.proby ? { onEvents: (before: GameState, action: Action | null, events: GameEvent[]) => usesOf(before, action, events).forEach((id) => (!id.startsWith('k-') || c.proby!.includes(id)) && add(o, `use.${id}`)) } : {}),
+      });
       [winner, rounds] = [g.winner, g.rounds];
       for (const side of ['ПИРАТЫ', 'КОМПАНИЯ'] as Side[]) {
         for (const k of ['sword', 'regroups', 'heart', 'treasury', 'dived', 'team:sideCover', 'team:sideCoverLone', 'team:revengeShot']) add(o, `${side}.${k}`, g.stats[side].counts[k] ?? 0);
@@ -119,7 +176,7 @@ function play(key: string, bots: string, seeds: number[]): Sums {
       }
     } else {
       marked.clear();
-      const start = createGame(data, { seed, redesign: c.redesign, proby: c.proby }).state;
+      const start = createGame(data, { seed, redesign: c.redesign, proby: c.proby, legendy: c.legendy }).state;
       const g = playAgents(data, start, { ПИРАТЫ: agent(bots, off, seed ^ 0x1111), КОМПАНИЯ: agent(bots, off, seed ^ 0x2222) }, (_, after) => see(after));
       for (const at of marked) add(o, at.split(':')[0]);
       see(g.state);
@@ -155,13 +212,15 @@ async function run(): Promise<void> {
   const configs = arg('config', 'main').split(',');
   const seeds = arg('seeds', '1').split(',');
   // Many small parts: the processes take them one by one, so none waits for the slowest.
-  const parts = Math.min(bots === 'strong' ? 16 : 4, games);
+  // --parts 1 — a long list of variants: a process a variant, less time lost on starting them.
+  const parts = Math.min(Number(arg('parts', ['strong', 'ahead'].includes(bots) ? '16' : '4')), games);
+  const cut = process.argv.includes('--parts') ? `-n${parts}` : '';
   fs.mkdirSync('report/balans', { recursive: true });
   const queue: (() => Promise<void>)[] = [];
   for (const key of configs) {
     configOf(key);
     for (const seed of seeds) {
-      const base = `report/balans/${key.replace(/\W+/g, '_')}-${bots}-${games}-s${seed}`;
+      const base = `report/balans/${key.replace(/\W+/g, '_')}-${bots}-${games}-s${seed}${cut}`;
       const done: Sums[] = [];
       for (let i = 0; i < parts; i++) {
         queue.push(async () => {

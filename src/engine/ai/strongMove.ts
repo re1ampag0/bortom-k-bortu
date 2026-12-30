@@ -6,13 +6,15 @@
 // The bot does not read hidden cards: every guess is made from what the deciding side sees (determinizeFor).
 import { createRng } from '../rng';
 import type { Action, GameState } from '../state';
-import type { GameData } from '../types';
+import type { GameData, Side } from '../types';
 import { applyAction } from '../engine';
 import { AHEAD_DEFAULT, answerCandidates, baseNext, choose, determinizeFor, pendingSide, prune, turnDecision, type AheadOptions } from './ahead';
 import { botAnswer, newBotMemory, type BotOff } from './bot';
+import { captainsOn } from './captains';
+import { STRONG_TASTE, STRONG_TUNE } from './strongTune';
 
 export interface StrongMoveOptions {
-  /** Thinking time of this one action, ms (default 1500). Past it the bot takes the best of what it has tried. */
+  /** Thinking time of this one action, ms, with everything in it (default 1500). Past it — the best of what is tried. */
   msPerMove?: number;
   /** Rollouts per decision (48). Barely acts below ~128: every candidate gets 2 guesses a round at least. */
   budget?: number;
@@ -32,21 +34,22 @@ export interface StrongMoveOptions {
  */
 export function strongMove(state: GameState, data: GameData, opts: StrongMoveOptions = {}): Action | null {
   if (state.winner) return null;
-  const off = opts.off ?? new Set<string>();
+  const deadline = Date.now() + (opts.msPerMove ?? 1500);
+  const off = strongOffs(opts.off);
   const o: AheadOptions = {
     ...AHEAD_DEFAULT,
+    more: true,
+    taste: captainsOn(state, opts.off ?? new Set()) ? STRONG_TASTE : 0,
     budget: opts.budget ?? AHEAD_DEFAULT.budget,
     horizon: opts.horizon ?? AHEAD_DEFAULT.horizon,
     maxCandidates: opts.maxCandidates ?? AHEAD_DEFAULT.maxCandidates,
-    off: { ПИРАТЫ: off, КОМПАНИЯ: off },
+    off,
   };
-  // Not from state.rng: that is the hidden generator of the game (the critic).
-  const seed = ((opts.seed ?? 1) * 7919) ^ (state.round << 8) ^ (state.active === "ПИРАТЫ" ? 1 : 2) ^ (state.teams.ПИРАТЫ.powder << 4) ^ (state.teams.КОМПАНИЯ.powder << 12);
+  const seed = guessSeed(state, opts.seed);
   const rng = createRng(seed);
-  const deadline = Date.now() + (opts.msPerMove ?? 1500);
   if (state.pending) {
-    const mem = newBotMemory(seed);
     const side = pendingSide(state);
+    const mem = newBotMemory(seed, off[side]);
     const guess = determinizeFor(state, side, rng, data);
     const cands = prune(guess, data, answerCandidates(guess, data, mem), o.maxCandidates, rng);
     const pick = cands.length ? cands[choose(state, data, side, cands, o, rng, deadline)].action : null;
@@ -55,12 +58,35 @@ export function strongMove(state: GameState, data: GameData, opts: StrongMoveOpt
   const pick = turnDecision(state, data, o, rng, deadline)?.action;
   // Chosen on a guess: if the real game refuses it (should not happen), the base bot's step instead.
   if (pick && allowed(state, data, pick)) return pick;
-  return baseNext(state, data, off) ?? { type: 'endTurn', side: state.active };
+  return quickMove(state, data, opts);
+}
+
+/**
+ * The strong bot without the search, at once: when its time is out it goes on with the quick bot it imagines the turns
+ * ahead with. It decides on a guess of the hidden cards, as the search does.
+ */
+export function quickMove(state: GameState, data: GameData, opts: Pick<StrongMoveOptions, 'seed' | 'off'> = {}): Action {
+  const off = strongOffs(opts.off);
+  const seed = guessSeed(state, opts.seed);
+  if (state.pending) return botAnswer(state, data, newBotMemory(seed, off[pendingSide(state)]));
+  const pick = baseNext(determinizeFor(state, state.active, createRng(seed), data), data, off[state.active]);
+  return pick && allowed(state, data, pick) ? pick : { type: 'endTurn', side: state.active };
+}
+
+/** Each side of the guesses plays with its own numbers (strongTune.ts). */
+function strongOffs(off: BotOff = new Set()): Record<Side, BotOff> {
+  const own = (side: Side): BotOff => Object.assign(new Set([...off, 'plain']), { tune: STRONG_TUNE[side] });
+  return { ПИРАТЫ: own('ПИРАТЫ'), КОМПАНИЯ: own('КОМПАНИЯ') };
+}
+
+/** Not from state.rng: that is the hidden generator of the game (the critic). */
+function guessSeed(state: GameState, seed = 1): number {
+  return (seed * 7919) ^ (state.round << 8) ^ (state.active === 'ПИРАТЫ' ? 1 : 2) ^ (state.teams.ПИРАТЫ.powder << 4) ^ (state.teams.КОМПАНИЯ.powder << 12);
 }
 
 function allowed(state: GameState, data: GameData, a: Action): boolean {
   try {
-    applyAction(structuredClone(state), a, data);
+    applyAction(state, a, data);
     return true;
   } catch {
     return false;

@@ -50,9 +50,8 @@ describe('random legal play (scripts/fuzz.ts, bug hunt step 2)', () => {
     }
   }, 60_000);
 
-  // Known, not fixed (minor, docs/review/bugs-2026-12.md №15): «Быстрый бой», «Армада» sinks «Месть» and takes the
-  // Pearl to Hull 0 in one effect — the game is over, the Pearl stays afloat with Hull 0. When fixed, drop `.fails`.
-  it.fails('seed 1119957755 («Быстрый бой»), action 107: the game ends with the Pearl afloat at Hull 0', () => {
+  // №15 of docs/review/bugs-2026-12.md: «Армада» sinks «Месть» and takes the Pearl to Hull 0 in one effect.
+  it('seed 1119957755 («Быстрый бой»): the game does not end with the Pearl afloat at Hull 0', () => {
     const r = fuzzGame(1119957755, 'quick');
     expect(r.failure).toBeNull();
   });

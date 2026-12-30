@@ -1,11 +1,13 @@
 import { readdirSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import type { Plugin } from 'vite';
+import { NEW_SCREEN } from './new-screen';
 
 /** Not needed by the table: the tools of the author, the older copies of the fonts, what a browser asks for itself. */
 const SKIP = /\.(?:br|gz|woff|map|md|html|webmanifest)$|(?:^|\/)(?:sw\.js|files\.json)$|(?:^|\/)(?:Admin|SeaMap|MapEditor|sim\.worker|seaSim\.worker)[^/]*$/;
 
-export const siteFile = (name: string): boolean => !SKIP.test(name);
+/** Nor the new screen beside the site: it is some 85 MB, and «Витрина» shows the old one. */
+export const siteFile = (name: string): boolean => !SKIP.test(name) && !name.startsWith(`${NEW_SCREEN}/`);
 
 function walk(dir: string, root = dir): string[] {
   return readdirSync(dir).flatMap((name) => {
