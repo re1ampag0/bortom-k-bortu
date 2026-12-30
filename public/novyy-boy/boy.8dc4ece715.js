@@ -26509,7 +26509,7 @@ window.MOST = (() => {
       const c = karta("Ж-Л"), r = await okno2({ v: "«Жемчужина» тонет. Джек ускользает?", p: `${nPoroh(c.cost)}: Корпус станет ${RL9.jackHull}, корабли поменяются местами`, karty: ["Ж-Л"], n: 0, knopki: [["da", "Спасти корабль", "Легенда", 1], ["net", "Пусть тонет", ""]] });
       a = { type: "jack", play: r === "da" };
     } else if (d.kind === "tortuga") {
-      const L = d.seats, mx = Math.min(RL9.seaTortuga, E.teams[moi()].powder), r = await okno2({ v: "Тортуга: Порох на карты", p: `1 Порох за карту, не больше ${RL9.seaTortuga}. В Трюме ${E.teams[moi()].powder}`, sch: L.map((c) => ({ k: c, t: `«${NM[SL[c]]}»`, z: "cards", mx })), sum: mx, mozhno0: 1, kn: "Готово" });
+      const L = d.seats, mx = Math.min(RL9.seaTortuga, E.teams[moi()].powder), r = !mx && !M.oknoT ? (skazh("Тортуга: Трюм пуст, карты купить не на что"), null) : await okno2({ v: "Тортуга: Порох на карты", p: `1 Порох за карту, не больше ${RL9.seaTortuga}. В Трюме ${E.teams[moi()].powder}`, sch: L.map((c) => ({ k: c, t: `«${NM[SL[c]]}»`, z: "cards", mx })), sum: mx, mozhno0: 1, kn: "Готово" });
       const dr = {};
       for (const c of L) if (r && r[c]) dr[c] = r[c];
       a = { type: "tortuga", side: d.side, draws: dr };
