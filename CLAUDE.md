@@ -45,6 +45,7 @@
 - `npm run typecheck`, `npm run build`, `npm run build:server`.
 - `npm run sim -- --games 3000 --seed 1` — баланс (Пираты 46,5 %).
 - `npm run e2e` — Playwright; кадры — в `e2e-shots/` (не коммитится).
+- `npm run novyy` — после правок `src/engine`, `data/game-data.json`, `RULES-PLAYER.md`: переносит их в «Новый бой», `public/novyy-boy/`. Забыли — падает `tests/novyy-boy.test.ts`.
 - `npm run lan` — игра по Wi-Fi. Развёртывание — `DEPLOY.md`.
 - CI: `.github/workflows/pages.yml` — проверки на каждый PR, выкладка после слияния в `main`.
 
