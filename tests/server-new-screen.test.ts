@@ -7,7 +7,7 @@ import { runInNewContext } from 'node:vm';
 import { build, createServer, preview, type InlineConfig } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startServer } from '../server/index';
-import { NEW_SCREEN, newScreen } from '../scripts/new-screen';
+import { NEW_SCREEN, newScreen, withServer } from '../scripts/new-screen';
 import { siteFiles } from '../scripts/site-files';
 import siteConfig from '../vite.config';
 
@@ -131,4 +131,10 @@ describe('the old site does not carry it', () => {
     expect(takes(NEW_SCREEN, 'navigate')).toBe(false);
     expect(takes(`${NEW_SCREEN}/art/sea.webp`)).toBe(false);
   });
+});
+
+it('the page of the new screen gets the address of the game server from the build, and only then', () => {
+  const page = readFileSync(`public/${NEW_SCREEN}/index.html`, 'utf8');
+  expect(withServer(page, 'wss://game.example.ru')).toContain('<meta name="server-igry" content="wss://game.example.ru">');
+  expect(withServer(page, '')).toBe(page);
 });
